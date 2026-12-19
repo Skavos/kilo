@@ -1,5 +1,6 @@
 import type { Exercise, SetLog, WorkoutSession } from '../types/domain';
 import { formatKgDe } from './progression';
+import { isSecondaryMuscleGroup } from './volume';
 
 export interface ExerciseSessionPoint {
   sessionId: string;
@@ -266,7 +267,12 @@ export function generateSilverLinings(params: {
   );
 
   for (const vol of weeklyMuscleVolumes) {
-    if (trainedMuscles.has(vol.muscle) && vol.sets >= 10 && vol.sets <= 16) {
+    if (
+      trainedMuscles.has(vol.muscle) &&
+      !isSecondaryMuscleGroup(vol.muscle) &&
+      vol.sets >= 10 &&
+      vol.sets <= 16
+    ) {
       highlights.push({
         headline: `${vol.muscle}-Volumen im Zielkorridor`,
         detail: `${vol.sets.toFixed(1).replace('.', ',')} fraktionale Sätze in den letzten 7 Tagen (Ziel: 10–16).`,

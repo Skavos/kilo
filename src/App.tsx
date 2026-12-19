@@ -13,7 +13,6 @@ import {
 } from './engine/plateau';
 import {
   buildExerciseProgression,
-  computeLiveNextSetAdjustment,
   formatKgDe,
 } from './engine/progression';
 import { evaluateRecoveryStatus } from './engine/recovery';
@@ -36,7 +35,6 @@ import type {
   ActiveWorkoutState,
   Exercise,
   ExternalIntensity,
-  JointFlag,
   PlanDay,
   SetLog,
   WorkoutSession,
@@ -267,7 +265,6 @@ export default function App() {
         restSec,
         sets: [...warmupDrafts, ...workDrafts],
         progressionExplanation: progression.summaryExplanation,
-        jointFrozen: progression.jointFrozen,
         gripWarning:
           recoveryOverview.recentHardExternalLoad && exercise.gripDemand === 'high',
       };
@@ -345,7 +342,6 @@ export default function App() {
         weightKg,
         reps,
         rir: setDraft.rir,
-        jointFlag: setDraft.jointFlag,
         e1rmEst:
           setDraft.setType === 'work'
             ? calculateRirAdjustedE1rm(weightKg, reps, setDraft.rir)
@@ -364,59 +360,21 @@ export default function App() {
     (
       planDayExerciseId: string,
       setId: string,
-      field: 'weightKg' | 'reps' | 'rir' | 'jointFlag' | 'sessionNote',
-      value: string | number | JointFlag | undefined
+      field: 'weightKg' | 'reps' | 'rir' | 'sessionNote',
+      value: string | number | undefined
     ) => {
       setActiveWorkout((prev) => {
         if (!prev) return prev;
-        let liveMessage: string | undefined;
 
         const nextExercises = prev.exercises.map((exDraft) => {
           if (exDraft.planDayExerciseId !== planDayExerciseId) return exDraft;
-          const exMeta = appData.exercisesById.get(exDraft.exerciseId);
 
-          let updatedSets = exDraft.sets.map((s) => {
+          const updatedSets = exDraft.sets.map((s) => {
             if (s.id !== setId) return s;
             return { ...s, [field]: value };
           });
 
           const targetSet = updatedSets.find((s) => s.id === setId);
-
-          // Live mid-workout RIR autoregulation: if RIR changed on a working set,
-          // adjust the next uncompleted working set immediately!
-          if (
-            field === 'rir' &&
-            targetSet &&
-            targetSet.setType === 'work' &&
-            exMeta &&
-            typeof value === 'number'
-          ) {
-            const curIdx = updatedSets.findIndex((s) => s.id === setId);
-            const nextOpenIdx = updatedSets.findIndex(
-              (s, i) => i > curIdx && s.setType === 'work' && !s.completed
-            );
-            if (nextOpenIdx >= 0) {
-              const adj = computeLiveNextSetAdjustment({
-                loggedWeightKg: parseDecimalInput(targetSet.weightKg),
-                loggedRir: value,
-                targetRir: targetSet.targetRir,
-                exercise: exMeta,
-                gymProfile: appData.activeGymProfile,
-              });
-              if (adj.explanation) {
-                liveMessage = adj.explanation;
-                updatedSets = updatedSets.map((s, i) =>
-                  i === nextOpenIdx
-                    ? {
-                        ...s,
-                        weightKg: formatNumberInput(adj.adjustedWeightKg),
-                        targetWeightKg: adj.adjustedWeightKg,
-                      }
-                    : s
-                );
-              }
-            }
-          }
 
           // If set was already completed, sync edit to IndexedDB immediately
           if (targetSet?.completed) {
@@ -426,17 +384,13 @@ export default function App() {
           return {
             ...exDraft,
             sets: updatedSets,
-            liveAdjustmentNote: liveMessage ?? exDraft.liveAdjustmentNote,
-            progressionExplanation: liveMessage
-              ? `${liveMessage} (${exDraft.progressionExplanation})`
-              : exDraft.progressionExplanation,
           };
         });
 
         return { ...prev, exercises: nextExercises };
       });
     },
-    [appData.exercisesById, appData.activeGymProfile, persistSetLog]
+    [persistSetLog]
   );
 
   const handleToggleSetComplete = useCallback(
@@ -466,49 +420,13 @@ export default function App() {
         }
       }
 
-      // Compute updated workout optimistically (< 100ms)
+      // Compute updated workout optimistically (< 100ms), never auto-mutating open set weights
       const nextExercises = activeWorkout.exercises.map((ed) => {
         if (ed.planDayExerciseId !== planDayExerciseId) return ed;
-        let updatedSets = ed.sets.map((s) =>
+        const updatedSets = ed.sets.map((s) =>
           s.id === setId ? { ...s, completed: willComplete, setLogId: logId } : s
         );
-
-        // Apply live mid-workout RIR adjustment when completing a set that has an RIR logged
-        let liveNote = ed.liveAdjustmentNote;
-        if (
-          willComplete &&
-          setDraft.setType === 'work' &&
-          setDraft.rir !== undefined &&
-          exMeta
-        ) {
-          const curIdx = updatedSets.findIndex((s) => s.id === setId);
-          const nextOpenIdx = updatedSets.findIndex(
-            (s, i) => i > curIdx && s.setType === 'work' && !s.completed
-          );
-          if (nextOpenIdx >= 0) {
-            const adj = computeLiveNextSetAdjustment({
-              loggedWeightKg: parseDecimalInput(setDraft.weightKg),
-              loggedRir: setDraft.rir,
-              targetRir: setDraft.targetRir,
-              exercise: exMeta,
-              gymProfile: appData.activeGymProfile,
-            });
-            if (adj.explanation) {
-              liveNote = adj.explanation;
-              updatedSets = updatedSets.map((s, i) =>
-                i === nextOpenIdx
-                  ? {
-                      ...s,
-                      weightKg: formatNumberInput(adj.adjustedWeightKg),
-                      targetWeightKg: adj.adjustedWeightKg,
-                    }
-                  : s
-              );
-            }
-          }
-        }
-
-        return { ...ed, sets: updatedSets, liveAdjustmentNote: liveNote };
+        return { ...ed, sets: updatedSets };
       });
 
       setActiveWorkout({ ...activeWorkout, exercises: nextExercises });
@@ -535,7 +453,6 @@ export default function App() {
     [
       activeWorkout,
       appData.exercisesById,
-      appData.activeGymProfile,
       appData.settings,
       persistSetLog,
       showUndo,
@@ -546,40 +463,102 @@ export default function App() {
 
   const handleAddSet = useCallback(
     (planDayExerciseId: string, setType: 'work' | 'warmup') => {
-      setActiveWorkout((prev) => {
-        if (!prev) return prev;
+      if (!activeWorkout) return;
+      const prevSnapshot = activeWorkout;
+      const nextExercises = activeWorkout.exercises.map((ed) => {
+        if (ed.planDayExerciseId !== planDayExerciseId) return ed;
+        const sameType = ed.sets.filter((s) => s.setType === setType);
+        const last = sameType[sameType.length - 1];
+        const newSet: ActiveWorkoutSetDraft = {
+          id: createId(),
+          setIndex: sameType.length + 1,
+          setType,
+          weightKg: last?.weightKg ?? '0',
+          reps: last?.reps ?? String(ed.repMin),
+          targetWeightKg: last?.targetWeightKg ?? 0,
+          targetReps: last?.targetReps ?? ed.repMin,
+          targetRir: setType === 'warmup' ? 4 : ed.targetRir,
+          previousLabel: setType === 'warmup' ? 'Warm-up' : 'Zusatzsatz',
+          completed: false,
+          isExtra: true,
+        };
+        const warmups = ed.sets.filter((s) => s.setType === 'warmup');
+        const works = ed.sets.filter((s) => s.setType === 'work');
         return {
-          ...prev,
-          exercises: prev.exercises.map((ed) => {
-            if (ed.planDayExerciseId !== planDayExerciseId) return ed;
-            const sameType = ed.sets.filter((s) => s.setType === setType);
-            const last = sameType[sameType.length - 1];
-            const newSet: ActiveWorkoutSetDraft = {
-              id: createId(),
-              setIndex: sameType.length + 1,
-              setType,
-              weightKg: last?.weightKg ?? '0',
-              reps: last?.reps ?? String(ed.repMin),
-              targetWeightKg: last?.targetWeightKg ?? 0,
-              targetReps: last?.targetReps ?? ed.repMin,
-              targetRir: setType === 'warmup' ? 4 : ed.targetRir,
-              previousLabel: setType === 'warmup' ? 'Warm-up' : 'Zusatzsatz',
-              completed: false,
-            };
-            const warmups = ed.sets.filter((s) => s.setType === 'warmup');
-            const works = ed.sets.filter((s) => s.setType === 'work');
-            return {
-              ...ed,
-              sets:
-                setType === 'warmup'
-                  ? [...warmups, newSet, ...works]
-                  : [...warmups, ...works, newSet],
-            };
-          }),
+          ...ed,
+          sets:
+            setType === 'warmup'
+              ? [...warmups, newSet, ...works]
+              : [...warmups, ...works, newSet],
         };
       });
+
+      setActiveWorkout({ ...activeWorkout, exercises: nextExercises });
+      showUndo(
+        setType === 'warmup' ? 'Warm-up-Satz hinzugefügt' : 'Zusatzsatz hinzugefügt',
+        () => setActiveWorkout(prevSnapshot)
+      );
     },
-    []
+    [activeWorkout, showUndo]
+  );
+
+  const handleRemoveSet = useCallback(
+    (planDayExerciseId: string, setId: string) => {
+      if (!activeWorkout) return;
+      const prevSnapshot = activeWorkout;
+      const nextExercises = activeWorkout.exercises.map((ed) => {
+        if (ed.planDayExerciseId !== planDayExerciseId) return ed;
+        const remaining = ed.sets.filter((s) => s.id !== setId);
+        let wIdx = 0;
+        let sIdx = 0;
+        const reindexed = remaining.map((s) => ({
+          ...s,
+          setIndex: s.setType === 'warmup' ? ++wIdx : ++sIdx,
+        }));
+        return { ...ed, sets: reindexed };
+      });
+      setActiveWorkout({ ...activeWorkout, exercises: nextExercises });
+      showUndo('Zusatzsatz entfernt', () => setActiveWorkout(prevSnapshot));
+    },
+    [activeWorkout, showUndo]
+  );
+
+  const handleAddAdHocExercise = useCallback(
+    (exercise: Exercise) => {
+      if (!activeWorkout) return;
+      const prevSnapshot = activeWorkout;
+      const adHocPlanExercise: PlanDay['exercises'][number] = {
+        id: `adhoc-${createId()}`,
+        exerciseId: exercise.id,
+        warmupSets: [],
+        targetSets: 3,
+        repMin: exercise.isCompound ? 8 : 10,
+        repMax: exercise.isCompound ? 12 : 15,
+        targetRir: exercise.isCompound ? 2 : 1,
+        progressionMode: exercise.isCompound ? 'dynamic_dp' : 'standard_dp',
+        orderIndex: activeWorkout.exercises.length,
+        defaultRestSec: exercise.defaultRestSec,
+        initialWeightKg: exercise.isBodyweight
+          ? 0
+          : exercise.weightStepsKg?.[0] ?? 20,
+      };
+      const draft: ActiveWorkoutExerciseDraft = {
+        ...buildExerciseDraft(
+          adHocPlanExercise,
+          exercise,
+          exercise.id,
+          activeWorkout.isDeload,
+          activeWorkout.sessionId
+        ),
+        isAdHoc: true,
+      };
+      setActiveWorkout({
+        ...activeWorkout,
+        exercises: [...activeWorkout.exercises, draft],
+      });
+      showUndo(`${exercise.name} hinzugefügt`, () => setActiveWorkout(prevSnapshot));
+    },
+    [activeWorkout, buildExerciseDraft, showUndo]
   );
 
   const handleSwapExercise = useCallback(
@@ -692,7 +671,6 @@ export default function App() {
           weightKg,
           reps,
           rir: s.rir,
-          jointFlag: s.jointFlag,
           e1rmEst:
             s.setType === 'work'
               ? calculateRirAdjustedE1rm(weightKg, reps, s.rir)
@@ -878,7 +856,7 @@ export default function App() {
 
   if (!seeded || !appData.isReady || !appData.settings) {
     return (
-      <div className="min-h-dvh bg-[#0F172A] text-[#94A3B8] flex items-center justify-center text-sm">
+      <div className="min-h-dvh bg-[#111113] text-[#9A9AA6] flex items-center justify-center text-sm">
         Lade {APP_CONFIG.name}…
       </div>
     );
@@ -909,6 +887,8 @@ export default function App() {
           onUpdateSetField={handleUpdateSetField}
           onToggleSetComplete={handleToggleSetComplete}
           onAddSet={handleAddSet}
+          onRemoveSet={handleRemoveSet}
+          onAddAdHocExercise={handleAddAdHocExercise}
           onSwapExercise={handleSwapExercise}
           onPullForward={handlePullForward}
           onSavePinnedNote={handleSavePinnedNote}
@@ -972,6 +952,7 @@ export default function App() {
           onSelectPlan={handleSelectPlan}
           onSelectGymProfile={handleSelectGymProfile}
           onShowInfo={(title, body) => setInfoModal({ title, body })}
+          onShowUndo={showUndo}
         />
       ) : activeTab === 'progress' ? (
         <ProgressView

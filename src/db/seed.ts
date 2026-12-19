@@ -25,6 +25,7 @@ interface SeedExerciseSpec {
   defaultRestSec: number;
   minIncrementKg: number;
   weightStepsKg?: number[];
+  maxWeightKg?: number;
   isExcluded?: boolean;
   excludeReason?: string;
 }
@@ -245,6 +246,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
     gripDemand: 'low',
     defaultRestSec: 60,
     minIncrementKg: 5,
+    maxWeightKg: 105,
   },
   {
     id: 'ex-abductors',
@@ -831,7 +833,17 @@ export const DEFAULT_PLAN_ID = 'plan-ok-uk-4d';
 
 export async function seedDatabaseIfEmpty(): Promise<void> {
   const existingSettings = await db.settings.get('default');
-  if (existingSettings) return;
+  if (existingSettings) {
+    // Non-destructive v1.2 seed enrichment: set Adduktoren default maxWeightKg if unset
+    const adductors = await db.exercises.get('ex-adductors');
+    if (adductors && !adductors.isCustom && adductors.maxWeightKg === undefined) {
+      await db.exercises.update('ex-adductors', {
+        maxWeightKg: 105,
+        updatedAt: nowIso(),
+      });
+    }
+    return;
+  }
 
   const ts = nowIso();
 
@@ -848,6 +860,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
     defaultRestSec: ex.defaultRestSec,
     minIncrementKg: ex.minIncrementKg,
     weightStepsKg: ex.weightStepsKg,
+    maxWeightKg: ex.maxWeightKg,
     isCustom: false,
     isExcluded: ex.isExcluded ?? false,
     excludeReason: ex.excludeReason,
@@ -858,8 +871,6 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
   const defaultGymProfile: GymProfile = {
     id: DEFAULT_GYM_PROFILE_ID,
     name: 'Stamm-Gym',
-    barWeightKg: 20,
-    availablePlatesKg: [25, 20, 15, 10, 5, 2.5, 1.25],
     exerciseOverrides: {},
     updatedAt: ts,
     isDeleted: false,

@@ -56,17 +56,17 @@ export function PlanWizardModal({
       role="dialog"
       aria-modal="true"
       aria-label="Geführter Plan-Assistent"
-      className="fixed inset-0 z-50 bg-[#0F172A]/85 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-3"
+      className="fixed inset-0 z-50 bg-[#111113]/85 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-3"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[464px] max-h-[88dvh] overflow-y-auto rounded-lg bg-[#1E293B] border border-[#334155] p-4 space-y-4"
+        className="w-full max-w-[464px] max-h-[88dvh] overflow-y-auto rounded-lg bg-[#1A1A1E] border border-[#2E2E36] p-4 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#38BDF8]" />
-            <h2 className="text-base font-bold text-[#F8FAFC]">
+            <Sparkles className="w-4 h-4 text-[#84A98C]" />
+            <h2 className="text-base font-bold text-[#F4F4F5]">
               Geführter Plan-Assistent
             </h2>
           </div>
@@ -74,7 +74,7 @@ export function PlanWizardModal({
             type="button"
             onClick={onClose}
             aria-label="Schließen"
-            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#94A3B8]"
+            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#9A9AA6]"
           >
             <X className="w-5 h-5" />
           </button>
@@ -82,7 +82,7 @@ export function PlanWizardModal({
 
         {!preview ? (
           <div className="space-y-4">
-            <p className="text-xs leading-relaxed text-[#94A3B8]">
+            <p className="text-xs leading-relaxed text-[#9A9AA6]">
               Erzeugt einen stabilen, reproduzierbaren Dauerplan statt zufälliger Workouts.{' '}
               {excludedCount > 0 && (
                 <span>
@@ -92,19 +92,19 @@ export function PlanWizardModal({
             </p>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#94A3B8]">
+              <label className="block text-xs font-medium text-[#9A9AA6]">
                 Planname
               </label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-md bg-[#0F172A] border border-[#334155] text-sm text-[#F8FAFC] focus:outline-none focus:border-[#38BDF8]"
+                className="w-full min-h-[44px] px-3 rounded-md bg-[#111113] border border-[#2E2E36] text-sm text-[#F4F4F5] focus:outline-none focus:border-[#84A98C]"
               />
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-[#94A3B8]">
+              <span className="block text-xs font-medium text-[#9A9AA6]">
                 Trainingstage pro Woche
               </span>
               <div className="grid grid-cols-5 gap-2">
@@ -115,8 +115,8 @@ export function PlanWizardModal({
                     onClick={() => setDaysPerWeek(d)}
                     className={`min-h-[44px] rounded-md border text-sm font-semibold tabular-nums ${
                       daysPerWeek === d
-                        ? 'bg-[#38BDF8] border-[#38BDF8] text-[#0F172A]'
-                        : 'bg-[#0F172A] border-[#334155] text-[#F8FAFC]'
+                        ? 'bg-[#84A98C] border-[#84A98C] text-[#111113]'
+                        : 'bg-[#111113] border-[#2E2E36] text-[#F4F4F5]'
                     }`}
                   >
                     {d}
@@ -126,7 +126,7 @@ export function PlanWizardModal({
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-[#94A3B8]">
+              <span className="block text-xs font-medium text-[#9A9AA6]">
                 Equipment-Präferenz
               </span>
               <div className="grid grid-cols-3 gap-2">
@@ -143,8 +143,8 @@ export function PlanWizardModal({
                     onClick={() => setEquipment(opt.id)}
                     className={`min-h-[48px] px-2 rounded-md border text-xs font-medium ${
                       equipment === opt.id
-                        ? 'bg-[#38BDF8]/15 border-[#38BDF8] text-[#38BDF8]'
-                        : 'bg-[#0F172A] border-[#334155] text-[#94A3B8]'
+                        ? 'bg-[#84A98C]/15 border-[#84A98C] text-[#84A98C]'
+                        : 'bg-[#111113] border-[#2E2E36] text-[#9A9AA6]'
                     }`}
                   >
                     {opt.label}
@@ -154,14 +154,14 @@ export function PlanWizardModal({
             </div>
 
             {settings.enableExternalLoad && (
-              <label className="flex items-start gap-3 p-3 rounded-md bg-[#0F172A] border border-[#334155] cursor-pointer">
+              <label className="flex items-start gap-3 p-3 rounded-md bg-[#111113] border border-[#2E2E36] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={considerExternal}
                   onChange={(e) => setConsiderExternal(e.target.checked)}
-                  className="mt-0.5 accent-[#38BDF8] w-4 h-4"
+                  className="mt-0.5 accent-[#84A98C] w-4 h-4"
                 />
-                <span className="text-xs text-[#F8FAFC] leading-relaxed">
+                <span className="text-xs text-[#F4F4F5] leading-relaxed">
                   {settings.externalLoadLabel}-Termine berücksichtigen (griffschonende Varianten & kluge OK/UK-Abfolge)
                 </span>
               </label>
@@ -170,7 +170,7 @@ export function PlanWizardModal({
             <button
               type="button"
               onClick={handleGeneratePreview}
-              className="w-full min-h-[52px] rounded-lg bg-[#38BDF8] text-[#0F172A] text-sm font-bold"
+              className="w-full min-h-[52px] rounded-md bg-[#84A98C] hover:bg-[#95B89C] text-[#111113] text-sm font-bold transition-colors"
             >
               Vorschau erzeugen
             </button>
@@ -178,7 +178,7 @@ export function PlanWizardModal({
         ) : (
           <div className="space-y-4">
             {preview.schedulingNote && (
-              <div className="p-3 rounded-md bg-[#0F172A] border border-[#38BDF8]/40 text-xs text-[#38BDF8]">
+              <div className="p-3 rounded-md bg-[#111113] border border-[#84A98C]/40 text-xs text-[#84A98C]">
                 {preview.schedulingNote}
               </div>
             )}
@@ -187,16 +187,16 @@ export function PlanWizardModal({
               {preview.days.map((day) => (
                 <div
                   key={day.id}
-                  className="rounded-md bg-[#0F172A] border border-[#334155] p-3 space-y-1.5"
+                  className="rounded-md bg-[#111113] border border-[#2E2E36] p-3 space-y-1.5"
                 >
-                  <div className="text-sm font-semibold text-[#F8FAFC]">{day.name}</div>
+                  <div className="text-sm font-semibold text-[#F4F4F5]">{day.name}</div>
                   <ul className="space-y-1">
                     {day.exercises.map((pe) => {
                       const ex = exercisesById.get(pe.exerciseId);
                       return (
                         <li
                           key={pe.id}
-                          className="flex items-center justify-between text-xs text-[#94A3B8]"
+                          className="flex items-center justify-between text-xs text-[#9A9AA6]"
                         >
                           <span className="truncate">{ex?.name ?? pe.exerciseId}</span>
                           <span className="tabular-nums shrink-0 ml-2">
@@ -214,14 +214,14 @@ export function PlanWizardModal({
               <button
                 type="button"
                 onClick={() => setPreview(null)}
-                className="min-h-[48px] rounded-md bg-[#0F172A] border border-[#334155] text-sm font-medium text-[#F8FAFC]"
+                className="min-h-[48px] rounded-md bg-[#111113] border border-[#2E2E36] text-sm font-medium text-[#F4F4F5]"
               >
                 Anpassen
               </button>
               <button
                 type="button"
                 onClick={handleConfirm}
-                className="min-h-[48px] rounded-md bg-[#22C55E] text-sm font-bold text-[#0F172A]"
+                className="min-h-[48px] rounded-md bg-[#52B788] text-sm font-bold text-[#111113]"
               >
                 Plan aktivieren
               </button>

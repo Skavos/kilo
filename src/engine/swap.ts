@@ -30,7 +30,6 @@ export interface PermanentSwapSuggestion {
  * - Exact same movementPattern AND exact same isCompound type
  * - Respects active gymProfile availability override
  * - Prioritizes low gripDemand & high SFR after hard external load (e.g. BJJ sparring)
- * - Prioritizes high SFR / joint-friendly alternatives when jointFlag is active
  */
 export function findSwapCandidates(params: {
   currentExercise: Exercise;
@@ -38,7 +37,6 @@ export function findSwapCandidates(params: {
   gymProfile?: GymProfile;
   historicalExerciseIds: Set<string>;
   preferLowGrip?: boolean;
-  preferJointFriendly?: boolean;
 }): SwapCandidate[] {
   const {
     currentExercise,
@@ -46,7 +44,6 @@ export function findSwapCandidates(params: {
     gymProfile,
     historicalExerciseIds,
     preferLowGrip = false,
-    preferJointFriendly = false,
   } = params;
 
   const candidates = allExercises.filter((ex) => {
@@ -68,10 +65,6 @@ export function findSwapCandidates(params: {
       else if (ex.gripDemand === 'medium') s += 10;
       if (ex.sfrTier === 'high') s += 20;
     }
-    if (preferJointFriendly) {
-      if (ex.sfrTier === 'high') s += 35;
-      else if (ex.sfrTier === 'medium') s += 10;
-    }
     if (ex.sfrTier === 'high') s += 8;
     return s;
   };
@@ -82,12 +75,10 @@ export function findSwapCandidates(params: {
       let reasonTag: string | undefined;
       if (preferLowGrip && ex.gripDemand === 'low' && ex.sfrTier === 'high') {
         reasonTag = 'Griffschonend';
-      } else if (preferJointFriendly && ex.sfrTier === 'high') {
-        reasonTag = 'Gelenkschonend';
       } else if (historicalExerciseIds.has(ex.id)) {
         reasonTag = 'Bereits trainiert';
       } else if (ex.sfrTier === 'high') {
-        reasonTag = 'Stabil & gelenkschonend';
+        reasonTag = 'Stabil & effizient';
       }
       return {
         exercise: ex,

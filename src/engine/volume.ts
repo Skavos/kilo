@@ -1,18 +1,22 @@
-import type {
-  AppSettings,
-  Exercise,
-  PauseRange,
-  PlanDay,
-  SetLog,
-  WorkoutSession,
+import {
+  SECONDARY_MUSCLE_GROUPS,
+  type AppSettings,
+  type Exercise,
+  type PauseRange,
+  type PlanDay,
+  type SetLog,
+  type WorkoutSession,
 } from '../types/domain';
+
+export type MuscleVolumeTier = 'main' | 'secondary';
 
 export interface MuscleVolumeSummary {
   muscle: string;
   sets: number;
   directSets: number;
   secondarySets: number;
-  status: 'below' | 'optimal' | 'high';
+  tier: MuscleVolumeTier;
+  status: 'below' | 'optimal' | 'high' | 'info';
 }
 
 export interface SessionVolumeWarning {
@@ -41,10 +45,22 @@ export interface RollingConsistencyStats {
 const TARGET_MIN = 10;
 const TARGET_MAX = 16;
 
-function classifyVolume(sets: number): 'below' | 'optimal' | 'high' {
-  if (sets < TARGET_MIN) return 'below';
-  if (sets <= TARGET_MAX) return 'optimal';
-  return 'high';
+const SECONDARY_SET = new Set<string>(SECONDARY_MUSCLE_GROUPS);
+
+export function isSecondaryMuscleGroup(muscle: string): boolean {
+  return SECONDARY_SET.has(muscle);
+}
+
+function classifyVolume(
+  muscle: string,
+  sets: number
+): { tier: MuscleVolumeTier; status: 'below' | 'optimal' | 'high' | 'info' } {
+  if (isSecondaryMuscleGroup(muscle)) {
+    return { tier: 'secondary', status: 'info' };
+  }
+  if (sets < TARGET_MIN) return { tier: 'main', status: 'below' };
+  if (sets <= TARGET_MAX) return { tier: 'main', status: 'optimal' };
+  return { tier: 'main', status: 'high' };
 }
 
 /**
@@ -93,12 +109,14 @@ export function computeTrailing7DayVolume(
   return Array.from(map.entries())
     .map(([muscle, v]) => {
       const sets = Number((v.direct + v.secondary).toFixed(1));
+      const { tier, status } = classifyVolume(muscle, sets);
       return {
         muscle,
         sets,
         directSets: v.direct,
         secondarySets: v.secondary,
-        status: classifyVolume(sets),
+        tier,
+        status,
       };
     })
     .sort((a, b) => b.sets - a.sets);
@@ -167,12 +185,14 @@ export function computePlanVolumeCheck(
   const weeklyVolume: MuscleVolumeSummary[] = Array.from(weeklyMap.entries())
     .map(([muscle, v]) => {
       const sets = Number((v.direct + v.secondary).toFixed(1));
+      const { tier, status } = classifyVolume(muscle, sets);
       return {
         muscle,
         sets,
         directSets: v.direct,
         secondarySets: v.secondary,
-        status: classifyVolume(sets),
+        tier,
+        status,
       };
     })
     .sort((a, b) => b.sets - a.sets);

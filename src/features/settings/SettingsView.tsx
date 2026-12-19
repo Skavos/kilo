@@ -138,21 +138,21 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
   };
 
   return (
-    <div className="flex flex-col divide-y divide-[#334155]/70">
+    <div className="flex flex-col divide-y divide-[#2E2E36]/80 pb-28">
       <header className="px-4 pt-safe py-4">
-        <h1 className="text-xl font-bold tracking-tight text-[#F8FAFC]">Einstellungen</h1>
+        <h1 className="text-xl font-bold tracking-tight text-[#F4F4F5]">Einstellungen</h1>
       </header>
 
       {statusFeedback && (
         <div
           role="status"
-          className="px-4 py-3 bg-[#38BDF8]/10 text-xs text-[#38BDF8] flex items-center justify-between gap-2"
+          className="px-4 py-3 bg-[#84A98C]/12 text-xs text-[#84A98C] flex items-center justify-between gap-2"
         >
           <span>{statusFeedback}</span>
           <button
             type="button"
             onClick={() => setStatusFeedback(null)}
-            className="text-[#94A3B8] underline"
+            className="text-[#9A9AA6] underline"
           >
             OK
           </button>
@@ -161,7 +161,7 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
 
       {/* Weekly Target */}
       <section className="px-4 py-5 space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-[#94A3B8]">
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-[#9A9AA6]">
           Wochenziel (Gym)
         </h2>
         <div className="grid grid-cols-5 gap-2">
@@ -172,8 +172,8 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
               onClick={() => void updateSettings({ weeklyGymTarget: target })}
               className={`min-h-[44px] rounded-md border text-sm font-bold tabular-nums ${
                 settings.weeklyGymTarget === target
-                  ? 'bg-[#38BDF8] border-[#38BDF8] text-[#0F172A]'
-                  : 'bg-[#1E293B] border-[#334155] text-[#F8FAFC]'
+                  ? 'bg-[#84A98C] border-[#84A98C] text-[#111113]'
+                  : 'bg-[#1A1A1E] border-[#2E2E36] text-[#F4F4F5]'
               }`}
             >
               {target}×
@@ -186,10 +186,10 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
       <section className="px-4 py-5 space-y-3.5">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-[#F8FAFC]">
+            <h2 className="text-sm font-semibold text-[#F4F4F5]">
               Externe Belastung (z. B. BJJ)
             </h2>
-            <p className="text-xs text-[#94A3B8] mt-0.5">
+            <p className="text-xs text-[#9A9AA6] mt-0.5">
               1-Tap-Log & griffschonende Swap-Vorschläge
             </p>
           </div>
@@ -208,18 +208,18 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
           <div className="pt-2 space-y-3">
             <div className="grid grid-cols-2 gap-2.5">
               <label className="space-y-1">
-                <span className="text-xs text-[#94A3B8]">Name</span>
+                <span className="text-xs text-[#9A9AA6]">Name</span>
                 <input
                   type="text"
                   value={settings.externalLoadLabel}
                   onChange={(e) =>
                     void updateSettings({ externalLoadLabel: e.target.value })
                   }
-                  className="w-full min-h-[42px] px-3 rounded-md bg-[#1E293B] border border-[#334155] text-sm text-[#F8FAFC]"
+                  className="w-full min-h-[42px] px-3 rounded-md bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-sm text-[#F4F4F5]"
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-xs text-[#94A3B8]">Ziel / Woche</span>
+                <span className="text-xs text-[#9A9AA6]">Ziel / Woche</span>
                 <input
                   type="number"
                   min={1}
@@ -233,26 +233,26 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
                       ),
                     })
                   }
-                  className="w-full min-h-[42px] px-3 rounded-md bg-[#1E293B] border border-[#334155] text-sm tabular-nums text-[#F8FAFC]"
+                  className="w-full min-h-[42px] px-3 rounded-md bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-sm tabular-nums text-[#F4F4F5]"
                 />
               </label>
             </div>
 
             <div className="space-y-2">
-              <span className="block text-xs text-[#94A3B8]">Feste Termine</span>
+              <span className="block text-xs text-[#9A9AA6]">Feste Termine</span>
               {settings.plannedExternalSchedule.map((slot, idx) => (
                 <div
                   key={`${slot.dayOfWeek}-${slot.timeLabel}-${idx}`}
-                  className="flex items-center justify-between py-1.5 border-b border-[#334155]/50 text-xs"
+                  className="flex items-center justify-between py-1.5 border-b border-[#2E2E36]/50 text-xs"
                 >
-                  <span className="text-[#F8FAFC] tabular-nums">
+                  <span className="text-[#F4F4F5] tabular-nums">
                     {DAY_OF_WEEK_LABELS[slot.dayOfWeek]} · {slot.timeLabel}
                   </span>
                   <button
                     type="button"
                     onClick={() => void handleRemoveExternalSlot(idx)}
                     aria-label="Termin entfernen"
-                    className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#94A3B8] hover:text-[#F59E0B]"
+                    className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#9A9AA6] hover:text-[#F59E0B]"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -263,10 +263,10 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
                 <select
                   value={newSlotDay}
                   onChange={(e) => setNewSlotDay(Number(e.target.value))}
-                  className="min-h-[42px] px-2.5 rounded bg-[#1E293B] border border-[#334155] text-xs text-[#F8FAFC]"
+                  className="min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] text-xs text-[#F4F4F5]"
                 >
                   {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-                    <option key={d} value={d} className="bg-[#1E293B]">
+                    <option key={d} value={d} className="bg-[#1A1A1E]">
                       {DAY_OF_WEEK_LABELS[d]}
                     </option>
                   ))}
@@ -276,13 +276,13 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
                   value={newSlotTime}
                   onChange={(e) => setNewSlotTime(e.target.value)}
                   placeholder="17:00–19:00"
-                  className="flex-1 min-h-[42px] px-2.5 rounded bg-[#1E293B] border border-[#334155] text-xs tabular-nums text-[#F8FAFC]"
+                  className="flex-1 min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-xs tabular-nums text-[#F4F4F5]"
                 />
                 <button
                   type="button"
                   onClick={() => void handleAddExternalSlot()}
                   aria-label="Termin hinzufügen"
-                  className="min-w-[44px] min-h-[42px] rounded bg-[#38BDF8] text-[#0F172A] flex items-center justify-center"
+                  className="min-w-[44px] min-h-[42px] rounded bg-[#84A98C] hover:bg-[#95B89C] text-[#111113] flex items-center justify-center transition-colors"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -295,29 +295,29 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
       {/* Pause / Vacation / Sick */}
       <section className="px-4 py-5 space-y-3">
         <div>
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-[#94A3B8]">
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-[#9A9AA6]">
             Auszeiten (Pause · Krank · Urlaub)
           </h2>
-          <p className="text-xs text-[#94A3B8] mt-1">
+          <p className="text-xs text-[#9A9AA6] mt-1">
             Werden aus deiner 28-Tage-Quote ausgeklammert.
           </p>
         </div>
 
         {settings.pauseRanges.length > 0 && (
-          <div className="divide-y divide-[#334155]/50">
+          <div className="divide-y divide-[#2E2E36]/50">
             {settings.pauseRanges.map((pr) => (
               <div
                 key={pr.id}
                 className="flex items-center justify-between py-2 text-xs"
               >
-                <span className="text-[#F8FAFC] tabular-nums">
+                <span className="text-[#F4F4F5] tabular-nums">
                   <strong>{pr.reason}</strong> · {pr.start} – {pr.end}
                 </span>
                 <button
                   type="button"
                   onClick={() => void handleRemovePauseRange(pr.id)}
                   aria-label="Auszeit löschen"
-                  className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#94A3B8] hover:text-[#F59E0B]"
+                  className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#9A9AA6] hover:text-[#F59E0B]"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -329,21 +329,21 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
         <form onSubmit={handleAddPauseRange} className="space-y-2.5">
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1">
-              <span className="text-[11px] text-[#94A3B8]">Von</span>
+              <span className="text-[11px] text-[#9A9AA6]">Von</span>
               <input
                 type="date"
                 value={pauseStart}
                 onChange={(e) => setPauseStart(e.target.value)}
-                className="w-full min-h-[42px] px-2.5 rounded bg-[#1E293B] border border-[#334155] text-xs tabular-nums text-[#F8FAFC]"
+                className="w-full min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-xs tabular-nums text-[#F4F4F5]"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[11px] text-[#94A3B8]">Bis</span>
+              <span className="text-[11px] text-[#9A9AA6]">Bis</span>
               <input
                 type="date"
                 value={pauseEnd}
                 onChange={(e) => setPauseEnd(e.target.value)}
-                className="w-full min-h-[42px] px-2.5 rounded bg-[#1E293B] border border-[#334155] text-xs tabular-nums text-[#F8FAFC]"
+                className="w-full min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-xs tabular-nums text-[#F4F4F5]"
               />
             </label>
           </div>
@@ -351,16 +351,16 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
             <select
               value={pauseReason}
               onChange={(e) => setPauseReason(e.target.value)}
-              className="flex-1 min-h-[42px] px-2.5 rounded bg-[#1E293B] border border-[#334155] text-xs text-[#F8FAFC]"
+              className="flex-1 min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] text-xs text-[#F4F4F5]"
             >
-              <option value="Pause" className="bg-[#1E293B]">Pause</option>
-              <option value="Deload" className="bg-[#1E293B]">Deload</option>
-              <option value="Krank" className="bg-[#1E293B]">Krank</option>
-              <option value="Urlaub" className="bg-[#1E293B]">Urlaub</option>
+              <option value="Pause" className="bg-[#1A1A1E]">Pause</option>
+              <option value="Deload" className="bg-[#1A1A1E]">Deload</option>
+              <option value="Krank" className="bg-[#1A1A1E]">Krank</option>
+              <option value="Urlaub" className="bg-[#1A1A1E]">Urlaub</option>
             </select>
             <button
               type="submit"
-              className="min-h-[42px] px-4 rounded bg-[#1E293B] border border-[#38BDF8]/60 text-xs font-semibold text-[#38BDF8]"
+              className="min-h-[42px] px-4 rounded bg-[#1A1A1E] border border-[#84A98C]/60 text-xs font-semibold text-[#84A98C] hover:bg-[#84A98C]/12 transition-colors"
             >
               Eintragen
             </button>
@@ -370,11 +370,11 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
 
       {/* Timer, Audio & Display */}
       <section className="px-4 py-5 space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-[#94A3B8]">
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-[#9A9AA6]">
           Timer & Gerät
         </h2>
 
-        <div className="divide-y divide-[#334155]/50">
+        <div className="divide-y divide-[#2E2E36]/50">
           <ToggleRow
             title="Audio-Ping bei Pausenende"
             checked={settings.soundEnabled}
@@ -415,7 +415,7 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
 
         <div className="grid grid-cols-3 gap-2 pt-2">
           <label className="space-y-1">
-            <span className="text-[11px] text-[#94A3B8]">Warm-up (s)</span>
+            <span className="text-[11px] text-[#9A9AA6]">Warm-up (s)</span>
             <input
               type="number"
               min={0}
@@ -430,11 +430,11 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
                   ),
                 })
               }
-              className="w-full min-h-[42px] px-2.5 rounded bg-[#1E293B] border border-[#334155] text-sm tabular-nums text-[#F8FAFC]"
+              className="w-full min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-sm tabular-nums text-[#F4F4F5]"
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[11px] text-[#94A3B8]">Isolation (s)</span>
+            <span className="text-[11px] text-[#9A9AA6]">Isolation (s)</span>
             <input
               type="number"
               min={15}
@@ -449,11 +449,11 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
                   ),
                 })
               }
-              className="w-full min-h-[42px] px-2.5 rounded bg-[#1E293B] border border-[#334155] text-sm tabular-nums text-[#F8FAFC]"
+              className="w-full min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-sm tabular-nums text-[#F4F4F5]"
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[11px] text-[#94A3B8]">Verbund (s)</span>
+            <span className="text-[11px] text-[#9A9AA6]">Verbund (s)</span>
             <input
               type="number"
               min={30}
@@ -468,7 +468,7 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
                   ),
                 })
               }
-              className="w-full min-h-[42px] px-2.5 rounded bg-[#1E293B] border border-[#334155] text-sm tabular-nums text-[#F8FAFC]"
+              className="w-full min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-sm tabular-nums text-[#F4F4F5]"
             />
           </label>
         </div>
@@ -476,14 +476,14 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
 
       {/* Import & Backup */}
       <section className="px-4 py-5 space-y-2.5">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-[#94A3B8] pb-1">
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-[#9A9AA6] pb-1">
           Daten · Import & Backup
         </h2>
 
         <button
           type="button"
           onClick={() => setShowFitNotes(true)}
-          className="w-full min-h-[48px] px-3.5 rounded-md bg-[#1E293B] border border-[#38BDF8]/50 text-sm font-semibold text-[#38BDF8] flex items-center justify-between"
+          className="w-full min-h-[48px] px-3.5 rounded-md bg-[#1A1A1E] border border-[#84A98C]/50 text-sm font-semibold text-[#84A98C] hover:bg-[#222228] flex items-center justify-between transition-colors"
         >
           <span>FitNotes-CSV importieren</span>
           <FileUp className="w-4 h-4" />
@@ -493,23 +493,23 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
           <button
             type="button"
             onClick={() => void handleExportJson()}
-            className="min-h-[48px] px-3.5 rounded-md bg-[#1E293B] border border-[#334155] text-xs font-semibold text-[#F8FAFC] flex items-center justify-between"
+            className="min-h-[48px] px-3.5 rounded-md bg-[#1A1A1E] border border-[#2E2E36] hover:border-[#84A98C]/60 text-xs font-semibold text-[#F4F4F5] flex items-center justify-between transition-colors"
           >
             <span>JSON-Backup</span>
-            <Download className="w-4 h-4 text-[#38BDF8]" />
+            <Download className="w-4 h-4 text-[#84A98C]" />
           </button>
 
           <button
             type="button"
             onClick={() => void handleExportCsv()}
-            className="min-h-[48px] px-3.5 rounded-md bg-[#1E293B] border border-[#334155] text-xs font-semibold text-[#F8FAFC] flex items-center justify-between"
+            className="min-h-[48px] px-3.5 rounded-md bg-[#1A1A1E] border border-[#2E2E36] hover:border-[#52B788]/60 text-xs font-semibold text-[#F4F4F5] flex items-center justify-between transition-colors"
           >
             <span>CSV-Export</span>
-            <FileSpreadsheet className="w-4 h-4 text-[#22C55E]" />
+            <FileSpreadsheet className="w-4 h-4 text-[#52B788]" />
           </button>
         </div>
 
-        <label className="w-full min-h-[44px] px-3.5 rounded-md bg-[#1E293B] border border-[#334155] text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC] flex items-center justify-between cursor-pointer">
+        <label className="w-full min-h-[44px] px-3.5 rounded-md bg-[#1A1A1E] border border-[#2E2E36] text-xs font-medium text-[#9A9AA6] hover:text-[#F4F4F5] flex items-center justify-between cursor-pointer transition-colors">
           <span>JSON-Backup wiederherstellen</span>
           <Upload className="w-4 h-4" />
           <input
@@ -548,12 +548,12 @@ function SwitchButton({
       aria-checked={checked}
       onClick={onToggle}
       className={`min-w-[50px] min-h-[30px] rounded-full p-1 transition-colors shrink-0 ${
-        checked ? 'bg-[#38BDF8]' : 'bg-[#1E293B] border border-[#334155]'
+        checked ? 'bg-[#84A98C]' : 'bg-[#1A1A1E] border border-[#2E2E36]'
       }`}
     >
       <span
         className={`block w-5 h-5 rounded-full transition-transform ${
-          checked ? 'translate-x-5 bg-[#0F172A]' : 'translate-x-0 bg-[#94A3B8]'
+          checked ? 'translate-x-5 bg-[#111113]' : 'translate-x-0 bg-[#9A9AA6]'
         }`}
       />
     </button>
@@ -574,8 +574,8 @@ function ToggleRow({
   return (
     <div className="py-3 flex items-center justify-between gap-3">
       <div className="min-w-0">
-        <div className="text-sm font-medium text-[#F8FAFC]">{title}</div>
-        {subtitle && <div className="text-xs text-[#94A3B8] mt-0.5">{subtitle}</div>}
+        <div className="text-sm font-medium text-[#F4F4F5]">{title}</div>
+        {subtitle && <div className="text-xs text-[#9A9AA6] mt-0.5">{subtitle}</div>}
       </div>
       <SwitchButton checked={checked} label={title} onToggle={onToggle} />
     </div>

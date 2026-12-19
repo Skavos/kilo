@@ -8,6 +8,7 @@ import type {
 export interface DeviceWeightSpec {
   minIncrementKg: number;
   weightStepsKg?: number[];
+  maxWeightKg?: number;
 }
 
 export interface SetTargetSuggestion {
@@ -22,7 +23,11 @@ export interface SetTargetSuggestion {
 export interface ExerciseProgressionPlan {
   sets: SetTargetSuggestion[];
   summaryExplanation: string;
-  jointFrozen: boolean;
+}
+
+export interface PassiveRirSuggestion {
+  suggestedWeightKg: number;
+  message: string;
 }
 
 export function formatKgDe(value: number): string {
@@ -47,9 +52,14 @@ export function resolveDeviceWeightSpec(
     exercise.minIncrementKg ??
     (exercise.isBodyweight ? 0 : 2.5);
 
+  const rawMax = override?.maxWeightKg ?? exercise.maxWeightKg;
+  const maxWeightKg =
+    rawMax !== undefined && Number.isFinite(rawMax) && rawMax > 0 ? rawMax : undefined;
+
   return {
     minIncrementKg: Math.max(0, minIncrementKg),
     weightStepsKg: sortedSteps,
+    maxWeightKg,
   };
 }
 
@@ -59,11 +69,22 @@ export function snapToDeviceWeight(
 ): number {
   if (!Number.isFinite(desiredWeightKg) || desiredWeightKg <= 0) return 0;
 
+  const cappedDesired =
+    spec.maxWeightKg !== undefined
+      ? Math.min(desiredWeightKg, spec.maxWeightKg)
+      : desiredWeightKg;
+
   if (spec.weightStepsKg && spec.weightStepsKg.length > 0) {
-    let best = spec.weightStepsKg[0];
-    let bestDiff = Math.abs(desiredWeightKg - best);
-    for (const step of spec.weightStepsKg) {
-      const diff = Math.abs(desiredWeightKg - step);
+    const allowedSteps =
+      spec.maxWeightKg !== undefined
+        ? spec.weightStepsKg.filter((s) => s <= spec.maxWeightKg! + 1e-6)
+        : spec.weightStepsKg;
+    const pool = allowedSteps.length > 0 ? allowedSteps : spec.weightStepsKg;
+
+    let best = pool[0];
+    let bestDiff = Math.abs(cappedDesired - best);
+    for (const step of pool) {
+      const diff = Math.abs(cappedDesired - step);
       if (diff < bestDiff) {
         best = step;
         bestDiff = diff;
@@ -73,10 +94,13 @@ export function snapToDeviceWeight(
   }
 
   if (spec.minIncrementKg <= 0) {
-    return Math.round(desiredWeightKg * 4) / 4;
+    return Math.round(cappedDesired * 4) / 4;
   }
 
-  const snapped = Math.round(desiredWeightKg / spec.minIncrementKg) * spec.minIncrementKg;
+  let snapped = Math.round(cappedDesired / spec.minIncrementKg) * spec.minIncrementKg;
+  if (spec.maxWeightKg !== undefined && snapped > spec.maxWeightKg) {
+    snapped = spec.maxWeightKg;
+  }
   return Number(Math.max(0, snapped).toFixed(2));
 }
 
@@ -129,10 +153,14 @@ function formatPrevSet(log?: SetLog, isBodyweight?: boolean): string {
   return `${formatKgDe(log.weightKg)} × ${log.reps}${rirPart}`;
 }
 
+function formatEquipmentLimitMessage(maxWeightKg: number): string {
+  return `Gerätelimit (${formatKgDe(maxWeightKg)} kg) erreicht — +1 Wdh. vorgeschlagen.`;
+}
+
 /**
  * Generates adaptive working set targets for an exercise based on its last session,
- * progression mode, real machine weight steps, >12% rep-pivot, bodyweight handling,
- * joint-flag protection, and optional 1-Tap Deload mode.
+ * progression mode, real machine weight steps, equipment maxWeightKg limit,
+ * >12% rep-pivot, bodyweight handling, and optional 1-Tap Deload mode.
  */
 export function buildExerciseProgression(params: {
   exercise: Exercise;
@@ -143,6 +171,7 @@ export function buildExerciseProgression(params: {
 }): ExerciseProgressionPlan {
   const { exercise, planExercise, lastSessionWorkLogs, gymProfile, isDeload } = params;
   const spec = resolveDeviceWeightSpec(exercise, gymProfile);
+  const maxWeight = spec.maxWeightKg;
 
   const rawTargetSets = Math.max(0, planExercise.targetSets);
   const targetSets = isDeload
@@ -155,17 +184,17 @@ export function buildExerciseProgression(params: {
     return {
       sets: [],
       summaryExplanation: 'Reine Aufwärmübung ohne Arbeitssätze.',
-      jointFrozen: false,
     };
   }
 
   const sortedLastLogs = [...lastSessionWorkLogs].sort((a, b) => a.setIndex - b.setIndex);
   const hasHistory = sortedLastLogs.length > 0;
-  const jointFrozen = sortedLastLogs.some((log) => Boolean(log.jointFlag));
 
-  const baseWeight =
+  const rawBaseWeight =
     planExercise.initialWeightKg ??
     (exercise.isBodyweight ? 0 : spec.weightStepsKg?.[0] ?? 20);
+  const baseWeight =
+    maxWeight !== undefined && rawBaseWeight > maxWeight ? maxWeight : rawBaseWeight;
   const effectiveTargetRir = isDeload ? planExercise.targetRir + 2 : planExercise.targetRir;
 
   // No history yet: start with plan defaults (adjusted if Deload)
@@ -191,7 +220,6 @@ export function buildExerciseProgression(params: {
       summaryExplanation: isDeload
         ? `Deload aktiv: ${targetSets} Arbeitssätze mit ca. −10 % Last und Ziel-RIR ${effectiveTargetRir}.`
         : `Noch keine Historie für ${exercise.name} – Start mit Planvorgabe (${exercise.isBodyweight && startWeight === 0 ? 'Eigengewicht' : `${formatKgDe(startWeight)} kg`}, ${planExercise.repMin}–${planExercise.repMax} Reps @ ${planExercise.targetRir} RIR).`,
-      jointFrozen: false,
     };
   }
 
@@ -219,29 +247,6 @@ export function buildExerciseProgression(params: {
     return {
       sets,
       summaryExplanation: `Deload-Modus: ${targetSets} von ${rawTargetSets} Sätzen, ca. −10 % Last und +2 RIR zur Ermüdungsreduktion.`,
-      jointFrozen,
-    };
-  }
-
-  // Joint-flag protection: freeze load increases
-  if (jointFrozen) {
-    const flagLog = sortedLastLogs.find((l) => l.jointFlag);
-    const sets: SetTargetSuggestion[] = Array.from({ length: targetSets }, (_, idx) => {
-      const prev = sortedLastLogs[idx] ?? sortedLastLogs[sortedLastLogs.length - 1];
-      return {
-        setIndex: idx + 1,
-        weightKg: prev.weightKg,
-        reps: Math.min(prev.reps, planExercise.repMax),
-        targetRir: planExercise.targetRir,
-        previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-        reason: `Laststeigerung wegen Gelenk-Flag aus letzter Einheit pausiert.`,
-      };
-    });
-
-    return {
-      sets,
-      summaryExplanation: `Gelenkschutz aktiv (${flagLog?.jointFlag === 'knee' ? 'Knie' : flagLog?.jointFlag === 'shoulder' ? 'Schulter' : 'Ellbogen'} in letzter Einheit markiert): Gewicht bewusst eingefroren. Bei Bedarf per 1-Tap-Swap eine gelenkschonende Alternative wählen.`,
-      jointFrozen: true,
     };
   }
 
@@ -278,7 +283,6 @@ export function buildExerciseProgression(params: {
     return {
       sets,
       summaryExplanation: `Reine Eigengewicht-Übung (0 kg): Steuerung über Wiederholungen im Zielkorridor ${planExercise.repMin}–${planExercise.repMax} Reps @ ${planExercise.targetRir} RIR.`,
-      jointFrozen: false,
     };
   }
 
@@ -293,7 +297,34 @@ export function buildExerciseProgression(params: {
       });
 
     if (allHitMax) {
-      const nextUp = getNextWeightUp(refWeight, spec);
+      const rawNextUp = getNextWeightUp(refWeight, spec);
+
+      // Equipment limit check
+      if (maxWeight !== undefined && rawNextUp > maxWeight + 1e-6) {
+        if (refWeight >= maxWeight - 1e-6) {
+          const minLoggedReps = Math.min(
+            ...sortedLastLogs.slice(0, targetSets).map((l) => l.reps)
+          );
+          const nextReps = minLoggedReps + 1;
+          const limitMsg = formatEquipmentLimitMessage(maxWeight);
+          const sets = Array.from({ length: targetSets }, (_, idx) => ({
+            setIndex: idx + 1,
+            weightKg: maxWeight,
+            reps: nextReps,
+            targetRir: planExercise.targetRir,
+            previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
+            reason: limitMsg,
+          }));
+          return {
+            sets,
+            summaryExplanation: limitMsg,
+          };
+        }
+      }
+
+      const nextUp =
+        maxWeight !== undefined ? Math.min(rawNextUp, maxWeight) : rawNextUp;
+
       if (wouldExceedTwelvePercentJump(refWeight, nextUp)) {
         const jumpPct = Math.round(((nextUp - refWeight) / refWeight) * 100);
         const pivotReps = sortedLastLogs[0].reps + 1;
@@ -309,7 +340,6 @@ export function buildExerciseProgression(params: {
         return {
           sets,
           summaryExplanation: `${formatKgDe(refWeight)} kg × ${pivotReps} vorgeschlagen: Der nächste Geräteschritt (${formatKgDe(nextUp)} kg) wäre ein Sprung von +${jumpPct} % (> 12 %), daher automatischer Wechsel auf +1 Wiederholung.`,
-          jointFrozen: false,
         };
       }
 
@@ -325,45 +355,68 @@ export function buildExerciseProgression(params: {
       return {
         sets,
         summaryExplanation: `${formatKgDe(nextUp)} kg vorgeschlagen, weil alle ${targetSets} Sätze letzte Einheit mit ${planExercise.repMax} Reps @ ${planExercise.targetRir} RIR geschafft wurden. Rep-Ziel zurück auf ${planExercise.repMin}.`,
-        jointFrozen: false,
       };
     }
 
     // Not all sets hit repMax -> hold weight, nudge +1 rep where below repMax & within RIR
+    const atLimit = maxWeight !== undefined && refWeight >= maxWeight - 1e-6;
+    const holdWeight = atLimit ? maxWeight! : refWeight;
+
     const sets = Array.from({ length: targetSets }, (_, idx) => {
       const prev = sortedLastLogs[idx] ?? sortedLastLogs[sortedLastLogs.length - 1];
       const prevRir = prev.rir ?? planExercise.targetRir;
       const targetReps =
         prev.reps < planExercise.repMax && prevRir >= planExercise.targetRir
           ? prev.reps + 1
-          : Math.min(Math.max(prev.reps, planExercise.repMin), planExercise.repMax);
+          : atLimit
+            ? Math.max(prev.reps, planExercise.repMin)
+            : Math.min(Math.max(prev.reps, planExercise.repMin), planExercise.repMax);
 
       return {
         setIndex: idx + 1,
-        weightKg: refWeight,
+        weightKg: holdWeight,
         reps: targetReps,
         targetRir: planExercise.targetRir,
         previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-        reason: `Standard Double Progression: Gewicht bei ${formatKgDe(refWeight)} kg halten, bis alle ${targetSets} Sätze ${planExercise.repMax} Reps @ ${planExercise.targetRir} RIR erreichen.`,
+        reason: `Standard Double Progression: Gewicht bei ${formatKgDe(holdWeight)} kg halten, bis alle ${targetSets} Sätze ${planExercise.repMax} Reps @ ${planExercise.targetRir} RIR erreichen.`,
       };
     });
 
     return {
       sets,
-      summaryExplanation: `Gewicht konstant bei ${formatKgDe(refWeight)} kg, bis alle ${targetSets} Sätze ${planExercise.repMax} Reps @ ${planExercise.targetRir} RIR erreichen (Standard Double Progression).`,
-      jointFrozen: false,
+      summaryExplanation: `Gewicht konstant bei ${formatKgDe(holdWeight)} kg, bis alle ${targetSets} Sätze ${planExercise.repMax} Reps @ ${planExercise.targetRir} RIR erreichen (Standard Double Progression).`,
     };
   }
 
   // MODE 2: Dynamic Double Progression (DDP) — each set independently regulated
   if (planExercise.progressionMode === 'dynamic_dp') {
     const reasons: string[] = [];
+    let hitEquipmentLimit = false;
+
     const sets: SetTargetSuggestion[] = Array.from({ length: targetSets }, (_, idx) => {
       const prev = sortedLastLogs[idx] ?? sortedLastLogs[sortedLastLogs.length - 1];
       const prevRir = prev.rir ?? planExercise.targetRir;
 
       if (prev.reps >= planExercise.repMax && prevRir >= planExercise.targetRir) {
-        const nextUp = getNextWeightUp(prev.weightKg, spec);
+        const rawNextUp = getNextWeightUp(prev.weightKg, spec);
+
+        if (maxWeight !== undefined && rawNextUp > maxWeight + 1e-6 && prev.weightKg >= maxWeight - 1e-6) {
+          hitEquipmentLimit = true;
+          const limitMsg = formatEquipmentLimitMessage(maxWeight);
+          reasons.push(`Satz ${idx + 1}: ${limitMsg}`);
+          return {
+            setIndex: idx + 1,
+            weightKg: maxWeight,
+            reps: prev.reps + 1,
+            targetRir: planExercise.targetRir,
+            previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
+            reason: limitMsg,
+          };
+        }
+
+        const nextUp =
+          maxWeight !== undefined ? Math.min(rawNextUp, maxWeight) : rawNextUp;
+
         if (wouldExceedTwelvePercentJump(prev.weightKg, nextUp)) {
           const jumpPct = Math.round(((nextUp - prev.weightKg) / prev.weightKg) * 100);
           const pivotReps = prev.reps + 1;
@@ -401,38 +454,64 @@ export function buildExerciseProgression(params: {
         };
       }
 
+      const atLimit = maxWeight !== undefined && prev.weightKg >= maxWeight - 1e-6;
+      const holdWeight = atLimit ? maxWeight! : prev.weightKg;
       const nextReps =
         prevRir >= planExercise.targetRir
-          ? Math.min(planExercise.repMax, prev.reps + 1)
+          ? atLimit
+            ? prev.reps + 1
+            : Math.min(planExercise.repMax, prev.reps + 1)
           : prev.reps;
+
       return {
         setIndex: idx + 1,
-        weightKg: prev.weightKg,
+        weightKg: holdWeight,
         reps: nextReps,
         targetRir: planExercise.targetRir,
         previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-        reason: `Satz ${idx + 1}: Gewicht halten (${formatKgDe(prev.weightKg)} kg), Ziel ${nextReps} Reps @ ${planExercise.targetRir} RIR.`,
+        reason: `Satz ${idx + 1}: Gewicht halten (${formatKgDe(holdWeight)} kg), Ziel ${nextReps} Reps @ ${planExercise.targetRir} RIR.`,
       };
     });
 
     const summary =
-      reasons.length > 0
-        ? `Dynamic Double Progression (satzweise): ${reasons.join(' · ')}.`
-        : `Dynamic Double Progression: Jeder Satz arbeitet sich eigenständig Richtung ${planExercise.repMax} Reps @ ${planExercise.targetRir} RIR hoch.`;
+      hitEquipmentLimit && maxWeight !== undefined
+        ? formatEquipmentLimitMessage(maxWeight)
+        : reasons.length > 0
+          ? `Dynamic Double Progression (satzweise): ${reasons.join(' · ')}.`
+          : `Dynamic Double Progression: Jeder Satz arbeitet sich eigenständig Richtung ${planExercise.repMax} Reps @ ${planExercise.targetRir} RIR hoch.`;
 
     return {
       sets,
       summaryExplanation: summary,
-      jointFrozen: false,
     };
   }
 
   // MODE 3: RIR Autoregulation
+  let hitRirAutoLimit = false;
   const sets: SetTargetSuggestion[] = Array.from({ length: targetSets }, (_, idx) => {
     const prev = sortedLastLogs[idx] ?? sortedLastLogs[sortedLastLogs.length - 1];
     const prevRir = prev.rir ?? planExercise.targetRir;
     const rirDelta = prevRir - planExercise.targetRir;
     const rawAdjusted = prev.weightKg * (1 + rirDelta * 0.03);
+
+    if (
+      rirDelta > 0 &&
+      maxWeight !== undefined &&
+      rawAdjusted > maxWeight + 1e-6 &&
+      prev.weightKg >= maxWeight - 1e-6
+    ) {
+      hitRirAutoLimit = true;
+      const limitMsg = formatEquipmentLimitMessage(maxWeight);
+      return {
+        setIndex: idx + 1,
+        weightKg: maxWeight,
+        reps: prev.reps + 1,
+        targetRir: planExercise.targetRir,
+        previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
+        reason: limitMsg,
+      };
+    }
+
     const snapped = snapToDeviceWeight(rawAdjusted, spec);
     const finalWeight =
       rirDelta > 0 && wouldExceedTwelvePercentJump(prev.weightKg, snapped)
@@ -458,61 +537,44 @@ export function buildExerciseProgression(params: {
 
   return {
     sets,
-    summaryExplanation: `RIR-Autoregulation (±3 % pro RIR-Abweichung vom Ziel ${planExercise.targetRir} RIR), gerundet auf reale Geräteschritte.`,
-    jointFrozen: false,
+    summaryExplanation:
+      hitRirAutoLimit && maxWeight !== undefined
+        ? formatEquipmentLimitMessage(maxWeight)
+        : `RIR-Autoregulation (±3 % pro RIR-Abweichung vom Ziel ${planExercise.targetRir} RIR), gerundet auf reale Geräteschritte.`,
   };
 }
 
 /**
- * Live mid-workout adjustment: if the logged set's RIR deviates from targetRir,
- * adjusts the next uncompleted working set by ±3% per RIR point, snapped to real device steps.
+ * Purely passive live suggestion during an active workout (never auto-mutates set inputs).
+ * Only triggers on strong overexertion: loggedRir === 0 when targetRir >= 2.
  */
-export function computeLiveNextSetAdjustment(params: {
+export function computePassiveRirSuggestion(params: {
   loggedWeightKg: number;
   loggedRir?: number;
   targetRir: number;
   exercise: Exercise;
   gymProfile?: GymProfile;
-}): { adjustedWeightKg: number; explanation?: string } {
+}): PassiveRirSuggestion | null {
   const { loggedWeightKg, loggedRir, targetRir, exercise, gymProfile } = params;
-  if (loggedRir === undefined || loggedWeightKg <= 0) {
-    return { adjustedWeightKg: loggedWeightKg };
-  }
 
-  const delta = loggedRir - targetRir;
-  if (delta === 0) {
-    return { adjustedWeightKg: loggedWeightKg };
+  if (loggedRir !== 0 || targetRir < 2 || !Number.isFinite(loggedWeightKg) || loggedWeightKg <= 0) {
+    return null;
   }
 
   const spec = resolveDeviceWeightSpec(exercise, gymProfile);
-  const pctChange = delta * 0.03;
-  const rawNew = loggedWeightKg * (1 + pctChange);
-  const snapped = snapToDeviceWeight(rawNew, spec);
+  const pctChange = (loggedRir - targetRir) * 0.03; // e.g. -6% for targetRir=2
+  let suggested = snapToDeviceWeight(loggedWeightKg * (1 + pctChange), spec);
 
-  if (snapped === loggedWeightKg) {
-    // If 3% is smaller than half a step but deviation >= 2 RIR, step by 1 real device step
-    if (Math.abs(delta) >= 2) {
-      const stepped =
-        delta > 0
-          ? getNextWeightUp(loggedWeightKg, spec)
-          : getNextWeightDown(loggedWeightKg, spec);
-      if (delta > 0 && wouldExceedTwelvePercentJump(loggedWeightKg, stepped)) {
-        return { adjustedWeightKg: loggedWeightKg };
-      }
-      return {
-        adjustedWeightKg: stepped,
-        explanation: `Live-Anpassung (${loggedRir} statt ${targetRir} RIR): Folgesatz auf ${formatKgDe(stepped)} kg angepasst.`,
-      };
-    }
-    return { adjustedWeightKg: loggedWeightKg };
+  if (suggested >= loggedWeightKg) {
+    suggested = getNextWeightDown(loggedWeightKg, spec);
   }
 
-  if (delta > 0 && wouldExceedTwelvePercentJump(loggedWeightKg, snapped)) {
-    return { adjustedWeightKg: loggedWeightKg };
+  if (suggested >= loggedWeightKg || suggested <= 0) {
+    return null;
   }
 
   return {
-    adjustedWeightKg: snapped,
-    explanation: `Live-Anpassung (${loggedRir} statt ${targetRir} RIR, ${delta > 0 ? '+' : ''}${delta * 3} %): Folgesatz auf ${formatKgDe(snapped)} kg gesetzt.`,
+    suggestedWeightKg: suggested,
+    message: `Satz war am Limit — nächsten Satz auf ${formatKgDe(suggested)} kg reduzieren?`,
   };
 }

@@ -19,23 +19,31 @@ export type SetType = 'warmup' | 'work';
 export type JointFlag = 'knee' | 'shoulder' | 'elbow';
 export type EquipmentPreference = 'maschinen_kabel' | 'gemischt' | 'freihantel';
 
-export const MUSCLE_GROUPS = [
+export const MAIN_MUSCLE_GROUPS = [
   'Brust',
   'Rücken (Lat)',
   'Oberer Rücken',
+  'Quads',
+  'Hamstrings',
+  'Glutes',
   'Vordere Schulter',
   'Seitliche Schulter',
   'Hintere Schulter',
   'Bizeps',
   'Trizeps',
+] as const;
+
+export const SECONDARY_MUSCLE_GROUPS = [
   'Unterarme',
-  'Quads',
-  'Hamstrings',
-  'Glutes',
   'Waden',
+  'Core',
   'Adduktoren',
   'Unterer Rücken',
-  'Core',
+] as const;
+
+export const MUSCLE_GROUPS = [
+  ...MAIN_MUSCLE_GROUPS,
+  ...SECONDARY_MUSCLE_GROUPS,
 ] as const;
 
 export type MuscleGroup = (typeof MUSCLE_GROUPS)[number] | string;
@@ -58,6 +66,7 @@ export interface Exercise extends BaseEntity {
   defaultRestSec: number;
   minIncrementKg: number;
   weightStepsKg?: number[];
+  maxWeightKg?: number;
   pinnedNote?: string;
   isCustom: boolean;
   isExcluded: boolean;
@@ -68,12 +77,13 @@ export interface GymExerciseOverride {
   available: boolean;
   minIncrementKg?: number;
   weightStepsKg?: number[];
+  maxWeightKg?: number;
 }
 
 export interface GymProfile extends BaseEntity {
   name: string;
-  barWeightKg: number;
-  availablePlatesKg: number[];
+  barWeightKg?: number;
+  availablePlatesKg?: number[];
   exerciseOverrides: Record<string, GymExerciseOverride>;
 }
 
@@ -175,10 +185,10 @@ export interface ActiveWorkoutSetDraft {
   previousLabel: string;
   reason?: string;
   rir?: number;
-  jointFlag?: JointFlag;
   sessionNote?: string;
   completed: boolean;
   setLogId?: string;
+  isExtra?: boolean;
 }
 
 export interface ActiveWorkoutExerciseDraft {
@@ -194,9 +204,8 @@ export interface ActiveWorkoutExerciseDraft {
   restSec: number;
   sets: ActiveWorkoutSetDraft[];
   progressionExplanation: string;
-  liveAdjustmentNote?: string;
-  jointFrozen?: boolean;
   gripWarning?: boolean;
+  isAdHoc?: boolean;
 }
 
 export interface ActiveWorkoutState {
@@ -226,12 +235,6 @@ export const PROGRESSION_MODE_LABELS: Record<ProgressionMode, string> = {
   standard_dp: 'Alle Sätze voll → +kg',
   dynamic_dp: 'Satzweise steigern (DDP)',
   rir_auto: 'Nach RIR anpassen',
-};
-
-export const JOINT_FLAG_LABELS: Record<JointFlag, string> = {
-  knee: 'Knie zwickt',
-  shoulder: 'Schulter zwickt',
-  elbow: 'Ellbogen zwickt',
 };
 
 export const DAY_OF_WEEK_LABELS: Record<number, string> = {

@@ -1,4 +1,4 @@
-# Architektur, Datenmodell & Sportwissenschaftliche Engines
+# Architektur, Datenmodell & Sportwissenschaftliche Engines (v1.2)
 
 Dieses Dokument beschreibt die technische Struktur von `kilo` sowie die exakten Algorithmen der reinen Engine-Module unter `src/engine/`.
 
@@ -10,12 +10,12 @@ Definiert in [database.ts](file:///c:/Users/user/devbr/kilo/src/db/database.ts) 
 
 | Tabelle | Zweck & zentrale Felder |
 | :--- | :--- |
-| `exercises` | Übungsbibliothek (~50+ Seed-Übungen + eigene): `movementPattern`, `isCompound`, `isBodyweight`, `primaryMuscle`, `secondaryMuscles[]`, `sfrTier`, `gripDemand`, `defaultRestSec`, `minIncrementKg`, `weightStepsKg?`, `pinnedNote?`, `isCustom`, `isExcluded`, `excludeReason?`. |
-| `gymProfiles` | Studio-Profile: `barWeightKg` (Default 20), `availablePlatesKg[]`, `exerciseOverrides` (Verfügbarkeit, `minIncrementKg`, `weightStepsKg` pro Gerät). |
+| `exercises` | Übungsbibliothek (~50+ Seed-Übungen + eigene): `movementPattern`, `isCompound`, `isBodyweight`, `primaryMuscle`, `secondaryMuscles[]`, `sfrTier`, `gripDemand`, `defaultRestSec`, `minIncrementKg`, `weightStepsKg?`, `maxWeightKg?` (z. B. `105` bei `Adduktoren`), `pinnedNote?`, `isCustom`, `isExcluded`, `excludeReason?`. |
+| `gymProfiles` | Studio-Profile: `name`, `exerciseOverrides` (Geräteverfügbarkeit, `minIncrementKg`, `weightStepsKg`, `maxWeightKg` pro Gerät). |
 | `plans` | Trainingspläne (`name`, `isActive`). |
 | `planDays` | Tage eines Plans mit `orderIndex` und `exercises[]` (`exerciseId`, `warmupSets[]`, `targetSets`, `repMin`, `repMax`, `targetRir`, `progressionMode`, `defaultRestSec?`, `initialWeightKg?`). |
 | `workoutSessions` | Protokollierte Einheiten (`dateUtc`, `type: 'gym' \| 'external_load'`, `planDayId?`, `gymProfileId?`, `externalIntensity?`, `isDeload`, `completedAt?`). |
-| `setLogs` | Einzelne Sätze (`sessionId`, `exerciseId`, `plannedExerciseId`, `setIndex`, `setType: 'warmup' \| 'work'`, `weightKg`, `reps`, `rir?`, `jointFlag?`, `e1rmEst`, `sessionNote?`). Die getrennte Speicherung von `exerciseId` und `plannedExerciseId` hält Swaps und Stammübungen in allen Auswertungen sauber auseinander. |
+| `setLogs` | Einzelne Sätze (`sessionId`, `exerciseId`, `plannedExerciseId`, `setIndex`, `setType: 'warmup' \| 'work'`, `weightKg`, `reps`, `rir?`, `e1rmEst`, `sessionNote?`). Das optionale Feld `jointFlag?` bleibt aus Kompatibilitätsgründen im Typ erhalten, hat aber keinerlei UI- oder Logik-Effekt. Die getrennte Speicherung von `exerciseId` und `plannedExerciseId` hält Swaps und Stammübungen in allen Auswertungen sauber auseinander. |
 | `settings` | Globale Einstellungen (`weeklyGymTarget`, `enableExternalLoad`, `externalLoadLabel`, `weeklyExternalTarget`, `plannedExternalSchedule[]`, `pauseRanges[]`, Audio/Haptik/WakeLock/Notifications, Standard-Pausenzeiten). |
 
 ---
@@ -23,30 +23,34 @@ Definiert in [database.ts](file:///c:/Users/user/devbr/kilo/src/db/database.ts) 
 ## 2. Sportwissenschaftliche Engine-Module (`src/engine/`)
 
 ### 2.1 Adaptive Progression (`src/engine/progression.ts`)
-Steuert die Zielwerte beim Start einer Einheit sowie live während des Trainings:
+Steuert die Zielwerte beim Start einer Einheit sowie optionale passive Hinweise während des Trainings:
 
 1. **Geräte-Auflösung (`resolveDeviceWeightSpec`):**
-   - Prüft zuerst studio-spezifische Overrides im aktiven `GymProfile` (`weightStepsKg` / `minIncrementKg`), danach die Werte der Übung.
+   - Prüft zuerst studio-spezifische Overrides im aktiven `GymProfile` (`weightStepsKg` / `minIncrementKg` / `maxWeightKg`), danach die Werte der Übung.
    - Reale Steckgewichts-Listen (z. B. `[141, 157, 173, 189, 205]` oder `[3.75, 6.25, 8.75, 11.25, 13.75, 16.25]`) haben stets Vorrang vor linearen Inkrementen.
-2. **Drei Progressionsmodi pro Übung:**
+2. **Drei Progressionsmodi pro Übung (für die nächste Einheit):**
    - **Standard Double Progression (`standard_dp`, Default für Isolationen & Maschinen):** Gewicht bleibt konstant, bis *alle* Arbeitssätze der letzten Einheit `>= repMax` bei `>= targetRir` (ohne RIR-Eingabe wird `targetRir` angenommen) erreicht haben → Gewicht auf nächste reale Stufe anheben, Rep-Ziel auf `repMin` zurücksetzen.
    - **Dynamic Double Progression (`dynamic_dp`, Default für schwere Verbundübungen):** Jeder Arbeitssatz wird individuell gesteuert. Erreicht Satz 1 `repMax @ targetRir`, steigt nur Satz 1. Fällt Satz 3 unter `repMin`, sinkt nur Satz 3 um eine reale Gerätestufe.
    - **RIR-Autoregulation (`rir_auto`):** Passt die letzte Arbeitslast um `(lastRir - targetRir) × 3 %` an und rundet auf den nächsten realen Geräteschritt.
-3. **Live Mid-Workout RIR-Anpassung (`computeLiveNextSetAdjustment`):**
-   - Sobald im laufenden Workout auf einem Arbeitssatz ein `rir` abweichend vom `targetRir` gesetzt oder abgehakt wird (`delta = loggedRir - targetRir`), passt die Engine das Gewicht des **nächsten offenen Arbeitssatzes** sofort live um `delta × 3 %` an (gerundet auf reale Gerätestufen; bei `|delta| >= 2` mindestens 1 realer Geräteschritt, sofern kein >12-%-Sprung entsteht).
-   - Das Ergebnis erscheint sofort als transparenter Hinweis direkt in der Übungskarte.
-4. **Rep-Pivot (> 12-%-Regel):**
+3. **Gerätelimit (`maxWeightKg`):**
+   - Würde der nächste Progressionsschritt `maxWeightKg` überschreiten (z. B. `Adduktoren` mit Seed-Wert `105 kg`), bleibt das vorgeschlagene Gewicht für das nächste Training auf `maxWeightKg` und die Engine schaltet automatisch auf **+1 Wiederholung** um — ohne künstliche Obergrenze bei `repMax` und ohne Swap-Zwang.
+   - Im `(i)`-Info-Text steht sachlich: *„Gerätelimit (105 kg) erreicht — +1 Wdh. vorgeschlagen.“*
+4. **Rein passiver Live-RIR-Vorschlag (`computePassiveRirSuggestion`):**
+   - Im laufenden Workout werden offene Folgesätze beim Antippen von RIR **niemals automatisch überschrieben**.
+   - Nur bei deutlicher Überforderung (`loggedRir === 0` bei `targetRir >= 2`) erzeugt die Engine rein abgeleitet einen optionalen Chip: *„Satz war am Limit — nächsten Satz auf X kg reduzieren?“* (`Übernehmen` / `×`).
+   - Erst ein bewusster Tap auf `Übernehmen` ändert das Gewicht des nächsten offenen Satzes. Wechselt man RIR wieder weg von `0`, verschwindet der Hinweis sofort und kein Wert wurde verändert.
+5. **Rep-Pivot (> 12-%-Regel):**
    - Würde der nächste verfügbare Gewichtsschritt am Gerät einen relativen Sprung von **> 12 %** verursachen (z. B. Kurzhantel 8 kg → 10 kg = +25 %), wechselt die Engine automatisch von Gewichtssteigerung auf **+1 Wiederholung**.
-5. **Bodyweight (`isBodyweight: true` & `weightKg === 0`):**
+6. **Bodyweight (`isBodyweight: true` & `weightKg === 0`):**
    - Steuert reine Wiederholungs-Progression (z. B. Klimmzüge, One Arm Pullup) ohne falsche kg-Anhebungen.
-6. **Gelenk-Flag-Schutz:**
-   - War in der vorherigen Einheit derselben Übung ein `jointFlag` (`knee | shoulder | elbow`) gesetzt, friert die Engine Laststeigerungen vorübergehend ein (`jointFrozen: true`) und schlägt im 1-Tap-Swap bevorzugt gelenkschonende Alternativen vor.
 7. **1-Tap-Deload:**
    - Halbiert die Arbeitssätze (`Math.max(1, Math.min(2, Math.round(targetSets * 0.5)))`), reduziert die Arbeitslast um ~10 % (gerundet auf reale Gerätestufen) und erhöht das Ziel-RIR um `+2`.
 
-### 2.2 Volumen & Rollierende Konsistenz (`src/engine/volume.ts`)
+### 2.2 Volumen (Haupt- vs. Nebengruppen) & Rollierende Konsistenz (`src/engine/volume.ts`)
 - **Fraktionale Wochensätze:** Nur Arbeitssätze (`setType === 'work'`). Primärmuskel zählt **1,0**, jeder beteiligte Hilfsmuskel **0,5**.
-- **Zielkorridor:** `10–16` fraktionale Sätze pro Muskelgruppe und Woche (`< 10`: Aufbau/Noch X bis 10, `10–16`: Im Ziel, `> 16`: Über 16).
+- **Trennung in zwei Gruppen (`tier: 'main' | 'secondary'`):**
+  - **Hauptmuskelgruppen (Zielkorridor `10–16`):** `Brust`, `Rücken (Lat)`, `Oberer Rücken`, `Quads`, `Hamstrings`, `Glutes`, `Vordere Schulter`, `Seitliche Schulter`, `Hintere Schulter`, `Bizeps`, `Trizeps`. Status: `below` (`< 10`, Neutralgrau), `optimal` (`10–16`, Botanik-Grün), `high` (`> 16`, Amber).
+  - **Nebengruppen (rein informativ, `status: 'info'`):** `Unterarme`, `Waden`, `Core`, `Adduktoren`, `Unterer Rücken`. Keine Defizit-Labels, kein 10–16-Korridor, kein Junk-Volume-Druck.
 - **Plan-Check Session-Stacking:** Warnt im Plan-Editor, wenn eine einzelne Trainingseinheit **> 11 fraktionale Sätze** desselben Muskels stapelt.
 - **28-Tage-Konsistenz (Anti-Streak):**
   - Zählt absolvierte Gym-Einheiten in den letzten 7 und 28 Tagen.
@@ -55,21 +59,21 @@ Steuert die Zielwerte beim Start einer Einheit sowie live während des Trainings
 ### 2.3 Swap, Vorziehen & Reihenfolge-Optimierer (`src/engine/swap.ts`)
 - **1-Tap-Swap (`findSwapCandidates`):**
   - Filtert strikt nach `!isDeleted`, `!isExcluded` (Blacklist), identischem `movementPattern`, identischem `isCompound`-Typ und Verfügbarkeit im aktiven `GymProfile`.
-  - Sortiert Alternativen mit vorhandener eigener Historie sowie bei aktivem `preferLowGrip` (nach hartem Sparring) griffschonende Varianten (`gripDemand: 'low'`) und bei Gelenk-Flag besonders stabile Geräte (`sfrTier: 'high'`) nach oben.
+  - Sortiert Alternativen mit vorhandener eigener Historie sowie bei aktivem `preferLowGrip` (nach hartem Sparring) griffschonende Varianten (`gripDemand: 'low'`) und hohe SFR-Varianten nach oben.
 - **3-Swap-Übernahme (`detectRepeatedSwaps`):**
   - Prüft beim Workout-Abschluss, ob ein `plannedExerciseId` in den letzten 3 Einheiten in Folge gegen dieselbe Ersatzübung getauscht wurde, und bietet 1-Tap-Übernahme in den Plan an.
 - **Vorziehen mit Vorermüdungswarnung (`evaluatePullForwardOptions`):**
-  - Prüft beim Vorziehen einer späteren Übung, ob deren Haupt- oder Hilfsmuskel einen Zielmuskel der übersprungenen Verbundübung vorermüdet (z. B. Trizeps vor Brustpresse).
+  - Prüft beim Vorziehen einer späteren Übung, ob deren Haupt- oder Hilfsmuskel einen Zielmuskel der übersprungenen Verbundübung vorermüdet.
 - **Reihenfolge-Optimierer (`optimizeExerciseOrder`):**
-  - Sortiert mit Vorschau vor Übernahme: ZNS-/technisch schwere Verbundübungen (Squat/Hinge, niedrige/mittlere SFR) → sekundäre Verbundübungen (Maschinen/Kabel) → Isolationen → Core. Reine Aufwärmübungen (`targetSets === 0`) bleiben unmittelbar vor ihrem zugehörigen Bewegungsmuster.
+  - Sortiert mit Vorschau vor Übernahme: ZNS-/technisch schwere Verbundübungen (Squat/Hinge) → sekundäre Verbundübungen → Isolationen → Core. Reine Aufwärmübungen (`targetSets === 0`) bleiben unmittelbar vor ihrem zugehörigen Bewegungsmuster.
 
 ### 2.4 Kraftverlauf, Plateau vs. Ermüdung & Silver Lining (`src/engine/plateau.ts`)
 - **RIR-adjustiertes e1RM (Epley):**
   $$\text{e1RM} = \text{weightKg} \cdot \left(1 + \frac{\text{reps} + (\text{rir} \ ?? \ 2)}{30}\right)$$
   Primär kalibriert an Arbeitssätzen mit `reps <= 10` und `(rir ?? 2) <= 3` (Fallback auf alle gewichteten Arbeitssätze für Übungen im 12–20-Rep-Bereich).
-- **Ermüdungs-Regression:** Über ≥ 2 Übergänge stagniert/fällt das e1RM bei gleichzeitig *sinkender* RIR (mehr Anstrengung für gleiche oder geringere Leistung) → Deload-Vorschlag.
+- **Ermüdungs-Regression:** Über ≥ 2 Übergänge stagniert/fällt das e1RM bei gleichzeitig *sinkender* RIR → Deload-Vorschlag.
 - **Reiz-Plateau:** Über 3–4 Einheiten stagniert das e1RM (`< +1 %`) bei konstanter oder steigender RIR → Hinweis auf +2 Wochensätze, Rep-Range-Wechsel oder Variation.
-- **Silver-Lining-Generator:** Priorisiert neue Bestwerte (e1RM) → Last-/Rep-Steigerungen → Muskelgruppe im 10–16-Korridor → Deload-Bestätigung → ehrlichen Abschluss-Fallback.
+- **Silver-Lining-Generator:** Priorisiert neue Bestwerte (e1RM) → Last-/Rep-Steigerungen → Hauptmuskelgruppe im 10–16-Korridor → Deload-Bestätigung → ehrlichen Abschluss-Fallback.
 
 ### 2.5 Erholungs-Nudges (`src/engine/recovery.ts`)
 - Zählt aufeinanderfolgende intensive Tage (abgeschlossene Non-Deload-Gym-Einheiten + ggf. hartes Sparring) → Hinweis ab ≥ 3 Tagen (Deload-Hinweis ab ≥ 4 Tagen).
@@ -79,10 +83,9 @@ Steuert die Zielwerte beim Start einer Einheit sowie live während des Trainings
 ### 2.6 Geführter Plan-Assistent (`src/engine/planBuilder.ts`)
 - Baut stabile 2- bis 6-Tage-Splits (`GK`, `OK/UK`, `OK/UK/PPL`, `PPL ×2`), ignoriert strikt `isExcluded`-Übungen, gewichtet nach Equipment-Präferenz (`maschinen_kabel | gemischt | freihantel`), optimiert die Tagesreihenfolge und entkoppelt bei aktiven externen Terminen schwere Beintage sowie grifflastige Übungen.
 
-### 2.7 FitNotes-CSV-Importer, Backup & Scheibenrechner (`fitnotesImport.ts`, `plates.ts`)
-- **FitNotes-Importer:** Parst das Standard-CSV (`Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time,Comment`), konvertiert `lbs → kg` (auf 0,25 kg gerundet), überspringt defekte Zeilen sauber, mappt bekannte Übungen über Normalisierung + Alias-Tabelle, bietet Mapping-UI für unbekannte Namen und schlägt Sätze mit `< 75 %` des Tages-Maximalgewichts derselben Übung als bestätigbare Warm-ups vor.
+### 2.7 FitNotes-CSV-Importer & Backup (`src/engine/fitnotesImport.ts`)
+- **FitNotes-Importer:** Parst das Standard-CSV, konvertiert `lbs → kg` (auf 0,25 kg gerundet), überspringt defekte Zeilen sauber, mappt bekannte Übungen über Normalisierung + Alias-Tabelle, bietet Mapping-UI für unbekannte Namen und schlägt Sätze mit `< 75 %` des Tages-Maximalgewichts derselben Übung als bestätigbare Warm-ups vor.
 - **JSON-Backup/Restore & CSV-Export:** Vollständiger Dump aller 7 IndexedDB-Tabellen (inkl. 1-Tap-Restore mit Struktur-Validierung) sowie flacher CSV-Export aller Sätze.
-- **Scheibenrechner (`plates.ts`):** Greedy-Berechnung pro Seite ab `barWeightKg` auf Basis von `availablePlatesKg` inkl. Abweichungshinweis.
 
 ---
 

@@ -455,7 +455,6 @@ export async function exportSetLogsAsCsv(): Promise<string> {
     'WeightKg',
     'Reps',
     'RIR',
-    'JointFlag',
     'e1RM',
     'Note',
   ].join(',');
@@ -483,7 +482,6 @@ export async function exportSetLogsAsCsv(): Promise<string> {
       escapeCsvField(l.weightKg),
       escapeCsvField(l.reps),
       escapeCsvField(l.rir),
-      escapeCsvField(l.jointFlag),
       escapeCsvField(l.e1rmEst),
       escapeCsvField(l.sessionNote),
     ].join(',');

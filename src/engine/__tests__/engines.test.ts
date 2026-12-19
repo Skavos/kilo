@@ -3,16 +3,20 @@ import { SEED_EXERCISES } from '../../db/seed';
 import { parseFitNotesCsv } from '../fitnotesImport';
 import { buildGuidedPlan } from '../planBuilder';
 import { analyzeExerciseTrend, calculateRirAdjustedE1rm } from '../plateau';
-import { calculatePlatesPerSide } from '../plates';
 import {
   buildExerciseProgression,
-  computeLiveNextSetAdjustment,
+  computePassiveRirSuggestion,
 } from '../progression';
 import { findSwapCandidates, optimizeExerciseOrder } from '../swap';
-import { computePlanVolumeCheck, computeRollingConsistency } from '../volume';
+import {
+  computePlanVolumeCheck,
+  computeRollingConsistency,
+  isSecondaryMuscleGroup,
+} from '../volume';
 import type {
   AppSettings,
   Exercise,
+  GymProfile,
   PlanDay,
   PlanDayExercise,
   SetLog,
@@ -146,30 +150,141 @@ describe('Progression Engine', () => {
     expect(plan.sets[1].reps).toBe(6);
   });
 
-  it('freezes load increases when last session had a jointFlag', () => {
-    const plan = buildExerciseProgression({
-      exercise: makeExercise({ minIncrementKg: 5 }),
-      planExercise: makePlanExercise({ repMin: 8, repMax: 10, targetSets: 2 }),
+  it('respects equipment maxWeightKg limit (e.g. Adduktoren 105 kg) and switches to +1 rep without repMax cap', () => {
+    const adductorSeed = SEED_EXERCISES.find((e) => e.id === 'ex-adductors');
+    expect(adductorSeed?.maxWeightKg).toBe(105);
+
+    const adductors = makeExercise({
+      id: 'ex-adductors',
+      name: 'Adduktoren',
+      isCompound: false,
+      primaryMuscle: 'Adduktoren',
+      secondaryMuscles: [],
+      minIncrementKg: 5,
+      maxWeightKg: 105,
+    });
+
+    // Standard DP at maxWeightKg & repMax (15 -> 16)
+    const plan1 = buildExerciseProgression({
+      exercise: adductors,
+      planExercise: makePlanExercise({
+        exerciseId: 'ex-adductors',
+        progressionMode: 'standard_dp',
+        repMin: 12,
+        repMax: 15,
+        targetRir: 1,
+        targetSets: 2,
+      }),
       lastSessionWorkLogs: [
-        makeLog({ setIndex: 1, weightKg: 100, reps: 10, rir: 2, jointFlag: 'shoulder' }),
-        makeLog({ setIndex: 2, weightKg: 100, reps: 10, rir: 2 }),
+        makeLog({ exerciseId: 'ex-adductors', setIndex: 1, weightKg: 105, reps: 15, rir: 1 }),
+        makeLog({ exerciseId: 'ex-adductors', setIndex: 2, weightKg: 105, reps: 15, rir: 1 }),
       ],
       isDeload: false,
     });
-    expect(plan.jointFrozen).toBe(true);
-    expect(plan.sets[0].weightKg).toBe(100);
+    expect(plan1.sets[0].weightKg).toBe(105);
+    expect(plan1.sets[0].reps).toBe(16);
+    expect(plan1.summaryExplanation).toBe('Gerätelimit (105 kg) erreicht — +1 Wdh. vorgeschlagen.');
+
+    // Continues above repMax without artificial ceiling (16 -> 17)
+    const plan2 = buildExerciseProgression({
+      exercise: adductors,
+      planExercise: makePlanExercise({
+        exerciseId: 'ex-adductors',
+        progressionMode: 'standard_dp',
+        repMin: 12,
+        repMax: 15,
+        targetRir: 1,
+        targetSets: 2,
+      }),
+      lastSessionWorkLogs: [
+        makeLog({ exerciseId: 'ex-adductors', setIndex: 1, weightKg: 105, reps: 16, rir: 1 }),
+        makeLog({ exerciseId: 'ex-adductors', setIndex: 2, weightKg: 105, reps: 16, rir: 1 }),
+      ],
+      isDeload: false,
+    });
+    expect(plan2.sets[0].weightKg).toBe(105);
+    expect(plan2.sets[0].reps).toBe(17);
+
+    // GymProfile maxWeightKg override also caps Dynamic DP
+    const gymWithLimit: GymProfile = {
+      id: 'gym-1',
+      name: 'Studio',
+      exerciseOverrides: {
+        'ex-test': { available: true, maxWeightKg: 100 },
+      },
+      updatedAt: '2026-01-01T00:00:00Z',
+      isDeleted: false,
+    };
+    const ddpLimitPlan = buildExerciseProgression({
+      exercise: makeExercise({ minIncrementKg: 5 }),
+      planExercise: makePlanExercise({
+        progressionMode: 'dynamic_dp',
+        repMin: 8,
+        repMax: 12,
+        targetRir: 2,
+        targetSets: 2,
+      }),
+      lastSessionWorkLogs: [
+        makeLog({ setIndex: 1, weightKg: 100, reps: 12, rir: 2 }),
+        makeLog({ setIndex: 2, weightKg: 100, reps: 12, rir: 2 }),
+      ],
+      gymProfile: gymWithLimit,
+      isDeload: false,
+    });
+    expect(ddpLimitPlan.sets[0].weightKg).toBe(100);
+    expect(ddpLimitPlan.sets[0].reps).toBe(13);
+    expect(ddpLimitPlan.summaryExplanation).toContain('Gerätelimit (100 kg) erreicht');
   });
 
-  it('adjusts next set live mid-workout when logged RIR deviates from targetRir', () => {
+  it('offers passive live RIR reduction ONLY when loggedRir === 0 and targetRir >= 2', () => {
     const ex = makeExercise({ minIncrementKg: 2.5 });
-    const adj = computeLiveNextSetAdjustment({
+
+    // Triggers on loggedRir === 0 with targetRir === 2
+    const offer = computePassiveRirSuggestion({
       loggedWeightKg: 100,
-      loggedRir: 0, // 2 below targetRir=2 -> -6% -> 94 -> snapped to 95
+      loggedRir: 0,
       targetRir: 2,
       exercise: ex,
     });
-    expect(adj.adjustedWeightKg).toBe(95);
-    expect(adj.explanation).toBeTruthy();
+    expect(offer).not.toBeNull();
+    expect(offer?.suggestedWeightKg).toBe(95);
+    expect(offer?.message).toContain('95 kg');
+
+    // Does NOT trigger if RIR switched back to 2 or 1 or undefined
+    expect(
+      computePassiveRirSuggestion({
+        loggedWeightKg: 100,
+        loggedRir: 2,
+        targetRir: 2,
+        exercise: ex,
+      })
+    ).toBeNull();
+    expect(
+      computePassiveRirSuggestion({
+        loggedWeightKg: 100,
+        loggedRir: 1,
+        targetRir: 2,
+        exercise: ex,
+      })
+    ).toBeNull();
+    expect(
+      computePassiveRirSuggestion({
+        loggedWeightKg: 100,
+        loggedRir: undefined,
+        targetRir: 2,
+        exercise: ex,
+      })
+    ).toBeNull();
+
+    // Does NOT trigger when targetRir < 2 (e.g. isolation targeting 1 RIR)
+    expect(
+      computePassiveRirSuggestion({
+        loggedWeightKg: 100,
+        loggedRir: 0,
+        targetRir: 1,
+        exercise: ex,
+      })
+    ).toBeNull();
   });
 
   it('applies 1-Tap Deload (-50% sets, -10% load, +2 RIR)', () => {
@@ -232,7 +347,56 @@ describe('Blacklist, Swap, Plan Wizard & Order Optimizer', () => {
   });
 });
 
-describe('Volume, Consistency, Plateau, Plates & FitNotes CSV', () => {
+describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV', () => {
+  it('separates main muscle groups (10-16 corridor) from informative secondary groups', () => {
+    expect(isSecondaryMuscleGroup('Brust')).toBe(false);
+    expect(isSecondaryMuscleGroup('Quads')).toBe(false);
+    expect(isSecondaryMuscleGroup('Unterarme')).toBe(true);
+    expect(isSecondaryMuscleGroup('Waden')).toBe(true);
+    expect(isSecondaryMuscleGroup('Core')).toBe(true);
+    expect(isSecondaryMuscleGroup('Adduktoren')).toBe(true);
+    expect(isSecondaryMuscleGroup('Unterer Rücken')).toBe(true);
+
+    const exChest = makeExercise({
+      id: 'ex-chest',
+      primaryMuscle: 'Brust',
+      secondaryMuscles: [],
+    });
+    const exCalf = makeExercise({
+      id: 'ex-calf',
+      primaryMuscle: 'Waden',
+      secondaryMuscles: [],
+      isCompound: false,
+    });
+    const day: PlanDay = {
+      id: 'd1',
+      planId: 'p1',
+      name: 'Tag 1',
+      orderIndex: 0,
+      exercises: [
+        makePlanExercise({ id: 'p1', exerciseId: 'ex-chest', targetSets: 12 }),
+        makePlanExercise({ id: 'p2', exerciseId: 'ex-calf', targetSets: 6 }),
+      ],
+      updatedAt: '2026-01-01T00:00:00Z',
+      isDeleted: false,
+    };
+
+    const check = computePlanVolumeCheck(
+      [day],
+      new Map([
+        [exChest.id, exChest],
+        [exCalf.id, exCalf],
+      ])
+    );
+
+    const chestVol = check.weeklyVolume.find((v) => v.muscle === 'Brust');
+    const calfVol = check.weeklyVolume.find((v) => v.muscle === 'Waden');
+    expect(chestVol?.tier).toBe('main');
+    expect(chestVol?.status).toBe('optimal');
+    expect(calfVol?.tier).toBe('secondary');
+    expect(calfVol?.status).toBe('info');
+  });
+
   it('excludes Pause/Urlaub ranges from 28-day rolling consistency', () => {
     const now = new Date('2026-05-28T12:00:00Z');
     const settings: AppSettings = {
@@ -324,15 +488,5 @@ describe('Volume, Consistency, Plateau, Plates & FitNotes CSV', () => {
     expect(res.rows[0].isSuggestedWarmup).toBe(true);
     expect(res.rows[1].isSuggestedWarmup).toBe(false);
     expect(res.rows[1].weightKg).toBeCloseTo(99.75, 1);
-  });
-
-  it('calculates plates per side cleanly', () => {
-    const calc = calculatePlatesPerSide(100, 20, [25, 20, 10, 5, 2.5, 1.25]);
-    expect(calc.achievableWeightKg).toBe(100);
-    expect(calc.perSide).toEqual([
-      { plateKg: 25, count: 1 },
-      { plateKg: 10, count: 1 },
-      { plateKg: 5, count: 1 },
-    ]);
   });
 });

@@ -111,15 +111,15 @@ export function ProgressView({
 
   return (
     <div className="flex flex-col">
-      <header className="px-4 pt-safe py-4 border-b border-[#334155]/70">
-        <h1 className="text-xl font-bold tracking-tight text-[#F8FAFC]">Fortschritt</h1>
+      <header className="px-4 pt-safe py-4 border-b border-[#2E2E36]/80">
+        <h1 className="text-xl font-bold tracking-tight text-[#F4F4F5]">Fortschritt</h1>
       </header>
 
       {/* Plateau & Fatigue Alerts (only shown when actionable) */}
       {alerts.length > 0 && (
         <section
           aria-label="Hinweise"
-          className="border-b border-[#334155]/70 divide-y divide-[#334155]/50"
+          className="border-b border-[#2E2E36]/80 divide-y divide-[#2E2E36]/50"
         >
           {alerts.map((alert) => {
             const ex = exercisesById.get(alert.exerciseId);
@@ -130,13 +130,13 @@ export function ProgressView({
                 className={`px-4 py-3.5 border-l-[3px] space-y-1 ${
                   isFatigue
                     ? 'border-l-[#F59E0B] bg-[#F59E0B]/[0.05]'
-                    : 'border-l-[#38BDF8] bg-[#38BDF8]/[0.05]'
+                    : 'border-l-[#84A98C] bg-[#84A98C]/[0.06]'
                 }`}
               >
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#F8FAFC]">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#F4F4F5]">
                   <AlertTriangle
                     className={`w-4 h-4 shrink-0 ${
-                      isFatigue ? 'text-[#F59E0B]' : 'text-[#38BDF8]'
+                      isFatigue ? 'text-[#F59E0B]' : 'text-[#84A98C]'
                     }`}
                   />
                   <span>
@@ -144,7 +144,7 @@ export function ProgressView({
                     {isFatigue ? 'Deload prüfen' : 'Plateau'}
                   </span>
                 </div>
-                <p className="text-xs leading-relaxed text-[#94A3B8]">
+                <p className="text-xs leading-relaxed text-[#9A9AA6]">
                   {alert.message}
                 </p>
               </div>
@@ -153,22 +153,22 @@ export function ProgressView({
         </section>
       )}
 
-      {/* 7-Day Weekly Volume with clear 10..16 Scale */}
-      <section aria-label="Wochenvolumen" className="px-4 py-5 border-b border-[#334155]/70 space-y-3">
+      {/* 7-Day Weekly Volume with Main vs Secondary Muscle Separation */}
+      <section aria-label="Wochenvolumen" className="px-4 py-5 border-b border-[#2E2E36]/80 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-[#94A3B8]">
-            Wochenvolumen · letzte 7 Tage (Ziel 10–16)
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-[#9A9AA6]">
+            Wochenvolumen · letzte 7 Tage
           </h2>
           <button
             type="button"
             onClick={() =>
               onShowInfo(
-                'Wochenvolumen (Ziel 10–16 Sätze)',
-                'Zählt alle abgeschlossenen Arbeitssätze der letzten 7 Tage. Hauptmuskel zählt 1,0 Satz, beteiligte Hilfsmuskeln 0,5 Sätze. Zwischen 10 und 16 Sätzen (grüner Bereich) liegt der produktive Bereich für Muskelaufbau.'
+                'Wochenvolumen (Haupt- & Nebengruppen)',
+                'Zählt alle abgeschlossenen Arbeitssätze der letzten 7 Tage (Hauptmuskel 1,0 / Hilfsmuskel 0,5). Große Hauptmuskelgruppen werden gegen den Zielkorridor 10–16 geprüft; Nebengruppen wie Unterarme, Waden oder Core erscheinen rein informativ ohne Defizit-Druck.'
               )
             }
             aria-label="Wie wird das Wochenvolumen berechnet?"
-            className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#94A3B8] hover:text-[#38BDF8]"
+            className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#9A9AA6] hover:text-[#84A98C]"
           >
             <Info className="w-4 h-4" />
           </button>
@@ -181,9 +181,9 @@ export function ProgressView({
       </section>
 
       {/* Strength Progression per Exercise */}
-      <section aria-label="Kraftverlauf" className="px-4 py-5 border-b border-[#334155]/70 space-y-4">
+      <section aria-label="Kraftverlauf" className="px-4 py-5 border-b border-[#2E2E36]/80 space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-[#94A3B8]">
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-[#9A9AA6]">
             Kraftverlauf (1RM-Schätzung)
           </h2>
           <button
@@ -195,14 +195,14 @@ export function ProgressView({
               )
             }
             aria-label="Was ist die 1RM-Schätzung?"
-            className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#94A3B8] hover:text-[#38BDF8]"
+            className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#9A9AA6] hover:text-[#84A98C]"
           >
             <Info className="w-4 h-4" />
           </button>
         </div>
 
         {trainedExerciseIds.length === 0 ? (
-          <p className="text-sm text-[#94A3B8]">
+          <p className="text-sm text-[#9A9AA6]">
             Noch keine abgeschlossenen Übungen vorhanden.
           </p>
         ) : (
@@ -211,10 +211,10 @@ export function ProgressView({
               aria-label="Übung wählen"
               value={activeExId}
               onChange={(e) => setSelectedExId(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-md bg-[#1E293B] border border-[#334155] text-sm font-medium text-[#F8FAFC]"
+              className="w-full min-h-[44px] px-3 rounded-md bg-[#1A1A1E] border border-[#2E2E36] text-sm font-medium text-[#F4F4F5]"
             >
               {trainedExerciseIds.map((id) => (
-                <option key={id} value={id} className="bg-[#1E293B]">
+                <option key={id} value={id} className="bg-[#1A1A1E]">
                   {exercisesById.get(id)?.name ?? id}
                 </option>
               ))}
@@ -222,24 +222,24 @@ export function ProgressView({
 
             {selectedExercise?.isBodyweight &&
             (!selectedTrend || selectedTrend.points.length === 0) ? (
-              <p className="text-xs text-[#94A3B8]">
+              <p className="text-xs text-[#9A9AA6]">
                 Eigengewicht-Übung (0 kg) – Fortschritt läuft direkt über mehr Wiederholungen.
               </p>
             ) : selectedTrend && selectedTrend.points.length > 0 ? (
               <div className="space-y-3">
                 <div className="flex items-baseline justify-between gap-2">
-                  <div className="text-3xl font-bold text-[#F8FAFC] tabular-nums leading-none">
+                  <div className="text-3xl font-bold text-[#F4F4F5] tabular-nums leading-none">
                     {formatKgDe(selectedTrend.latestE1rm)}{' '}
-                    <span className="text-sm font-normal text-[#94A3B8]">kg</span>
+                    <span className="text-sm font-normal text-[#9A9AA6]">kg</span>
                   </div>
                   {selectedTrend.points.length >= 2 && (
                     <span
                       className={`text-xs font-semibold tabular-nums ${
                         selectedTrend.deltaE1rmPct > 0
-                          ? 'text-[#22C55E]'
+                          ? 'text-[#52B788]'
                           : selectedTrend.deltaE1rmPct < 0
                             ? 'text-[#F59E0B]'
-                            : 'text-[#94A3B8]'
+                            : 'text-[#9A9AA6]'
                       }`}
                     >
                       {selectedTrend.deltaE1rmPct > 0 ? '+' : ''}
@@ -257,12 +257,12 @@ export function ProgressView({
                     accentColor={
                       selectedTrend.status === 'fatigue_regression'
                         ? '#F59E0B'
-                        : '#38BDF8'
+                        : '#84A98C'
                     }
                   />
                 )}
 
-                <div className="divide-y divide-[#334155]/50 border-t border-[#334155]/70">
+                <div className="divide-y divide-[#2E2E36]/50 border-t border-[#2E2E36]/70">
                   {[...selectedTrend.points]
                     .reverse()
                     .slice(0, 5)
@@ -271,11 +271,11 @@ export function ProgressView({
                         key={pt.sessionId}
                         className="py-2 flex items-baseline justify-between text-xs tabular-nums"
                       >
-                        <span className="text-[#94A3B8]">{formatDateDe(pt.dateUtc)}</span>
-                        <span className="text-[#F8FAFC]">
+                        <span className="text-[#9A9AA6]">{formatDateDe(pt.dateUtc)}</span>
+                        <span className="text-[#F4F4F5]">
                           {formatKgDe(pt.bestWeightKg)} kg × {pt.bestReps} (RIR {pt.avgRir})
                         </span>
-                        <span className="text-[#38BDF8] font-semibold">
+                        <span className="text-[#84A98C] font-semibold">
                           {formatKgDe(pt.bestE1rm)} kg
                         </span>
                       </div>
@@ -283,7 +283,7 @@ export function ProgressView({
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-[#94A3B8]">Keine gewichteten Sätze vorhanden.</p>
+              <p className="text-xs text-[#9A9AA6]">Keine gewichteten Sätze vorhanden.</p>
             )}
           </>
         )}
@@ -291,14 +291,14 @@ export function ProgressView({
 
       {/* Workout History */}
       <section aria-label="Historie" className="px-4 py-5 space-y-2">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-[#94A3B8] pb-1">
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-[#9A9AA6] pb-1">
           Historie ({completedSessions.length})
         </h2>
 
         {completedSessions.length === 0 ? (
-          <p className="text-sm text-[#94A3B8]">Noch keine Einheiten gespeichert.</p>
+          <p className="text-sm text-[#9A9AA6]">Noch keine Einheiten gespeichert.</p>
         ) : (
-          <div className="divide-y divide-[#334155]/60 border-t border-[#334155]/70">
+          <div className="divide-y divide-[#2E2E36]/60 border-t border-[#2E2E36]/70">
             {completedSessions.slice(0, 30).map((sess) => {
               const isExpanded = expandedSessionId === sess.id;
               const logs = setLogs.filter(
@@ -315,7 +315,7 @@ export function ProgressView({
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-[#F8FAFC] truncate">
+                        <span className="text-sm font-semibold text-[#F4F4F5] truncate">
                           {sess.type === 'external_load'
                             ? `${settings.externalLoadLabel} · ${
                                 sess.externalIntensity === 'hard_sparring'
@@ -325,27 +325,27 @@ export function ProgressView({
                             : sess.planDayName || 'Gym-Einheit'}
                         </span>
                         {sess.isDeload && (
-                          <span className="text-[11px] font-semibold text-[#38BDF8]">
+                          <span className="text-[11px] font-semibold text-[#84A98C]">
                             Deload
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-[#94A3B8] tabular-nums">
+                      <div className="text-xs text-[#9A9AA6] tabular-nums">
                         {formatDateDe(sess.dateUtc)}
                         {sess.type === 'gym' && ` · ${workLogs.length} Arbeitssätze`}
                       </div>
                     </div>
                     {isExpanded ? (
-                      <ChevronUp className="w-4 h-4 text-[#94A3B8] shrink-0" />
+                      <ChevronUp className="w-4 h-4 text-[#9A9AA6] shrink-0" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-[#94A3B8] shrink-0" />
+                      <ChevronDown className="w-4 h-4 text-[#9A9AA6] shrink-0" />
                     )}
                   </button>
 
                   {isExpanded && (
                     <div className="pb-3.5 space-y-2.5">
                       {sess.type === 'gym' && workLogs.length > 0 && (
-                        <div className="space-y-1.5 pl-3 border-l-2 border-[#334155]">
+                        <div className="space-y-1.5 pl-3 border-l-2 border-[#2E2E36]">
                           {workLogs.map((l) => {
                             const ex = exercisesById.get(l.exerciseId);
                             return (
@@ -353,13 +353,13 @@ export function ProgressView({
                                 key={l.id}
                                 className="flex items-baseline justify-between text-xs tabular-nums"
                               >
-                                <span className="text-[#F8FAFC] truncate pr-2">
+                                <span className="text-[#F4F4F5] truncate pr-2">
                                   {ex?.name ?? l.exerciseId}
                                   {l.exerciseId !== l.plannedExerciseId && (
-                                    <span className="text-[#38BDF8] ml-1">(Swap)</span>
+                                    <span className="text-[#84A98C] ml-1">(Swap)</span>
                                   )}
                                 </span>
-                                <span className="text-[#94A3B8] shrink-0">
+                                <span className="text-[#9A9AA6] shrink-0">
                                   {l.weightKg > 0 ? `${formatKgDe(l.weightKg)} kg` : 'BW'} × {l.reps}
                                   {l.rir !== undefined ? ` · RIR ${l.rir}` : ''}
                                 </span>

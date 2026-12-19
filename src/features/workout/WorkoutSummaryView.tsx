@@ -35,14 +35,14 @@ export function WorkoutSummaryView({
       <div className="space-y-6">
         {/* Calm Header */}
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#22C55E]">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#52B788]">
             <CheckCircle2 className="w-4 h-4" />
             <span>{isDeload ? 'Deload gespeichert' : 'Einheit gespeichert'}</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#F4F4F5]">
             {planDayName}
           </h1>
-          <div className="flex items-center gap-3 text-sm text-[#94A3B8] tabular-nums">
+          <div className="flex items-center gap-3 text-sm text-[#9A9AA6] tabular-nums">
             <span>{completedWorkSets} Arbeitssätze</span>
             <span aria-hidden="true">·</span>
             <span>{exercisesCount} Übungen</span>
@@ -57,19 +57,19 @@ export function WorkoutSummaryView({
 
         {/* Peak-End Rule: Silver Lining Highlights */}
         <section aria-label="Highlights dieser Einheit" className="space-y-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#9A9AA6]">
             Positives Signal
           </h2>
           <div className="space-y-2.5">
             {highlights.map((item, idx) => (
               <div
                 key={`${item.headline}-${idx}`}
-                className="rounded-lg bg-[#1E293B] border border-[#334155] border-l-[3px] border-l-[#22C55E] p-4 space-y-1"
+                className="rounded-lg bg-[#1A1A1E] border border-[#2E2E36] border-l-[3px] border-l-[#52B788] p-4 space-y-1"
               >
-                <div className="text-sm font-semibold text-[#F8FAFC]">
+                <div className="text-sm font-semibold text-[#F4F4F5]">
                   {item.headline}
                 </div>
-                <p className="text-xs leading-relaxed text-[#94A3B8]">
+                <p className="text-xs leading-relaxed text-[#9A9AA6]">
                   {item.detail}
                 </p>
               </div>
@@ -80,7 +80,7 @@ export function WorkoutSummaryView({
         {/* 3-Consecutive-Swaps Plan Update Prompt */}
         {permanentSwapSuggestions.length > 0 && (
           <section aria-label="Plan-Anpassung" className="space-y-2.5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#84A98C]">
               Plan dauerhaft aktualisieren?
             </h2>
             {permanentSwapSuggestions.map((sug) => {
@@ -90,11 +90,11 @@ export function WorkoutSummaryView({
               return (
                 <div
                   key={sug.plannedExerciseId}
-                  className="rounded-lg bg-[#1E293B] border border-[#38BDF8]/40 p-4 space-y-3"
+                  className="rounded-lg bg-[#1A1A1E] border border-[#84A98C]/40 p-4 space-y-3"
                 >
                   <div className="flex items-start gap-2.5">
-                    <ArrowLeftRight className="w-4 h-4 text-[#38BDF8] shrink-0 mt-0.5" />
-                    <p className="text-xs leading-relaxed text-[#F8FAFC]">
+                    <ArrowLeftRight className="w-4 h-4 text-[#84A98C] shrink-0 mt-0.5" />
+                    <p className="text-xs leading-relaxed text-[#F4F4F5]">
                       Du hast <strong>{orig.name}</strong> {sug.consecutiveCount}× in Folge durch{' '}
                       <strong>{repl.name}</strong> ersetzt. Soll diese Übung dauerhaft im Plan stehen?
                     </p>
@@ -103,7 +103,7 @@ export function WorkoutSummaryView({
                     <button
                       type="button"
                       onClick={() => onDismissPermanentSwap(sug.plannedExerciseId)}
-                      className="min-h-[44px] rounded-md bg-[#0F172A] border border-[#334155] text-xs font-medium text-[#94A3B8]"
+                      className="min-h-[44px] rounded-md bg-[#111113] border border-[#2E2E36] text-xs font-medium text-[#9A9AA6]"
                     >
                       So belassen
                     </button>
@@ -112,7 +112,7 @@ export function WorkoutSummaryView({
                       onClick={() =>
                         onAcceptPermanentSwap(sug.plannedExerciseId, sug.replacementExerciseId)
                       }
-                      className="min-h-[44px] rounded-md bg-[#38BDF8] text-xs font-semibold text-[#0F172A]"
+                      className="min-h-[44px] rounded-md bg-[#84A98C] hover:bg-[#95B89C] text-xs font-semibold text-[#111113] transition-colors"
                     >
                       Im Plan übernehmen
                     </button>
@@ -128,7 +128,7 @@ export function WorkoutSummaryView({
       <button
         type="button"
         onClick={onDone}
-        className="w-full min-h-[56px] px-4 rounded-md bg-[#38BDF8] text-[#0F172A] text-base font-bold text-left active:scale-[0.99] transition-transform"
+        className="w-full min-h-[56px] px-4 rounded-md bg-[#84A98C] hover:bg-[#95B89C] text-[#111113] text-base font-bold text-left active:scale-[0.99] transition-all"
       >
         Zurück zu Heute
       </button>

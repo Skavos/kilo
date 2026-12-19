@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { CheckCircle2, MoreVertical, Sun, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, MoreVertical, Plus, Sun, Trash2 } from 'lucide-react';
+import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
 import { ExerciseCard } from './ExerciseCard';
 import { RestTimerBar } from './RestTimerBar';
 import type { RestTimerState } from '../../hooks/useRestTimer';
@@ -7,7 +8,6 @@ import type {
   ActiveWorkoutState,
   Exercise,
   GymProfile,
-  JointFlag,
 } from '../../types/domain';
 
 interface ActiveWorkoutViewProps {
@@ -27,11 +27,13 @@ interface ActiveWorkoutViewProps {
   onUpdateSetField: (
     planDayExerciseId: string,
     setId: string,
-    field: 'weightKg' | 'reps' | 'rir' | 'jointFlag' | 'sessionNote',
-    value: string | number | JointFlag | undefined
+    field: 'weightKg' | 'reps' | 'rir' | 'sessionNote',
+    value: string | number | undefined
   ) => void;
   onToggleSetComplete: (planDayExerciseId: string, setId: string) => void;
   onAddSet: (planDayExerciseId: string, setType: 'work' | 'warmup') => void;
+  onRemoveSet: (planDayExerciseId: string, setId: string) => void;
+  onAddAdHocExercise: (exercise: Exercise) => void;
   onSwapExercise: (planDayExerciseId: string, replacementExerciseId: string) => void;
   onPullForward: (targetPlanDayExerciseId: string, beforePlanDayExerciseId: string) => void;
   onSavePinnedNote: (exerciseId: string, note: string) => void;
@@ -57,6 +59,8 @@ export function ActiveWorkoutView({
   onUpdateSetField,
   onToggleSetComplete,
   onAddSet,
+  onRemoveSet,
+  onAddAdHocExercise,
   onSwapExercise,
   onPullForward,
   onSavePinnedNote,
@@ -66,6 +70,25 @@ export function ActiveWorkoutView({
 }: ActiveWorkoutViewProps) {
   const [overflowOpen, setOverflowOpen] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [showAddExercise, setShowAddExercise] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const [headerHeight, setHeaderHeight] = useState<number>(76);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const updateHeight = () => {
+      const h = Math.round(el.getBoundingClientRect().height);
+      if (h > 0) setHeaderHeight(h);
+    };
+    updateHeight();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(updateHeight);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    return undefined;
+  }, []);
 
   // Small-Area Hypothesis (Koo & Fishbach): count ONLY working sets
   const allWorkSets = workout.exercises.flatMap((ex) =>
@@ -83,10 +106,8 @@ export function ActiveWorkoutView({
   } else if (remainingWorkSets === 0) {
     smallAreaLabel = `Alle ${totalWorkSets} Arbeitssätze geschafft`;
   } else if (progressRatio < 0.5) {
-    // < 50%: frame via achieved progress
     smallAreaLabel = `${doneWorkSets} von ${totalWorkSets} Sätzen geschafft`;
   } else {
-    // >= 50%: switch to smaller remaining distance
     smallAreaLabel =
       remainingWorkSets === 1
         ? 'Noch 1 Satz bis zum Abschluss'
@@ -94,22 +115,28 @@ export function ActiveWorkoutView({
   }
 
   return (
-    <div className="flex flex-col flex-1">
+    <div
+      className="flex flex-col flex-1"
+      style={{ '--workout-header-h': `${headerHeight}px` } as React.CSSProperties}
+    >
       {/* Top Zone: Calm Context, Small-Area Bar & Rare/Destructive Overflow ONLY here */}
-      <header className="sticky top-0 z-20 bg-[#0F172A]/95 backdrop-blur-sm border-b border-[#334155] px-4 pt-safe pb-3 space-y-2.5">
+      <header
+        ref={headerRef}
+        className="sticky top-0 z-20 bg-[#111113]/95 backdrop-blur-sm border-b border-[#2E2E36] px-4 pt-safe pb-3 space-y-2.5"
+      >
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-lg font-bold tracking-tight text-[#F8FAFC] truncate">
+              <h1 className="text-lg font-bold tracking-tight text-[#F4F4F5] truncate">
                 {workout.planDayName}
               </h1>
               {workout.isDeload && (
-                <span className="px-2 py-0.5 rounded bg-[#38BDF8]/15 border border-[#38BDF8]/50 text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                <span className="px-2 py-0.5 rounded bg-[#84A98C]/15 border border-[#84A98C]/50 text-[10px] font-bold uppercase tracking-wider text-[#84A98C]">
                   Deload
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#94A3B8] tabular-nums mt-0.5">
+            <p className="text-xs text-[#9A9AA6] tabular-nums mt-0.5">
               {smallAreaLabel}
             </p>
           </div>
@@ -123,44 +150,44 @@ export function ActiveWorkoutView({
               }}
               aria-label="Workout-Menü"
               aria-expanded={overflowOpen}
-              className="min-w-[44px] min-h-[44px] -mr-1.5 flex items-center justify-center rounded-md text-[#94A3B8] hover:text-[#F8FAFC]"
+              className="min-w-[44px] min-h-[44px] -mr-1.5 flex items-center justify-center rounded-md text-[#9A9AA6] hover:text-[#F4F4F5]"
             >
               <MoreVertical className="w-5 h-5" />
             </button>
 
             {overflowOpen && (
-              <div className="absolute right-0 top-12 w-64 rounded-lg bg-[#1E293B] border border-[#334155] p-2 space-y-1.5 z-40">
+              <div className="absolute right-0 top-12 w-64 rounded-lg bg-[#1A1A1E] border border-[#2E2E36] p-2 space-y-1.5 z-40">
                 <button
                   type="button"
                   onClick={() => {
                     onToggleWakeLock();
                     setOverflowOpen(false);
                   }}
-                  className="w-full min-h-[44px] px-3 rounded-md text-left text-xs font-medium text-[#F8FAFC] hover:bg-[#0F172A] flex items-center justify-between gap-2"
+                  className="w-full min-h-[44px] px-3 rounded-md text-left text-xs font-medium text-[#F4F4F5] hover:bg-[#222228] flex items-center justify-between gap-2"
                 >
                   <span className="inline-flex items-center gap-2">
-                    <Sun className="w-4 h-4 text-[#38BDF8]" />
+                    <Sun className="w-4 h-4 text-[#84A98C]" />
                     Display anlassen
                   </span>
-                  <span className="text-[#94A3B8]">
+                  <span className="text-[#9A9AA6]">
                     {wakeLockEnabled ? 'Ein' : 'Aus'}
                   </span>
                 </button>
 
-                <div className="border-t border-[#334155]" />
+                <div className="border-t border-[#2E2E36]" />
 
                 {!confirmDiscard ? (
                   <button
                     type="button"
                     onClick={() => setConfirmDiscard(true)}
-                    className="w-full min-h-[44px] px-3 rounded-md text-left text-xs font-medium text-[#F59E0B] hover:bg-[#0F172A] flex items-center gap-2"
+                    className="w-full min-h-[44px] px-3 rounded-md text-left text-xs font-medium text-[#F59E0B] hover:bg-[#222228] flex items-center gap-2"
                   >
                     <Trash2 className="w-4 h-4" />
                     Workout verwerfen
                   </button>
                 ) : (
-                  <div className="p-2 rounded-md bg-[#0F172A] border border-[#F59E0B]/50 space-y-2">
-                    <p className="text-xs text-[#F8FAFC]">
+                  <div className="p-2 rounded-md bg-[#111113] border border-[#F59E0B]/50 space-y-2">
+                    <p className="text-xs text-[#F4F4F5]">
                       Aktive Einheit wirklich verwerfen? Alle Sätze dieser Einheit werden entfernt.
                     </p>
                     <div className="grid grid-cols-2 gap-2">
@@ -170,7 +197,7 @@ export function ActiveWorkoutView({
                           setConfirmDiscard(false);
                           setOverflowOpen(false);
                         }}
-                        className="min-h-[40px] rounded bg-[#1E293B] border border-[#334155] text-xs text-[#F8FAFC]"
+                        className="min-h-[40px] rounded bg-[#1A1A1E] border border-[#2E2E36] text-xs text-[#F4F4F5]"
                       >
                         Abbrechen
                       </button>
@@ -180,7 +207,7 @@ export function ActiveWorkoutView({
                           setOverflowOpen(false);
                           onDiscardWorkout();
                         }}
-                        className="min-h-[40px] rounded bg-[#F59E0B] text-xs font-semibold text-[#0F172A]"
+                        className="min-h-[40px] rounded bg-[#F59E0B] text-xs font-semibold text-[#111113]"
                       >
                         Verwerfen
                       </button>
@@ -199,13 +226,13 @@ export function ActiveWorkoutView({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label={smallAreaLabel}
-          className="h-1.5 w-full rounded-full bg-[#1E293B] overflow-hidden"
+          className="h-1.5 w-full rounded-full bg-[#1A1A1E] overflow-hidden"
         >
           <div
             className={`h-full transition-all duration-300 ${
               remainingWorkSets === 0 && totalWorkSets > 0
-                ? 'bg-[#22C55E]'
-                : 'bg-[#38BDF8]'
+                ? 'bg-[#52B788]'
+                : 'bg-[#84A98C]'
             }`}
             style={{ width: `${progressPct}%` }}
           />
@@ -243,6 +270,7 @@ export function ActiveWorkoutView({
               onUpdateSetField={onUpdateSetField}
               onToggleSetComplete={onToggleSetComplete}
               onAddSet={onAddSet}
+              onRemoveSet={onRemoveSet}
               onSwapExercise={onSwapExercise}
               onPullForward={onPullForward}
               onSavePinnedNote={onSavePinnedNote}
@@ -251,15 +279,27 @@ export function ActiveWorkoutView({
           );
         })}
 
-        {/* Primary Finish Button at bottom of workout flow (left-aligned C.R.A.P.) */}
-        <div className="pt-2 pb-4">
+        {/* Spontaneous Exercise Add + Primary Finish Button */}
+        <div className="pt-1 pb-4 space-y-3">
+          <button
+            type="button"
+            onClick={() => setShowAddExercise(true)}
+            className="w-full min-h-[48px] px-4 rounded-md bg-[#1A1A1E] border border-[#2E2E36] hover:border-[#84A98C] text-sm font-medium text-[#F4F4F5] flex items-center justify-between transition-colors"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Plus className="w-4 h-4 text-[#84A98C]" />
+              <span>Übung hinzufügen</span>
+            </span>
+            <span className="text-xs text-[#9A9AA6]">nur heute</span>
+          </button>
+
           <button
             type="button"
             onClick={onFinishWorkout}
-            className={`w-full min-h-[56px] px-4 rounded-md font-bold text-base flex items-center justify-between active:scale-[0.99] transition-transform ${
+            className={`w-full min-h-[56px] px-4 rounded-md font-bold text-base flex items-center justify-between active:scale-[0.99] transition-all ${
               remainingWorkSets === 0 && totalWorkSets > 0
-                ? 'bg-[#22C55E] text-[#0F172A]'
-                : 'bg-[#38BDF8] text-[#0F172A]'
+                ? 'bg-[#52B788] text-[#111113]'
+                : 'bg-[#84A98C] hover:bg-[#95B89C] text-[#111113]'
             }`}
           >
             <span>
@@ -280,6 +320,16 @@ export function ActiveWorkoutView({
         onAdjust={onAdjustTimer}
         onSkip={onSkipTimer}
       />
+
+      {showAddExercise && (
+        <ExercisePickerSheet
+          title="Übung hinzufügen"
+          subtitle="Wird nur dieser laufenden Einheit hinzugefügt (Stammplan bleibt unverändert)."
+          exercises={exercises}
+          onSelectExercise={onAddAdHocExercise}
+          onClose={() => setShowAddExercise(false)}
+        />
+      )}
     </div>
   );
 }

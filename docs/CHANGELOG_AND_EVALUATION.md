@@ -1,55 +1,56 @@
-# Änderungsprotokoll & Evaluations-Checkliste
+# Änderungsprotokoll & Evaluations-Checkliste (v1.2)
 
-Dieses Dokument protokolliert sowohl den initialen Aufbau als auch die gezielte UX-/C.R.A.P.-Überarbeitung auf Basis deiner ersten Live-Evaluation und bietet eine strukturierte Prüf-Checkliste für echte Gym-Sessions.
+Dieses Dokument protokolliert alle Ausbaustufen (`v1.0`, `v1.1`, `v1.2`) auf Basis realer Praxistests und bietet eine strukturierte Prüf-Checkliste fürs Gym.
 
 ---
 
 ## 1. Änderungsprotokoll (Changelog)
 
 ### Version 1.0 — Erstaufbau (Core-PWA, Datenbasis & Engines)
-- **Setup & Deployment:** React 19, TypeScript (`strict: true`), Tailwind CSS v4, Vite 6 (`base: './'`), `vite-plugin-pwa` (Workbox Pre-Caching + SVG/PNG-Icons), GitHub-Actions-Workflow (`.github/workflows/deploy.yml`).
-- **IndexedDB & Seed:** Vollständiges Dexie-Schema (7 Tabellen, UUIDs, ISO-UTC, Soft-Deletes), ~50+ getaggte deutsche Übungen, der vollständige 4-Tage-OK/UK-Seed-Plan (inkl. Steckgewichten, Warm-ups, Bodyweight-Übungen und ausgeschlossener Langhantel-Kniebeuge) sowie Standard-Gym-Profil.
-- **8 Engine-Module + 14 Unit-Tests:** Progression (Standard DP, Dynamic DP, RIR-Auto, Live-RIR, >12-%-Rep-Pivot, Bodyweight, Gelenk-Flag, Deload), Volumen & 28-Tage-Konsistenz, 1-Tap-Swap/Vorziehen/Reihenfolge-Optimierer, Plateau vs. Ermüdung & Silver Lining, Recovery-Nudges, Plan-Assistent, FitNotes-CSV-Importer/Backup und Scheibenrechner.
-- **UI & Hardware-APIs:** Alle 4 Tabs, Active Workout, Sticky Rest Timer mit Web-Audio-Ping, Vibration, Wake Lock, Ambient-Border-Pulse und 4-Sekunden-Undo-Banner.
+- **Setup & Deployment:** React 19, TypeScript (`strict: true`), Tailwind CSS v4, Vite 6 (`base: './'`), `vite-plugin-pwa` (Workbox Pre-Caching + Icons), GitHub-Actions-Workflow.
+- **IndexedDB & Seed:** Dexie-Schema v1 (7 Tabellen, UUIDs, ISO-UTC, Soft-Deletes), ~50+ deutsche Übungen, 4-Tage-OK/UK-Seed-Plan und Standard-Gym-Profil.
+- **Engine-Module & UI:** Adaptive Progression, Volumen & 28-Tage-Konsistenz, 1-Tap-Swap/Vorziehen/Sortieren, Plateau vs. Ermüdung & Silver Lining, Recovery-Nudges, Plan-Assistent, FitNotes-CSV-Importer/Backup sowie alle 4 Tabs + Active Workout + Sticky Rest Timer.
 
 ---
 
-### Version 1.1 — UX-, C.R.A.P.- & Verständlichkeits-Überarbeitung (nach erstem Review)
+### Version 1.1 — UX-, C.R.A.P.- & Verständlichkeits-Überarbeitung
+- Flache vollbreite Sektionen statt Card-in-Card-Stapelung; strenge linke Kante auf allen primären Buttons.
+- `Training starten` direkt Above-the-Fold; gemeinsame `VolumeCorridorList` mit expliziter `0 | 10 | 16 | 20+`-Skala; Abbau von Fachjargon und Meta-Texten.
 
-Basierend auf konkretem Feedback und Screenshots der ersten Version wurden folgende Probleme gezielt behoben:
+---
 
-| Problem in v1.0 | Ursache | Lösung in v1.1 | Betroffene Dateien |
+### Version 1.2 — Farbpalette, Subtractive Design, passive RIR-Logik, Gerätelimit & Plan-Komfort
+
+Basierend auf dem ersten echten Praxistest wurden 7 gezielte Verbesserungen umgesetzt:
+
+| Bereich | Problem in v1.1 | Lösung in v1.2 | Betroffene Dateien |
 | :--- | :--- | :--- | :--- |
-| **„KI-generierter“ Look durch Card-in-Card-Stapelung** | Verschachtelte runde Rahmenboxen (`Konsistenz` mit zwei Boxen darin; Hero-Card mit Boxen darin; Einstellungen als einzelne Box-Stapel). | Umstellung auf flache, vollbreite Sektionen auf `#0F172A` mit klaren `1px`-Haarlinien (`border-b border-[#334155]/70`). `#1E293B` nur noch für echte interaktive Oberflächen. | `TodayView.tsx`, `PlansView.tsx`, `ProgressView.tsx`, `SettingsView.tsx` |
-| **Zentrierte Buttons verletzten C.R.A.P.-Alignment** | `Einheit starten`, `Einheit abschließen` und `Zurück zu Heute` waren horizontal zentriert. | Strenge linke Kante durchgängig auf allen Screens; primäre Buttons linksbündig mit rechtsbündigem Pfeil/Icon (`justify-between px-4`). | `TodayView.tsx`, `ActiveWorkoutView.tsx`, `WorkoutSummaryView.tsx` |
-| **„Einheit starten“ lag auf Mobilgeräten unter dem Fold** | Die lange 6-Zeilen-Übungsvorschau im oberen Kasten drückte den Start-Button aus dem ersten Sichtfeld. | Flacher Tages-Umschalter, Titel und **Training starten** sitzen direkt oben im sofort erreichbaren Sicht- und Daumenbereich; Übungsliste klappt bei Bedarf sauber auf. | `TodayView.tsx` |
-| **Zielkorridor (10–16) optisch nicht sofort verständlich** | Schwache Trennlinien ohne Zahlenachse und unklare Labels (`Aufbau` statt Klartext). | Neue gemeinsame Komponente `VolumeCorridorList` mit expliziter Skala **`0 \| 10 \| 16 \| 20+`**, klar markiertem grünem Korridor und eindeutigem Text-Status (`Im Ziel`, `Noch X bis 10`, `Über 16`). | `VolumeCorridorList.tsx`, `PlansView.tsx`, `ProgressView.tsx` |
-| **Zu viel Meta-Text & Fachjargon** | Spezifikationstexte im UI (*„Analyse strikt getrennt…“*, *„100 % lokal (IndexedDB)…“*, *„keine starren Tages-Streaks“*) und Fachbegriffe (*Fraktionales Volumen*, *High-SFR*, *RIR-adjustiertes e1RM*). | Alle Meta-Sätze entfernt. Alltagsnahe Begriffe eingeführt (`Wochenvolumen`, `Kraftverlauf (1RM-Schätzung)`, `Griffschonend` / `Gelenkschonend`, `Satzweise steigern`). Hintergründe nur noch auf Wunsch im `(i)`-Popover. | `ProgressView.tsx`, `PlansView.tsx`, `SettingsView.tsx`, `domain.ts`, `swap.ts` |
-| **Live-RIR-Anpassung im Workout kaum spürbar & RIR-Skala nicht selbsterklärend** | RIR-Buttons zeigten nur Ziffern (`0 \| 1 \| 2 \| 3+`) und die Live-Gewichtsanpassung des Folgesatzes erschien still ohne Hinweis in der Karte. | RIR-Chips zeigen kompakt Bedeutung (`0 Limit`, `1 +1 Wdh`, `2 +2 Wdh`, `3+ Locker`) inkl. `(i)`-Kurzinfo; bei Live-Anpassung erscheint sofort ein klarer Hinweis direkt in der Übung (z. B. *„Live-Anpassung (0 statt 2 RIR, −6 %): Folgesatz auf 135 kg gesetzt.“*). | `ExerciseCard.tsx`, `App.tsx`, `domain.ts` |
+| **1. Farbpalette** | Blaustichiges Slate (`#0F172A` / `#1E293B`) + grelles Sky-Blue (`#38BDF8`) wirkten nach Tech-Dashboard. | Komplette Umstellung auf **neutrales Anthrazit** (`#111113` / `#1A1A1E` / `#222228` / `#2E2E36`, Text `#F4F4F5` / `#9A9AA6`), **mattes Salbeigrün (`#84A98C`)** als Primär-Akzent, **Botanik-Grün (`#52B788`)** für Erledigt/Im Ziel und gedämpftes **Amber (`#F59E0B`)** für Warnungen. Alle Slate-/Sky-Farben restlos aus Code, `index.html`, `icon.svg`, `appConfig.ts` und Manifest entfernt. | Alle Views & Komponenten, `index.css`, `index.html`, `appConfig.ts`, `icon.svg` |
+| **2. Radikales Entschlacken** | Gelenk-Tracking, Hantelscheiben-Rechner und ein überhohes Detail-Panel mit Satz-Switcher & Riesenkacheln blähten das Active Workout auf und schoben den Übungsnamen aus dem Viewport. | Gelenk-Tracking und Hantelscheiben-Rechner vollständig entfernt (`plates.ts` & `PlateCalcPanel.tsx` gelöscht; Gym-Profile schlank auf Verfügbarkeit/Stufen/Limits fokussiert). Kompakter Footer mit **`RIR`** (einzeilige Pill-Reihe `Satz X \| 0 Limit \| 1 \| 2 \| 3+` für den zuletzt abgehakten/aktuellen Satz), **`Notiz`** (mit Indikator) und **`+ Satz`**; Übungsname bleibt per `sticky`-Header unter der Progressbar sichtbar. | `ExerciseCard.tsx`, `ActiveWorkoutView.tsx`, `GymProfilesView.tsx`, `progression.ts`, `swap.ts`, `domain.ts` |
+| **3. Passive RIR-Logik & Bugfix** | Antippen von RIR überschrieb ungefragt offene Folgesätze; Zurückstellen von `0` auf `2` stellte das Gewicht nicht wieder her. | Automatisches Live-Überschreiben vollständig entfernt. RIR steuert sauber das **nächste Training** sowie die Plateau-/Ermüdungsanalyse. Live erscheint nur bei `loggedRir === 0` & `targetRir >= 2` ein rein passiver Chip (*„Satz war am Limit — nächsten Satz auf X kg reduzieren?“* mit `Übernehmen` / `×`), der beim Zurückwechseln spurlos verschwindet. | `progression.ts`, `ExerciseCard.tsx`, `App.tsx` |
+| **4. Gerätelimit (`maxWeightKg`)** | Maschinen mit festem Maximalgewicht (z. B. `Adduktoren` max. `105 kg`) schlugen unerreichbares Gewicht (`110 kg`) vor. | Optionales `maxWeightKg?: number` an `Exercise` und `GymExerciseOverride` ergänzt (Seed-Wert `105` bei `Adduktoren`). Bei Erreichen schaltet die Engine auf **+1 Wdh.** ohne `repMax`-Deckel um und erklärt sachlich: *„Gerätelimit (105 kg) erreicht — +1 Wdh. vorgeschlagen.“* | `domain.ts`, `seed.ts`, `progression.ts`, `ExerciseLibraryView.tsx`, `GymProfilesView.tsx` |
+| **5. Übungen & Sätze hinzufügen** | Plan-Editor und spontanes Ergänzen im Workout waren zu versteckt; Plan-Check nahm zu viel Raum ein. | Plan-Check standardmäßig eingeklappt (`Plan-Check · X/Y Hauptmuskeln im Ziel`). Prominentes **`+ Übung hinzufügen`** pro Plan-Tag (Such-Sheet + `+ Eigene Übung erstellen`), Satzzahl-Stepper (`−`/`+`), Hoch/Runter-Buttons und Entfernen mit Undo. Im aktiven Workout: **`+ Satz`** im Karten-Footer (per `×` oder Undo entfernbar) und **`+ Übung hinzufügen`** am Workout-Ende (verändert Stammplan nicht). | `ExercisePickerSheet.tsx`, `PlansView.tsx`, `ActiveWorkoutView.tsx`, `ExerciseCard.tsx`, `App.tsx` |
+| **6. Haupt- vs. Nebengruppen** | Nebengruppen (`Unterarme`, `Waden`, `Core`, `Adduktoren`, `Unterer Rücken`) erzeugten mit `Noch X bis 10` falschen Junk-Volume-Druck. | `VolumeCorridorList` in zwei Blöcke geteilt: 11 **Hauptmuskelgruppen** mit `0 \| 10 \| 16 \| 20+`-Skala (Neutralgrau `< 10`, `#52B788` `10–16`, Amber `> 16`) und 5 **Nebengruppen** rein informativ ohne Defizit-Label. | `domain.ts`, `volume.ts`, `VolumeCorridorList.tsx`, `plateau.ts` |
+| **7. Feinschliff** | Letzte Felder in Einstellungen klebten an der Bottom-Nav; lange Übungsnamen quetschten den Sticky-Timer. | `pb-28` Scroll-Padding in `SettingsView.tsx`; sichere Kürzung (`min-w-0 flex-1` + `truncate`) im `RestTimerBar.tsx`, sodass Ziffern und Daumen-Buttons stets luftig bleiben. | `SettingsView.tsx`, `RestTimerBar.tsx` |
 
 ---
 
-## 2. Praxis-Evaluations-Checkliste (zum Selbsttest)
+## 2. Praxis-Evaluations-Checkliste (v1.2)
 
-Mit dieser Checkliste kannst du die App strukturiert im Alltag testen und bewerten:
+### A. Optik & Ergonomie
+- [ ] **Farbpalette:** Neutrales Anthrazit (`#111113` / `#1A1A1E`) + Salbeigrün (`#84A98C`) + Botanik-Grün (`#52B788`) — nirgends mehr Slate-Blau oder Sky-Blue.
+- [ ] **Sticky Übungsheader:** Beim Scrollen innerhalb einer Übung bleibt der Übungsname klar sichtbar unter dem Fortschrittsbalken.
+- [ ] **Sticky Timer:** Auch bei langen Übungsnamen (z. B. *Schrägbank-Brustpresse Maschine*) bleiben Ziffern und `-15s` / `+15s` / `Weiter` unverzerrt und gut greifbar.
+- [ ] **Einstellungen:** Ganz nach unten scrollen — letzte Eingabefelder & Buttons haben reichlich Luft zur Bottom-Navigation.
 
-### A. Installation & Offline-Tauglichkeit
-- [ ] Über GitHub Pages im mobilen Browser geöffnet und per „Zum Home-Bildschirm / App installieren“ hinzugefügt.
-- [ ] Flugmodus aktiviert → App startet im Vollbild ohne Fehlermeldung, Plan & Verlauf laden sofort.
-- [ ] Während einer laufenden Einheit App geschlossen / Seite neu geladen → angefangene Einheit ist noch exakt da.
+### B. RIR, Gerätelimit & Subtractive Design
+- [ ] **Keine Ballast-Elemente:** Kein Gelenk-Tracking und kein Hantelscheiben-Rechner mehr in der App.
+- [ ] **Kompakter Footer:** Nur `RIR` (einzeilige Pill-Reihe `Satz X | 0 Limit | 1 | 2 | 3+`), `Notiz` (mit Punkt-Indikator bei vorhandener Notiz) und `+ Satz`.
+- [ ] **Passive RIR-Logik:** Bei einer Übung mit Ziel-RIR `2` auf Satz 1 `0 Limit` tippen → Satz 2 bleibt unverändert, stattdessen erscheint der optionale Chip (*„Satz war am Limit — nächsten Satz auf … kg reduzieren?“*). Zurück auf `2` tippen → Chip verschwindet spurlos, Satz 2 bleibt unverändert.
+- [ ] **Gerätelimit (`maxWeightKg`):** Bei `Adduktoren` (105 kg) nach Erreichen von `repMax` schlägt die nächste Einheit weiterhin `105 kg` mit `+1 Wdh.` vor und zeigt im `(i)` *„Gerätelimit (105 kg) erreicht — +1 Wdh. vorgeschlagen.“*
 
-### B. Training im Gym (Ergonomie, Flow & Timer)
-- [ ] **Heute → 1 Tap:** `Training starten` ist ohne Scrollen sofort erreichbar.
-- [ ] **Satz-Logging:** 1 Tap auf `✓` hakt ohne Verzögerung ab, startet automatisch den Pausen-Timer und blendet das 4-Sekunden-Undo-Banner ein.
-- [ ] **Etkin-Check:** Während der gesamten Einheit ist keinerlei Wochenvolumen, Gesamt-Tonnage oder Score zu sehen.
-- [ ] **Small-Area-Bar:** Unter 50 % steht `X von Y Sätzen geschafft`, ab 50 % schaltet der Text auf `Noch Z Sätze bis zum Abschluss`.
-- [ ] **Live-RIR-Anpassung:** Bei einer Übung `RIR · Scheiben · Gelenk · Notiz` öffnen, auf Satz 1 `0 Limit` (bei Ziel-RIR 2) antippen → Satz 2 reduziert sein Gewicht sofort live und zeigt den blauen Hinweis oben in der Übung.
-- [ ] **Pausen-Timer:** Ziffern sind aus Armlänge/Bankabstand klar lesbar; `-15s`, `+15s` und `Weiter` treffen sich sicher mit dem Daumen; unter 10 s wechselt die Farbe auf Amber; bei `00:00` pulsiert der Displayrand und der Doppel-Sinuston erklingt.
-- [ ] **Maschine besetzt:** Menü (`...`) an einer Übung → `1-Tap-Swap` zeigt nur nicht-ausgeschlossene Übungen desselben Musters & Typs (Langhantel-Kniebeuge taucht bei Leg Press *niemals* auf).
-
-### C. Progression, Volumen & Auswertung
-- [ ] **Nächste Einheit:** Nach Abschluss einer Einheit mit vollen Reps im Ziel-RIR schlägt dieselbe Übung beim nächsten Start automatisch die nächste reale Gerätestufe vor (bei > 12 % Sprung stattdessen +1 Rep).
-- [ ] **Gelenk-Flag:** Flag bei einem Satz setzen → in der nächsten Einheit ist die Laststeigerung eingefroren und ein amberfarbener Hinweis erscheint.
-- [ ] **Zielkorridor (Fortschritt & Plan-Check):** Skala `0 | 10 | 16 | 20+` macht auf einen Blick klar, welche Muskeln unter 10, im grünen Zielbereich (10–16) oder über 16 liegen.
-- [ ] **Anti-Streak & Pause:** In Einstellungen eine Auszeit (`Urlaub` / `Krank`) eintragen → auf „Heute“ erscheint der neutrale Pause-Status und die 28-Tage-Quote sinkt dadurch nicht.
-- [ ] **Datenhoheit:** JSON-Backup exportieren, FitNotes-CSV testen, CSV-Export öffnen.
+### C. Pläne, Volumen & Spontanes Hinzufügen
+- [ ] **Plan-Check eingeklappt:** Tab „Pläne“ zeigt oben nur `Plan-Check · X/Y Hauptmuskeln im Ziel`; Trainingstage sind sofort sichtbar.
+- [ ] **Haupt- vs. Nebengruppen:** Im Plan-Check und in „Fortschritt“ erscheinen `Unterarme`, `Waden`, `Core`, `Adduktoren`, `Unterer Rücken` getrennt ohne `Noch X bis 10`-Label.
+- [ ] **Übung hinzufügen:** Im Plan-Tag über `+ Übung hinzufügen` suchen oder direkt `+ Eigene Übung erstellen` testen; Sätze per `−`/`+`, Reihenfolge per `↑`/`↓` und Entfernen per Undo testen.
+- [ ] **Im aktiven Workout:** `+ Satz` (inkl. Entfernen per `×` oder Undo) und ganz unten `+ Übung hinzufügen` testen und prüfen, dass der Stammplan unverändert bleibt.
