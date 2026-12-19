@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -8,6 +8,7 @@ import {
   MoreHorizontal,
   Pin,
   Plus,
+  Repeat2,
   StickyNote,
   Trash2,
   X,
@@ -28,6 +29,7 @@ interface ExerciseCardProps {
   laterExercises: { planDayExerciseId: string; exercise: Exercise }[];
   gymProfile?: GymProfile;
   historicalExerciseIds: Set<string>;
+  lastPerformanceByExerciseId: Map<string, string>;
   preferLowGrip: boolean;
   onUpdateSetField: (
     planDayExerciseId: string,
@@ -38,6 +40,7 @@ interface ExerciseCardProps {
   onToggleSetComplete: (planDayExerciseId: string, setId: string) => void;
   onAddSet: (planDayExerciseId: string, setType: 'work' | 'warmup') => void;
   onRemoveSet: (planDayExerciseId: string, setId: string) => void;
+  onToggleSetType: (planDayExerciseId: string, setId: string) => void;
   onRemoveExercise?: (planDayExerciseId: string) => void;
   onSwapExercise: (planDayExerciseId: string, replacementExerciseId: string) => void;
   onPullForward: (targetPlanDayExerciseId: string, beforePlanDayExerciseId: string) => void;
@@ -68,11 +71,13 @@ export function ExerciseCard({
   laterExercises,
   gymProfile,
   historicalExerciseIds,
+  lastPerformanceByExerciseId,
   preferLowGrip,
   onUpdateSetField,
   onToggleSetComplete,
   onAddSet,
   onRemoveSet,
+  onToggleSetType,
   onRemoveExercise,
   onSwapExercise,
   onPullForward,
@@ -81,10 +86,19 @@ export function ExerciseCard({
 }: ExerciseCardProps) {
   const [activePanel, setActivePanel] = useState<'none' | 'rir' | 'note'>('none');
   const [manualSetId, setManualSetId] = useState<string | null>(null);
+  const [activeSetMenuId, setActiveSetMenuId] = useState<string | null>(null);
   const [actionMode, setActionMode] = useState<'closed' | 'bar' | 'swap' | 'pull_forward'>('closed');
   const [pinnedNoteDraft, setPinnedNoteDraft] = useState(exercise.pinnedNote ?? '');
   const [editingPinnedNote, setEditingPinnedNote] = useState(false);
   const [dismissedRirKeys, setDismissedRirKeys] = useState<string[]>([]);
+
+  // Close set action strip on any outside click
+  useEffect(() => {
+    if (!activeSetMenuId) return;
+    const handleOutside = () => setActiveSetMenuId(null);
+    document.addEventListener('click', handleOutside);
+    return () => document.removeEventListener('click', handleOutside);
+  }, [activeSetMenuId]);
 
   const warmupSets = draft.sets.filter((s) => s.setType === 'warmup');
   const workSets = draft.sets.filter((s) => s.setType === 'work');
@@ -154,6 +168,7 @@ export function ExerciseCard({
           allExercises,
           gymProfile,
           historicalExerciseIds,
+          lastPerformanceByExerciseId,
           preferLowGrip,
         })
       : [];
@@ -333,7 +348,9 @@ export function ExerciseCard({
                         {cand.name}
                       </div>
                       {reasonTag && (
-                        <div className="text-[11px] text-[#A1A1AA]">{reasonTag}</div>
+                        <div className="text-[11px] text-[#A1A1AA] tabular-nums truncate">
+                          {reasonTag}
+                        </div>
                       )}
                     </div>
                     <ArrowLeftRight className="w-3.5 h-3.5 text-[#71717A] shrink-0" />
@@ -406,16 +423,29 @@ export function ExerciseCard({
               key={set.id}
               set={set}
               isSelected={activePanel !== 'none' && targetAnySet?.id === set.id}
-              onFocusRow={() => setManualSetId(set.id)}
+              isMenuOpen={activeSetMenuId === set.id}
+              onToggleMenu={() =>
+                setActiveSetMenuId((prev) => (prev === set.id ? null : set.id))
+              }
+              onFocusRow={() => {
+                setManualSetId(set.id);
+                setActiveSetMenuId(null);
+              }}
               onUpdateField={(field, val) =>
                 onUpdateSetField(draft.planDayExerciseId, set.id, field, val)
               }
-              onToggleComplete={() => onToggleSetComplete(draft.planDayExerciseId, set.id)}
-              onRemove={
-                set.isExtra && !set.completed
-                  ? () => onRemoveSet(draft.planDayExerciseId, set.id)
-                  : undefined
-              }
+              onToggleComplete={() => {
+                setActiveSetMenuId(null);
+                onToggleSetComplete(draft.planDayExerciseId, set.id);
+              }}
+              onToggleType={() => {
+                setActiveSetMenuId(null);
+                onToggleSetType(draft.planDayExerciseId, set.id);
+              }}
+              onRemove={() => {
+                setActiveSetMenuId(null);
+                onRemoveSet(draft.planDayExerciseId, set.id);
+              }}
             />
           ))}
         </div>
@@ -433,19 +463,30 @@ export function ExerciseCard({
             key={set.id}
             set={set}
             isSelected={activePanel === 'rir' && targetWorkSet?.id === set.id}
-            onFocusRow={() => setManualSetId(set.id)}
+            isMenuOpen={activeSetMenuId === set.id}
+            onToggleMenu={() =>
+              setActiveSetMenuId((prev) => (prev === set.id ? null : set.id))
+            }
+            onFocusRow={() => {
+              setManualSetId(set.id);
+              setActiveSetMenuId(null);
+            }}
             onUpdateField={(field, val) =>
               onUpdateSetField(draft.planDayExerciseId, set.id, field, val)
             }
             onToggleComplete={() => {
               setManualSetId(null);
+              setActiveSetMenuId(null);
               onToggleSetComplete(draft.planDayExerciseId, set.id);
             }}
-            onRemove={
-              set.isExtra && !set.completed
-                ? () => onRemoveSet(draft.planDayExerciseId, set.id)
-                : undefined
-            }
+            onToggleType={() => {
+              setActiveSetMenuId(null);
+              onToggleSetType(draft.planDayExerciseId, set.id);
+            }}
+            onRemove={() => {
+              setActiveSetMenuId(null);
+              onRemoveSet(draft.planDayExerciseId, set.id);
+            }}
           />
         ))}
       </div>
@@ -652,145 +693,166 @@ export function ExerciseCard({
 interface SetMatrixRowProps {
   set: ActiveWorkoutSetDraft;
   isSelected: boolean;
+  isMenuOpen: boolean;
+  onToggleMenu: () => void;
   onFocusRow: () => void;
   onUpdateField: (field: 'weightKg' | 'reps', value: string) => void;
   onToggleComplete: () => void;
-  onRemove?: () => void;
+  onToggleType: () => void;
+  onRemove: () => void;
 }
 
 function SetMatrixRow({
   set,
   isSelected,
+  isMenuOpen,
+  onToggleMenu,
   onFocusRow,
   onUpdateField,
   onToggleComplete,
+  onToggleType,
   onRemove,
 }: SetMatrixRowProps) {
   const isWarmup = set.setType === 'warmup';
 
   return (
-    <div
-      onClick={onFocusRow}
-      className={`grid grid-cols-[40px_1fr_76px_68px_52px] items-center gap-2 px-3.5 py-1.5 min-h-[56px] transition-colors ${
-        set.completed
-          ? 'bg-[#34D399]/[0.05]'
-          : isSelected
-            ? 'bg-[#27272A]/40'
-            : ''
-      }`}
-    >
-      {/* Set Index or Warmup W Badge */}
-      <div className="flex items-center">
-        {isWarmup ? (
-          <span
-            title="Aufwärmsatz (zählt nicht ins Arbeitsvolumen)"
-            className="inline-flex items-center justify-center w-7 h-7 rounded bg-[#111113] border border-[#27272A] text-[11px] font-bold text-[#71717A] tabular-nums"
-          >
-            W{set.setIndex}
-          </span>
-        ) : (
-          <span
-            className={`inline-flex items-center justify-center w-7 h-7 rounded text-xs font-bold tabular-nums ${
-              set.completed
-                ? 'bg-[#27272A] text-[#A1A1AA]'
-                : 'bg-[#111113] text-[#F4F4F5]'
+    <div>
+      <div
+        onClick={onFocusRow}
+        className={`grid grid-cols-[40px_1fr_76px_68px_52px] items-center gap-2 px-3.5 py-1.5 min-h-[56px] transition-colors ${
+          set.completed
+            ? 'bg-[#34D399]/[0.05]'
+            : isSelected || isMenuOpen
+              ? 'bg-[#27272A]/40'
+              : ''
+        }`}
+      >
+        {/* Tappable Set Number Badge (opens flat 1-row set action bar below) */}
+        <div className="flex items-center">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleMenu();
+            }}
+            aria-expanded={isMenuOpen}
+            aria-label={`Optionen für ${isWarmup ? `Warm-up W${set.setIndex}` : `Satz ${set.setIndex}`}`}
+            className={`inline-flex items-center justify-center w-8 h-8 rounded text-xs font-bold tabular-nums border transition-colors active:scale-95 ${
+              isMenuOpen
+                ? 'bg-[#F4F4F5] border-[#F4F4F5] text-[#111113]'
+                : isWarmup
+                  ? 'bg-[#111113] border-[#27272A] hover:border-[#52525B] text-[#71717A] text-[11px]'
+                  : set.completed
+                    ? 'bg-[#27272A] border-[#3F3F46] text-[#A1A1AA]'
+                    : 'bg-[#111113] border-[#27272A] hover:border-[#52525B] text-[#F4F4F5]'
             }`}
           >
-            {set.setIndex}
-          </span>
-        )}
-      </div>
+            {isWarmup ? `W${set.setIndex}` : set.setIndex}
+          </button>
+        </div>
 
-      {/* Previous performance + subtle inline RIR / extra-remove */}
-      <div className="min-w-0">
-        <div className="flex items-center gap-1 min-w-0">
-          <span
+        {/* Previous performance + subtle inline RIR */}
+        <div className="min-w-0">
+          <div
             className={`text-xs tabular-nums truncate ${
               isWarmup ? 'text-[#71717A]' : 'text-[#A1A1AA]'
             }`}
           >
             {set.previousLabel}
-          </span>
-          {onRemove && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemove();
-              }}
-              aria-label={`Zusatzsatz ${set.setIndex} entfernen`}
-              className="w-6 h-6 -my-1 inline-flex items-center justify-center rounded text-[#71717A] hover:text-[#F4F4F5] shrink-0"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+          </div>
+          {set.rir !== undefined && (
+            <div className="mt-0.5 text-[10px] tabular-nums text-[#F4F4F5] font-medium">
+              RIR {set.rir === 3 ? '3+' : set.rir}
+            </div>
           )}
         </div>
-        {set.rir !== undefined && (
-          <div className="mt-0.5 text-[10px] tabular-nums text-[#F4F4F5] font-medium">
-            RIR {set.rir === 3 ? '3+' : set.rir}
-          </div>
-        )}
+
+        {/* Weight Input (kg) */}
+        <input
+          type="text"
+          inputMode="decimal"
+          aria-label={`${isWarmup ? 'Warm-up' : 'Arbeitssatz'} ${set.setIndex} Gewicht in kg`}
+          value={set.weightKg}
+          onFocus={(e) => {
+            onFocusRow();
+            e.currentTarget.select();
+          }}
+          onChange={(e) => onUpdateField('weightKg', e.target.value)}
+          className={`w-full min-h-[44px] px-1.5 rounded-md bg-[#111113] border text-center text-sm font-semibold tabular-nums focus:outline-none focus:border-[#F4F4F5] ${
+            isWarmup
+              ? 'border-[#27272A]/70 text-[#A1A1AA]'
+              : 'border-[#27272A] text-[#F4F4F5]'
+          }`}
+        />
+
+        {/* Reps Input */}
+        <input
+          type="text"
+          inputMode="numeric"
+          aria-label={`${isWarmup ? 'Warm-up' : 'Arbeitssatz'} ${set.setIndex} Wiederholungen`}
+          value={set.reps}
+          onFocus={(e) => {
+            onFocusRow();
+            e.currentTarget.select();
+          }}
+          onChange={(e) => onUpdateField('reps', e.target.value)}
+          className={`w-full min-h-[44px] px-1.5 rounded-md bg-[#111113] border text-center text-sm font-semibold tabular-nums focus:outline-none focus:border-[#F4F4F5] ${
+            isWarmup
+              ? 'border-[#27272A]/70 text-[#A1A1AA]'
+              : 'border-[#27272A] text-[#F4F4F5]'
+          }`}
+        />
+
+        {/* 1-Tap Checkmark Button (48x48px) — ONLY semantic green in workout */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleComplete();
+          }}
+          aria-label={
+            set.completed
+              ? `Satz ${set.setIndex} als offen markieren`
+              : `Satz ${set.setIndex} abhaken`
+          }
+          aria-pressed={set.completed}
+          className={`w-[48px] h-[48px] justify-self-end rounded-md border flex items-center justify-center active:scale-95 transition-all ${
+            set.completed
+              ? 'bg-[#34D399] border-[#34D399] text-[#111113]'
+              : isWarmup
+                ? 'bg-[#111113] border-[#27272A] text-[#71717A] hover:border-[#3F3F46]'
+                : 'bg-[#111113] border-[#27272A] text-[#F4F4F5] hover:border-[#3F3F46]'
+          }`}
+        >
+          <Check className="w-5 h-5" strokeWidth={set.completed ? 2.75 : 2} />
+        </button>
       </div>
 
-      {/* Weight Input (kg) */}
-      <input
-        type="text"
-        inputMode="decimal"
-        aria-label={`${isWarmup ? 'Warm-up' : 'Arbeitssatz'} ${set.setIndex} Gewicht in kg`}
-        value={set.weightKg}
-        onFocus={(e) => {
-          onFocusRow();
-          e.currentTarget.select();
-        }}
-        onChange={(e) => onUpdateField('weightKg', e.target.value)}
-        className={`w-full min-h-[44px] px-1.5 rounded-md bg-[#111113] border text-center text-sm font-semibold tabular-nums focus:outline-none focus:border-[#F4F4F5] ${
-          isWarmup
-            ? 'border-[#27272A]/70 text-[#A1A1AA]'
-            : 'border-[#27272A] text-[#F4F4F5]'
-        }`}
-      />
+      {/* Flat 1-Row Set Action Strip directly below tapped set */}
+      {isMenuOpen && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="px-3.5 py-1.5 bg-[#111113] border-t border-[#27272A]/80 flex items-center justify-between gap-2"
+        >
+          <button
+            type="button"
+            onClick={onToggleType}
+            className="min-h-[36px] px-2.5 rounded text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5] inline-flex items-center gap-1.5 transition-colors"
+          >
+            <Repeat2 className="w-3.5 h-3.5" />
+            <span>{isWarmup ? 'Als Arbeitssatz' : 'Als Warm-up'}</span>
+          </button>
 
-      {/* Reps Input */}
-      <input
-        type="text"
-        inputMode="numeric"
-        aria-label={`${isWarmup ? 'Warm-up' : 'Arbeitssatz'} ${set.setIndex} Wiederholungen`}
-        value={set.reps}
-        onFocus={(e) => {
-          onFocusRow();
-          e.currentTarget.select();
-        }}
-        onChange={(e) => onUpdateField('reps', e.target.value)}
-        className={`w-full min-h-[44px] px-1.5 rounded-md bg-[#111113] border text-center text-sm font-semibold tabular-nums focus:outline-none focus:border-[#F4F4F5] ${
-          isWarmup
-            ? 'border-[#27272A]/70 text-[#A1A1AA]'
-            : 'border-[#27272A] text-[#F4F4F5]'
-        }`}
-      />
-
-      {/* 1-Tap Checkmark Button (48x48px) — ONLY semantic green in workout */}
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggleComplete();
-        }}
-        aria-label={
-          set.completed
-            ? `Satz ${set.setIndex} als offen markieren`
-            : `Satz ${set.setIndex} abhaken`
-        }
-        aria-pressed={set.completed}
-        className={`w-[48px] h-[48px] justify-self-end rounded-md border flex items-center justify-center active:scale-95 transition-all ${
-          set.completed
-            ? 'bg-[#34D399] border-[#34D399] text-[#111113]'
-            : isWarmup
-              ? 'bg-[#111113] border-[#27272A] text-[#71717A] hover:border-[#3F3F46]'
-              : 'bg-[#111113] border-[#27272A] text-[#F4F4F5] hover:border-[#3F3F46]'
-        }`}
-      >
-        <Check className="w-5 h-5" strokeWidth={set.completed ? 2.75 : 2} />
-      </button>
+          <button
+            type="button"
+            onClick={onRemove}
+            className="min-h-[36px] px-2.5 rounded text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5] inline-flex items-center gap-1.5 transition-colors"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Satz löschen</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

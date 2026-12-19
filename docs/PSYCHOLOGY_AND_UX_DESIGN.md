@@ -1,4 +1,4 @@
-# Psychologische Architektur & UX-Design von „kilo“ (v1.3)
+# Psychologische Architektur & UX-Design von „kilo“ (v1.4)
 
 Dieses Dokument beschreibt **warum** jede Funktion und jedes visuelle Detail in `kilo` genau so gestaltet ist. Es dient als Evaluationsgrundlage, um Design- und Verhaltensentscheidungen im realen Gym-Alltag kritisch zu prüfen.
 

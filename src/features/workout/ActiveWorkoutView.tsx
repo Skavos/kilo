@@ -17,6 +17,7 @@ interface ActiveWorkoutViewProps {
   exercisesById: Map<string, Exercise>;
   gymProfile?: GymProfile;
   historicalExerciseIds: Set<string>;
+  lastPerformanceByExerciseId: Map<string, string>;
   preferLowGrip: boolean;
   wakeLockEnabled: boolean;
   timer: RestTimerState;
@@ -34,6 +35,7 @@ interface ActiveWorkoutViewProps {
   onToggleSetComplete: (planDayExerciseId: string, setId: string) => void;
   onAddSet: (planDayExerciseId: string, setType: 'work' | 'warmup') => void;
   onRemoveSet: (planDayExerciseId: string, setId: string) => void;
+  onToggleSetType: (planDayExerciseId: string, setId: string) => void;
   onAddAdHocExercise: (exercise: Exercise) => void;
   onRemoveWorkoutExercise: (planDayExerciseId: string) => void;
   onSwapExercise: (planDayExerciseId: string, replacementExerciseId: string) => void;
@@ -50,6 +52,7 @@ export function ActiveWorkoutView({
   exercisesById,
   gymProfile,
   historicalExerciseIds,
+  lastPerformanceByExerciseId,
   preferLowGrip,
   wakeLockEnabled,
   timer,
@@ -62,6 +65,7 @@ export function ActiveWorkoutView({
   onToggleSetComplete,
   onAddSet,
   onRemoveSet,
+  onToggleSetType,
   onAddAdHocExercise,
   onRemoveWorkoutExercise,
   onSwapExercise,
@@ -268,11 +272,13 @@ export function ActiveWorkoutView({
               laterExercises={laterExercises}
               gymProfile={gymProfile}
               historicalExerciseIds={historicalExerciseIds}
+              lastPerformanceByExerciseId={lastPerformanceByExerciseId}
               preferLowGrip={preferLowGrip}
               onUpdateSetField={onUpdateSetField}
               onToggleSetComplete={onToggleSetComplete}
               onAddSet={onAddSet}
               onRemoveSet={onRemoveSet}
+              onToggleSetType={onToggleSetType}
               onRemoveExercise={onRemoveWorkoutExercise}
               onSwapExercise={onSwapExercise}
               onPullForward={onPullForward}

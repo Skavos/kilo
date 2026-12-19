@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sparkles, X } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { buildGuidedPlan } from '../../engine/planBuilder';
 import type {
   AppSettings,
@@ -65,9 +65,9 @@ export function PlanWizardModal({
       >
         <div className="flex items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#F4F4F5]" />
+            <SlidersHorizontal className="w-4 h-4 text-[#F4F4F5]" />
             <h2 className="text-base font-bold text-[#F4F4F5]">
-              Geführter Plan-Assistent
+              Plan-Assistent
             </h2>
           </div>
           <button
@@ -83,7 +83,7 @@ export function PlanWizardModal({
         {!preview ? (
           <div className="space-y-4">
             <p className="text-xs leading-relaxed text-[#A1A1AA]">
-              Erzeugt einen stabilen, reproduzierbaren Dauerplan statt zufälliger Workouts.{' '}
+              Erzeugt einen neuen, zusätzlichen Dauerplan — dein bestehender Plan bleibt gespeichert.{' '}
               {excludedCount > 0 && (
                 <span>
                   Deine {excludedCount} ausgeschlossene{excludedCount === 1 ? ' Übung wird' : 'n Übungen werden'} strikt ignoriert.

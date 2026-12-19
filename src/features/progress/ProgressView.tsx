@@ -95,7 +95,10 @@ export function ProgressView({
   const completedSessions = useMemo(
     () =>
       sessions.filter(
-        (s) => !s.isDeleted && (s.type === 'external_load' || Boolean(s.completedAt))
+        (s) =>
+          !s.isDeleted &&
+          ((s.type === 'external_load' && s.externalIntensity !== 'skipped') ||
+            (s.type === 'gym' && Boolean(s.completedAt)))
       ),
     [sessions]
   );

@@ -14,7 +14,7 @@ export type SfrTier = 'high' | 'medium' | 'low';
 export type GripDemand = 'low' | 'medium' | 'high';
 export type ProgressionMode = 'standard_dp' | 'dynamic_dp' | 'rir_auto';
 export type SessionType = 'gym' | 'external_load';
-export type ExternalIntensity = 'light_tech' | 'hard_sparring';
+export type ExternalIntensity = 'light_tech' | 'hard_sparring' | 'skipped';
 export type SetType = 'warmup' | 'work';
 export type JointFlag = 'knee' | 'shoulder' | 'elbow';
 export type EquipmentPreference = 'maschinen_kabel' | 'gemischt' | 'freihantel';
@@ -160,6 +160,7 @@ export interface AppSettings extends BaseEntity {
   enableExternalLoad: boolean;
   externalLoadLabel: string;
   weeklyExternalTarget: number;
+  defaultExternalIntensity?: 'light_tech' | 'hard_sparring';
   plannedExternalSchedule: ExternalScheduleSlot[];
   pauseRanges: PauseRange[];
   wakeLockEnabled: boolean;

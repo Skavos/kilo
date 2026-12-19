@@ -13,10 +13,13 @@ import {
 } from './engine/plateau';
 import {
   buildExerciseProgression,
+  formatKgDe,
 } from './engine/progression';
+import { toLocalDateKey } from './engine/externalLoad';
 import { evaluateRecoveryStatus } from './engine/recovery';
 import { detectRepeatedSwaps, type PermanentSwapSuggestion } from './engine/swap';
 import { computeTrailing7DayVolume } from './engine/volume';
+import { removeSetFromDraft, toggleSetTypeInDraft } from './engine/workoutDraft';
 import { PlansView } from './features/plans/PlansView';
 import { ProgressView } from './features/progress/ProgressView';
 import { SettingsView } from './features/settings/SettingsView';
@@ -92,13 +95,6 @@ function formatNumberInput(value: number): string {
 function parseDecimalInput(raw: string): number {
   const num = parseFloat(raw.replace(',', '.'));
   return Number.isFinite(num) && num >= 0 ? num : 0;
-}
-
-function toLocalDateKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
 }
 
 export default function App() {
@@ -179,6 +175,35 @@ export default function App() {
     }
     return set;
   }, [appData.setLogs]);
+
+  const lastPerformanceByExerciseId = useMemo(() => {
+    const bestByEx = new Map<string, { dateUtc: string; log: SetLog }>();
+    for (const l of appData.setLogs) {
+      if (l.isDeleted || l.setType !== 'work') continue;
+      const sess = appData.sessionsById.get(l.sessionId);
+      if (!sess || sess.isDeleted || sess.type !== 'gym' || !sess.completedAt) continue;
+      const existing = bestByEx.get(l.exerciseId);
+      if (
+        !existing ||
+        sess.dateUtc > existing.dateUtc ||
+        (sess.dateUtc === existing.dateUtc &&
+          (l.weightKg > existing.log.weightKg ||
+            (l.weightKg === existing.log.weightKg && l.reps > existing.log.reps)))
+      ) {
+        bestByEx.set(l.exerciseId, { dateUtc: sess.dateUtc, log: l });
+      }
+    }
+    const labels = new Map<string, string>();
+    for (const [exId, { log }] of bestByEx.entries()) {
+      const ex = appData.exercisesById.get(exId);
+      const loadLabel =
+        ex?.isBodyweight && log.weightKg === 0
+          ? 'BW'
+          : `${formatKgDe(log.weightKg)} kg`;
+      labels.set(exId, `zuletzt ${loadLabel} × ${log.reps}`);
+    }
+    return labels;
+  }, [appData.setLogs, appData.sessionsById, appData.exercisesById]);
 
   const recoveryOverview = useMemo(() => {
     if (!appData.settings) {
@@ -495,21 +520,56 @@ export default function App() {
     (planDayExerciseId: string, setId: string) => {
       if (!activeWorkout) return;
       const prevSnapshot = activeWorkout;
-      const nextExercises = activeWorkout.exercises.map((ed) => {
-        if (ed.planDayExerciseId !== planDayExerciseId) return ed;
-        const remaining = ed.sets.filter((s) => s.id !== setId);
-        let wIdx = 0;
-        let sIdx = 0;
-        const reindexed = remaining.map((s) => ({
-          ...s,
-          setIndex: s.setType === 'warmup' ? ++wIdx : ++sIdx,
-        }));
-        return { ...ed, sets: reindexed };
-      });
+      const targetEx = activeWorkout.exercises.find(
+        (ed) => ed.planDayExerciseId === planDayExerciseId
+      );
+      const targetSet = targetEx?.sets.find((s) => s.id === setId);
+      const persistedLogId = targetSet?.completed ? targetSet.setLogId : undefined;
+
+      const nextExercises = activeWorkout.exercises.map((ed) =>
+        ed.planDayExerciseId === planDayExerciseId
+          ? { ...ed, sets: removeSetFromDraft(ed.sets, setId) }
+          : ed
+      );
       setActiveWorkout({ ...activeWorkout, exercises: nextExercises });
-      showUndo('Satz gelöscht', () => setActiveWorkout(prevSnapshot));
+
+      if (persistedLogId) {
+        void db.setLogs.update(persistedLogId, {
+          isDeleted: true,
+          updatedAt: nowIso(),
+        });
+      }
+
+      showUndo('Satz gelöscht', () => {
+        setActiveWorkout(prevSnapshot);
+        if (persistedLogId) {
+          void db.setLogs.update(persistedLogId, {
+            isDeleted: false,
+            updatedAt: nowIso(),
+          });
+        }
+      });
     },
     [activeWorkout, showUndo]
+  );
+
+  const handleToggleSetType = useCallback(
+    (planDayExerciseId: string, setId: string) => {
+      setActiveWorkout((prev) => {
+        if (!prev) return prev;
+        const nextExercises = prev.exercises.map((ed) => {
+          if (ed.planDayExerciseId !== planDayExerciseId) return ed;
+          const updatedSets = toggleSetTypeInDraft(ed.sets, setId, ed.targetRir);
+          const updatedTarget = updatedSets.find((s) => s.id === setId);
+          if (updatedTarget?.completed) {
+            persistSetLog(prev.sessionId, ed, updatedTarget);
+          }
+          return { ...ed, sets: updatedSets };
+        });
+        return { ...prev, exercises: nextExercises };
+      });
+    },
+    [persistSetLog]
   );
 
   const handleAddAdHocExercise = useCallback(
@@ -789,7 +849,7 @@ export default function App() {
   }, [activeWorkout, skipTimer, showUndo]);
 
   const handleToggleExternalLoadToday = useCallback(
-    async (intensity: ExternalIntensity) => {
+    async (intensity: 'light_tech' | 'hard_sparring') => {
       const todayKey = toLocalDateKey(new Date());
       const existingToday = appData.sessions.find(
         (s) =>
@@ -801,13 +861,11 @@ export default function App() {
 
       if (existingToday) {
         if (existingToday.externalIntensity === intensity) {
-          // Toggle OFF
           await db.workoutSessions.update(existingToday.id, {
             isDeleted: true,
             updatedAt: ts,
           });
         } else {
-          // Switch intensity on the single entry for today
           await db.workoutSessions.update(existingToday.id, {
             externalIntensity: intensity,
             updatedAt: ts,
@@ -816,7 +874,6 @@ export default function App() {
         return;
       }
 
-      // Create exactly one entry for today (no Undo toast needed since 1-tap toggleable)
       await db.workoutSessions.put({
         id: createId(),
         dateUtc: ts,
@@ -824,6 +881,53 @@ export default function App() {
         externalIntensity: intensity,
         isDeload: false,
         completedAt: ts,
+        updatedAt: ts,
+        isDeleted: false,
+      });
+    },
+    [appData.sessions]
+  );
+
+  const handleSetExternalOverrideForDate = useCallback(
+    async (dateKey: string, intensity: ExternalIntensity | null) => {
+      const existing = appData.sessions.find(
+        (s) =>
+          !s.isDeleted &&
+          s.type === 'external_load' &&
+          toLocalDateKey(new Date(s.dateUtc)) === dateKey
+      );
+      const ts = nowIso();
+
+      if (intensity === null) {
+        if (existing) {
+          await db.workoutSessions.update(existing.id, {
+            isDeleted: true,
+            updatedAt: ts,
+          });
+        }
+        return;
+      }
+
+      if (existing) {
+        await db.workoutSessions.update(existing.id, {
+          externalIntensity: intensity,
+          updatedAt: ts,
+        });
+        return;
+      }
+
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const localNoon = new Date(y, (m || 1) - 1, d || 1, 18, 0, 0, 0);
+      const dateIso =
+        dateKey === toLocalDateKey(new Date()) ? ts : localNoon.toISOString();
+
+      await db.workoutSessions.put({
+        id: createId(),
+        dateUtc: dateIso,
+        type: 'external_load',
+        externalIntensity: intensity,
+        isDeload: false,
+        completedAt: dateIso,
         updatedAt: ts,
         isDeleted: false,
       });
@@ -905,6 +1009,7 @@ export default function App() {
           exercisesById={appData.exercisesById}
           gymProfile={appData.activeGymProfile}
           historicalExerciseIds={historicalExerciseIds}
+          lastPerformanceByExerciseId={lastPerformanceByExerciseId}
           preferLowGrip={recoveryOverview.recentHardExternalLoad}
           wakeLockEnabled={appData.settings.wakeLockEnabled}
           timer={timer}
@@ -917,6 +1022,7 @@ export default function App() {
           onToggleSetComplete={handleToggleSetComplete}
           onAddSet={handleAddSet}
           onRemoveSet={handleRemoveSet}
+          onToggleSetType={handleToggleSetType}
           onAddAdHocExercise={handleAddAdHocExercise}
           onRemoveWorkoutExercise={handleRemoveWorkoutExercise}
           onSwapExercise={handleSwapExercise}
@@ -963,9 +1069,11 @@ export default function App() {
           gymProfiles={appData.gymProfiles}
           exercisesById={appData.exercisesById}
           sessions={appData.sessions}
+          setLogs={appData.setLogs}
           suggestDeloadFromTrend={suggestDeloadFromTrend}
           onStartWorkout={handleStartWorkout}
           onToggleExternalLoadToday={handleToggleExternalLoadToday}
+          onSetExternalOverrideForDate={handleSetExternalOverrideForDate}
           onSelectGymProfile={handleSelectGymProfile}
           onShowInfo={(title, body) => setInfoModal({ title, body })}
         />
@@ -974,6 +1082,7 @@ export default function App() {
           plans={appData.plans}
           activePlan={appData.activePlan}
           planDays={appData.activePlanDays}
+          allPlanDays={appData.planDays}
           exercises={appData.exercises}
           exercisesById={appData.exercisesById}
           gymProfiles={appData.gymProfiles}

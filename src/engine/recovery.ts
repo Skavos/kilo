@@ -5,6 +5,7 @@ import type {
   WorkoutSession,
 } from '../types/domain';
 import { DAY_OF_WEEK_LABELS } from '../types/domain';
+import { resolveEffectiveExternalEvents, toLocalDateKey } from './externalLoad';
 
 export interface RecoveryNudge {
   id: string;
@@ -17,13 +18,6 @@ export interface RecoveryStatus {
   nudges: RecoveryNudge[];
   recentHardExternalLoad: boolean;
   consecutiveHardDays: number;
-}
-
-function toDayKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
 }
 
 export function isHeavyLowerBodyDay(
@@ -42,7 +36,7 @@ export function isHeavyLowerBodyDay(
 /**
  * Computes calm, dismissible recovery nudges ordered strictly by priority:
  * 1. Heavy leg day < 24h before a planned external load slot
- * 2. Hard external load (e.g. BJJ sparring) in the last 24h
+ * 2. Hard external load (automatic scheduled or manual sparring) in the last 24h
  * 3. >= 3 consecutive intense (non-deload) training days without a rest day
  */
 export function evaluateRecoveryStatus(params: {
@@ -56,25 +50,26 @@ export function evaluateRecoveryStatus(params: {
   const nudges: RecoveryNudge[] = [];
 
   const activeSessions = sessions.filter((s) => !s.isDeleted);
+  const effectiveExternal = resolveEffectiveExternalEvents(activeSessions, settings, now, 14);
   const hardDayKeys = new Set<string>();
 
   for (const s of activeSessions) {
-    const isHardGym = s.type === 'gym' && Boolean(s.completedAt) && !s.isDeload;
-    const isHardExternal =
-      settings.enableExternalLoad &&
-      s.type === 'external_load' &&
-      s.externalIntensity === 'hard_sparring';
-    if (isHardGym || isHardExternal) {
-      hardDayKeys.add(toDayKey(new Date(s.dateUtc)));
+    if (s.type === 'gym' && Boolean(s.completedAt) && !s.isDeload) {
+      hardDayKeys.add(toLocalDateKey(new Date(s.dateUtc)));
+    }
+  }
+  for (const ev of effectiveExternal) {
+    if (ev.intensity === 'hard_sparring') {
+      hardDayKeys.add(ev.dateKey);
     }
   }
 
   let consecutiveHardDays = 0;
-  const startOffset = hardDayKeys.has(toDayKey(now)) ? 0 : 1;
+  const startOffset = hardDayKeys.has(toLocalDateKey(now)) ? 0 : 1;
   for (let offset = startOffset; offset < 14; offset++) {
     const d = new Date(now);
     d.setDate(d.getDate() - offset);
-    if (hardDayKeys.has(toDayKey(d))) {
+    if (hardDayKeys.has(toLocalDateKey(d))) {
       consecutiveHardDays++;
     } else {
       break;
@@ -82,14 +77,9 @@ export function evaluateRecoveryStatus(params: {
   }
 
   const cutoff24h = now.getTime() - 24 * 60 * 60 * 1000;
-  const recentHardExternalLoad =
-    settings.enableExternalLoad &&
-    activeSessions.some(
-      (s) =>
-        s.type === 'external_load' &&
-        s.externalIntensity === 'hard_sparring' &&
-        new Date(s.dateUtc).getTime() >= cutoff24h
-    );
+  const recentHardExternalLoad = effectiveExternal.some(
+    (ev) => ev.intensity === 'hard_sparring' && ev.occurredAt.getTime() >= cutoff24h
+  );
 
   // Priority 1: Heavy leg day < 24h before planned external slot
   if (
@@ -114,7 +104,7 @@ export function evaluateRecoveryStatus(params: {
     }
   }
 
-  // Priority 2: Hard sparring in the last 24h
+  // Priority 2: Hard sparring in the last 24h (scheduled automatically or logged manually)
   if (recentHardExternalLoad) {
     nudges.push({
       id: 'recent-hard-external',

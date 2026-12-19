@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SEED_EXERCISES } from '../../db/seed';
+import {
+  getRecentScheduledExternalBanner,
+  resolveEffectiveExternalEvents,
+} from '../externalLoad';
 import { parseFitNotesCsv } from '../fitnotesImport';
 import { buildGuidedPlan } from '../planBuilder';
 import { analyzeExerciseTrend, calculateRirAdjustedE1rm } from '../plateau';
@@ -12,9 +16,12 @@ import { findSwapCandidates, optimizeExerciseOrder } from '../swap';
 import {
   computePlanVolumeCheck,
   computeRollingConsistency,
+  evaluateTodayGymStatus,
   isSecondaryMuscleGroup,
 } from '../volume';
+import { removeSetFromDraft, toggleSetTypeInDraft } from '../workoutDraft';
 import type {
+  ActiveWorkoutSetDraft,
   AppSettings,
   Exercise,
   GymProfile,
@@ -547,6 +554,170 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
     for (const n of res.nudges) {
       expect(n.title).not.toMatch(/High-SFR/i);
       expect(n.detail).not.toMatch(/High-SFR/i);
+    }
+  });
+
+  it('auto-counts scheduled BJJ slots (opt-out via skipped/light_tech) and controls Today banner timing', () => {
+    const baseSettings: AppSettings = {
+      id: 'default',
+      weeklyGymTarget: 4,
+      enableExternalLoad: true,
+      externalLoadLabel: 'BJJ',
+      weeklyExternalTarget: 2,
+      defaultExternalIntensity: 'hard_sparring',
+      plannedExternalSchedule: [
+        { dayOfWeek: 4, timeLabel: '17:00–19:00' }, // Thursday
+        { dayOfWeek: 0, timeLabel: '12:00–14:00' }, // Sunday
+      ],
+      pauseRanges: [],
+      wakeLockEnabled: true,
+      soundEnabled: true,
+      hapticsEnabled: true,
+      notificationsEnabled: false,
+      defaultWarmupRestSec: 45,
+      defaultIsolationRestSec: 75,
+      defaultCompoundRestSec: 150,
+      updatedAt: '',
+      isDeleted: false,
+    };
+
+    // Friday morning 10:00 local (day after Thursday 17:00 BJJ)
+    const fridayMorning = new Date(2026, 4, 22, 10, 0, 0);
+    const eventsDefault = resolveEffectiveExternalEvents([], baseSettings, fridayMorning, 7);
+    expect(eventsDefault.length).toBeGreaterThanOrEqual(2); // Thursday + prior Sunday
+    expect(eventsDefault[0].source).toBe('scheduled');
+    expect(eventsDefault[0].intensity).toBe('hard_sparring');
+
+    // Recovery automatically detects hard sparring within 24h on Friday morning without manual log
+    const recDefault = evaluateRecoveryStatus({
+      sessions: [],
+      settings: baseSettings,
+      exercisesById: new Map(),
+      now: fridayMorning,
+    });
+    expect(recDefault.recentHardExternalLoad).toBe(true);
+
+    // Banner shows on Friday morning for yesterday's Thursday slot
+    const bannerFriday = getRecentScheduledExternalBanner([], baseSettings, fridayMorning);
+    expect(bannerFriday).not.toBeNull();
+    expect(bannerFriday?.dayLabel).toBe('Do');
+    expect(bannerFriday?.isToday).toBe(false);
+
+    // Opt-out ("Ausgefallen" -> skipped) removes Thursday from count & fatigue
+    const skippedThursday: WorkoutSession = {
+      id: 'ext-skip-thu',
+      dateUtc: new Date(2026, 4, 21, 18, 0, 0).toISOString(),
+      type: 'external_load',
+      externalIntensity: 'skipped',
+      isDeload: false,
+      completedAt: new Date(2026, 4, 21, 18, 0, 0).toISOString(),
+      updatedAt: '2026-05-21T18:00:00Z',
+      isDeleted: false,
+    };
+    const recSkipped = evaluateRecoveryStatus({
+      sessions: [skippedThursday],
+      settings: baseSettings,
+      exercisesById: new Map(),
+      now: fridayMorning,
+    });
+    expect(recSkipped.recentHardExternalLoad).toBe(false);
+    const consistencySkipped = computeRollingConsistency([skippedThursday], baseSettings, fridayMorning);
+    expect(consistencySkipped.last7DaysExternal).toBe(1); // Only Sunday counted
+
+    // On Tuesday (off-day, neither today nor yesterday had BJJ), banner is hidden
+    const tuesday = new Date(2026, 4, 19, 10, 0, 0);
+    expect(getRecentScheduledExternalBanner([], baseSettings, tuesday)).toBeNull();
+
+    // On Thursday at 15:00 (before 17:00 start), banner is NOT shown yet
+    const thursdayEarly = new Date(2026, 4, 21, 15, 0, 0);
+    expect(getRecentScheduledExternalBanner([], baseSettings, thursdayEarly)).toBeNull();
+
+    // On Thursday at 17:30 (after 17:00 start), banner appears
+    const thursdayStarted = new Date(2026, 4, 21, 17, 30, 0);
+    const bannerThu = getRecentScheduledExternalBanner([], baseSettings, thursdayStarted);
+    expect(bannerThu?.isToday).toBe(true);
+    expect(bannerThu?.dayLabel).toBe('Do');
+  });
+
+  it('detects "Heute erledigt" status, work set count, and 7-day completed rotation days', () => {
+    const now = new Date(2026, 4, 22, 19, 0, 0);
+    const todaySession: WorkoutSession = {
+      id: 'sess-today',
+      dateUtc: new Date(2026, 4, 22, 17, 0, 0).toISOString(),
+      type: 'gym',
+      planDayId: 'day-uk-2',
+      planDayName: 'Unterkörper 2',
+      isDeload: false,
+      completedAt: new Date(2026, 4, 22, 18, 5, 0).toISOString(),
+      updatedAt: '',
+      isDeleted: false,
+    };
+    const earlierWeekSession: WorkoutSession = {
+      id: 'sess-mon',
+      dateUtc: new Date(2026, 4, 19, 17, 0, 0).toISOString(),
+      type: 'gym',
+      planDayId: 'day-ok-1',
+      planDayName: 'Oberkörper 1',
+      isDeload: false,
+      completedAt: new Date(2026, 4, 19, 18, 0, 0).toISOString(),
+      updatedAt: '',
+      isDeleted: false,
+    };
+    const logs: SetLog[] = [
+      makeLog({ id: 'w1', sessionId: 'sess-today', setType: 'warmup' }),
+      makeLog({ id: 's1', sessionId: 'sess-today', setType: 'work' }),
+      makeLog({ id: 's2', sessionId: 'sess-today', setType: 'work' }),
+    ];
+
+    const status = evaluateTodayGymStatus([todaySession, earlierWeekSession], logs, now);
+    expect(status.completedTodaySession?.id).toBe('sess-today');
+    expect(status.completedTodayWorkSets).toBe(2);
+    expect(status.completedPlanDayIdsLast7Days.has('day-uk-2')).toBe(true);
+    expect(status.completedPlanDayIdsLast7Days.has('day-ok-1')).toBe(true);
+    expect(status.completedPlanDayIdsLast7Days.has('day-ok-2')).toBe(false);
+  });
+
+  it('removes any set and toggles setType (warmup <-> work) with clean reindexing', () => {
+    const initial: ActiveWorkoutSetDraft[] = [
+      { id: 'w1', setIndex: 1, setType: 'warmup', weightKg: '60', reps: '8', targetWeightKg: 60, targetReps: 8, targetRir: 4, previousLabel: 'Warm-up', completed: false },
+      { id: 's1', setIndex: 1, setType: 'work', weightKg: '100', reps: '10', targetWeightKg: 100, targetReps: 10, targetRir: 2, previousLabel: '100 × 10', completed: false },
+      { id: 's2', setIndex: 2, setType: 'work', weightKg: '100', reps: '10', targetWeightKg: 100, targetReps: 10, targetRir: 2, previousLabel: '100 × 10', completed: false },
+    ];
+
+    const afterDelete = removeSetFromDraft(initial, 's1');
+    expect(afterDelete.map((s) => `${s.setType}:${s.setIndex}:${s.id}`)).toEqual([
+      'warmup:1:w1',
+      'work:1:s2',
+    ]);
+
+    const afterToggle = toggleSetTypeInDraft(initial, 's1', 2);
+    expect(afterToggle.map((s) => `${s.setType}:${s.setIndex}:${s.id}`)).toEqual([
+      'warmup:1:w1',
+      'warmup:2:s1',
+      'work:1:s2',
+    ]);
+  });
+
+  it('uses clear everyday swap labels with last performance and never "Stabil & effizient"', () => {
+    const fullExercises: Exercise[] = SEED_EXERCISES.map((s) => ({
+      ...s,
+      isCustom: false,
+      isExcluded: s.isExcluded ?? false,
+      updatedAt: '',
+      isDeleted: false,
+    }));
+    const legPress = fullExercises.find((e) => e.id === 'ex-leg-press')!;
+    const swaps = findSwapCandidates({
+      currentExercise: legPress,
+      allExercises: fullExercises,
+      historicalExerciseIds: new Set(['ex-hack-squat']),
+      lastPerformanceByExerciseId: new Map([['ex-hack-squat', 'zuletzt 120 kg × 10']]),
+    });
+
+    const hack = swaps.find((s) => s.exercise.id === 'ex-hack-squat');
+    expect(hack?.reasonTag).toBe('zuletzt 120 kg × 10');
+    for (const s of swaps) {
+      expect(s.reasonTag ?? '').not.toContain('Stabil & effizient');
     }
   });
 });

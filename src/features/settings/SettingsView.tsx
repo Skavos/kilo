@@ -228,7 +228,7 @@ export function SettingsView({
               Externe Belastung (z. B. BJJ)
             </h2>
             <p className="text-xs text-[#A1A1AA] mt-0.5">
-              Tages-Toggle & griffschonende Tausch-Vorschläge
+              Feste Termine zählen automatisch (Opt-out) & griffschonende Tausch-Vorschläge
             </p>
           </div>
           <SwitchButton
@@ -274,6 +274,39 @@ export function SettingsView({
                   className="w-full min-h-[40px] px-3 rounded-md bg-[#18181B] border border-[#27272A] focus:border-[#F4F4F5] focus:outline-none text-sm tabular-nums text-[#F4F4F5]"
                 />
               </label>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-xs text-[#A1A1AA]">
+                Standard-Intensität für feste Termine
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { id: 'hard_sparring', label: 'Sparring' },
+                    { id: 'light_tech', label: 'Technik' },
+                  ] as { id: 'hard_sparring' | 'light_tech'; label: string }[]
+                ).map((opt) => {
+                  const active =
+                    (settings.defaultExternalIntensity ?? 'hard_sparring') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        void updateSettings({ defaultExternalIntensity: opt.id })
+                      }
+                      className={`min-h-[38px] rounded-md border text-xs font-semibold transition-colors ${
+                        active
+                          ? 'bg-[#F4F4F5] border-[#F4F4F5] text-[#111113]'
+                          : 'bg-[#18181B] border-[#27272A] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="space-y-2">

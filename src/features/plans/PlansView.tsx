@@ -4,13 +4,16 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  Check,
   ChevronDown,
   ChevronUp,
+  Copy,
   Info,
   Minus,
+  Pencil,
   Plus,
-  Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
 import { VolumeCorridorList } from '../../components/VolumeCorridorList';
@@ -35,6 +38,7 @@ interface PlansViewProps {
   plans: Plan[];
   activePlan?: Plan;
   planDays: PlanDay[];
+  allPlanDays: PlanDay[];
   exercises: Exercise[];
   exercisesById: Map<string, Exercise>;
   gymProfiles: GymProfile[];
@@ -52,6 +56,7 @@ export function PlansView({
   plans,
   activePlan,
   planDays,
+  allPlanDays,
   exercises,
   exercisesById,
   gymProfiles,
@@ -64,11 +69,13 @@ export function PlansView({
 }: PlansViewProps) {
   const [subTab, setSubTab] = useState<PlansSubTab>('plan');
   const [showWizard, setShowWizard] = useState(false);
+  const [showPlanSheet, setShowPlanSheet] = useState(false);
+  const [renamingPlanId, setRenamingPlanId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
   const [showPlanCheck, setShowPlanCheck] = useState(false);
   const [expandedDayId, setExpandedDayId] = useState<string | null>(
     planDays[0]?.id ?? null
   );
-  // Accordion: at most one exercise editing panel open at a time
   const [expandedPdeId, setExpandedPdeId] = useState<string | null>(null);
   const [pickerDay, setPickerDay] = useState<PlanDay | null>(null);
   const [orderPreview, setOrderPreview] = useState<{
@@ -92,6 +99,15 @@ export function PlansView({
     [mainVolumeItems]
   );
 
+  const dayCountByPlanId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const d of allPlanDays) {
+      if (d.isDeleted) continue;
+      map.set(d.planId, (map.get(d.planId) ?? 0) + 1);
+    }
+    return map;
+  }, [allPlanDays]);
+
   const handleSaveGeneratedPlan = async (plan: Plan, days: PlanDay[]) => {
     const ts = nowIso();
     await db.transaction('rw', [db.plans, db.planDays, db.settings], async () => {
@@ -107,6 +123,111 @@ export function PlansView({
     });
     setExpandedDayId(days[0]?.id ?? null);
     setExpandedPdeId(null);
+  };
+
+  const handleDuplicatePlan = async (sourcePlan: Plan) => {
+    const ts = nowIso();
+    const newPlanId = createId();
+    const sourceDays = allPlanDays
+      .filter((d) => !d.isDeleted && d.planId === sourcePlan.id)
+      .sort((a, b) => a.orderIndex - b.orderIndex);
+
+    const clonedPlan: Plan = {
+      id: newPlanId,
+      name: `${sourcePlan.name} (Kopie)`,
+      isActive: true,
+      updatedAt: ts,
+      isDeleted: false,
+    };
+
+    const clonedDays: PlanDay[] = sourceDays.map((d) => ({
+      ...d,
+      id: createId(),
+      planId: newPlanId,
+      exercises: d.exercises.map((pe) => ({ ...pe, id: createId() })),
+      updatedAt: ts,
+      isDeleted: false,
+    }));
+
+    await db.transaction('rw', [db.plans, db.planDays, db.settings], async () => {
+      const existingPlans = await db.plans.toArray();
+      for (const p of existingPlans) {
+        if (p.isActive) {
+          await db.plans.update(p.id, { isActive: false, updatedAt: ts });
+        }
+      }
+      await db.plans.put(clonedPlan);
+      if (clonedDays.length > 0) await db.planDays.bulkPut(clonedDays);
+      await db.settings.update('default', { activePlanId: newPlanId, updatedAt: ts });
+    });
+
+    setExpandedDayId(clonedDays[0]?.id ?? null);
+    setExpandedPdeId(null);
+    setShowPlanSheet(false);
+  };
+
+  const handleRenamePlan = async (planId: string) => {
+    const trimmed = renameDraft.trim();
+    if (!trimmed) {
+      setRenamingPlanId(null);
+      return;
+    }
+    await db.plans.update(planId, { name: trimmed, updatedAt: nowIso() });
+    setRenamingPlanId(null);
+  };
+
+  const handleArchivePlan = async (targetPlan: Plan) => {
+    if (plans.length <= 1) return;
+    const ts = nowIso();
+    const fallbackPlan = plans.find((p) => p.id !== targetPlan.id);
+    const wasActive = targetPlan.id === activePlan?.id;
+    const targetDayIds = allPlanDays
+      .filter((d) => !d.isDeleted && d.planId === targetPlan.id)
+      .map((d) => d.id);
+
+    await db.transaction('rw', [db.plans, db.planDays, db.settings], async () => {
+      await db.plans.update(targetPlan.id, {
+        isDeleted: true,
+        isActive: false,
+        updatedAt: ts,
+      });
+      for (const id of targetDayIds) {
+        await db.planDays.update(id, { isDeleted: true, updatedAt: ts });
+      }
+      if (wasActive && fallbackPlan) {
+        await db.plans.update(fallbackPlan.id, { isActive: true, updatedAt: ts });
+        await db.settings.update('default', {
+          activePlanId: fallbackPlan.id,
+          updatedAt: ts,
+        });
+      }
+    });
+
+    onShowUndo(`Plan „${targetPlan.name}“ archiviert`, () => {
+      const restoreTs = nowIso();
+      void db.transaction('rw', [db.plans, db.planDays, db.settings], async () => {
+        await db.plans.update(targetPlan.id, {
+          isDeleted: false,
+          isActive: wasActive,
+          updatedAt: restoreTs,
+        });
+        for (const id of targetDayIds) {
+          await db.planDays.update(id, { isDeleted: false, updatedAt: restoreTs });
+        }
+        if (wasActive) {
+          if (fallbackPlan) {
+            await db.plans.update(fallbackPlan.id, {
+              isActive: false,
+              updatedAt: restoreTs,
+            });
+          }
+          await db.settings.update('default', {
+            activePlanId: targetPlan.id,
+            updatedAt: restoreTs,
+          });
+        }
+      });
+    });
   };
 
   const handleUpdatePlanDayExercise = async (
@@ -207,7 +328,7 @@ export function PlansView({
               onClick={() => setShowWizard(true)}
               className="min-h-[40px] px-3 rounded-md bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#111113] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
               Neuer Plan
             </button>
           )}
@@ -240,26 +361,25 @@ export function PlansView({
 
       {subTab === 'plan' && (
         <div className="divide-y divide-[#27272A]">
-          {/* Plan Switcher (only when >1 plan exists) */}
-          {plans.length > 1 && (
-            <div className="px-4 py-3 flex items-center gap-2 overflow-x-auto">
-              {plans.map((p) => {
-                const active = p.id === activePlan?.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => onSelectPlan(p.id)}
-                    className={`shrink-0 min-h-[38px] px-3 rounded-md border text-xs font-semibold ${
-                      active
-                        ? 'bg-[#F4F4F5] border-[#F4F4F5] text-[#111113]'
-                        : 'bg-transparent border-[#27272A] text-[#A1A1AA]'
-                    }`}
-                  >
-                    {p.name}
-                  </button>
-                );
-              })}
+          {/* Active Plan Compact Switcher Row (always visible to switch/duplicate/rename/archive) */}
+          {activePlan && (
+            <div className="px-4 py-2.5 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setRenamingPlanId(null);
+                  setShowPlanSheet(true);
+                }}
+                className="min-h-[40px] -ml-1 px-1.5 rounded flex items-center gap-2 text-left min-w-0 hover:bg-[#18181B] transition-colors"
+              >
+                <span className="text-sm font-semibold text-[#F4F4F5] truncate">
+                  {activePlan.name}
+                </span>
+                <ChevronDown className="w-4 h-4 text-[#A1A1AA] shrink-0" />
+              </button>
+              <span className="text-xs text-[#71717A] tabular-nums shrink-0">
+                {plans.length === 1 ? '1 Plan' : `${plans.length} Pläne`}
+              </span>
             </div>
           )}
 
@@ -641,6 +761,164 @@ export function PlansView({
             exercises={exercises}
             onSelectGymProfile={onSelectGymProfile}
           />
+        </div>
+      )}
+
+      {/* Multi-Plan Switcher / Manager Sheet */}
+      {showPlanSheet && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Trainingspläne verwalten"
+          className="fixed inset-0 z-50 bg-[#111113]/85 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-3"
+          onClick={() => setShowPlanSheet(false)}
+        >
+          <div
+            className="w-full max-w-[464px] max-h-[84dvh] flex flex-col rounded-lg bg-[#18181B] border border-[#27272A] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3.5 border-b border-[#27272A] flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-[#F4F4F5]">Gespeicherte Pläne</h2>
+                <p className="text-xs text-[#A1A1AA] mt-0.5">
+                  Wechseln überschreibt keinen bestehenden Plan.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPlanSheet(false)}
+                aria-label="Schließen"
+                className="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center text-[#A1A1AA] hover:text-[#F4F4F5]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto divide-y divide-[#27272A] px-4 py-1">
+              {plans.map((p) => {
+                const isActive = p.id === activePlan?.id;
+                const isRenaming = renamingPlanId === p.id;
+                const daysCount = dayCountByPlanId.get(p.id) ?? 0;
+
+                return (
+                  <div key={p.id} className="py-3 space-y-2">
+                    {isRenaming ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void handleRenamePlan(p.id);
+                        }}
+                        className="flex items-center gap-2"
+                      >
+                        <input
+                          type="text"
+                          autoFocus
+                          value={renameDraft}
+                          onChange={(e) => setRenameDraft(e.target.value)}
+                          className="flex-1 min-h-[38px] px-2.5 rounded bg-[#111113] border border-[#F4F4F5] text-sm text-[#F4F4F5] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          className="min-h-[38px] px-3 rounded bg-[#F4F4F5] text-xs font-semibold text-[#111113]"
+                        >
+                          OK
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRenamingPlanId(null)}
+                          className="min-h-[38px] px-2 rounded text-xs text-[#A1A1AA]"
+                        >
+                          ×
+                        </button>
+                      </form>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!isActive) {
+                              onSelectPlan(p.id);
+                              setExpandedDayId(null);
+                              setExpandedPdeId(null);
+                            }
+                            setShowPlanSheet(false);
+                          }}
+                          className="flex-1 text-left min-w-0 py-0.5"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-semibold text-[#F4F4F5] truncate">
+                              {p.name}
+                            </span>
+                            {isActive && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#F4F4F5] text-[10px] font-bold text-[#111113] shrink-0">
+                                <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                                Aktiv
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-[#A1A1AA] tabular-nums mt-0.5">
+                            {daysCount} {daysCount === 1 ? 'Trainingstag' : 'Trainingstage'}
+                          </div>
+                        </button>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => void handleDuplicatePlan(p)}
+                            aria-label={`${p.name} duplizieren`}
+                            title="Duplizieren"
+                            className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#202024]"
+                          >
+                            <Copy className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRenamingPlanId(p.id);
+                              setRenameDraft(p.name);
+                            }}
+                            aria-label={`${p.name} umbenennen`}
+                            title="Umbenennen"
+                            className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#202024]"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={plans.length <= 1}
+                            onClick={() => void handleArchivePlan(p)}
+                            aria-label={`${p.name} archivieren`}
+                            title={
+                              plans.length <= 1
+                                ? 'Letzter Plan kann nicht gelöscht werden'
+                                : 'Archivieren'
+                            }
+                            className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#202024] disabled:opacity-25"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="p-3.5 border-t border-[#27272A]">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPlanSheet(false);
+                  setShowWizard(true);
+                }}
+                className="w-full min-h-[46px] px-4 rounded-md bg-[#F4F4F5] hover:bg-[#E4E4E7] text-xs font-bold text-[#111113] flex items-center justify-between transition-colors"
+              >
+                <span>Neuen Plan erstellen</span>
+                <Plus className="w-4 h-4" strokeWidth={2.5} />
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

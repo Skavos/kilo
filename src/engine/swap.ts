@@ -36,6 +36,7 @@ export function findSwapCandidates(params: {
   allExercises: Exercise[];
   gymProfile?: GymProfile;
   historicalExerciseIds: Set<string>;
+  lastPerformanceByExerciseId?: Map<string, string>;
   preferLowGrip?: boolean;
 }): SwapCandidate[] {
   const {
@@ -43,6 +44,7 @@ export function findSwapCandidates(params: {
     allExercises,
     gymProfile,
     historicalExerciseIds,
+    lastPerformanceByExerciseId,
     preferLowGrip = false,
   } = params;
 
@@ -72,18 +74,26 @@ export function findSwapCandidates(params: {
   return candidates
     .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name, 'de'))
     .map((ex) => {
-      let reasonTag: string | undefined;
-      if (preferLowGrip && ex.gripDemand === 'low' && ex.sfrTier === 'high') {
-        reasonTag = 'Griffschonend';
-      } else if (historicalExerciseIds.has(ex.id)) {
-        reasonTag = 'Bereits trainiert';
-      } else if (ex.sfrTier === 'high') {
-        reasonTag = 'Stabil & effizient';
+      const lastPerf = lastPerformanceByExerciseId?.get(ex.id);
+      const hasHistory = Boolean(lastPerf) || historicalExerciseIds.has(ex.id);
+      const tags: string[] = [];
+
+      if (preferLowGrip && ex.gripDemand === 'low') {
+        tags.push('Griffschonend');
       }
+
+      if (lastPerf) {
+        tags.push(lastPerf);
+      } else if (hasHistory) {
+        tags.push('Historie vorhanden');
+      } else if (!preferLowGrip && ex.sfrTier === 'high') {
+        tags.push('Weniger Ermüdung');
+      }
+
       return {
         exercise: ex,
-        hasHistory: historicalExerciseIds.has(ex.id),
-        reasonTag,
+        hasHistory,
+        reasonTag: tags.length > 0 ? tags.join(' · ') : undefined,
       };
     });
 }

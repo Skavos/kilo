@@ -1247,6 +1247,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
     enableExternalLoad: false,
     externalLoadLabel: 'BJJ',
     weeklyExternalTarget: 2,
+    defaultExternalIntensity: 'hard_sparring',
     plannedExternalSchedule: [
       { dayOfWeek: 4, timeLabel: '17:00–19:00' },
       { dayOfWeek: 0, timeLabel: '12:00–14:00' },

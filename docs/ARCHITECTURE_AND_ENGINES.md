@@ -1,4 +1,4 @@
-# Architektur, Datenmodell & Sportwissenschaftliche Engines (v1.3)
+# Architektur, Datenmodell & Sportwissenschaftliche Engines (v1.4)
 
 Dieses Dokument beschreibt die technische Struktur von `kilo` sowie die exakten Algorithmen der reinen Engine-Module unter `src/engine/`.
 
@@ -75,10 +75,12 @@ Steuert die Zielwerte beim Start einer Einheit sowie optionale passive Hinweise 
 - **Reiz-Plateau:** Über 3–4 Einheiten stagniert das e1RM (`< +1 %`) bei konstanter oder steigender RIR → Hinweis auf +2 Wochensätze, Rep-Range-Wechsel oder Variation.
 - **Silver-Lining-Generator:** Priorisiert neue Bestwerte (e1RM) → Last-/Rep-Steigerungen → Hauptmuskelgruppe im 10–16-Korridor → Deload-Bestätigung → ehrlichen Abschluss-Fallback.
 
-### 2.5 Erholungs-Nudges (`src/engine/recovery.ts`)
-- Strikte Prioritätsreihenfolge (auf „Heute“ wird stets **maximal 1 Hinweis** gleichzeitig angezeigt):
+### 2.5 Automatisches BJJ / Externe Belastung & Erholungs-Nudges (`src/engine/externalLoad.ts`, `src/engine/recovery.ts`)
+- **Opt-out-Automatik (`resolveEffectiveExternalEvents`):** Feste Termine in `settings.plannedExternalSchedule`, deren Startzeitpunkt vergangen ist, zählen automatisch mit `settings.defaultExternalIntensity ?? 'hard_sparring'` für Wochenzähler und Erholungslogik — sofern am jeweiligen Tag kein Ausnahme-Eintrag (`light_tech` oder `skipped`) vorliegt.
+- **Kontextabhängige Ausnahme-Leiste (`getRecentScheduledExternalBanner`):** Erscheint auf „Heute“ nur am BJJ-Tag ab Terminbeginn oder am Folgetag (`Leicht | Ausgefallen`); an anderen Tagen bleibt der Screen ruhig.
+- **Strikte Prioritätsreihenfolge (maximal 1 Hinweis auf „Heute“):**
   1. Schwerer Beintag (`squat`/`hinge` compound) < 24 h vor einem geplanten externen Wochentermin.
-  2. Hartes Sparring in den letzten 24 h → aktiviert `recentHardExternalLoad` für griffschonende Alternativen beim Tauschen.
+  2. Hartes Sparring in den letzten 24 h (automatisch geplant oder manuell geloggt) → aktiviert `recentHardExternalLoad` für griffschonende Alternativen beim Tauschen.
   3. ≥ 3 aufeinanderfolgende intensive Tage (abgeschlossene Non-Deload-Gym-Einheiten + ggf. hartes Sparring; Deload-Hinweis ab ≥ 4 Tagen).
 
 ### 2.6 Geführter Plan-Assistent (`src/engine/planBuilder.ts`)

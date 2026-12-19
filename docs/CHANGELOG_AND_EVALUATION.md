@@ -1,6 +1,6 @@
-# Änderungsprotokoll & Evaluations-Checkliste (v1.3)
+# Änderungsprotokoll & Evaluations-Checkliste (v1.4)
 
-Dieses Dokument protokolliert alle Ausbaustufen (`v1.0` bis `v1.3`) auf Basis realer Praxistests und bietet eine strukturierte Prüf-Checkliste fürs Gym.
+Dieses Dokument protokolliert alle Ausbaustufen (`v1.0` bis `v1.4`) auf Basis realer Praxistests und bietet eine strukturierte Prüf-Checkliste fürs Gym.
 
 ---
 
@@ -46,7 +46,20 @@ Basierend auf dem ersten echten Praxistest wurden 7 gezielte Verbesserungen umge
 
 ---
 
-## 2. Praxis-Evaluations-Checkliste (v1.3)
+### Version 1.4 — „Heute erledigt“-Status, automatisches BJJ (Opt-out), Satz-Menü & Multi-Plan-Manager
+
+| Bereich | Problem in v1.3 | Lösung in v1.4 | Betroffene Dateien |
+| :--- | :--- | :--- | :--- |
+| **1. „Heute erledigt“ & Wochen-Rotation** | Nach Abschluss einer Einheit erschien sofort wieder ein grellweißer `Training starten`-Button; erledigte Rotationstage der Woche waren unsichtbar. | `evaluateTodayGymStatus` erkennt abgeschlossene Einheiten heute → ruhiger `✓ Heute erledigt · Tag · X Sätze (HH:mm)`-Status oben, sekundärer Start-Button darunter, plus dezente grüne `✓` in der Tages-Leiste für alle in den letzten 7 Tagen absolvierten Tage. | `volume.ts`, `TodayView.tsx`, `App.tsx` |
+| **2. Automatisches BJJ (Opt-out)** | Trotz fester BJJ-Termine musste man jedes Mal manuell loggen; die dauerhafte BJJ-Zeile drückte `Konsistenz` nach unten. | Neues Modul `externalLoad.ts`: vergangene feste Termine zählen automatisch mit konfigurierbarer Standard-Intensität (Default `Sparring`) für Wochenzähler und `recentHardExternalLoad`. Auf „Heute“ erscheint nur am BJJ-Tag (ab Startzeit) oder Folgetag die Ausnahme-Leiste (`Leicht \| Ausgefallen`); an anderen Tagen nur ein dezentes `+ BJJ` neben der Konsistenz. | `externalLoad.ts`, `recovery.ts`, `volume.ts`, `TodayView.tsx`, `SettingsView.tsx`, `ProgressView.tsx`, `App.tsx` |
+| **3. Sätze löschen & Typ wechseln** | Sätze konnten nicht gezielt gelöscht oder zwischen Warm-up und Arbeitssatz umgestellt werden (ohne riskantes Swipen). | Antippbares Satznummern-Badge (`W1`, `1`, `2`, …) öffnet direkt darunter eine flache 1-Zeilen-Leiste (`Als Warm-up` / `Als Arbeitssatz` + `Satz löschen` mit 4-Sekunden-Undo inkl. DB-Sync). | `workoutDraft.ts`, `ExerciseCard.tsx`, `ActiveWorkoutView.tsx`, `App.tsx` |
+| **4. Mehrere Pläne verwalten** | Kein sichtbarer Plan-Umschalter; unklar, ob `Neuer Plan` den Stammplan überschreibt. | Kompakter Umschalter (`OK / UK 4-Tage-Split ▾`) oben in `Pläne → Plan` öffnet Plan-Manager-Sheet: 1-Tap-Aktivieren, Duplizieren, Umbenennen und Archivieren mit Undo (letzter Plan geschützt). | `PlansView.tsx`, `PlanWizardModal.tsx`, `App.tsx` |
+| **5. Klare Tausch-Labels** | „Stabil & effizient“ im Tausch-Menü war unklar. | Ersetzt durch `Griffschonend`, echte letzte Leistung (`zuletzt 100 kg × 10` / `Historie vorhanden`) und `Weniger Ermüdung`. | `swap.ts`, `App.tsx`, `ExerciseCard.tsx` |
+| **6. Feinschliff** | `Sparkles`-Icon wirkte nach KI-Gimmick; `Konsistenz` klebte auf kleinen Displays nah an der Bottom-Nav. | `Sparkles` durch `+` / `SlidersHorizontal` ersetzt; `pb-10` zusätzliches Scroll-Padding auf „Heute“; 4 neue Unit-Test-Suiten (19/19 grün). | `PlansView.tsx`, `PlanWizardModal.tsx`, `TodayView.tsx`, `engines.test.ts` |
+
+---
+
+## 2. Praxis-Evaluations-Checkliste (v1.4)
 
 ### A. Optik & Ergonomie
 - [ ] **Farbpalette:** Neutrales Anthrazit (`#111113` / `#1A1A1E`) + Salbeigrün (`#84A98C`) + Botanik-Grün (`#52B788`) — nirgends mehr Slate-Blau oder Sky-Blue.

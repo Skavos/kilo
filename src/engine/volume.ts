@@ -7,6 +7,13 @@ import {
   type SetLog,
   type WorkoutSession,
 } from '../types/domain';
+import { resolveEffectiveExternalEvents, toLocalDateKey } from './externalLoad';
+
+export interface TodayGymStatus {
+  completedTodaySession?: WorkoutSession;
+  completedTodayWorkSets: number;
+  completedPlanDayIdsLast7Days: Set<string>;
+}
 
 export type MuscleVolumeTier = 'main' | 'secondary';
 
@@ -200,11 +207,53 @@ export function computePlanVolumeCheck(
   return { weeklyVolume, sessionWarnings };
 }
 
-function toLocalDateKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+export function evaluateTodayGymStatus(
+  sessions: WorkoutSession[],
+  setLogs: SetLog[],
+  now: Date = new Date()
+): TodayGymStatus {
+  const todayKey = toLocalDateKey(now);
+  const cutoff7Ms = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+
+  let completedTodaySession: WorkoutSession | undefined;
+  const completedPlanDayIdsLast7Days = new Set<string>();
+
+  for (const s of sessions) {
+    if (s.isDeleted || s.type !== 'gym' || !s.completedAt) continue;
+    const completedDate = new Date(s.completedAt);
+    const sessionDate = new Date(s.dateUtc);
+
+    if (
+      toLocalDateKey(completedDate) === todayKey ||
+      toLocalDateKey(sessionDate) === todayKey
+    ) {
+      if (
+        !completedTodaySession ||
+        (s.completedAt ?? '') > (completedTodaySession.completedAt ?? '')
+      ) {
+        completedTodaySession = s;
+      }
+    }
+
+    if (sessionDate.getTime() >= cutoff7Ms && s.planDayId) {
+      completedPlanDayIdsLast7Days.add(s.planDayId);
+    }
+  }
+
+  const completedTodayWorkSets = completedTodaySession
+    ? setLogs.filter(
+        (l) =>
+          !l.isDeleted &&
+          l.sessionId === completedTodaySession!.id &&
+          l.setType === 'work'
+      ).length
+    : 0;
+
+  return {
+    completedTodaySession,
+    completedTodayWorkSets,
+    completedPlanDayIdsLast7Days,
+  };
 }
 
 export function findPauseForDate(
@@ -217,6 +266,7 @@ export function findPauseForDate(
 /**
  * Flexible weekly & rolling 28-day consistency (Anti-Streak).
  * Cleanly excludes Pause/Deload/Krank/Urlaub ranges from the expected denominator.
+ * Counts automatic scheduled external load slots unless opted out (`skipped`).
  */
 export function computeRollingConsistency(
   sessions: WorkoutSession[],
@@ -228,14 +278,12 @@ export function computeRollingConsistency(
 
   // Count paused days within the rolling 28-day window [today - 27, today]
   let pausedDays = 0;
-  const pausedKeys = new Set<string>();
   for (let offset = 0; offset < 28; offset++) {
     const d = new Date(now);
     d.setDate(d.getDate() - offset);
     const key = toLocalDateKey(d);
     if (findPauseForDate(key, settings.pauseRanges)) {
       pausedDays++;
-      pausedKeys.add(key);
     }
   }
 
@@ -245,7 +293,6 @@ export function computeRollingConsistency(
 
   let last7DaysGym = 0;
   let last28DaysGym = 0;
-  let last7DaysExternal = 0;
 
   for (const s of sessions) {
     if (s.isDeleted) continue;
@@ -255,10 +302,13 @@ export function computeRollingConsistency(
     if (s.type === 'gym' && s.completedAt) {
       last28DaysGym++;
       if (t >= cutoff7Ms) last7DaysGym++;
-    } else if (s.type === 'external_load') {
-      if (t >= cutoff7Ms) last7DaysExternal++;
     }
   }
+
+  const effectiveExternal7d = resolveEffectiveExternalEvents(sessions, settings, now, 7);
+  const last7DaysExternal = effectiveExternal7d.filter(
+    (ev) => ev.occurredAt.getTime() >= cutoff7Ms
+  ).length;
 
   const expected28DaysGym =
     activeDaysInWindow === 0
