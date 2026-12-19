@@ -207,17 +207,14 @@ export function buildExerciseProgression(params: {
         ? Math.max(1, Math.min(planExercise.repMin, Math.round(refLog.reps * 0.8)))
         : planExercise.repMin;
 
-    const sets: SetTargetSuggestion[] = Array.from({ length: targetSets }, (_, idx) => {
-      const prev = sortedLastLogs[idx] ?? refLog;
-      return {
-        setIndex: idx + 1,
-        weightKg: deloadWeight,
-        reps: deloadReps,
-        targetRir: effectiveTargetRir,
-        previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-        reason: `Deload: −50 % Sätze, −10 % Last (${formatKgDe(deloadWeight)} kg) @ ${effectiveTargetRir} RIR.`,
-      };
-    });
+    const sets: SetTargetSuggestion[] = Array.from({ length: targetSets }, (_, idx) => ({
+      setIndex: idx + 1,
+      weightKg: deloadWeight,
+      reps: deloadReps,
+      targetRir: effectiveTargetRir,
+      previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
+      reason: `Deload: −50 % Sätze, −10 % Last (${formatKgDe(deloadWeight)} kg) @ ${effectiveTargetRir} RIR.`,
+    }));
 
     return {
       sets,
