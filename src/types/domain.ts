@@ -1,0 +1,244 @@
+export type MovementPattern =
+  | 'squat'
+  | 'hinge'
+  | 'horizontal_push'
+  | 'horizontal_pull'
+  | 'vertical_push'
+  | 'vertical_pull'
+  | 'isolation_arm'
+  | 'isolation_leg'
+  | 'isolation_shoulder'
+  | 'core';
+
+export type SfrTier = 'high' | 'medium' | 'low';
+export type GripDemand = 'low' | 'medium' | 'high';
+export type ProgressionMode = 'standard_dp' | 'dynamic_dp' | 'rir_auto';
+export type SessionType = 'gym' | 'external_load';
+export type ExternalIntensity = 'light_tech' | 'hard_sparring';
+export type SetType = 'warmup' | 'work';
+export type JointFlag = 'knee' | 'shoulder' | 'elbow';
+export type EquipmentPreference = 'maschinen_kabel' | 'gemischt' | 'freihantel';
+
+export const MUSCLE_GROUPS = [
+  'Brust',
+  'Rücken (Lat)',
+  'Oberer Rücken',
+  'Vordere Schulter',
+  'Seitliche Schulter',
+  'Hintere Schulter',
+  'Bizeps',
+  'Trizeps',
+  'Unterarme',
+  'Quads',
+  'Hamstrings',
+  'Glutes',
+  'Waden',
+  'Adduktoren',
+  'Unterer Rücken',
+  'Core',
+] as const;
+
+export type MuscleGroup = (typeof MUSCLE_GROUPS)[number] | string;
+
+export interface BaseEntity {
+  id: string;
+  updatedAt: string;
+  isDeleted: boolean;
+}
+
+export interface Exercise extends BaseEntity {
+  name: string;
+  movementPattern: MovementPattern;
+  isCompound: boolean;
+  isBodyweight: boolean;
+  primaryMuscle: MuscleGroup;
+  secondaryMuscles: MuscleGroup[];
+  sfrTier: SfrTier;
+  gripDemand: GripDemand;
+  defaultRestSec: number;
+  minIncrementKg: number;
+  weightStepsKg?: number[];
+  pinnedNote?: string;
+  isCustom: boolean;
+  isExcluded: boolean;
+  excludeReason?: string;
+}
+
+export interface GymExerciseOverride {
+  available: boolean;
+  minIncrementKg?: number;
+  weightStepsKg?: number[];
+}
+
+export interface GymProfile extends BaseEntity {
+  name: string;
+  barWeightKg: number;
+  availablePlatesKg: number[];
+  exerciseOverrides: Record<string, GymExerciseOverride>;
+}
+
+export interface WarmupSetSpec {
+  weightKg: number;
+  reps: number;
+}
+
+export interface PlanDayExercise {
+  id: string;
+  exerciseId: string;
+  warmupSets: WarmupSetSpec[];
+  targetSets: number;
+  repMin: number;
+  repMax: number;
+  targetRir: number;
+  progressionMode: ProgressionMode;
+  orderIndex: number;
+  defaultRestSec?: number;
+  initialWeightKg?: number;
+}
+
+export interface Plan extends BaseEntity {
+  name: string;
+  isActive: boolean;
+}
+
+export interface PlanDay extends BaseEntity {
+  planId: string;
+  name: string;
+  orderIndex: number;
+  exercises: PlanDayExercise[];
+}
+
+export interface WorkoutSession extends BaseEntity {
+  dateUtc: string;
+  type: SessionType;
+  planDayId?: string;
+  planDayName?: string;
+  gymProfileId?: string;
+  externalIntensity?: ExternalIntensity;
+  isDeload: boolean;
+  completedAt?: string;
+}
+
+export interface SetLog extends BaseEntity {
+  sessionId: string;
+  exerciseId: string;
+  plannedExerciseId: string;
+  setIndex: number;
+  setType: SetType;
+  weightKg: number;
+  reps: number;
+  rir?: number;
+  jointFlag?: JointFlag;
+  e1rmEst: number;
+  sessionNote?: string;
+}
+
+export interface ExternalScheduleSlot {
+  dayOfWeek: number; // 0 = Sunday ... 6 = Saturday
+  timeLabel: string;
+}
+
+export interface PauseRange {
+  id: string;
+  start: string; // YYYY-MM-DD
+  end: string;   // YYYY-MM-DD
+  reason: string; // Pause | Deload | Krank | Urlaub
+}
+
+export interface AppSettings extends BaseEntity {
+  weeklyGymTarget: number;
+  enableExternalLoad: boolean;
+  externalLoadLabel: string;
+  weeklyExternalTarget: number;
+  plannedExternalSchedule: ExternalScheduleSlot[];
+  pauseRanges: PauseRange[];
+  wakeLockEnabled: boolean;
+  soundEnabled: boolean;
+  hapticsEnabled: boolean;
+  notificationsEnabled: boolean;
+  activeGymProfileId?: string;
+  activePlanId?: string;
+  defaultWarmupRestSec: number;
+  defaultIsolationRestSec: number;
+  defaultCompoundRestSec: number;
+}
+
+export interface ActiveWorkoutSetDraft {
+  id: string;
+  setIndex: number;
+  setType: SetType;
+  weightKg: string;
+  reps: string;
+  targetWeightKg: number;
+  targetReps: number;
+  targetRir: number;
+  previousLabel: string;
+  reason?: string;
+  rir?: number;
+  jointFlag?: JointFlag;
+  sessionNote?: string;
+  completed: boolean;
+  setLogId?: string;
+}
+
+export interface ActiveWorkoutExerciseDraft {
+  planDayExerciseId: string;
+  plannedExerciseId: string;
+  exerciseId: string;
+  orderIndex: number;
+  targetSets: number;
+  repMin: number;
+  repMax: number;
+  targetRir: number;
+  progressionMode: ProgressionMode;
+  restSec: number;
+  sets: ActiveWorkoutSetDraft[];
+  progressionExplanation: string;
+  jointFrozen?: boolean;
+  gripWarning?: boolean;
+}
+
+export interface ActiveWorkoutState {
+  sessionId: string;
+  planDayId: string;
+  planDayName: string;
+  gymProfileId: string;
+  isDeload: boolean;
+  startedAt: string;
+  exercises: ActiveWorkoutExerciseDraft[];
+}
+
+export const MOVEMENT_PATTERN_LABELS: Record<MovementPattern, string> = {
+  squat: 'Kniebeuge-Muster',
+  hinge: 'Hüftstreckung (Hinge)',
+  horizontal_push: 'Horizontal Drücken',
+  horizontal_pull: 'Horizontal Ziehen',
+  vertical_push: 'Vertikal Drücken',
+  vertical_pull: 'Vertikal Ziehen',
+  isolation_arm: 'Arm-Isolation',
+  isolation_leg: 'Bein-Isolation',
+  isolation_shoulder: 'Schulter-Isolation',
+  core: 'Core / Rumpf',
+};
+
+export const PROGRESSION_MODE_LABELS: Record<ProgressionMode, string> = {
+  standard_dp: 'Standard Double Progression',
+  dynamic_dp: 'Dynamic Double Progression (DDP)',
+  rir_auto: 'RIR-Autoregulation',
+};
+
+export const JOINT_FLAG_LABELS: Record<JointFlag, string> = {
+  knee: 'Knie zwickt',
+  shoulder: 'Schulter zwickt',
+  elbow: 'Ellbogen zwickt',
+};
+
+export const DAY_OF_WEEK_LABELS: Record<number, string> = {
+  1: 'Mo',
+  2: 'Di',
+  3: 'Mi',
+  4: 'Do',
+  5: 'Fr',
+  6: 'Sa',
+  0: 'So',
+};

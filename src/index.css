@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@theme {
+  --color-slate-900: #0F172A;
+  --color-slate-800: #1E293B;
+  --color-slate-700: #334155;
+  --color-slate-400: #94A3B8;
+  --color-slate-50: #F8FAFC;
+  --color-sky-400: #38BDF8;
+  --color-emerald-500: #22C55E;
+  --color-amber-500: #F59E0B;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-canvas: #0F172A;
+  --bg-surface: #1E293B;
+  --border-subtle: #334155;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --accent-active: #38BDF8;
+  --accent-done: #22C55E;
+  --accent-warn: #F59E0B;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  background-color: #0F172A;
+  color: #F8FAFC;
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  overscroll-behavior-y: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Remove default spinner arrows on number inputs */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+@keyframes ambient-border-pulse {
+  0% {
+    box-shadow: inset 0 0 0 0px rgba(56, 189, 248, 0);
+  }
+  18% {
+    box-shadow: inset 0 0 0 6px rgba(56, 189, 248, 0.95);
+  }
+  45% {
+    box-shadow: inset 0 0 0 2px rgba(56, 189, 248, 0.25);
+  }
+  70% {
+    box-shadow: inset 0 0 0 6px rgba(56, 189, 248, 0.95);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0px rgba(56, 189, 248, 0);
+  }
+}
+
+.animate-ambient-pulse {
+  animation: ambient-border-pulse 1.8s ease-out 2;
+}
+
+@keyframes undo-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.animate-undo-bar {
+  transform-origin: left center;
+  animation: undo-countdown 4s linear forwards;
+}
+
+/* Safe area padding helpers */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+.pt-safe {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
