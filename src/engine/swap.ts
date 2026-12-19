@@ -81,13 +81,13 @@ export function findSwapCandidates(params: {
     .map((ex) => {
       let reasonTag: string | undefined;
       if (preferLowGrip && ex.gripDemand === 'low' && ex.sfrTier === 'high') {
-        reasonTag = 'Griffschonend · High-SFR';
+        reasonTag = 'Griffschonend';
       } else if (preferJointFriendly && ex.sfrTier === 'high') {
-        reasonTag = 'Gelenkschonend · High-SFR';
+        reasonTag = 'Gelenkschonend';
       } else if (historicalExerciseIds.has(ex.id)) {
-        reasonTag = 'Historie vorhanden';
+        reasonTag = 'Bereits trainiert';
       } else if (ex.sfrTier === 'high') {
-        reasonTag = 'High-SFR';
+        reasonTag = 'Stabil & gelenkschonend';
       }
       return {
         exercise: ex,

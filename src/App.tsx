@@ -426,6 +426,7 @@ export default function App() {
           return {
             ...exDraft,
             sets: updatedSets,
+            liveAdjustmentNote: liveMessage ?? exDraft.liveAdjustmentNote,
             progressionExplanation: liveMessage
               ? `${liveMessage} (${exDraft.progressionExplanation})`
               : exDraft.progressionExplanation,
@@ -473,6 +474,7 @@ export default function App() {
         );
 
         // Apply live mid-workout RIR adjustment when completing a set that has an RIR logged
+        let liveNote = ed.liveAdjustmentNote;
         if (
           willComplete &&
           setDraft.setType === 'work' &&
@@ -492,6 +494,7 @@ export default function App() {
               gymProfile: appData.activeGymProfile,
             });
             if (adj.explanation) {
+              liveNote = adj.explanation;
               updatedSets = updatedSets.map((s, i) =>
                 i === nextOpenIdx
                   ? {
@@ -505,7 +508,7 @@ export default function App() {
           }
         }
 
-        return { ...ed, sets: updatedSets };
+        return { ...ed, sets: updatedSets, liveAdjustmentNote: liveNote };
       });
 
       setActiveWorkout({ ...activeWorkout, exercises: nextExercises });
@@ -968,6 +971,7 @@ export default function App() {
           settings={appData.settings}
           onSelectPlan={handleSelectPlan}
           onSelectGymProfile={handleSelectGymProfile}
+          onShowInfo={(title, body) => setInfoModal({ title, body })}
         />
       ) : activeTab === 'progress' ? (
         <ProgressView
@@ -977,6 +981,7 @@ export default function App() {
           sessionsById={appData.sessionsById}
           setLogs={appData.setLogs}
           settings={appData.settings}
+          onShowInfo={(title, body) => setInfoModal({ title, body })}
         />
       ) : (
         <SettingsView settings={appData.settings} exercises={appData.exercises} />

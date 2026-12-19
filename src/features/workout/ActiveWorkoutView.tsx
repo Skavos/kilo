@@ -251,23 +251,23 @@ export function ActiveWorkoutView({
           );
         })}
 
-        {/* Primary Finish Button at bottom of workout flow */}
+        {/* Primary Finish Button at bottom of workout flow (left-aligned C.R.A.P.) */}
         <div className="pt-2 pb-4">
           <button
             type="button"
             onClick={onFinishWorkout}
-            className={`w-full min-h-[56px] rounded-lg font-semibold text-base inline-flex items-center justify-center gap-2 active:scale-[0.99] transition-transform ${
+            className={`w-full min-h-[56px] px-4 rounded-md font-bold text-base flex items-center justify-between active:scale-[0.99] transition-transform ${
               remainingWorkSets === 0 && totalWorkSets > 0
                 ? 'bg-[#22C55E] text-[#0F172A]'
                 : 'bg-[#38BDF8] text-[#0F172A]'
             }`}
           >
-            <CheckCircle2 className="w-5 h-5" />
             <span>
               {doneWorkSets > 0
                 ? 'Einheit abschließen'
-                : 'Einheit ohne Arbeitssätze beenden'}
+                : 'Ohne Arbeitssätze beenden'}
             </span>
+            <CheckCircle2 className="w-5 h-5" />
           </button>
         </div>
       </div>

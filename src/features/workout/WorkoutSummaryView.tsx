@@ -124,11 +124,11 @@ export function WorkoutSummaryView({
         )}
       </div>
 
-      {/* Done CTA */}
+      {/* Done CTA (strict left-aligned) */}
       <button
         type="button"
         onClick={onDone}
-        className="w-full min-h-[56px] rounded-lg bg-[#38BDF8] text-[#0F172A] text-base font-semibold active:scale-[0.99] transition-transform"
+        className="w-full min-h-[56px] px-4 rounded-md bg-[#38BDF8] text-[#0F172A] text-base font-bold text-left active:scale-[0.99] transition-transform"
       >
         Zurück zu Heute
       </button>

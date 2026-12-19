@@ -194,6 +194,7 @@ export interface ActiveWorkoutExerciseDraft {
   restSec: number;
   sets: ActiveWorkoutSetDraft[];
   progressionExplanation: string;
+  liveAdjustmentNote?: string;
   jointFrozen?: boolean;
   gripWarning?: boolean;
 }
@@ -222,9 +223,9 @@ export const MOVEMENT_PATTERN_LABELS: Record<MovementPattern, string> = {
 };
 
 export const PROGRESSION_MODE_LABELS: Record<ProgressionMode, string> = {
-  standard_dp: 'Standard Double Progression',
-  dynamic_dp: 'Dynamic Double Progression (DDP)',
-  rir_auto: 'RIR-Autoregulation',
+  standard_dp: 'Alle Sätze voll → +kg',
+  dynamic_dp: 'Satzweise steigern (DDP)',
+  rir_auto: 'Nach RIR anpassen',
 };
 
 export const JOINT_FLAG_LABELS: Record<JointFlag, string> = {

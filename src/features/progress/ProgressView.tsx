@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react';
 import {
-  Activity,
   AlertTriangle,
   ChevronDown,
   ChevronUp,
   Info,
   Trash2,
-  TrendingUp,
 } from 'lucide-react';
 import { Sparkline } from '../../components/Sparkline';
+import { VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { db, nowIso } from '../../db/database';
 import { analyzeExerciseTrend } from '../../engine/plateau';
 import { formatKgDe } from '../../engine/progression';
@@ -27,6 +26,7 @@ interface ProgressViewProps {
   sessionsById: Map<string, WorkoutSession>;
   setLogs: SetLog[];
   settings: AppSettings;
+  onShowInfo: (title: string, body: string) => void;
 }
 
 function formatDateDe(iso: string): string {
@@ -47,6 +47,7 @@ export function ProgressView({
   sessionsById,
   setLogs,
   settings,
+  onShowInfo,
 }: ProgressViewProps) {
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
 
@@ -55,7 +56,6 @@ export function ProgressView({
     [sessions, setLogs, exercisesById]
   );
 
-  // Exercises that actually have logged working sets (strictly separated by exerciseId)
   const trainedExerciseIds = useMemo(() => {
     const counts = new Map<string, number>();
     for (const log of setLogs) {
@@ -74,13 +74,12 @@ export function ProgressView({
       ? selectedExId
       : trainedExerciseIds[0] ?? '';
 
-  const allTrends = useMemo(() => {
-    return trainedExerciseIds.map((id) =>
-      analyzeExerciseTrend(id, setLogs, sessionsById)
-    );
-  }, [trainedExerciseIds, setLogs, sessionsById]);
+  const allTrends = useMemo(
+    () => trainedExerciseIds.map((id) => analyzeExerciseTrend(id, setLogs, sessionsById)),
+    [trainedExerciseIds, setLogs, sessionsById]
+  );
 
-  const plateauOrFatigueAlerts = useMemo(
+  const alerts = useMemo(
     () =>
       allTrends.filter(
         (t) => t.status === 'fatigue_regression' || t.status === 'stimulus_plateau'
@@ -111,39 +110,38 @@ export function ProgressView({
   };
 
   return (
-    <div className="px-4 pt-safe py-5 space-y-6">
-      <header>
+    <div className="flex flex-col">
+      <header className="px-4 pt-safe py-4 border-b border-[#334155]/70">
         <h1 className="text-xl font-bold tracking-tight text-[#F8FAFC]">Fortschritt</h1>
-        <p className="text-xs text-[#94A3B8] mt-0.5">
-          Analyse strikt getrennt vom Training · alle Verläufe nach Übungs-ID getrennt
-        </p>
       </header>
 
-      {/* Plateau & Fatigue Regression Alerts */}
-      {plateauOrFatigueAlerts.length > 0 && (
-        <section aria-label="Plateau- und Ermüdungshinweise" className="space-y-2.5">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-            Trainingssteuerung · Hinweise
-          </h2>
-          {plateauOrFatigueAlerts.map((alert) => {
+      {/* Plateau & Fatigue Alerts (only shown when actionable) */}
+      {alerts.length > 0 && (
+        <section
+          aria-label="Hinweise"
+          className="border-b border-[#334155]/70 divide-y divide-[#334155]/50"
+        >
+          {alerts.map((alert) => {
             const ex = exercisesById.get(alert.exerciseId);
             const isFatigue = alert.status === 'fatigue_regression';
             return (
               <div
                 key={alert.exerciseId}
-                className={`rounded-lg bg-[#1E293B] border border-[#334155] border-l-[3px] p-3.5 space-y-1 ${
-                  isFatigue ? 'border-l-[#F59E0B]' : 'border-l-[#38BDF8]'
+                className={`px-4 py-3.5 border-l-[3px] space-y-1 ${
+                  isFatigue
+                    ? 'border-l-[#F59E0B] bg-[#F59E0B]/[0.05]'
+                    : 'border-l-[#38BDF8] bg-[#38BDF8]/[0.05]'
                 }`}
               >
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#F8FAFC]">
-                  {isFatigue ? (
-                    <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0" />
-                  ) : (
-                    <Info className="w-4 h-4 text-[#38BDF8] shrink-0" />
-                  )}
+                  <AlertTriangle
+                    className={`w-4 h-4 shrink-0 ${
+                      isFatigue ? 'text-[#F59E0B]' : 'text-[#38BDF8]'
+                    }`}
+                  />
                   <span>
                     {ex?.name ?? alert.exerciseId} ·{' '}
-                    {isFatigue ? 'Ermüdungs-Regression' : 'Reiz-Plateau'}
+                    {isFatigue ? 'Deload prüfen' : 'Plateau'}
                   </span>
                 </div>
                 <p className="text-xs leading-relaxed text-[#94A3B8]">
@@ -155,91 +153,68 @@ export function ProgressView({
         </section>
       )}
 
-      {/* 7-Day Fractional Weekly Volume (Target Corridor 10-16) */}
-      <section
-        aria-label="Fraktionales 7-Tage-Wochenvolumen"
-        className="rounded-lg bg-[#1E293B] border border-[#334155] p-4 space-y-3"
-      >
+      {/* 7-Day Weekly Volume with clear 10..16 Scale */}
+      <section aria-label="Wochenvolumen" className="px-4 py-5 border-b border-[#334155]/70 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-            7-Tage Wochenvolumen (Ziel 10–16)
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-[#94A3B8]">
+            Wochenvolumen · letzte 7 Tage (Ziel 10–16)
           </h2>
-          <span className="text-[11px] text-[#94A3B8]">1,0 Haupt · 0,5 Hilfs</span>
+          <button
+            type="button"
+            onClick={() =>
+              onShowInfo(
+                'Wochenvolumen (Ziel 10–16 Sätze)',
+                'Zählt alle abgeschlossenen Arbeitssätze der letzten 7 Tage. Hauptmuskel zählt 1,0 Satz, beteiligte Hilfsmuskeln 0,5 Sätze. Zwischen 10 und 16 Sätzen (grüner Bereich) liegt der produktive Bereich für Muskelaufbau.'
+              )
+            }
+            aria-label="Wie wird das Wochenvolumen berechnet?"
+            className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#94A3B8] hover:text-[#38BDF8]"
+          >
+            <Info className="w-4 h-4" />
+          </button>
         </div>
 
-        {weeklyVolume.length === 0 ? (
-          <p className="text-xs text-[#94A3B8]">
-            Noch keine abgeschlossenen Arbeitssätze in den letzten 7 Tagen.
-          </p>
-        ) : (
-          <div className="space-y-2.5">
-            {weeklyVolume.map((item) => {
-              const pct = Math.min(100, (item.sets / 20) * 100);
-              const barColor =
-                item.status === 'optimal'
-                  ? 'bg-[#22C55E]'
-                  : item.status === 'high'
-                    ? 'bg-[#F59E0B]'
-                    : 'bg-[#38BDF8]';
-              const label =
-                item.status === 'optimal'
-                  ? 'Im Korridor'
-                  : item.status === 'high'
-                    ? 'Hoch'
-                    : 'Aufbau';
-              return (
-                <div key={item.muscle} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[#F8FAFC]">{item.muscle}</span>
-                    <span className="text-[#94A3B8] tabular-nums">
-                      {item.sets.toFixed(1).replace('.', ',')} Sätze · {label}
-                    </span>
-                  </div>
-                  <div className="relative h-2 rounded-full bg-[#0F172A] overflow-hidden">
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-y-0 left-[50%] right-[20%] bg-[#22C55E]/15 border-x border-[#22C55E]/40"
-                    />
-                    <div
-                      className={`h-full transition-all duration-300 ${barColor}`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <VolumeCorridorList
+          items={weeklyVolume}
+          emptyText="Noch keine Arbeitssätze in den letzten 7 Tagen."
+        />
       </section>
 
-      {/* e1RM Progression per Exercise (strictly separated by exerciseId) */}
-      <section
-        aria-label="e1RM-Verlauf pro Übung"
-        className="rounded-lg bg-[#1E293B] border border-[#334155] p-4 space-y-3"
-      >
+      {/* Strength Progression per Exercise */}
+      <section aria-label="Kraftverlauf" className="px-4 py-5 border-b border-[#334155]/70 space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1.5">
-            <TrendingUp className="w-4 h-4 text-[#38BDF8]" />
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-              e1RM-Verlauf (RIR-adjustiert)
-            </h2>
-          </div>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-[#94A3B8]">
+            Kraftverlauf (1RM-Schätzung)
+          </h2>
+          <button
+            type="button"
+            onClick={() =>
+              onShowInfo(
+                '1RM-Schätzung',
+                'Rechnet Gewicht, Wiederholungen und deine verbleibenden Reserven (RIR) in ein vergleichbares Maximalgewicht für 1 Wiederholung um. So siehst du echten Kraftzuwachs auch bei wechselnden Wiederholungszahlen.'
+              )
+            }
+            aria-label="Was ist die 1RM-Schätzung?"
+            className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#94A3B8] hover:text-[#38BDF8]"
+          >
+            <Info className="w-4 h-4" />
+          </button>
         </div>
 
         {trainedExerciseIds.length === 0 ? (
-          <p className="text-xs text-[#94A3B8]">
-            Sobald du Einheiten loggst oder aus FitNotes importierst, erscheint hier dein e1RM-Verlauf pro Übung.
+          <p className="text-sm text-[#94A3B8]">
+            Noch keine abgeschlossenen Übungen vorhanden.
           </p>
         ) : (
           <>
             <select
-              aria-label="Übung für e1RM-Verlauf wählen"
+              aria-label="Übung wählen"
               value={activeExId}
               onChange={(e) => setSelectedExId(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-md bg-[#0F172A] border border-[#334155] text-sm font-medium text-[#F8FAFC]"
+              className="w-full min-h-[44px] px-3 rounded-md bg-[#1E293B] border border-[#334155] text-sm font-medium text-[#F8FAFC]"
             >
               {trainedExerciseIds.map((id) => (
-                <option key={id} value={id} className="bg-[#0F172A]">
+                <option key={id} value={id} className="bg-[#1E293B]">
                   {exercisesById.get(id)?.name ?? id}
                 </option>
               ))}
@@ -248,59 +223,57 @@ export function ProgressView({
             {selectedExercise?.isBodyweight &&
             (!selectedTrend || selectedTrend.points.length === 0) ? (
               <p className="text-xs text-[#94A3B8]">
-                Reine Eigengewicht-Übung (0 kg): Progression wird direkt über Wiederholungen gesteuert.
+                Eigengewicht-Übung (0 kg) – Fortschritt läuft direkt über mehr Wiederholungen.
               </p>
             ) : selectedTrend && selectedTrend.points.length > 0 ? (
               <div className="space-y-3">
-                <div className="flex items-baseline justify-between">
-                  <div>
-                    <div className="text-2xl font-bold text-[#F8FAFC] tabular-nums">
-                      {formatKgDe(selectedTrend.latestE1rm)} kg
-                    </div>
-                    <div className="text-[11px] text-[#94A3B8]">
-                      Aktuelles RIR-adjustiertes e1RM
-                    </div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <div className="text-3xl font-bold text-[#F8FAFC] tabular-nums leading-none">
+                    {formatKgDe(selectedTrend.latestE1rm)}{' '}
+                    <span className="text-sm font-normal text-[#94A3B8]">kg</span>
                   </div>
                   {selectedTrend.points.length >= 2 && (
                     <span
-                      className={`text-xs font-semibold tabular-nums px-2 py-0.5 rounded bg-[#0F172A] border ${
+                      className={`text-xs font-semibold tabular-nums ${
                         selectedTrend.deltaE1rmPct > 0
-                          ? 'border-[#22C55E]/50 text-[#22C55E]'
+                          ? 'text-[#22C55E]'
                           : selectedTrend.deltaE1rmPct < 0
-                            ? 'border-[#F59E0B]/50 text-[#F59E0B]'
-                            : 'border-[#334155] text-[#94A3B8]'
+                            ? 'text-[#F59E0B]'
+                            : 'text-[#94A3B8]'
                       }`}
                     >
                       {selectedTrend.deltaE1rmPct > 0 ? '+' : ''}
-                      {selectedTrend.deltaE1rmPct.toFixed(1).replace('.', ',')} %
+                      {selectedTrend.deltaE1rmPct.toFixed(1).replace('.', ',')} % seit letztem Mal
                     </span>
                   )}
                 </div>
 
-                <Sparkline
-                  points={selectedTrend.points.slice(-14).map((p) => ({
-                    label: formatDateDe(p.dateUtc),
-                    value: p.bestE1rm,
-                  }))}
-                  accentColor={
-                    selectedTrend.status === 'fatigue_regression'
-                      ? '#F59E0B'
-                      : '#38BDF8'
-                  }
-                />
+                {selectedTrend.points.length >= 2 && (
+                  <Sparkline
+                    points={selectedTrend.points.slice(-14).map((p) => ({
+                      label: formatDateDe(p.dateUtc),
+                      value: p.bestE1rm,
+                    }))}
+                    accentColor={
+                      selectedTrend.status === 'fatigue_regression'
+                        ? '#F59E0B'
+                        : '#38BDF8'
+                    }
+                  />
+                )}
 
-                <div className="divide-y divide-[#334155]/60 border-t border-[#334155]">
+                <div className="divide-y divide-[#334155]/50 border-t border-[#334155]/70">
                   {[...selectedTrend.points]
                     .reverse()
                     .slice(0, 5)
                     .map((pt) => (
                       <div
                         key={pt.sessionId}
-                        className="py-2 flex items-center justify-between text-xs tabular-nums"
+                        className="py-2 flex items-baseline justify-between text-xs tabular-nums"
                       >
                         <span className="text-[#94A3B8]">{formatDateDe(pt.dateUtc)}</span>
                         <span className="text-[#F8FAFC]">
-                          {formatKgDe(pt.bestWeightKg)} kg × {pt.bestReps} (Ø {pt.avgRir} RIR)
+                          {formatKgDe(pt.bestWeightKg)} kg × {pt.bestReps} (RIR {pt.avgRir})
                         </span>
                         <span className="text-[#38BDF8] font-semibold">
                           {formatKgDe(pt.bestE1rm)} kg
@@ -310,26 +283,22 @@ export function ProgressView({
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-[#94A3B8]">
-                Keine gewichteten Arbeitssätze für diese Übung gefunden.
-              </p>
+              <p className="text-xs text-[#94A3B8]">Keine gewichteten Sätze vorhanden.</p>
             )}
           </>
         )}
       </section>
 
       {/* Workout History */}
-      <section aria-label="Trainingshistorie" className="space-y-2.5">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-          Trainingshistorie ({completedSessions.length})
+      <section aria-label="Historie" className="px-4 py-5 space-y-2">
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-[#94A3B8] pb-1">
+          Historie ({completedSessions.length})
         </h2>
 
         {completedSessions.length === 0 ? (
-          <div className="rounded-lg bg-[#1E293B] border border-[#334155] p-4 text-xs text-[#94A3B8]">
-            Noch keine protokollierten Einheiten vorhanden.
-          </div>
+          <p className="text-sm text-[#94A3B8]">Noch keine Einheiten gespeichert.</p>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-[#334155]/60 border-t border-[#334155]/70">
             {completedSessions.slice(0, 30).map((sess) => {
               const isExpanded = expandedSessionId === sess.id;
               const logs = setLogs.filter(
@@ -338,22 +307,14 @@ export function ProgressView({
               const workLogs = logs.filter((l) => l.setType === 'work');
 
               return (
-                <div
-                  key={sess.id}
-                  className="rounded-lg bg-[#1E293B] border border-[#334155] overflow-hidden"
-                >
+                <div key={sess.id}>
                   <button
                     type="button"
-                    onClick={() =>
-                      setExpandedSessionId(isExpanded ? null : sess.id)
-                    }
-                    className="w-full min-h-[52px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left"
+                    onClick={() => setExpandedSessionId(isExpanded ? null : sess.id)}
+                    className="w-full min-h-[52px] py-2.5 flex items-center justify-between gap-2 text-left"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        {sess.type === 'external_load' && (
-                          <Activity className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
-                        )}
                         <span className="text-sm font-semibold text-[#F8FAFC] truncate">
                           {sess.type === 'external_load'
                             ? `${settings.externalLoadLabel} · ${
@@ -364,12 +325,12 @@ export function ProgressView({
                             : sess.planDayName || 'Gym-Einheit'}
                         </span>
                         {sess.isDeload && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#38BDF8]/15 text-[10px] font-semibold text-[#38BDF8]">
+                          <span className="text-[11px] font-semibold text-[#38BDF8]">
                             Deload
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-[#94A3B8] tabular-nums mt-0.5">
+                      <div className="text-xs text-[#94A3B8] tabular-nums">
                         {formatDateDe(sess.dateUtc)}
                         {sess.type === 'gym' && ` · ${workLogs.length} Arbeitssätze`}
                       </div>
@@ -382,15 +343,15 @@ export function ProgressView({
                   </button>
 
                   {isExpanded && (
-                    <div className="px-3.5 pb-3.5 pt-2 border-t border-[#334155] space-y-2.5">
+                    <div className="pb-3.5 space-y-2.5">
                       {sess.type === 'gym' && workLogs.length > 0 && (
-                        <div className="space-y-1.5">
+                        <div className="space-y-1.5 pl-3 border-l-2 border-[#334155]">
                           {workLogs.map((l) => {
                             const ex = exercisesById.get(l.exerciseId);
                             return (
                               <div
                                 key={l.id}
-                                className="flex items-center justify-between text-xs tabular-nums"
+                                className="flex items-baseline justify-between text-xs tabular-nums"
                               >
                                 <span className="text-[#F8FAFC] truncate pr-2">
                                   {ex?.name ?? l.exerciseId}
@@ -400,7 +361,7 @@ export function ProgressView({
                                 </span>
                                 <span className="text-[#94A3B8] shrink-0">
                                   {l.weightKg > 0 ? `${formatKgDe(l.weightKg)} kg` : 'BW'} × {l.reps}
-                                  {l.rir !== undefined ? ` @${l.rir}` : ''}
+                                  {l.rir !== undefined ? ` · RIR ${l.rir}` : ''}
                                 </span>
                               </div>
                             );
@@ -410,10 +371,10 @@ export function ProgressView({
                       <button
                         type="button"
                         onClick={() => void handleDeleteSession(sess.id)}
-                        className="min-h-[38px] px-2.5 rounded bg-[#0F172A] border border-[#334155] text-xs text-[#F59E0B] inline-flex items-center gap-1.5"
+                        className="min-h-[38px] text-xs text-[#F59E0B] inline-flex items-center gap-1.5"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                        Eintrag entfernen
+                        Löschen
                       </button>
                     </div>
                   )}

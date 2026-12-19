@@ -48,10 +48,10 @@ interface ExerciseCardProps {
 }
 
 const RIR_CHIPS = [
-  { label: '0', value: 0 },
-  { label: '1', value: 1 },
-  { label: '2', value: 2 },
-  { label: '3+', value: 3 },
+  { label: '0', sub: 'Limit', value: 0 },
+  { label: '1', sub: '+1 Wdh', value: 1 },
+  { label: '2', sub: '+2 Wdh', value: 2 },
+  { label: '3+', sub: 'Locker', value: 3 },
 ];
 
 export function ExerciseCard({
@@ -187,6 +187,13 @@ export function ExerciseCard({
         <div className="mx-3.5 mb-2.5 px-2.5 py-1.5 rounded bg-[#0F172A]/80 border border-[#334155] flex items-center gap-2 text-xs text-[#94A3B8]">
           <Pin className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
           <span className="truncate">{exercise.pinnedNote}</span>
+        </div>
+      )}
+
+      {/* Live mid-workout RIR adjustment confirmation */}
+      {draft.liveAdjustmentNote && (
+        <div className="mx-3.5 mb-2.5 px-2.5 py-2 rounded bg-[#38BDF8]/10 border border-[#38BDF8]/40 text-xs text-[#38BDF8]">
+          {draft.liveAdjustmentNote}
         </div>
       )}
 
@@ -457,9 +464,24 @@ export function ExerciseCard({
             {/* RIR Quick Chips */}
             {focusedSet.setType === 'work' && (
               <div className="space-y-1.5">
-                <span className="block text-[11px] uppercase tracking-wider text-[#94A3B8] font-medium">
-                  RIR (optional · passt Folgesatz live an)
-                </span>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] uppercase tracking-wider text-[#94A3B8] font-medium">
+                    RIR · wie viele Wdh. waren noch drin?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onShowInfo(
+                        'RIR (Reserve-Wiederholungen)',
+                        'Optional nach dem Satz antippen: 0 = am Limit, 2 = noch 2 saubere Wdh. möglich. Weicht dein RIR vom Ziel ab, passt kilo das Gewicht für den nächsten Satz sofort an (±3 % pro Punkt). Ohne Eingabe gilt dein Ziel-RIR.'
+                      )
+                    }
+                    aria-label="Info zu RIR"
+                    className="min-w-[32px] min-h-[32px] -mr-1 flex items-center justify-center text-[#94A3B8] hover:text-[#38BDF8]"
+                  >
+                    <Info className="w-3.5 h-3.5" />
+                  </button>
+                </div>
                 <div className="grid grid-cols-4 gap-2">
                   {RIR_CHIPS.map((chip) => {
                     const active = focusedSet.rir === chip.value;
@@ -475,13 +497,20 @@ export function ExerciseCard({
                             active ? undefined : chip.value
                           )
                         }
-                        className={`min-h-[44px] rounded-md border text-sm font-semibold tabular-nums transition-colors ${
+                        className={`min-h-[48px] py-1 rounded-md border flex flex-col items-center justify-center leading-tight transition-colors ${
                           active
                             ? 'bg-[#38BDF8] border-[#38BDF8] text-[#0F172A]'
                             : 'bg-[#0F172A] border-[#334155] text-[#F8FAFC] hover:border-[#38BDF8]/60'
                         }`}
                       >
-                        {chip.label}
+                        <span className="text-sm font-bold tabular-nums">{chip.label}</span>
+                        <span
+                          className={`text-[10px] ${
+                            active ? 'text-[#0F172A]/80 font-medium' : 'text-[#94A3B8]'
+                          }`}
+                        >
+                          {chip.sub}
+                        </span>
                       </button>
                     );
                   })}
