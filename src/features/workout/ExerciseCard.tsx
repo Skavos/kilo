@@ -9,6 +9,7 @@ import {
   Pin,
   Plus,
   StickyNote,
+  Trash2,
   X,
 } from 'lucide-react';
 import { computePassiveRirSuggestion } from '../../engine/progression';
@@ -37,6 +38,7 @@ interface ExerciseCardProps {
   onToggleSetComplete: (planDayExerciseId: string, setId: string) => void;
   onAddSet: (planDayExerciseId: string, setType: 'work' | 'warmup') => void;
   onRemoveSet: (planDayExerciseId: string, setId: string) => void;
+  onRemoveExercise?: (planDayExerciseId: string) => void;
   onSwapExercise: (planDayExerciseId: string, replacementExerciseId: string) => void;
   onPullForward: (targetPlanDayExerciseId: string, beforePlanDayExerciseId: string) => void;
   onSavePinnedNote: (exerciseId: string, note: string) => void;
@@ -71,6 +73,7 @@ export function ExerciseCard({
   onToggleSetComplete,
   onAddSet,
   onRemoveSet,
+  onRemoveExercise,
   onSwapExercise,
   onPullForward,
   onSavePinnedNote,
@@ -78,7 +81,7 @@ export function ExerciseCard({
 }: ExerciseCardProps) {
   const [activePanel, setActivePanel] = useState<'none' | 'rir' | 'note'>('none');
   const [manualSetId, setManualSetId] = useState<string | null>(null);
-  const [busyMenuMode, setBusyMenuMode] = useState<'closed' | 'menu' | 'swap' | 'pull_forward'>('closed');
+  const [actionMode, setActionMode] = useState<'closed' | 'bar' | 'swap' | 'pull_forward'>('closed');
   const [pinnedNoteDraft, setPinnedNoteDraft] = useState(exercise.pinnedNote ?? '');
   const [editingPinnedNote, setEditingPinnedNote] = useState(false);
   const [dismissedRirKeys, setDismissedRirKeys] = useState<string[]>([]);
@@ -145,7 +148,7 @@ export function ExerciseCard({
   })();
 
   const swapCandidates =
-    busyMenuMode === 'swap'
+    actionMode === 'swap'
       ? findSwapCandidates({
           currentExercise: exercise,
           allExercises,
@@ -156,16 +159,12 @@ export function ExerciseCard({
       : [];
 
   const pullForwardOptions =
-    busyMenuMode === 'pull_forward'
+    actionMode === 'pull_forward'
       ? evaluatePullForwardOptions({
           skippedExercise: exercise,
           laterExercises,
         })
       : [];
-
-  const leftEdgeColor = allWorkDone
-    ? 'border-l-[#52B788]'
-    : 'border-l-[#84A98C]';
 
   const isSwapped = draft.exerciseId !== draft.plannedExerciseId;
   const hasNoteIndicator = Boolean(
@@ -175,12 +174,14 @@ export function ExerciseCard({
   return (
     <section
       aria-label={exercise.name}
-      className={`rounded-lg bg-[#1A1A1E] border border-[#2E2E36] border-l-[3px] ${leftEdgeColor}`}
+      className={`rounded-lg bg-[#18181B] border border-[#27272A] border-l-[3px] ${
+        allWorkDone ? 'border-l-[#3F3F46]' : 'border-l-[#F4F4F5]'
+      }`}
     >
-      {/* Compact Sticky Exercise Header (stays clearly visible under main progress bar) */}
+      {/* Compact Sticky Exercise Header */}
       <div
         style={{ top: 'var(--workout-header-h, 76px)' }}
-        className="sticky z-10 bg-[#1A1A1E]/95 backdrop-blur-sm rounded-tr-lg px-3.5 pt-3 pb-2 flex items-start justify-between gap-2"
+        className="sticky z-10 bg-[#18181B]/95 backdrop-blur-sm rounded-tr-lg px-3.5 pt-3 pb-2 flex items-start justify-between gap-2"
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
@@ -188,18 +189,17 @@ export function ExerciseCard({
               {exercise.name}
             </h2>
             {isSwapped && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#111113] border border-[#84A98C]/50 text-[10px] font-semibold uppercase tracking-wider text-[#84A98C]">
-                <ArrowLeftRight className="w-2.5 h-2.5" />
-                Swap
+              <span className="px-1.5 py-0.5 rounded bg-[#111113] border border-[#27272A] text-[10px] font-medium uppercase tracking-wider text-[#A1A1AA]">
+                Getauscht
               </span>
             )}
             {draft.isAdHoc && (
-              <span className="px-1.5 py-0.5 rounded bg-[#111113] border border-[#2E2E36] text-[10px] font-semibold uppercase tracking-wider text-[#9A9AA6]">
+              <span className="px-1.5 py-0.5 rounded bg-[#111113] border border-[#27272A] text-[10px] font-medium uppercase tracking-wider text-[#A1A1AA]">
                 Zusatz
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2 mt-0.5 text-xs text-[#9A9AA6] tabular-nums flex-wrap">
+          <div className="flex items-center gap-2 mt-0.5 text-xs text-[#A1A1AA] tabular-nums flex-wrap">
             <span>
               Ziel: {workSets.length > 0 ? `${draft.repMin}–${draft.repMax} Reps @ ${draft.targetRir} RIR` : 'Aufwärmen'}
             </span>
@@ -224,7 +224,7 @@ export function ExerciseCard({
               )
             }
             aria-label={`Warum diese Vorgabe für ${exercise.name}?`}
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-md text-[#9A9AA6] hover:text-[#84A98C] active:scale-95 transition-colors"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-md text-[#71717A] hover:text-[#F4F4F5] active:scale-95 transition-colors"
           >
             <Info className="w-4 h-4" />
           </button>
@@ -232,166 +232,165 @@ export function ExerciseCard({
           <button
             type="button"
             onClick={() =>
-              setBusyMenuMode((prev) => (prev === 'closed' ? 'menu' : 'closed'))
+              setActionMode((prev) => (prev === 'closed' ? 'bar' : 'closed'))
             }
-            aria-label="Gerät besetzt oder Übungsoptionen"
-            aria-expanded={busyMenuMode !== 'closed'}
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-md text-[#9A9AA6] hover:text-[#F4F4F5] active:scale-95 transition-colors"
+            aria-label="Übungsoptionen"
+            aria-expanded={actionMode !== 'closed'}
+            className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-md active:scale-95 transition-colors ${
+              actionMode !== 'closed'
+                ? 'text-[#F4F4F5] bg-[#27272A]/60'
+                : 'text-[#71717A] hover:text-[#F4F4F5]'
+            }`}
           >
             <MoreHorizontal className="w-5 h-5" />
           </button>
         </div>
       </div>
 
+      {/* Slim 1-Row Exercise Action Bar (Tauschen · Vorziehen · + Warm-up) */}
+      {actionMode !== 'closed' && (
+        <div className="border-t border-[#27272A] bg-[#111113]/60">
+          <div className="px-2.5 py-1 flex items-center gap-1 overflow-x-auto">
+            <button
+              type="button"
+              onClick={() =>
+                setActionMode((prev) => (prev === 'swap' ? 'bar' : 'swap'))
+              }
+              className={`min-h-[38px] px-2.5 rounded text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors ${
+                actionMode === 'swap'
+                  ? 'bg-[#F4F4F5] text-[#111113]'
+                  : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+              }`}
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <span>Tauschen</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={laterExercises.length === 0}
+              onClick={() =>
+                setActionMode((prev) =>
+                  prev === 'pull_forward' ? 'bar' : 'pull_forward'
+                )
+              }
+              className={`min-h-[38px] px-2.5 rounded text-xs font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-35 transition-colors ${
+                actionMode === 'pull_forward'
+                  ? 'bg-[#F4F4F5] text-[#111113]'
+                  : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+              }`}
+            >
+              <ArrowUpRight className="w-3.5 h-3.5" />
+              <span>Vorziehen</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onAddSet(draft.planDayExerciseId, 'warmup');
+                setActionMode('closed');
+              }}
+              className="min-h-[38px] px-2.5 rounded text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5] inline-flex items-center gap-1 shrink-0 transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Warm-up</span>
+            </button>
+
+            {draft.isAdHoc && onRemoveExercise && (
+              <button
+                type="button"
+                onClick={() => {
+                  onRemoveExercise(draft.planDayExerciseId);
+                  setActionMode('closed');
+                }}
+                className="min-h-[38px] px-2.5 ml-auto rounded text-xs font-medium text-[#71717A] hover:text-[#F4F4F5] inline-flex items-center gap-1 shrink-0 transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Entfernen</span>
+              </button>
+            )}
+          </div>
+
+          {actionMode === 'swap' && (
+            <div className="px-3.5 pb-3 pt-1.5 border-t border-[#27272A]/80 space-y-1.5 max-h-56 overflow-y-auto">
+              {swapCandidates.length === 0 ? (
+                <p className="text-xs text-[#A1A1AA] py-1">
+                  Keine passende Alternative mit gleichem Bewegungsmuster gefunden.
+                </p>
+              ) : (
+                swapCandidates.map(({ exercise: cand, reasonTag }) => (
+                  <button
+                    key={cand.id}
+                    type="button"
+                    onClick={() => {
+                      onSwapExercise(draft.planDayExerciseId, cand.id);
+                      setActionMode('closed');
+                    }}
+                    className="w-full min-h-[44px] px-3 py-1.5 rounded bg-[#18181B] border border-[#27272A] hover:border-[#F4F4F5] text-left flex items-center justify-between gap-2 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-[#F4F4F5] truncate">
+                        {cand.name}
+                      </div>
+                      {reasonTag && (
+                        <div className="text-[11px] text-[#A1A1AA]">{reasonTag}</div>
+                      )}
+                    </div>
+                    <ArrowLeftRight className="w-3.5 h-3.5 text-[#71717A] shrink-0" />
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+
+          {actionMode === 'pull_forward' && (
+            <div className="px-3.5 pb-3 pt-1.5 border-t border-[#27272A]/80 space-y-1.5 max-h-56 overflow-y-auto">
+              {pullForwardOptions.map((opt) => (
+                <button
+                  key={opt.planDayExerciseId}
+                  type="button"
+                  onClick={() => {
+                    onPullForward(opt.planDayExerciseId, draft.planDayExerciseId);
+                    setActionMode('closed');
+                  }}
+                  className="w-full min-h-[44px] px-3 py-1.5 rounded bg-[#18181B] border border-[#27272A] hover:border-[#F4F4F5] text-left space-y-0.5 transition-colors"
+                >
+                  <div className="text-sm font-medium text-[#F4F4F5]">
+                    {opt.exercise.name}
+                  </div>
+                  {opt.preFatigueWarning && (
+                    <div className="flex items-start gap-1.5 text-[11px] text-[#A1A1AA]">
+                      <AlertTriangle className="w-3.5 h-3.5 text-[#D97706] shrink-0 mt-0.5" />
+                      <span>{opt.preFatigueWarning}</span>
+                    </div>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Pinned equipment / technique note (if present) */}
       {exercise.pinnedNote && activePanel !== 'note' && (
-        <div className="mx-3.5 mb-2 px-2.5 py-1.5 rounded bg-[#111113]/80 border border-[#2E2E36] flex items-center gap-2 text-xs text-[#9A9AA6]">
-          <Pin className="w-3.5 h-3.5 text-[#84A98C] shrink-0" />
+        <div className="mx-3.5 mb-2 px-2.5 py-1.5 rounded bg-[#111113]/80 border border-[#27272A] flex items-center gap-2 text-xs text-[#A1A1AA]">
+          <Pin className="w-3.5 h-3.5 text-[#71717A] shrink-0" />
           <span className="truncate">{exercise.pinnedNote}</span>
         </div>
       )}
 
-      {/* Calm BJJ grip warning (only after hard sparring) */}
+      {/* Calm BJJ grip note (only after hard sparring, monochrome with subtle amber icon) */}
       {draft.gripWarning && (
-        <div className="mx-3.5 mb-2 px-2.5 py-2 rounded bg-[#F59E0B]/10 border border-[#F59E0B]/35 flex items-start gap-2 text-xs text-[#F59E0B]">
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+        <div className="mx-3.5 mb-2 px-2.5 py-1.5 rounded bg-[#111113] border border-[#27272A] flex items-start gap-2 text-xs text-[#A1A1AA]">
+          <AlertTriangle className="w-3.5 h-3.5 text-[#D97706] shrink-0 mt-0.5" />
           <span>
-            Hohe Griffbelastung nach hartem Sparring – griffschonende Alternative per 1-Tap-Swap verfügbar.
+            Hohe Griffbelastung nach hartem Sparring – griffschonende Alternative über „Tauschen“ verfügbar.
           </span>
         </div>
       )}
 
-      {/* "Maschine besetzt" Menu */}
-      {busyMenuMode !== 'closed' && (
-        <div className="mx-3.5 mb-3 rounded-md bg-[#111113] border border-[#2E2E36] p-3 space-y-2.5">
-          {busyMenuMode === 'menu' && (
-            <>
-              <p className="text-[11px] uppercase tracking-wider text-[#9A9AA6] font-medium">
-                Maschine besetzt / Optionen
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setBusyMenuMode('swap')}
-                  className="min-h-[46px] px-3 rounded-md bg-[#1A1A1E] border border-[#84A98C]/50 text-[#84A98C] text-xs font-semibold inline-flex items-center justify-center gap-1.5"
-                >
-                  <ArrowLeftRight className="w-4 h-4" />
-                  1-Tap-Swap
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBusyMenuMode('pull_forward')}
-                  disabled={laterExercises.length === 0}
-                  className="min-h-[46px] px-3 rounded-md bg-[#1A1A1E] border border-[#2E2E36] text-[#F4F4F5] text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
-                >
-                  <ArrowUpRight className="w-4 h-4" />
-                  Vorziehen
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  onAddSet(draft.planDayExerciseId, 'warmup');
-                  setBusyMenuMode('closed');
-                }}
-                className="w-full min-h-[42px] px-3 rounded-md bg-[#1A1A1E] border border-[#2E2E36] text-[#9A9AA6] hover:text-[#F4F4F5] text-xs font-medium inline-flex items-center justify-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Warm-up-Satz hinzufügen
-              </button>
-            </>
-          )}
-
-          {busyMenuMode === 'swap' && (
-            <>
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] uppercase tracking-wider text-[#84A98C] font-medium">
-                  1-Tap-Swap (gleiches Muster)
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setBusyMenuMode('menu')}
-                  className="text-xs text-[#9A9AA6] underline min-h-[36px] px-2"
-                >
-                  Zurück
-                </button>
-              </div>
-              {swapCandidates.length === 0 ? (
-                <p className="text-xs text-[#9A9AA6]">
-                  Keine nicht-ausgeschlossene Alternative mit identischem Bewegungsmuster & Typ im aktiven Gym-Profil gefunden.
-                </p>
-              ) : (
-                <div className="space-y-2 max-h-60 overflow-y-auto">
-                  {swapCandidates.map(({ exercise: cand, reasonTag }) => (
-                    <button
-                      key={cand.id}
-                      type="button"
-                      onClick={() => {
-                        onSwapExercise(draft.planDayExerciseId, cand.id);
-                        setBusyMenuMode('closed');
-                      }}
-                      className="w-full min-h-[48px] px-3 py-2 rounded-md bg-[#1A1A1E] border border-[#2E2E36] hover:border-[#84A98C] text-left flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-sm font-medium text-[#F4F4F5] truncate">
-                          {cand.name}
-                        </div>
-                        {reasonTag && (
-                          <div className="text-[11px] text-[#84A98C]">{reasonTag}</div>
-                        )}
-                      </div>
-                      <ArrowLeftRight className="w-4 h-4 text-[#9A9AA6] shrink-0" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-
-          {busyMenuMode === 'pull_forward' && (
-            <>
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] uppercase tracking-wider text-[#84A98C] font-medium">
-                  Spätere Übung vorziehen
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setBusyMenuMode('menu')}
-                  className="text-xs text-[#9A9AA6] underline min-h-[36px] px-2"
-                >
-                  Zurück
-                </button>
-              </div>
-              <div className="space-y-2 max-h-60 overflow-y-auto">
-                {pullForwardOptions.map((opt) => (
-                  <button
-                    key={opt.planDayExerciseId}
-                    type="button"
-                    onClick={() => {
-                      onPullForward(opt.planDayExerciseId, draft.planDayExerciseId);
-                      setBusyMenuMode('closed');
-                    }}
-                    className="w-full min-h-[48px] px-3 py-2 rounded-md bg-[#1A1A1E] border border-[#2E2E36] hover:border-[#84A98C] text-left space-y-1"
-                  >
-                    <div className="text-sm font-medium text-[#F4F4F5]">
-                      {opt.exercise.name}
-                    </div>
-                    {opt.preFatigueWarning && (
-                      <div className="flex items-start gap-1.5 text-[11px] text-[#F59E0B]">
-                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                        <span>{opt.preFatigueWarning}</span>
-                      </div>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
       {/* Uniform C.R.A.P. Matrix Header: Satz | Vorher | kg | Reps | ✓ */}
-      <div className="grid grid-cols-[40px_1fr_76px_68px_52px] items-center gap-2 px-3.5 py-1.5 border-y border-[#2E2E36]/80 bg-[#111113]/40 text-[11px] font-semibold uppercase tracking-wider text-[#9A9AA6]">
+      <div className="grid grid-cols-[40px_1fr_76px_68px_52px] items-center gap-2 px-3.5 py-1.5 border-y border-[#27272A] bg-[#111113]/40 text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
         <span>Satz</span>
         <span>Vorher</span>
         <span className="text-center">kg</span>
@@ -401,7 +400,7 @@ export function ExerciseCard({
 
       {/* Warm-up Sets */}
       {warmupSets.length > 0 && (
-        <div className="divide-y divide-[#2E2E36]/40 bg-[#111113]/25">
+        <div className="divide-y divide-[#27272A]/50 bg-[#111113]/25">
           {warmupSets.map((set) => (
             <SetMatrixRow
               key={set.id}
@@ -424,11 +423,11 @@ export function ExerciseCard({
 
       {/* Subtle dashed separation between Warm-up and Working Sets */}
       {warmupSets.length > 0 && workSets.length > 0 && (
-        <div className="border-t border-dashed border-[#2E2E36]" />
+        <div className="border-t border-dashed border-[#27272A]" />
       )}
 
       {/* Working Sets */}
-      <div className="divide-y divide-[#2E2E36]/60">
+      <div className="divide-y divide-[#27272A]/70">
         {workSets.map((set) => (
           <SetMatrixRow
             key={set.id}
@@ -453,10 +452,16 @@ export function ExerciseCard({
 
       {/* Passive optional live RIR reduction chip (ONLY on loggedRir===0 && targetRir>=2) */}
       {passiveRirOffer && (
-        <div className="mx-3.5 my-2 px-2.5 py-2 rounded-md bg-[#F59E0B]/10 border border-[#F59E0B]/40 flex items-center justify-between gap-2">
-          <span className="text-xs text-[#F4F4F5] leading-snug min-w-0">
-            {passiveRirOffer.suggestion.message}
-          </span>
+        <div className="mx-3.5 my-2 px-2.5 py-2 rounded-md bg-[#111113] border border-[#27272A] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              aria-hidden="true"
+              className="w-1.5 h-1.5 rounded-full bg-[#D97706] shrink-0"
+            />
+            <span className="text-xs text-[#F4F4F5] leading-snug min-w-0">
+              {passiveRirOffer.suggestion.message}
+            </span>
+          </div>
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
@@ -468,7 +473,7 @@ export function ExerciseCard({
                   formatInputKg(passiveRirOffer.suggestion.suggestedWeightKg)
                 )
               }
-              className="min-h-[34px] px-2.5 rounded bg-[#84A98C] text-[#111113] text-xs font-semibold active:scale-95 transition-transform"
+              className="min-h-[34px] px-2.5 rounded bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#111113] text-xs font-semibold active:scale-95 transition-all"
             >
               Übernehmen
             </button>
@@ -478,7 +483,7 @@ export function ExerciseCard({
                 setDismissedRirKeys((prev) => [...prev, passiveRirOffer.key])
               }
               aria-label="Vorschlag verwerfen"
-              className="min-w-[32px] min-h-[34px] flex items-center justify-center rounded text-[#9A9AA6] hover:text-[#F4F4F5]"
+              className="min-w-[32px] min-h-[34px] flex items-center justify-center rounded text-[#71717A] hover:text-[#F4F4F5]"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -487,7 +492,7 @@ export function ExerciseCard({
       )}
 
       {/* Slim Footer: RIR | Notiz (left) + "+ Satz" (right) */}
-      <div className="border-t border-[#2E2E36]/80 bg-[#111113]/30 rounded-br-lg">
+      <div className="border-t border-[#27272A] bg-[#111113]/30 rounded-br-lg">
         <div className="px-2.5 flex items-center justify-between gap-1 min-h-[42px]">
           <div className="flex items-center gap-1">
             {workSets.length > 0 && (
@@ -499,13 +504,13 @@ export function ExerciseCard({
                 aria-expanded={activePanel === 'rir'}
                 className={`min-h-[36px] px-2.5 rounded text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                   activePanel === 'rir'
-                    ? 'bg-[#84A98C]/15 text-[#84A98C]'
-                    : 'text-[#9A9AA6] hover:text-[#F4F4F5]'
+                    ? 'bg-[#27272A] text-[#F4F4F5]'
+                    : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
                 }`}
               >
                 <span>RIR</span>
                 {targetWorkSet?.rir !== undefined && (
-                  <span className="tabular-nums text-[11px] font-semibold text-[#84A98C]">
+                  <span className="tabular-nums text-[11px] font-semibold text-[#F4F4F5]">
                     {targetWorkSet.rir === 3 ? '3+' : targetWorkSet.rir}
                   </span>
                 )}
@@ -520,15 +525,15 @@ export function ExerciseCard({
               aria-expanded={activePanel === 'note'}
               className={`min-h-[36px] px-2.5 rounded text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                 activePanel === 'note'
-                  ? 'bg-[#84A98C]/15 text-[#84A98C]'
-                  : 'text-[#9A9AA6] hover:text-[#F4F4F5]'
+                  ? 'bg-[#27272A] text-[#F4F4F5]'
+                  : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
               }`}
             >
               <span>Notiz</span>
               {hasNoteIndicator && (
                 <span
                   aria-label="Notiz vorhanden"
-                  className="w-1.5 h-1.5 rounded-full bg-[#84A98C]"
+                  className="w-1.5 h-1.5 rounded-full bg-[#F4F4F5]"
                 />
               )}
             </button>
@@ -537,17 +542,17 @@ export function ExerciseCard({
           <button
             type="button"
             onClick={() => onAddSet(draft.planDayExerciseId, 'work')}
-            className="min-h-[36px] px-2.5 rounded text-xs font-medium text-[#9A9AA6] hover:text-[#84A98C] inline-flex items-center gap-1 transition-colors"
+            className="min-h-[36px] px-2.5 rounded text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5] inline-flex items-center gap-1 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Satz</span>
           </button>
         </div>
 
-        {/* Single-line compact RIR Pill Row (no huge tiles, no separate switcher bar) */}
+        {/* Single-line compact RIR Pill Row */}
         {activePanel === 'rir' && targetWorkSet && (
-          <div className="px-3.5 pb-3 pt-1.5 border-t border-[#2E2E36]/60 flex items-center gap-2">
-            <span className="text-[11px] font-medium text-[#9A9AA6] tabular-nums shrink-0">
+          <div className="px-3.5 pb-3 pt-1.5 border-t border-[#27272A]/70 flex items-center gap-2">
+            <span className="text-[11px] font-medium text-[#A1A1AA] tabular-nums shrink-0">
               Satz {targetWorkSet.setIndex}
             </span>
             <div className="flex-1 grid grid-cols-4 gap-1.5">
@@ -567,8 +572,8 @@ export function ExerciseCard({
                     }
                     className={`min-h-[38px] px-1 rounded-md border text-xs font-semibold tabular-nums transition-colors ${
                       active
-                        ? 'bg-[#84A98C] border-[#84A98C] text-[#111113]'
-                        : 'bg-[#111113] border-[#2E2E36] text-[#F4F4F5] hover:border-[#84A98C]/60'
+                        ? 'bg-[#F4F4F5] border-[#F4F4F5] text-[#111113]'
+                        : 'bg-[#111113] border-[#27272A] text-[#F4F4F5] hover:border-[#3F3F46]'
                     }`}
                   >
                     {pill.label}
@@ -579,13 +584,13 @@ export function ExerciseCard({
           </div>
         )}
 
-        {/* Compact Notes Panel: Pinned equipment note + optional session note */}
+        {/* Compact Notes Panel */}
         {activePanel === 'note' && targetAnySet && (
-          <div className="px-3.5 pb-3.5 pt-2 border-t border-[#2E2E36]/60 space-y-2.5">
+          <div className="px-3.5 pb-3.5 pt-2 border-t border-[#27272A]/70 space-y-2.5">
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#9A9AA6] font-medium">
-                  <Pin className="w-3 h-3 text-[#84A98C]" />
+                <label className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#A1A1AA] font-medium">
+                  <Pin className="w-3 h-3" />
                   Geräte- / Technik-Notiz (dauerhaft)
                 </label>
                 {editingPinnedNote && (
@@ -595,7 +600,7 @@ export function ExerciseCard({
                       onSavePinnedNote(exercise.id, pinnedNoteDraft.trim());
                       setEditingPinnedNote(false);
                     }}
-                    className="text-xs font-semibold text-[#84A98C] px-1.5"
+                    className="text-xs font-semibold text-[#F4F4F5] px-1.5"
                   >
                     Speichern
                   </button>
@@ -613,12 +618,12 @@ export function ExerciseCard({
                   }
                 }}
                 placeholder="z. B. Sitzstufe 4, weiter Griff"
-                className="w-full min-h-[40px] px-3 rounded-md bg-[#111113] border border-[#2E2E36] text-xs text-[#F4F4F5] placeholder:text-[#9A9AA6]/60 focus:outline-none focus:border-[#84A98C]"
+                className="w-full min-h-[40px] px-3 rounded-md bg-[#111113] border border-[#27272A] text-xs text-[#F4F4F5] placeholder:text-[#71717A] focus:outline-none focus:border-[#F4F4F5]"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#9A9AA6] font-medium">
+              <label className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#A1A1AA] font-medium">
                 <StickyNote className="w-3 h-3" />
                 Tages-Notiz (nur heute · Satz {targetAnySet.setIndex})
               </label>
@@ -634,7 +639,7 @@ export function ExerciseCard({
                   )
                 }
                 placeholder="z. B. letzter Rep langsam"
-                className="w-full min-h-[40px] px-3 rounded-md bg-[#111113] border border-[#2E2E36] text-xs text-[#F4F4F5] placeholder:text-[#9A9AA6]/60 focus:outline-none focus:border-[#84A98C]"
+                className="w-full min-h-[40px] px-3 rounded-md bg-[#111113] border border-[#27272A] text-xs text-[#F4F4F5] placeholder:text-[#71717A] focus:outline-none focus:border-[#F4F4F5]"
               />
             </div>
           </div>
@@ -668,9 +673,9 @@ function SetMatrixRow({
       onClick={onFocusRow}
       className={`grid grid-cols-[40px_1fr_76px_68px_52px] items-center gap-2 px-3.5 py-1.5 min-h-[56px] transition-colors ${
         set.completed
-          ? 'bg-[#52B788]/[0.08]'
+          ? 'bg-[#34D399]/[0.05]'
           : isSelected
-            ? 'bg-[#84A98C]/[0.09]'
+            ? 'bg-[#27272A]/40'
             : ''
       }`}
     >
@@ -679,7 +684,7 @@ function SetMatrixRow({
         {isWarmup ? (
           <span
             title="Aufwärmsatz (zählt nicht ins Arbeitsvolumen)"
-            className="inline-flex items-center justify-center w-7 h-7 rounded bg-[#111113] border border-[#2E2E36] text-[11px] font-bold text-[#9A9AA6] tabular-nums"
+            className="inline-flex items-center justify-center w-7 h-7 rounded bg-[#111113] border border-[#27272A] text-[11px] font-bold text-[#71717A] tabular-nums"
           >
             W{set.setIndex}
           </span>
@@ -687,7 +692,7 @@ function SetMatrixRow({
           <span
             className={`inline-flex items-center justify-center w-7 h-7 rounded text-xs font-bold tabular-nums ${
               set.completed
-                ? 'bg-[#52B788]/20 text-[#52B788]'
+                ? 'bg-[#27272A] text-[#A1A1AA]'
                 : 'bg-[#111113] text-[#F4F4F5]'
             }`}
           >
@@ -701,7 +706,7 @@ function SetMatrixRow({
         <div className="flex items-center gap-1 min-w-0">
           <span
             className={`text-xs tabular-nums truncate ${
-              isWarmup ? 'text-[#9A9AA6]/70' : 'text-[#9A9AA6]'
+              isWarmup ? 'text-[#71717A]' : 'text-[#A1A1AA]'
             }`}
           >
             {set.previousLabel}
@@ -714,14 +719,14 @@ function SetMatrixRow({
                 onRemove();
               }}
               aria-label={`Zusatzsatz ${set.setIndex} entfernen`}
-              className="w-6 h-6 -my-1 inline-flex items-center justify-center rounded text-[#9A9AA6] hover:text-[#F59E0B] shrink-0"
+              className="w-6 h-6 -my-1 inline-flex items-center justify-center rounded text-[#71717A] hover:text-[#F4F4F5] shrink-0"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
         {set.rir !== undefined && (
-          <div className="mt-0.5 text-[10px] tabular-nums text-[#84A98C] font-medium">
+          <div className="mt-0.5 text-[10px] tabular-nums text-[#F4F4F5] font-medium">
             RIR {set.rir === 3 ? '3+' : set.rir}
           </div>
         )}
@@ -738,12 +743,10 @@ function SetMatrixRow({
           e.currentTarget.select();
         }}
         onChange={(e) => onUpdateField('weightKg', e.target.value)}
-        className={`w-full min-h-[44px] px-1.5 rounded-md bg-[#111113] border text-center text-sm font-semibold tabular-nums focus:outline-none focus:border-[#84A98C] ${
+        className={`w-full min-h-[44px] px-1.5 rounded-md bg-[#111113] border text-center text-sm font-semibold tabular-nums focus:outline-none focus:border-[#F4F4F5] ${
           isWarmup
-            ? 'border-[#2E2E36]/70 text-[#9A9AA6]'
-            : set.completed
-              ? 'border-[#52B788]/45 text-[#F4F4F5]'
-              : 'border-[#2E2E36] text-[#F4F4F5]'
+            ? 'border-[#27272A]/70 text-[#A1A1AA]'
+            : 'border-[#27272A] text-[#F4F4F5]'
         }`}
       />
 
@@ -758,16 +761,14 @@ function SetMatrixRow({
           e.currentTarget.select();
         }}
         onChange={(e) => onUpdateField('reps', e.target.value)}
-        className={`w-full min-h-[44px] px-1.5 rounded-md bg-[#111113] border text-center text-sm font-semibold tabular-nums focus:outline-none focus:border-[#84A98C] ${
+        className={`w-full min-h-[44px] px-1.5 rounded-md bg-[#111113] border text-center text-sm font-semibold tabular-nums focus:outline-none focus:border-[#F4F4F5] ${
           isWarmup
-            ? 'border-[#2E2E36]/70 text-[#9A9AA6]'
-            : set.completed
-              ? 'border-[#52B788]/45 text-[#F4F4F5]'
-              : 'border-[#2E2E36] text-[#F4F4F5]'
+            ? 'border-[#27272A]/70 text-[#A1A1AA]'
+            : 'border-[#27272A] text-[#F4F4F5]'
         }`}
       />
 
-      {/* 1-Tap Checkmark Button (48x48px) */}
+      {/* 1-Tap Checkmark Button (48x48px) — ONLY semantic green in workout */}
       <button
         type="button"
         onClick={(e) => {
@@ -782,10 +783,10 @@ function SetMatrixRow({
         aria-pressed={set.completed}
         className={`w-[48px] h-[48px] justify-self-end rounded-md border flex items-center justify-center active:scale-95 transition-all ${
           set.completed
-            ? 'bg-[#52B788] border-[#52B788] text-[#111113]'
+            ? 'bg-[#34D399] border-[#34D399] text-[#111113]'
             : isWarmup
-              ? 'bg-[#111113] border-[#2E2E36] text-[#9A9AA6] hover:border-[#84A98C]'
-              : 'bg-[#111113] border-[#2E2E36] text-[#F4F4F5] hover:border-[#84A98C]'
+              ? 'bg-[#111113] border-[#27272A] text-[#71717A] hover:border-[#3F3F46]'
+              : 'bg-[#111113] border-[#27272A] text-[#F4F4F5] hover:border-[#3F3F46]'
         }`}
       >
         <Check className="w-5 h-5" strokeWidth={set.completed ? 2.75 : 2} />

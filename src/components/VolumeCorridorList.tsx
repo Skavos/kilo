@@ -9,7 +9,7 @@ const MAX_SCALE = 20;
 
 export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps) {
   if (items.length === 0) {
-    return <p className="text-sm text-[#9A9AA6]">{emptyText}</p>;
+    return <p className="text-sm text-[#A1A1AA]">{emptyText}</p>;
   }
 
   const mainItems = items.filter((item) => item.tier === 'main');
@@ -20,17 +20,16 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
       {/* Block 1: Main Muscle Groups with 0 | 10 | 16 | 20+ Scale & Target Corridor */}
       {mainItems.length > 0 && (
         <div className="space-y-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9A9AA6]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
             Hauptmuskelgruppen · Ziel 10–16
           </div>
 
-          {/* Unmistakable Scale Header: 0 | 10 (Ziel-Start) | 16 (Ziel-Ende) | 20+ */}
-          <div className="relative h-5 text-[11px] font-medium tabular-nums text-[#9A9AA6]">
+          <div className="relative h-5 text-[11px] font-medium tabular-nums text-[#71717A]">
             <span className="absolute left-0">0</span>
-            <span className="absolute left-[50%] -translate-x-1/2 text-[#52B788] font-semibold">
+            <span className="absolute left-[50%] -translate-x-1/2 text-[#34D399] font-semibold">
               10
             </span>
-            <span className="absolute left-[80%] -translate-x-1/2 text-[#52B788] font-semibold">
+            <span className="absolute left-[80%] -translate-x-1/2 text-[#34D399] font-semibold">
               16
             </span>
             <span className="absolute right-0">20+</span>
@@ -43,9 +42,9 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
 
               const barColor =
                 item.status === 'optimal'
-                  ? 'bg-[#52B788]'
+                  ? 'bg-[#34D399]'
                   : item.status === 'high'
-                    ? 'bg-[#F59E0B]'
+                    ? 'bg-[#D97706]'
                     : 'bg-[#71717A]';
 
               const statusText =
@@ -57,10 +56,10 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
 
               const statusColor =
                 item.status === 'optimal'
-                  ? 'text-[#52B788]'
+                  ? 'text-[#34D399]'
                   : item.status === 'high'
-                    ? 'text-[#F59E0B]'
-                    : 'text-[#9A9AA6]';
+                    ? 'text-[#D97706]'
+                    : 'text-[#A1A1AA]';
 
               return (
                 <div key={item.muscle} className="space-y-1.5">
@@ -69,18 +68,18 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
                       {item.muscle}
                     </span>
                     <div className="flex items-baseline gap-2.5 shrink-0 tabular-nums text-xs">
-                      <span className={`font-semibold ${statusColor}`}>{statusText}</span>
+                      <span className={`font-medium ${statusColor}`}>{statusText}</span>
                       <span className="text-[#F4F4F5] font-semibold w-10 text-right">
                         {item.sets.toFixed(1).replace('.', ',')}
                       </span>
                     </div>
                   </div>
 
-                  {/* Scale rail with unmistakable 10..16 target corridor */}
-                  <div className="relative h-2.5 bg-[#1A1A1E] overflow-hidden">
+                  {/* Scale rail with 10..16 target corridor */}
+                  <div className="relative h-2 bg-[#18181B] overflow-hidden">
                     <div
                       aria-hidden="true"
-                      className="absolute inset-y-0 left-[50%] w-[30%] bg-[#52B788]/15 border-x border-[#52B788]/65"
+                      className="absolute inset-y-0 left-[50%] w-[30%] bg-[#34D399]/10 border-x border-[#34D399]/50"
                     />
                     <div
                       className={`relative z-10 h-full transition-all duration-300 ${barColor}`}
@@ -98,10 +97,10 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
       {secondaryItems.length > 0 && (
         <div
           className={`space-y-3 ${
-            mainItems.length > 0 ? 'pt-4 border-t border-[#2E2E36]/70' : ''
+            mainItems.length > 0 ? 'pt-4 border-t border-[#27272A]' : ''
           }`}
         >
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9A9AA6]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
             Nebengruppen · informativ
           </div>
 
@@ -112,11 +111,11 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
                 <div key={item.muscle} className="space-y-1">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="text-sm text-[#F4F4F5] truncate">{item.muscle}</span>
-                    <span className="text-xs text-[#9A9AA6] font-medium tabular-nums shrink-0">
+                    <span className="text-xs text-[#A1A1AA] font-medium tabular-nums shrink-0">
                       {item.sets.toFixed(1).replace('.', ',')} Sätze
                     </span>
                   </div>
-                  <div className="relative h-2 bg-[#1A1A1E] overflow-hidden">
+                  <div className="relative h-1.5 bg-[#18181B] overflow-hidden">
                     <div
                       className="h-full bg-[#52525B] transition-all duration-300"
                       style={{ width: `${clampedPct}%` }}

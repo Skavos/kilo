@@ -1,6 +1,6 @@
-# Änderungsprotokoll & Evaluations-Checkliste (v1.2)
+# Änderungsprotokoll & Evaluations-Checkliste (v1.3)
 
-Dieses Dokument protokolliert alle Ausbaustufen (`v1.0`, `v1.1`, `v1.2`) auf Basis realer Praxistests und bietet eine strukturierte Prüf-Checkliste fürs Gym.
+Dieses Dokument protokolliert alle Ausbaustufen (`v1.0` bis `v1.3`) auf Basis realer Praxistests und bietet eine strukturierte Prüf-Checkliste fürs Gym.
 
 ---
 
@@ -35,7 +35,18 @@ Basierend auf dem ersten echten Praxistest wurden 7 gezielte Verbesserungen umge
 
 ---
 
-## 2. Praxis-Evaluations-Checkliste (v1.2)
+### Version 1.3 — Strikte Monochrom-Ästhetik, ruhiger Start-Screen, BJJ-Toggle & schlanke Menüs
+
+| Bereich | Problem in v1.2 | Lösung in v1.3 | Betroffene Dateien |
+| :--- | :--- | :--- | :--- |
+| **1. Monochrom-Palette** | Salbeigrün (`#84A98C`) wirkte auf Anthrazit staubig und biss sich mit dem zweiten Grün (`#52B788`) und grellem Amber. | Umstellung auf striktes Monochrom (`#111113` Canvas, `#18181B` Surface, `#27272A` Borders, `#F4F4F5` Primär-Akzent & Text, `#A1A1AA` Sekundärtext). Ein einziges Grün (`#34D399`) ausschließlich für abgehakte `✓` und Volumen `10–16`; gedämpftes Amber (`#D97706`) nur für Timer `< 10 s` und dezente Warn-Icons. | Alle Views & Komponenten, `index.css`, `index.html`, `icon.svg` |
+| **2. Ruhiges „Heute“ & BJJ-Toggle** | Zwei große orange Warnboxen übereinander (inkl. „High-SFR“), BJJ-Buttons ohne Aktiv-Zustand verleiteten zu Doppel-Logs. | Maximal 1 ruhiger, monochromer Hinweis nach Priorität (Beintag vor BJJ > Sparring < 24 h > 3+ Tage), „High-SFR“ entfernt. BJJ als kompakter 1-Zeilen-Toggle (`BJJ heute` + `Technik \| Sparring`) mit eindeutigem Aktiv-Zustand (1 Eintrag/Tag, umschaltbar/abwählbar, kein Toast). | `TodayView.tsx`, `recovery.ts`, `planBuilder.ts`, `App.tsx` |
+| **3. Undo nur bei Löschaktionen** | 4-Sekunden-Undo-Toast beim normalen Abhaken von Sätzen und BJJ-Log störte und verdeckte Inhalte. | Undo-Banner komplett von Satz-Checkmarks und BJJ-Toggle entfernt; erscheint ausschließlich bei echten Löschaktionen (Satz löschen, Übung entfernen, Workout verwerfen, Auszeit/Historie löschen). | `App.tsx`, `SettingsView.tsx`, `ProgressView.tsx`, `PlansView.tsx` |
+| **4. Schlanke Menüs & Listen** | Plan-Editor zeigte dauerhaft 6 Felder pro Übung + separate 0-Satz-Pullup-Aufwärmübung; Übungsbibliothek bestand aus schweren Karten mit hervorgehobener Blacklist oben; Einstellungen zeigten nicht unterstützte Features; Workout-`...`-Menü war ein großer Kasten. | **Plan-Editor:** 2-Zeilen-Akkordeon (max. 1 Übung offen); `Pull Up (Aufwärmen)` als normaler Warm-up in `One Arm Pullup` zusammengeführt (exakt 8 Übungen in Heute & Pläne). **Bibliothek:** flache `1px`-Listen-Zeilen, Gesperrte dezent ganz unten. **Einstellungen:** nicht unterstützte Browser-Features ausgeblendet; Wochenziel + BJJ (mit Termin-Chips) direkt sichtbar, Rest als 3 Akkordeon-Zeilen. **Workout `...`:** schlanke 1-Zeilen-Leiste (`Tauschen · Vorziehen · + Warm-up`). | `PlansView.tsx`, `seed.ts`, `ExerciseLibraryView.tsx`, `SettingsView.tsx`, `ExerciseCard.tsx` |
+
+---
+
+## 2. Praxis-Evaluations-Checkliste (v1.3)
 
 ### A. Optik & Ergonomie
 - [ ] **Farbpalette:** Neutrales Anthrazit (`#111113` / `#1A1A1E`) + Salbeigrün (`#84A98C`) + Botanik-Grün (`#52B788`) — nirgends mehr Slate-Blau oder Sky-Blue.

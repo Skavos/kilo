@@ -68,6 +68,8 @@ export function PlansView({
   const [expandedDayId, setExpandedDayId] = useState<string | null>(
     planDays[0]?.id ?? null
   );
+  // Accordion: at most one exercise editing panel open at a time
+  const [expandedPdeId, setExpandedPdeId] = useState<string | null>(null);
   const [pickerDay, setPickerDay] = useState<PlanDay | null>(null);
   const [orderPreview, setOrderPreview] = useState<{
     dayId: string;
@@ -104,6 +106,7 @@ export function PlansView({
       await db.settings.update('default', { activePlanId: plan.id, updatedAt: ts });
     });
     setExpandedDayId(days[0]?.id ?? null);
+    setExpandedPdeId(null);
   };
 
   const handleUpdatePlanDayExercise = async (
@@ -142,6 +145,7 @@ export function PlansView({
       .filter((pe) => pe.id !== pdeId)
       .map((pe, idx) => ({ ...pe, orderIndex: idx }));
     await db.planDays.update(day.id, { exercises: updated, updatedAt: nowIso() });
+    if (expandedPdeId === pdeId) setExpandedPdeId(null);
 
     onShowUndo(`${removedName} entfernt`, () => {
       void db.planDays.update(day.id, {
@@ -166,17 +170,11 @@ export function PlansView({
       initialWeightKg: ex.isBodyweight ? 0 : ex.weightStepsKg?.[0] ?? 20,
     };
 
-    const previousExercises = day.exercises;
     await db.planDays.update(day.id, {
-      exercises: [...previousExercises, newItem],
+      exercises: [...day.exercises, newItem],
       updatedAt: nowIso(),
     });
-    onShowUndo(`${ex.name} zu ${day.name} hinzugefügt`, () => {
-      void db.planDays.update(day.id, {
-        exercises: previousExercises,
-        updatedAt: nowIso(),
-      });
-    });
+    setExpandedPdeId(newItem.id);
   };
 
   const handleOpenOrderPreview = (day: PlanDay) => {
@@ -200,14 +198,14 @@ export function PlansView({
 
   return (
     <div className="flex flex-col">
-      <header className="px-4 pt-safe pt-4 border-b border-[#2E2E36]/80 space-y-3">
+      <header className="px-4 pt-safe pt-4 border-b border-[#27272A] space-y-3">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold tracking-tight text-[#F4F4F5]">Pläne</h1>
           {subTab === 'plan' && (
             <button
               type="button"
               onClick={() => setShowWizard(true)}
-              className="min-h-[40px] px-3 rounded-md bg-[#84A98C] hover:bg-[#95B89C] text-[#111113] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              className="min-h-[40px] px-3 rounded-md bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#111113] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
             >
               <Sparkles className="w-3.5 h-3.5" />
               Neuer Plan
@@ -230,8 +228,8 @@ export function PlansView({
               onClick={() => setSubTab(tab.id)}
               className={`pb-2.5 text-xs font-semibold tracking-wide border-b-2 transition-colors ${
                 subTab === tab.id
-                  ? 'border-[#84A98C] text-[#F4F4F5]'
-                  : 'border-transparent text-[#9A9AA6] hover:text-[#F4F4F5]'
+                  ? 'border-[#F4F4F5] text-[#F4F4F5]'
+                  : 'border-transparent text-[#71717A] hover:text-[#A1A1AA]'
               }`}
             >
               {tab.label}
@@ -241,7 +239,7 @@ export function PlansView({
       </header>
 
       {subTab === 'plan' && (
-        <div className="divide-y divide-[#2E2E36]/80">
+        <div className="divide-y divide-[#27272A]">
           {/* Plan Switcher (only when >1 plan exists) */}
           {plans.length > 1 && (
             <div className="px-4 py-3 flex items-center gap-2 overflow-x-auto">
@@ -254,8 +252,8 @@ export function PlansView({
                     onClick={() => onSelectPlan(p.id)}
                     className={`shrink-0 min-h-[38px] px-3 rounded-md border text-xs font-semibold ${
                       active
-                        ? 'bg-[#1A1A1E] border-[#84A98C] text-[#F4F4F5]'
-                        : 'bg-transparent border-[#2E2E36] text-[#9A9AA6]'
+                        ? 'bg-[#F4F4F5] border-[#F4F4F5] text-[#111113]'
+                        : 'bg-transparent border-[#27272A] text-[#A1A1AA]'
                     }`}
                   >
                     {p.name}
@@ -275,19 +273,20 @@ export function PlansView({
                 className="flex-1 min-h-[46px] flex items-center justify-between gap-2 text-left pr-2 min-w-0"
               >
                 <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                  <span className="text-sm font-semibold text-[#F4F4F5] truncate tabular-nums">
+                  <span className="text-sm font-medium text-[#F4F4F5] truncate tabular-nums">
                     Plan-Check · {mainInTargetCount}/{mainVolumeItems.length} Hauptmuskeln im Ziel
                   </span>
                   {planCheck.sessionWarnings.length > 0 && (
-                    <span className="text-xs font-semibold text-[#F59E0B] tabular-nums shrink-0">
-                      · {planCheck.sessionWarnings.length} Hinweis
+                    <span className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] tabular-nums shrink-0">
+                      <AlertTriangle className="w-3.5 h-3.5 text-[#D97706]" />
+                      {planCheck.sessionWarnings.length}
                     </span>
                   )}
                 </div>
                 {showPlanCheck ? (
-                  <ChevronUp className="w-4 h-4 text-[#9A9AA6] shrink-0" />
+                  <ChevronUp className="w-4 h-4 text-[#71717A] shrink-0" />
                 ) : (
-                  <ChevronDown className="w-4 h-4 text-[#9A9AA6] shrink-0" />
+                  <ChevronDown className="w-4 h-4 text-[#71717A] shrink-0" />
                 )}
               </button>
               <button
@@ -299,7 +298,7 @@ export function PlansView({
                   )
                 }
                 aria-label="Info zum Plan-Check"
-                className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#9A9AA6] hover:text-[#84A98C]"
+                className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#71717A] hover:text-[#F4F4F5]"
               >
                 <Info className="w-4 h-4" />
               </button>
@@ -312,9 +311,9 @@ export function PlansView({
                     {planCheck.sessionWarnings.map((w, idx) => (
                       <div
                         key={`${w.planDayId}-${w.muscle}-${idx}`}
-                        className="pl-3 py-1.5 border-l-[3px] border-l-[#F59E0B] flex items-start gap-2 text-xs text-[#F59E0B]"
+                        className="px-3 py-2 rounded bg-[#18181B] border border-[#27272A] flex items-start gap-2 text-xs text-[#A1A1AA]"
                       >
-                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <AlertTriangle className="w-3.5 h-3.5 text-[#D97706] shrink-0 mt-0.5" />
                         <span>{w.message}</span>
                       </div>
                     ))}
@@ -329,39 +328,42 @@ export function PlansView({
             )}
           </section>
 
-          {/* Plan Days Accordion (immediately visible above the fold) */}
+          {/* Plan Days Accordion */}
           {planDays.map((day) => {
             const isExpanded = expandedDayId === day.id;
             const workSetsSum = day.exercises.reduce((s, e) => s + e.targetSets, 0);
+            const activeExercisesCount = day.exercises.filter((e) => e.targetSets > 0).length;
 
             return (
               <section key={day.id} className="px-4 py-1">
                 <button
                   type="button"
-                  onClick={() => setExpandedDayId(isExpanded ? null : day.id)}
+                  onClick={() => {
+                    setExpandedDayId(isExpanded ? null : day.id);
+                    setExpandedPdeId(null);
+                  }}
                   className="w-full min-h-[56px] py-2.5 flex items-center justify-between text-left"
                 >
                   <div>
                     <h2 className="text-base font-bold text-[#F4F4F5]">{day.name}</h2>
-                    <p className="text-xs text-[#9A9AA6] tabular-nums">
-                      {day.exercises.length} Übungen · {workSetsSum} Arbeitssätze
+                    <p className="text-xs text-[#A1A1AA] tabular-nums">
+                      {activeExercisesCount} Übungen · {workSetsSum} Arbeitssätze
                     </p>
                   </div>
                   {isExpanded ? (
-                    <ChevronUp className="w-5 h-5 text-[#9A9AA6]" />
+                    <ChevronUp className="w-5 h-5 text-[#71717A]" />
                   ) : (
-                    <ChevronDown className="w-5 h-5 text-[#9A9AA6]" />
+                    <ChevronDown className="w-5 h-5 text-[#71717A]" />
                   )}
                 </button>
 
                 {isExpanded && (
                   <div className="pb-5 pt-1 space-y-3">
-                    {/* Prominent "+ Übung hinzufügen" + Optimize Order */}
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setPickerDay(day)}
-                        className="flex-1 min-h-[44px] px-3.5 rounded-md bg-[#84A98C] hover:bg-[#95B89C] text-[#111113] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                        className="flex-1 min-h-[44px] px-3.5 rounded-md bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#111113] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
                       >
                         <Plus className="w-4 h-4" strokeWidth={2.5} />
                         <span>Übung hinzufügen</span>
@@ -369,200 +371,250 @@ export function PlansView({
                       <button
                         type="button"
                         onClick={() => handleOpenOrderPreview(day)}
-                        className="min-h-[44px] px-3 rounded-md bg-[#1A1A1E] border border-[#2E2E36] hover:border-[#84A98C] text-[#9A9AA6] hover:text-[#F4F4F5] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                        className="min-h-[44px] px-3 rounded-md bg-[#18181B] border border-[#27272A] hover:border-[#3F3F46] text-[#A1A1AA] hover:text-[#F4F4F5] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                       >
-                        <ArrowUpDown className="w-3.5 h-3.5 text-[#84A98C]" />
+                        <ArrowUpDown className="w-3.5 h-3.5" />
                         <span>Sortieren</span>
                       </button>
                     </div>
 
-                    <div className="divide-y divide-[#2E2E36]/60 border-t border-[#2E2E36]/70">
+                    {/* Compact Accordion Exercise List (max 1 open at a time) */}
+                    <div className="divide-y divide-[#27272A]/80 border-t border-[#27272A]">
                       {day.exercises.map((pe, idx) => {
                         const ex = exercisesById.get(pe.exerciseId);
                         if (!ex) return null;
+                        const isItemOpen = expandedPdeId === pe.id;
+                        const restSec = pe.defaultRestSec ?? ex.defaultRestSec;
+                        const summaryMeta =
+                          pe.targetSets === 0
+                            ? `Aufwärmen${pe.warmupSets.length > 0 ? ` · ${pe.warmupSets.length} Warm-up` : ''}`
+                            : `${pe.targetSets} × ${pe.repMin}–${pe.repMax} · RIR ${pe.targetRir} · ${restSec}s${
+                                pe.warmupSets.length > 0
+                                  ? ` · +${pe.warmupSets.length} Warm-up`
+                                  : ''
+                              }`;
+
                         return (
-                          <div key={pe.id} className="py-3 space-y-2.5">
-                            <div className="flex items-start justify-between gap-2">
+                          <div key={pe.id}>
+                            <button
+                              type="button"
+                              aria-expanded={isItemOpen}
+                              onClick={() =>
+                                setExpandedPdeId(isItemOpen ? null : pe.id)
+                              }
+                              className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left"
+                            >
                               <div className="min-w-0">
-                                <div className="text-sm font-semibold text-[#F4F4F5] truncate tabular-nums">
+                                <div className="text-sm font-medium text-[#F4F4F5] truncate tabular-nums">
                                   {idx + 1}. {ex.name}
                                 </div>
-                                <div className="text-xs text-[#9A9AA6]">
-                                  {ex.primaryMuscle}
-                                  {ex.maxWeightKg ? ` · max. ${ex.maxWeightKg} kg` : ''}
-                                  {pe.warmupSets.length > 0 &&
-                                    ` · ${pe.warmupSets.length} Warm-up`}
+                                <div className="text-xs text-[#A1A1AA] tabular-nums mt-0.5 truncate">
+                                  {summaryMeta}
                                 </div>
                               </div>
+                              {isItemOpen ? (
+                                <ChevronUp className="w-4 h-4 text-[#A1A1AA] shrink-0" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4 text-[#71717A] shrink-0" />
+                              )}
+                            </button>
 
-                              <div className="flex items-center gap-0.5 shrink-0 -mr-1.5">
-                                <button
-                                  type="button"
-                                  disabled={idx === 0}
-                                  onClick={() =>
-                                    void handleMovePlanDayExercise(day, idx, -1)
-                                  }
-                                  aria-label={`${ex.name} nach oben verschieben`}
-                                  className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded text-[#9A9AA6] hover:text-[#F4F4F5] disabled:opacity-25"
-                                >
-                                  <ArrowUp className="w-4 h-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={idx === day.exercises.length - 1}
-                                  onClick={() =>
-                                    void handleMovePlanDayExercise(day, idx, 1)
-                                  }
-                                  aria-label={`${ex.name} nach unten verschieben`}
-                                  className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded text-[#9A9AA6] hover:text-[#F4F4F5] disabled:opacity-25"
-                                >
-                                  <ArrowDown className="w-4 h-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => void handleRemovePlanDayExercise(day, pe.id)}
-                                  aria-label={`${ex.name} entfernen`}
-                                  className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded text-[#9A9AA6] hover:text-[#F59E0B]"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </div>
-                            </div>
+                            {isItemOpen && (
+                              <div className="pb-3.5 pt-1 space-y-2.5">
+                                {pe.targetSets > 0 ? (
+                                  <>
+                                    <div className="grid grid-cols-[112px_1fr_1fr_64px] gap-2 text-xs">
+                                      <div className="space-y-1">
+                                        <span className="text-[11px] text-[#A1A1AA]">Sätze</span>
+                                        <div className="flex items-center rounded bg-[#18181B] border border-[#27272A] overflow-hidden min-h-[40px]">
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              void handleUpdatePlanDayExercise(day, pe.id, {
+                                                targetSets: Math.max(0, pe.targetSets - 1),
+                                              })
+                                            }
+                                            aria-label="Satz verringern"
+                                            className="w-9 h-10 flex items-center justify-center text-[#A1A1AA] hover:text-[#F4F4F5]"
+                                          >
+                                            <Minus className="w-3.5 h-3.5" />
+                                          </button>
+                                          <span className="flex-1 text-center font-semibold tabular-nums text-[#F4F4F5]">
+                                            {pe.targetSets}
+                                          </span>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              void handleUpdatePlanDayExercise(day, pe.id, {
+                                                targetSets: Math.min(12, pe.targetSets + 1),
+                                              })
+                                            }
+                                            aria-label="Satz erhöhen"
+                                            className="w-9 h-10 flex items-center justify-center text-[#F4F4F5]"
+                                          >
+                                            <Plus className="w-3.5 h-3.5" />
+                                          </button>
+                                        </div>
+                                      </div>
 
-                            {/* Row 1: Sets (- / + stepper) + Rep-Range (Min–Max) + Target RIR */}
-                            <div className="grid grid-cols-[112px_1fr_1fr_64px] gap-2 text-xs">
-                              <div className="space-y-1">
-                                <span className="text-[11px] text-[#9A9AA6]">Sätze</span>
-                                <div className="flex items-center rounded bg-[#1A1A1E] border border-[#2E2E36] overflow-hidden min-h-[40px]">
+                                      <label className="space-y-1">
+                                        <span className="text-[11px] text-[#A1A1AA]">Min</span>
+                                        <input
+                                          type="number"
+                                          min={1}
+                                          max={40}
+                                          value={pe.repMin}
+                                          onChange={(e) =>
+                                            void handleUpdatePlanDayExercise(day, pe.id, {
+                                              repMin: Math.max(
+                                                1,
+                                                parseInt(e.target.value, 10) || 1
+                                              ),
+                                            })
+                                          }
+                                          className="w-full min-h-[40px] px-2 rounded bg-[#18181B] border border-[#27272A] focus:border-[#F4F4F5] focus:outline-none tabular-nums text-[#F4F4F5] text-center"
+                                        />
+                                      </label>
+                                      <label className="space-y-1">
+                                        <span className="text-[11px] text-[#A1A1AA]">Max</span>
+                                        <input
+                                          type="number"
+                                          min={1}
+                                          max={50}
+                                          value={pe.repMax}
+                                          onChange={(e) =>
+                                            void handleUpdatePlanDayExercise(day, pe.id, {
+                                              repMax: Math.max(
+                                                1,
+                                                parseInt(e.target.value, 10) || 1
+                                              ),
+                                            })
+                                          }
+                                          className="w-full min-h-[40px] px-2 rounded bg-[#18181B] border border-[#27272A] focus:border-[#F4F4F5] focus:outline-none tabular-nums text-[#F4F4F5] text-center"
+                                        />
+                                      </label>
+                                      <label className="space-y-1">
+                                        <span className="text-[11px] text-[#A1A1AA]">RIR</span>
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          max={5}
+                                          value={pe.targetRir}
+                                          onChange={(e) =>
+                                            void handleUpdatePlanDayExercise(day, pe.id, {
+                                              targetRir: Math.max(
+                                                0,
+                                                parseInt(e.target.value, 10) || 0
+                                              ),
+                                            })
+                                          }
+                                          className="w-full min-h-[40px] px-2 rounded bg-[#18181B] border border-[#27272A] focus:border-[#F4F4F5] focus:outline-none tabular-nums text-[#F4F4F5] text-center"
+                                        />
+                                      </label>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-2">
+                                      <select
+                                        aria-label="Steigerungslogik"
+                                        value={pe.progressionMode}
+                                        onChange={(e) =>
+                                          void handleUpdatePlanDayExercise(day, pe.id, {
+                                            progressionMode: e.target.value as ProgressionMode,
+                                          })
+                                        }
+                                        className="min-h-[40px] px-2.5 rounded bg-[#18181B] border border-[#27272A] text-xs text-[#F4F4F5]"
+                                      >
+                                        {(
+                                          Object.keys(
+                                            PROGRESSION_MODE_LABELS
+                                          ) as ProgressionMode[]
+                                        ).map((mode) => (
+                                          <option key={mode} value={mode} className="bg-[#18181B]">
+                                            {PROGRESSION_MODE_LABELS[mode]}
+                                          </option>
+                                        ))}
+                                      </select>
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="text-xs text-[#A1A1AA]">Pause</span>
+                                        <input
+                                          type="number"
+                                          min={30}
+                                          max={360}
+                                          step={15}
+                                          value={restSec}
+                                          onChange={(e) =>
+                                            void handleUpdatePlanDayExercise(day, pe.id, {
+                                              defaultRestSec: Math.max(
+                                                15,
+                                                parseInt(e.target.value, 10) || ex.defaultRestSec
+                                              ),
+                                            })
+                                          }
+                                          className="w-full min-h-[40px] px-2.5 rounded bg-[#18181B] border border-[#27272A] focus:border-[#F4F4F5] focus:outline-none text-xs tabular-nums text-[#F4F4F5]"
+                                        />
+                                        <span className="text-xs text-[#A1A1AA]">s</span>
+                                      </div>
+                                    </div>
+                                  </>
+                                ) : (
+                                  <div className="flex items-center justify-between gap-2 text-xs">
+                                    <span className="text-[#A1A1AA]">
+                                      Aufwärmübung (0 Arbeitssätze)
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void handleUpdatePlanDayExercise(day, pe.id, {
+                                          targetSets: 3,
+                                        })
+                                      }
+                                      className="min-h-[36px] px-2.5 rounded bg-[#18181B] border border-[#27272A] text-[#F4F4F5] font-medium"
+                                    >
+                                      + Arbeitssätze
+                                    </button>
+                                  </div>
+                                )}
+
+                                {/* Compact Move & Remove Row */}
+                                <div className="flex items-center justify-between pt-1">
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      disabled={idx === 0}
+                                      onClick={() =>
+                                        void handleMovePlanDayExercise(day, idx, -1)
+                                      }
+                                      className="min-h-[36px] px-2.5 rounded bg-[#18181B] border border-[#27272A] text-xs text-[#A1A1AA] hover:text-[#F4F4F5] inline-flex items-center gap-1 disabled:opacity-30"
+                                    >
+                                      <ArrowUp className="w-3.5 h-3.5" />
+                                      Hoch
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={idx === day.exercises.length - 1}
+                                      onClick={() =>
+                                        void handleMovePlanDayExercise(day, idx, 1)
+                                      }
+                                      className="min-h-[36px] px-2.5 rounded bg-[#18181B] border border-[#27272A] text-xs text-[#A1A1AA] hover:text-[#F4F4F5] inline-flex items-center gap-1 disabled:opacity-30"
+                                    >
+                                      <ArrowDown className="w-3.5 h-3.5" />
+                                      Runter
+                                    </button>
+                                  </div>
+
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      void handleUpdatePlanDayExercise(day, pe.id, {
-                                        targetSets: Math.max(0, pe.targetSets - 1),
-                                      })
+                                      void handleRemovePlanDayExercise(day, pe.id)
                                     }
-                                    aria-label="Satz verringern"
-                                    className="w-9 h-10 flex items-center justify-center text-[#9A9AA6] hover:text-[#F4F4F5] hover:bg-[#222228]"
+                                    className="min-h-[36px] px-2.5 rounded text-xs text-[#A1A1AA] hover:text-[#F4F4F5] inline-flex items-center gap-1"
                                   >
-                                    <Minus className="w-3.5 h-3.5" />
-                                  </button>
-                                  <span className="flex-1 text-center font-semibold tabular-nums text-[#F4F4F5]">
-                                    {pe.targetSets}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      void handleUpdatePlanDayExercise(day, pe.id, {
-                                        targetSets: Math.min(12, pe.targetSets + 1),
-                                      })
-                                    }
-                                    aria-label="Satz erhöhen"
-                                    className="w-9 h-10 flex items-center justify-center text-[#84A98C] hover:bg-[#222228]"
-                                  >
-                                    <Plus className="w-3.5 h-3.5" />
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    Entfernen
                                   </button>
                                 </div>
                               </div>
-
-                              <label className="space-y-1">
-                                <span className="text-[11px] text-[#9A9AA6]">Min</span>
-                                <input
-                                  type="number"
-                                  min={1}
-                                  max={40}
-                                  value={pe.repMin}
-                                  onChange={(e) =>
-                                    void handleUpdatePlanDayExercise(day, pe.id, {
-                                      repMin: Math.max(
-                                        1,
-                                        parseInt(e.target.value, 10) || 1
-                                      ),
-                                    })
-                                  }
-                                  className="w-full min-h-[40px] px-2 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none tabular-nums text-[#F4F4F5] text-center"
-                                />
-                              </label>
-                              <label className="space-y-1">
-                                <span className="text-[11px] text-[#9A9AA6]">Max</span>
-                                <input
-                                  type="number"
-                                  min={1}
-                                  max={50}
-                                  value={pe.repMax}
-                                  onChange={(e) =>
-                                    void handleUpdatePlanDayExercise(day, pe.id, {
-                                      repMax: Math.max(
-                                        1,
-                                        parseInt(e.target.value, 10) || 1
-                                      ),
-                                    })
-                                  }
-                                  className="w-full min-h-[40px] px-2 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none tabular-nums text-[#F4F4F5] text-center"
-                                />
-                              </label>
-                              <label className="space-y-1">
-                                <span className="text-[11px] text-[#9A9AA6]">RIR</span>
-                                <input
-                                  type="number"
-                                  min={0}
-                                  max={5}
-                                  value={pe.targetRir}
-                                  onChange={(e) =>
-                                    void handleUpdatePlanDayExercise(day, pe.id, {
-                                      targetRir: Math.max(
-                                        0,
-                                        parseInt(e.target.value, 10) || 0
-                                      ),
-                                    })
-                                  }
-                                  className="w-full min-h-[40px] px-2 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none tabular-nums text-[#F4F4F5] text-center"
-                                />
-                              </label>
-                            </div>
-
-                            {/* Row 2: Progression Mode + Rest Seconds */}
-                            <div className="grid grid-cols-2 gap-2">
-                              <select
-                                aria-label="Steigerungslogik"
-                                value={pe.progressionMode}
-                                onChange={(e) =>
-                                  void handleUpdatePlanDayExercise(day, pe.id, {
-                                    progressionMode: e.target.value as ProgressionMode,
-                                  })
-                                }
-                                className="min-h-[40px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] text-xs text-[#F4F4F5]"
-                              >
-                                {(
-                                  Object.keys(
-                                    PROGRESSION_MODE_LABELS
-                                  ) as ProgressionMode[]
-                                ).map((mode) => (
-                                  <option key={mode} value={mode} className="bg-[#1A1A1E]">
-                                    {PROGRESSION_MODE_LABELS[mode]}
-                                  </option>
-                                ))}
-                              </select>
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-xs text-[#9A9AA6]">Pause</span>
-                                <input
-                                  type="number"
-                                  min={30}
-                                  max={360}
-                                  step={15}
-                                  value={pe.defaultRestSec ?? ex.defaultRestSec}
-                                  onChange={(e) =>
-                                    void handleUpdatePlanDayExercise(day, pe.id, {
-                                      defaultRestSec: Math.max(
-                                        15,
-                                        parseInt(e.target.value, 10) || ex.defaultRestSec
-                                      ),
-                                    })
-                                  }
-                                  className="w-full min-h-[40px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-xs tabular-nums text-[#F4F4F5]"
-                                />
-                                <span className="text-xs text-[#9A9AA6]">s</span>
-                              </div>
-                            </div>
+                            )}
                           </div>
                         );
                       })}
@@ -611,14 +663,14 @@ export function PlansView({
           onClick={() => setOrderPreview(null)}
         >
           <div
-            className="w-full max-w-[448px] rounded-md bg-[#1A1A1E] border border-[#2E2E36] p-4 space-y-4"
+            className="w-full max-w-[448px] rounded-md bg-[#18181B] border border-[#27272A] p-4 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div>
               <h3 className="text-base font-bold text-[#F4F4F5]">
                 Neue Reihenfolge · {orderPreview.dayName}
               </h3>
-              <p className="text-xs text-[#9A9AA6] mt-1">
+              <p className="text-xs text-[#A1A1AA] mt-1">
                 Schwere Verbundübungen zuerst, Isolationen danach, Core am Ende.
               </p>
             </div>
@@ -632,15 +684,15 @@ export function PlansView({
                     key={pe.id}
                     className={`px-3 py-2 rounded bg-[#111113] border text-xs flex items-center justify-between ${
                       moved
-                        ? 'border-[#84A98C]/50 text-[#F4F4F5]'
-                        : 'border-[#2E2E36] text-[#9A9AA6]'
+                        ? 'border-[#F4F4F5]/60 text-[#F4F4F5]'
+                        : 'border-[#27272A] text-[#A1A1AA]'
                     }`}
                   >
                     <span className="tabular-nums">
                       {idx + 1}. {ex?.name ?? pe.exerciseId}
                     </span>
                     {moved && (
-                      <span className="text-[11px] text-[#84A98C] tabular-nums">
+                      <span className="text-[11px] text-[#A1A1AA] tabular-nums">
                         vorher #{oldIdx + 1}
                       </span>
                     )}
@@ -652,14 +704,14 @@ export function PlansView({
               <button
                 type="button"
                 onClick={() => setOrderPreview(null)}
-                className="min-h-[48px] px-3 rounded-md bg-[#111113] border border-[#2E2E36] text-xs font-medium text-[#9A9AA6] text-left"
+                className="min-h-[48px] px-3 rounded-md bg-[#111113] border border-[#27272A] text-xs font-medium text-[#A1A1AA] text-left"
               >
                 Abbrechen
               </button>
               <button
                 type="button"
                 onClick={() => void handleApplyOptimizedOrder()}
-                className="min-h-[48px] px-3 rounded-md bg-[#84A98C] hover:bg-[#95B89C] text-xs font-bold text-[#111113] text-left transition-colors"
+                className="min-h-[48px] px-3 rounded-md bg-[#F4F4F5] hover:bg-[#E4E4E7] text-xs font-bold text-[#111113] text-left transition-colors"
               >
                 Übernehmen
               </button>

@@ -12,13 +12,13 @@ interface SparklineProps {
 export function Sparkline({
   points,
   height = 88,
-  accentColor = '#84A98C',
+  accentColor = '#F4F4F5',
 }: SparklineProps) {
   if (points.length === 0) {
     return (
       <div
         style={{ height }}
-        className="flex items-center justify-center rounded-md bg-[#111113] border border-[#2E2E36] text-xs text-[#9A9AA6]"
+        className="flex items-center justify-center rounded-md bg-[#111113] border border-[#27272A] text-xs text-[#A1A1AA]"
       >
         Noch keine Datenpunkte
       </div>
@@ -45,7 +45,7 @@ export function Sparkline({
   const polyline = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
 
   return (
-    <div className="rounded-md bg-[#111113] border border-[#2E2E36] p-2">
+    <div className="rounded-md bg-[#111113] border border-[#27272A] p-2">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full overflow-visible"
@@ -59,7 +59,7 @@ export function Sparkline({
           y1={padY}
           x2={width - padX}
           y2={padY}
-          stroke="#2E2E36"
+          stroke="#27272A"
           strokeDasharray="2 4"
           strokeWidth="1"
         />
@@ -68,7 +68,7 @@ export function Sparkline({
           y1={height - padY}
           x2={width - padX}
           y2={height - padY}
-          stroke="#2E2E36"
+          stroke="#27272A"
           strokeDasharray="2 4"
           strokeWidth="1"
         />
@@ -77,7 +77,7 @@ export function Sparkline({
           <polyline
             fill="none"
             stroke={accentColor}
-            strokeWidth="2.2"
+            strokeWidth="2"
             strokeLinejoin="round"
             strokeLinecap="round"
             points={polyline}
@@ -89,14 +89,14 @@ export function Sparkline({
             key={`${c.label}-${idx}`}
             cx={c.x}
             cy={c.y}
-            r={idx === coords.length - 1 ? 4 : 2.5}
+            r={idx === coords.length - 1 ? 3.5 : 2.25}
             fill={idx === coords.length - 1 ? accentColor : '#111113'}
             stroke={accentColor}
-            strokeWidth="2"
+            strokeWidth="1.8"
           />
         ))}
       </svg>
-      <div className="flex items-center justify-between text-[11px] text-[#9A9AA6] tabular-nums px-1 pt-1">
+      <div className="flex items-center justify-between text-[11px] text-[#A1A1AA] tabular-nums px-1 pt-1">
         <span>{points[0].label}</span>
         <span>
           Min {minVal.toFixed(1).replace('.', ',')} · Max {maxVal.toFixed(1).replace('.', ',')} kg

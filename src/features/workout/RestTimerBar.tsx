@@ -31,28 +31,22 @@ export function RestTimerBar({
         ? 100
         : 0;
 
-  const barColor = timer.justFinished
-    ? 'bg-[#52B788]'
-    : isWarning
-      ? 'bg-[#F59E0B]'
-      : 'bg-[#84A98C]';
+  const barColor = isWarning ? 'bg-[#D97706]' : 'bg-[#F4F4F5]';
 
-  const digitColor = timer.justFinished
-    ? 'text-[#52B788]'
-    : isWarning
-      ? 'text-[#F59E0B]'
-      : timer.isRunning
-        ? 'text-[#F4F4F5]'
-        : 'text-[#9A9AA6]';
+  const digitColor = isWarning
+    ? 'text-[#D97706]'
+    : timer.isRunning || timer.justFinished
+      ? 'text-[#F4F4F5]'
+      : 'text-[#71717A]';
 
   return (
     <div
       role="region"
       aria-label="Pausen-Timer"
-      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-[#1A1A1E]/98 backdrop-blur-md border-t border-[#2E2E36] pb-safe"
+      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-[#18181B]/98 backdrop-blur-md border-t border-[#27272A] pb-safe"
     >
       {/* Top progress rail */}
-      <div className="h-[3px] w-full bg-[#222228] overflow-hidden">
+      <div className="h-[2px] w-full bg-[#27272A] overflow-hidden">
         <div
           className={`h-full transition-all duration-200 ${barColor}`}
           style={{ width: `${progressPct}%` }}
@@ -62,7 +56,7 @@ export function RestTimerBar({
       <div className="px-4 pt-2.5 pb-2 flex items-center justify-between gap-3">
         {/* Left: Huge bench-readable tabular-nums readout with safe truncation */}
         <div className="flex flex-col min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#9A9AA6] min-w-0">
+          <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-[#A1A1AA] min-w-0">
             <Timer className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">
               {timer.justFinished
@@ -88,7 +82,7 @@ export function RestTimerBar({
               type="button"
               onClick={() => onAdjust(-15)}
               aria-label="15 Sekunden weniger"
-              className="min-w-[52px] min-h-[48px] px-2.5 rounded-md bg-[#222228] border border-[#2E2E36] text-[#F4F4F5] text-xs font-semibold tabular-nums inline-flex items-center justify-center gap-0.5 active:scale-95 transition-transform"
+              className="min-w-[52px] min-h-[48px] px-2.5 rounded-md bg-[#111113] border border-[#27272A] hover:border-[#3F3F46] text-[#F4F4F5] text-xs font-semibold tabular-nums inline-flex items-center justify-center gap-0.5 active:scale-95 transition-transform"
             >
               <Minus className="w-3.5 h-3.5" />
               15s
@@ -97,7 +91,7 @@ export function RestTimerBar({
               type="button"
               onClick={() => onAdjust(15)}
               aria-label="15 Sekunden mehr"
-              className="min-w-[52px] min-h-[48px] px-2.5 rounded-md bg-[#222228] border border-[#2E2E36] text-[#F4F4F5] text-xs font-semibold tabular-nums inline-flex items-center justify-center gap-0.5 active:scale-95 transition-transform"
+              className="min-w-[52px] min-h-[48px] px-2.5 rounded-md bg-[#111113] border border-[#27272A] hover:border-[#3F3F46] text-[#F4F4F5] text-xs font-semibold tabular-nums inline-flex items-center justify-center gap-0.5 active:scale-95 transition-transform"
             >
               <Plus className="w-3.5 h-3.5" />
               15s
@@ -106,7 +100,7 @@ export function RestTimerBar({
               type="button"
               onClick={onSkip}
               aria-label="Pause überspringen"
-              className="min-h-[48px] px-3 rounded-md bg-[#84A98C]/15 border border-[#84A98C]/55 text-[#84A98C] text-xs font-semibold inline-flex items-center justify-center gap-1 active:scale-95 transition-transform"
+              className="min-h-[48px] px-3 rounded-md bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#111113] text-xs font-semibold inline-flex items-center justify-center gap-1 active:scale-95 transition-all"
             >
               <SkipForward className="w-4 h-4" />
               <span>Weiter</span>
@@ -117,14 +111,14 @@ export function RestTimerBar({
             <button
               type="button"
               onClick={() => onStart(60, 'Kurzpause')}
-              className="min-w-[52px] min-h-[48px] px-3 rounded-md bg-[#222228] border border-[#2E2E36] text-[#F4F4F5] text-xs font-semibold tabular-nums active:scale-95 transition-transform"
+              className="min-w-[52px] min-h-[48px] px-3 rounded-md bg-[#111113] border border-[#27272A] text-[#F4F4F5] text-xs font-semibold tabular-nums active:scale-95 transition-transform"
             >
               1:00
             </button>
             <button
               type="button"
               onClick={() => onStart(defaultRestSec || 120, 'Pause')}
-              className="min-h-[48px] px-3.5 rounded-md bg-[#84A98C]/15 border border-[#84A98C]/60 text-[#84A98C] text-xs font-semibold tabular-nums active:scale-95 transition-transform"
+              className="min-h-[48px] px-3.5 rounded-md bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#111113] text-xs font-semibold tabular-nums active:scale-95 transition-all"
             >
               Start {formatMMSS(defaultRestSec || 120)}
             </button>

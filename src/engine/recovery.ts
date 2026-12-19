@@ -40,10 +40,10 @@ export function isHeavyLowerBodyDay(
 }
 
 /**
- * Computes calm, dismissible recovery / rest-day nudges based on real state transitions:
- * 1. >= 3 consecutive intense (non-deload) training days without a rest day
- * 2. Hard external load (e.g. BJJ sparring) in the last 24h (when external load is enabled)
- * 3. Heavy leg day < 24h before a planned external load slot (when external load is enabled)
+ * Computes calm, dismissible recovery nudges ordered strictly by priority:
+ * 1. Heavy leg day < 24h before a planned external load slot
+ * 2. Hard external load (e.g. BJJ sparring) in the last 24h
+ * 3. >= 3 consecutive intense (non-deload) training days without a rest day
  */
 export function evaluateRecoveryStatus(params: {
   sessions: WorkoutSession[];
@@ -69,7 +69,6 @@ export function evaluateRecoveryStatus(params: {
     }
   }
 
-  // Count consecutive hard days ending yesterday or today
   let consecutiveHardDays = 0;
   const startOffset = hardDayKeys.has(toDayKey(now)) ? 0 : 1;
   for (let offset = startOffset; offset < 14; offset++) {
@@ -82,16 +81,6 @@ export function evaluateRecoveryStatus(params: {
     }
   }
 
-  if (consecutiveHardDays >= 3) {
-    nudges.push({
-      id: `consecutive-${consecutiveHardDays}`,
-      title: `${consecutiveHardDays} intensive Trainingstage in Folge`,
-      detail:
-        'Ein geplanter Ruhetag oder eine leichte Deload-Einheit hält die Satzqualität hoch und beugt akkumulierter Ermüdung vor.',
-      suggestDeload: consecutiveHardDays >= 4,
-    });
-  }
-
   const cutoff24h = now.getTime() - 24 * 60 * 60 * 1000;
   const recentHardExternalLoad =
     settings.enableExternalLoad &&
@@ -102,16 +91,7 @@ export function evaluateRecoveryStatus(params: {
         new Date(s.dateUtc).getTime() >= cutoff24h
     );
 
-  if (recentHardExternalLoad) {
-    nudges.push({
-      id: 'recent-hard-external',
-      title: `Hartes ${settings.externalLoadLabel}-Sparring in den letzten 24 h`,
-      detail:
-        'Bei Bedarf schlägt der 1-Tap-Swap heute bevorzugt griffschonende High-SFR-Alternativen vor.',
-    });
-  }
-
-  // Check if next plan day is heavy lower body and a planned external schedule slot is today or tomorrow (< 24h)
+  // Priority 1: Heavy leg day < 24h before planned external slot
   if (
     settings.enableExternalLoad &&
     settings.plannedExternalSchedule.length > 0 &&
@@ -129,9 +109,30 @@ export function evaluateRecoveryStatus(params: {
         id: `leg-before-ext-${upcomingSlot.dayOfWeek}`,
         title: `Schwerer Beintag vor ${settings.externalLoadLabel} (${dayLabel} ${upcomingSlot.timeLabel})`,
         detail:
-          'Falls du frische Beine auf der Matte willst, kannst du heute zuerst einen Oberkörper-Tag vorziehen oder 1 RIR Puffer lassen.',
+          'Für frische Beine auf der Matte kannst du heute einen Oberkörper-Tag vorziehen oder 1 RIR Puffer lassen.',
       });
     }
+  }
+
+  // Priority 2: Hard sparring in the last 24h
+  if (recentHardExternalLoad) {
+    nudges.push({
+      id: 'recent-hard-external',
+      title: `Hartes ${settings.externalLoadLabel}-Sparring in den letzten 24 h`,
+      detail:
+        'Bei Bedarf schlägt Tauschen heute bevorzugt griffschonende Alternativen vor.',
+    });
+  }
+
+  // Priority 3: >= 3 consecutive intense days
+  if (consecutiveHardDays >= 3) {
+    nudges.push({
+      id: `consecutive-${consecutiveHardDays}`,
+      title: `${consecutiveHardDays} intensive Trainingstage in Folge`,
+      detail:
+        'Ein Ruhetag oder Deload hält die Satzqualität hoch und beugt Ermüdung vor.',
+      suggestDeload: consecutiveHardDays >= 4,
+    });
   }
 
   return {

@@ -13,7 +13,6 @@ import {
 } from './engine/plateau';
 import {
   buildExerciseProgression,
-  formatKgDe,
 } from './engine/progression';
 import { evaluateRecoveryStatus } from './engine/recovery';
 import { detectRepeatedSwaps, type PermanentSwapSuggestion } from './engine/swap';
@@ -93,6 +92,13 @@ function formatNumberInput(value: number): string {
 function parseDecimalInput(raw: string): number {
   const num = parseFloat(raw.replace(',', '.'));
   return Number.isFinite(num) && num >= 0 ? num : 0;
+}
+
+function toLocalDateKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 export default function App() {
@@ -398,7 +404,6 @@ export default function App() {
       if (!activeWorkout) return;
       unlockAudio();
 
-      const prevSnapshot = activeWorkout;
       const exDraft = activeWorkout.exercises.find(
         (e) => e.planDayExerciseId === planDayExerciseId
       );
@@ -437,15 +442,6 @@ export default function App() {
           completed: true,
           setLogId: logId,
         });
-        const label =
-          setDraft.setType === 'warmup'
-            ? `Warm-up W${setDraft.setIndex} abgehakt`
-            : `Satz ${setDraft.setIndex} (${formatKgDe(parseDecimalInput(setDraft.weightKg))} kg × ${setDraft.reps}) abgehakt`;
-        showUndo(label, () => {
-          setActiveWorkout(prevSnapshot);
-          void db.setLogs.update(logId, { isDeleted: true, updatedAt: nowIso() });
-          skipTimer();
-        });
       } else {
         void db.setLogs.update(logId, { isDeleted: true, updatedAt: nowIso() });
       }
@@ -455,16 +451,13 @@ export default function App() {
       appData.exercisesById,
       appData.settings,
       persistSetLog,
-      showUndo,
       startTimer,
-      skipTimer,
     ]
   );
 
   const handleAddSet = useCallback(
     (planDayExerciseId: string, setType: 'work' | 'warmup') => {
       if (!activeWorkout) return;
-      const prevSnapshot = activeWorkout;
       const nextExercises = activeWorkout.exercises.map((ed) => {
         if (ed.planDayExerciseId !== planDayExerciseId) return ed;
         const sameType = ed.sets.filter((s) => s.setType === setType);
@@ -494,12 +487,8 @@ export default function App() {
       });
 
       setActiveWorkout({ ...activeWorkout, exercises: nextExercises });
-      showUndo(
-        setType === 'warmup' ? 'Warm-up-Satz hinzugefügt' : 'Zusatzsatz hinzugefügt',
-        () => setActiveWorkout(prevSnapshot)
-      );
     },
-    [activeWorkout, showUndo]
+    [activeWorkout]
   );
 
   const handleRemoveSet = useCallback(
@@ -518,7 +507,7 @@ export default function App() {
         return { ...ed, sets: reindexed };
       });
       setActiveWorkout({ ...activeWorkout, exercises: nextExercises });
-      showUndo('Zusatzsatz entfernt', () => setActiveWorkout(prevSnapshot));
+      showUndo('Satz gelöscht', () => setActiveWorkout(prevSnapshot));
     },
     [activeWorkout, showUndo]
   );
@@ -526,7 +515,6 @@ export default function App() {
   const handleAddAdHocExercise = useCallback(
     (exercise: Exercise) => {
       if (!activeWorkout) return;
-      const prevSnapshot = activeWorkout;
       const adHocPlanExercise: PlanDay['exercises'][number] = {
         id: `adhoc-${createId()}`,
         exerciseId: exercise.id,
@@ -556,9 +544,26 @@ export default function App() {
         ...activeWorkout,
         exercises: [...activeWorkout.exercises, draft],
       });
-      showUndo(`${exercise.name} hinzugefügt`, () => setActiveWorkout(prevSnapshot));
     },
-    [activeWorkout, buildExerciseDraft, showUndo]
+    [activeWorkout, buildExerciseDraft]
+  );
+
+  const handleRemoveWorkoutExercise = useCallback(
+    (planDayExerciseId: string) => {
+      if (!activeWorkout) return;
+      const prevSnapshot = activeWorkout;
+      const target = activeWorkout.exercises.find(
+        (e) => e.planDayExerciseId === planDayExerciseId
+      );
+      if (!target) return;
+      const exName = appData.exercisesById.get(target.exerciseId)?.name ?? 'Übung';
+      const remaining = activeWorkout.exercises
+        .filter((e) => e.planDayExerciseId !== planDayExerciseId)
+        .map((e, idx) => ({ ...e, orderIndex: idx }));
+      setActiveWorkout({ ...activeWorkout, exercises: remaining });
+      showUndo(`${exName} entfernt`, () => setActiveWorkout(prevSnapshot));
+    },
+    [activeWorkout, appData.exercisesById, showUndo]
   );
 
   const handleSwapExercise = useCallback(
@@ -570,7 +575,6 @@ export default function App() {
       );
       if (!replacementEx || !currentDraft) return;
 
-      const prevSnapshot = activeWorkout;
       const fakePlanEx = {
         id: currentDraft.planDayExerciseId,
         exerciseId: replacementEx.id,
@@ -608,18 +612,13 @@ export default function App() {
           ed.planDayExerciseId === planDayExerciseId ? swappedDraft : ed
         ),
       });
-
-      showUndo(`Gewechselt auf ${replacementEx.name}`, () => {
-        setActiveWorkout(prevSnapshot);
-      });
     },
-    [activeWorkout, appData.exercisesById, buildExerciseDraft, showUndo]
+    [activeWorkout, appData.exercisesById, buildExerciseDraft]
   );
 
   const handlePullForward = useCallback(
     (targetPlanDayExerciseId: string, beforePlanDayExerciseId: string) => {
       if (!activeWorkout) return;
-      const prevSnapshot = activeWorkout;
       const list = [...activeWorkout.exercises];
       const targetIdx = list.findIndex(
         (e) => e.planDayExerciseId === targetPlanDayExerciseId
@@ -634,12 +633,8 @@ export default function App() {
       const reordered = list.map((e, i) => ({ ...e, orderIndex: i }));
 
       setActiveWorkout({ ...activeWorkout, exercises: reordered });
-      const movedName = appData.exercisesById.get(moved.exerciseId)?.name ?? 'Übung';
-      showUndo(`${movedName} vorgezogen`, () => {
-        setActiveWorkout(prevSnapshot);
-      });
     },
-    [activeWorkout, appData.exercisesById, showUndo]
+    [activeWorkout]
   );
 
   const handleSavePinnedNote = useCallback((exerciseId: string, note: string) => {
@@ -763,26 +758,67 @@ export default function App() {
 
   const handleDiscardWorkout = useCallback(async () => {
     if (!activeWorkout) return;
+    const prevSnapshot = activeWorkout;
     const sessionId = activeWorkout.sessionId;
     skipTimer();
     setActiveWorkout(null);
     const ts = nowIso();
+    const logs = await db.setLogs.where('sessionId').equals(sessionId).toArray();
+    const activeLogIds = logs.filter((l) => !l.isDeleted).map((l) => l.id);
+
     await db.transaction('rw', [db.workoutSessions, db.setLogs], async () => {
       await db.workoutSessions.update(sessionId, { isDeleted: true, updatedAt: ts });
-      const logs = await db.setLogs.where('sessionId').equals(sessionId).toArray();
-      for (const l of logs) {
-        await db.setLogs.update(l.id, { isDeleted: true, updatedAt: ts });
+      for (const id of activeLogIds) {
+        await db.setLogs.update(id, { isDeleted: true, updatedAt: ts });
       }
     });
-  }, [activeWorkout, skipTimer]);
 
-  const handleLogExternalLoad = useCallback(
+    showUndo('Workout verworfen', () => {
+      const restoreTs = nowIso();
+      setActiveWorkout(prevSnapshot);
+      void db.transaction('rw', [db.workoutSessions, db.setLogs], async () => {
+        await db.workoutSessions.update(sessionId, {
+          isDeleted: false,
+          updatedAt: restoreTs,
+        });
+        for (const id of activeLogIds) {
+          await db.setLogs.update(id, { isDeleted: false, updatedAt: restoreTs });
+        }
+      });
+    });
+  }, [activeWorkout, skipTimer, showUndo]);
+
+  const handleToggleExternalLoadToday = useCallback(
     async (intensity: ExternalIntensity) => {
+      const todayKey = toLocalDateKey(new Date());
+      const existingToday = appData.sessions.find(
+        (s) =>
+          !s.isDeleted &&
+          s.type === 'external_load' &&
+          toLocalDateKey(new Date(s.dateUtc)) === todayKey
+      );
       const ts = nowIso();
-      const id = createId();
-      const label = appData.settings?.externalLoadLabel ?? 'BJJ';
+
+      if (existingToday) {
+        if (existingToday.externalIntensity === intensity) {
+          // Toggle OFF
+          await db.workoutSessions.update(existingToday.id, {
+            isDeleted: true,
+            updatedAt: ts,
+          });
+        } else {
+          // Switch intensity on the single entry for today
+          await db.workoutSessions.update(existingToday.id, {
+            externalIntensity: intensity,
+            updatedAt: ts,
+          });
+        }
+        return;
+      }
+
+      // Create exactly one entry for today (no Undo toast needed since 1-tap toggleable)
       await db.workoutSessions.put({
-        id,
+        id: createId(),
         dateUtc: ts,
         type: 'external_load',
         externalIntensity: intensity,
@@ -791,15 +827,8 @@ export default function App() {
         updatedAt: ts,
         isDeleted: false,
       });
-
-      showUndo(
-        `${label} (${intensity === 'hard_sparring' ? 'Hartes Sparring' : 'Leicht / Technik'}) gespeichert`,
-        () => {
-          void db.workoutSessions.update(id, { isDeleted: true, updatedAt: nowIso() });
-        }
-      );
     },
-    [appData.settings?.externalLoadLabel, showUndo]
+    [appData.sessions]
   );
 
   const handleAcceptPermanentSwap = useCallback(
@@ -856,7 +885,7 @@ export default function App() {
 
   if (!seeded || !appData.isReady || !appData.settings) {
     return (
-      <div className="min-h-dvh bg-[#111113] text-[#9A9AA6] flex items-center justify-center text-sm">
+      <div className="min-h-dvh bg-[#111113] text-[#A1A1AA] flex items-center justify-center text-sm">
         Lade {APP_CONFIG.name}…
       </div>
     );
@@ -889,6 +918,7 @@ export default function App() {
           onAddSet={handleAddSet}
           onRemoveSet={handleRemoveSet}
           onAddAdHocExercise={handleAddAdHocExercise}
+          onRemoveWorkoutExercise={handleRemoveWorkoutExercise}
           onSwapExercise={handleSwapExercise}
           onPullForward={handlePullForward}
           onSavePinnedNote={handleSavePinnedNote}
@@ -935,7 +965,7 @@ export default function App() {
           sessions={appData.sessions}
           suggestDeloadFromTrend={suggestDeloadFromTrend}
           onStartWorkout={handleStartWorkout}
-          onLogExternalLoad={handleLogExternalLoad}
+          onToggleExternalLoadToday={handleToggleExternalLoadToday}
           onSelectGymProfile={handleSelectGymProfile}
           onShowInfo={(title, body) => setInfoModal({ title, body })}
         />
@@ -963,9 +993,14 @@ export default function App() {
           setLogs={appData.setLogs}
           settings={appData.settings}
           onShowInfo={(title, body) => setInfoModal({ title, body })}
+          onShowUndo={showUndo}
         />
       ) : (
-        <SettingsView settings={appData.settings} exercises={appData.exercises} />
+        <SettingsView
+          settings={appData.settings}
+          exercises={appData.exercises}
+          onShowUndo={showUndo}
+        />
       )}
 
       <UndoBanner action={undoAction} aboveTimer={Boolean(activeWorkout)} />

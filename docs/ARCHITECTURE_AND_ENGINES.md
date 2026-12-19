@@ -1,4 +1,4 @@
-# Architektur, Datenmodell & Sportwissenschaftliche Engines (v1.2)
+# Architektur, Datenmodell & Sportwissenschaftliche Engines (v1.3)
 
 Dieses Dokument beschreibt die technische Struktur von `kilo` sowie die exakten Algorithmen der reinen Engine-Module unter `src/engine/`.
 
@@ -76,9 +76,10 @@ Steuert die Zielwerte beim Start einer Einheit sowie optionale passive Hinweise 
 - **Silver-Lining-Generator:** Priorisiert neue Bestwerte (e1RM) → Last-/Rep-Steigerungen → Hauptmuskelgruppe im 10–16-Korridor → Deload-Bestätigung → ehrlichen Abschluss-Fallback.
 
 ### 2.5 Erholungs-Nudges (`src/engine/recovery.ts`)
-- Zählt aufeinanderfolgende intensive Tage (abgeschlossene Non-Deload-Gym-Einheiten + ggf. hartes Sparring) → Hinweis ab ≥ 3 Tagen (Deload-Hinweis ab ≥ 4 Tagen).
-- Erkennt hartes Sparring in den letzten 24 h → aktiviert `recentHardExternalLoad` für griffschonende Swaps & Warnhinweis bei grifflastigen Übungen.
-- Erkennt schweren Beintag (`squat`/`hinge` compound) < 24 h vor einem geplanten externen Wochentermin.
+- Strikte Prioritätsreihenfolge (auf „Heute“ wird stets **maximal 1 Hinweis** gleichzeitig angezeigt):
+  1. Schwerer Beintag (`squat`/`hinge` compound) < 24 h vor einem geplanten externen Wochentermin.
+  2. Hartes Sparring in den letzten 24 h → aktiviert `recentHardExternalLoad` für griffschonende Alternativen beim Tauschen.
+  3. ≥ 3 aufeinanderfolgende intensive Tage (abgeschlossene Non-Deload-Gym-Einheiten + ggf. hartes Sparring; Deload-Hinweis ab ≥ 4 Tagen).
 
 ### 2.6 Geführter Plan-Assistent (`src/engine/planBuilder.ts`)
 - Baut stabile 2- bis 6-Tage-Splits (`GK`, `OK/UK`, `OK/UK/PPL`, `PPL ×2`), ignoriert strikt `isExcluded`-Übungen, gewichtet nach Equipment-Präferenz (`maschinen_kabel | gemischt | freihantel`), optimiert die Tagesreihenfolge und entkoppelt bei aktiven externen Terminen schwere Beintage sowie grifflastige Übungen.

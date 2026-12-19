@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import {
+  ChevronDown,
+  ChevronUp,
   Download,
   FileSpreadsheet,
   FileUp,
   Plus,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { createId, db, nowIso } from '../../db/database';
 import {
@@ -13,6 +16,7 @@ import {
   exportSetLogsAsCsv,
   restoreDatabaseFromJson,
 } from '../../engine/fitnotesImport';
+import { findPauseForDate } from '../../engine/volume';
 import { playRestEndPing, unlockAudio } from '../../services/audio';
 import { isVibrationSupported, vibrateRestEnd } from '../../services/haptics';
 import {
@@ -30,7 +34,10 @@ import { FitNotesImportModal } from './FitNotesImportModal';
 interface SettingsViewProps {
   settings: AppSettings;
   exercises: Exercise[];
+  onShowUndo: (message: string, onUndo: () => void) => void;
 }
+
+type SettingsAccordion = 'timer' | 'pauses' | 'data';
 
 function downloadTextFile(filename: string, content: string, mime: string): void {
   const blob = new Blob([content], { type: mime });
@@ -44,9 +51,18 @@ function downloadTextFile(filename: string, content: string, mime: string): void
   URL.revokeObjectURL(url);
 }
 
-export function SettingsView({ settings, exercises }: SettingsViewProps) {
+function compactTimeLabel(raw: string): string {
+  return raw.replace(/:00/g, '');
+}
+
+export function SettingsView({
+  settings,
+  exercises,
+  onShowUndo,
+}: SettingsViewProps) {
   const [showFitNotes, setShowFitNotes] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
+  const [openSection, setOpenSection] = useState<SettingsAccordion | null>(null);
 
   const [newSlotDay, setNewSlotDay] = useState<number>(4);
   const [newSlotTime, setNewSlotTime] = useState('17:00–19:00');
@@ -55,6 +71,10 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
   const [pauseStart, setPauseStart] = useState(todayStr);
   const [pauseEnd, setPauseEnd] = useState(todayStr);
   const [pauseReason, setPauseReason] = useState('Urlaub');
+
+  const hasVibration = isVibrationSupported();
+  const hasWakeLock = isWakeLockSupported();
+  const hasNotifications = isNotificationSupported();
 
   const updateSettings = async (patch: Partial<AppSettings>) => {
     await db.settings.update('default', { ...patch, updatedAt: nowIso() });
@@ -102,8 +122,14 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
   };
 
   const handleRemovePauseRange = async (id: string) => {
-    const next = settings.pauseRanges.filter((p) => p.id !== id);
+    const previous = settings.pauseRanges;
+    const removed = previous.find((p) => p.id === id);
+    const next = previous.filter((p) => p.id !== id);
     await updateSettings({ pauseRanges: next });
+
+    onShowUndo(`${removed?.reason ?? 'Auszeit'} gelöscht`, () => {
+      void updateSettings({ pauseRanges: previous });
+    });
   };
 
   const handleExportJson = async () => {
@@ -137,8 +163,20 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
     e.target.value = '';
   };
 
+  const activePause = findPauseForDate(todayStr, settings.pauseRanges);
+  const timerSummary = `${settings.soundEnabled ? 'Audio an' : 'Audio aus'} · ${settings.defaultCompoundRestSec}s / ${settings.defaultIsolationRestSec}s`;
+  const pausesSummary = activePause
+    ? `${activePause.reason} aktiv`
+    : settings.pauseRanges.length === 0
+      ? 'Keine aktiv'
+      : `${settings.pauseRanges.length} eingetragen`;
+
+  const toggleAccordion = (key: SettingsAccordion) => {
+    setOpenSection((prev) => (prev === key ? null : key));
+  };
+
   return (
-    <div className="flex flex-col divide-y divide-[#2E2E36]/80 pb-28">
+    <div className="flex flex-col divide-y divide-[#27272A] pb-28">
       <header className="px-4 pt-safe py-4">
         <h1 className="text-xl font-bold tracking-tight text-[#F4F4F5]">Einstellungen</h1>
       </header>
@@ -146,22 +184,22 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
       {statusFeedback && (
         <div
           role="status"
-          className="px-4 py-3 bg-[#84A98C]/12 text-xs text-[#84A98C] flex items-center justify-between gap-2"
+          className="px-4 py-3 bg-[#18181B] text-xs text-[#F4F4F5] flex items-center justify-between gap-2"
         >
           <span>{statusFeedback}</span>
           <button
             type="button"
             onClick={() => setStatusFeedback(null)}
-            className="text-[#9A9AA6] underline"
+            className="text-[#A1A1AA] underline"
           >
             OK
           </button>
         </div>
       )}
 
-      {/* Weekly Target */}
+      {/* Frequently used #1: Weekly Gym Target (directly visible, compact) */}
       <section className="px-4 py-5 space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-[#9A9AA6]">
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-[#A1A1AA]">
           Wochenziel (Gym)
         </h2>
         <div className="grid grid-cols-5 gap-2">
@@ -170,10 +208,10 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
               key={target}
               type="button"
               onClick={() => void updateSettings({ weeklyGymTarget: target })}
-              className={`min-h-[44px] rounded-md border text-sm font-bold tabular-nums ${
+              className={`min-h-[44px] rounded-md border text-sm font-bold tabular-nums transition-colors ${
                 settings.weeklyGymTarget === target
-                  ? 'bg-[#84A98C] border-[#84A98C] text-[#111113]'
-                  : 'bg-[#1A1A1E] border-[#2E2E36] text-[#F4F4F5]'
+                  ? 'bg-[#F4F4F5] border-[#F4F4F5] text-[#111113]'
+                  : 'bg-[#18181B] border-[#27272A] text-[#F4F4F5]'
               }`}
             >
               {target}×
@@ -182,15 +220,15 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
         </div>
       </section>
 
-      {/* External Load (BJJ etc.) */}
+      {/* Frequently used #2: External Load (BJJ) toggle + compact chips when ON */}
       <section className="px-4 py-5 space-y-3.5">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-[#F4F4F5]">
               Externe Belastung (z. B. BJJ)
             </h2>
-            <p className="text-xs text-[#9A9AA6] mt-0.5">
-              1-Tap-Log & griffschonende Swap-Vorschläge
+            <p className="text-xs text-[#A1A1AA] mt-0.5">
+              Tages-Toggle & griffschonende Tausch-Vorschläge
             </p>
           </div>
           <SwitchButton
@@ -205,21 +243,21 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
         </div>
 
         {settings.enableExternalLoad && (
-          <div className="pt-2 space-y-3">
+          <div className="pt-1 space-y-3">
             <div className="grid grid-cols-2 gap-2.5">
               <label className="space-y-1">
-                <span className="text-xs text-[#9A9AA6]">Name</span>
+                <span className="text-xs text-[#A1A1AA]">Name</span>
                 <input
                   type="text"
                   value={settings.externalLoadLabel}
                   onChange={(e) =>
                     void updateSettings({ externalLoadLabel: e.target.value })
                   }
-                  className="w-full min-h-[42px] px-3 rounded-md bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-sm text-[#F4F4F5]"
+                  className="w-full min-h-[40px] px-3 rounded-md bg-[#18181B] border border-[#27272A] focus:border-[#F4F4F5] focus:outline-none text-sm text-[#F4F4F5]"
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-xs text-[#9A9AA6]">Ziel / Woche</span>
+                <span className="text-xs text-[#A1A1AA]">Ziel / Woche</span>
                 <input
                   type="number"
                   min={1}
@@ -233,40 +271,45 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
                       ),
                     })
                   }
-                  className="w-full min-h-[42px] px-3 rounded-md bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-sm tabular-nums text-[#F4F4F5]"
+                  className="w-full min-h-[40px] px-3 rounded-md bg-[#18181B] border border-[#27272A] focus:border-[#F4F4F5] focus:outline-none text-sm tabular-nums text-[#F4F4F5]"
                 />
               </label>
             </div>
 
             <div className="space-y-2">
-              <span className="block text-xs text-[#9A9AA6]">Feste Termine</span>
-              {settings.plannedExternalSchedule.map((slot, idx) => (
-                <div
-                  key={`${slot.dayOfWeek}-${slot.timeLabel}-${idx}`}
-                  className="flex items-center justify-between py-1.5 border-b border-[#2E2E36]/50 text-xs"
-                >
-                  <span className="text-[#F4F4F5] tabular-nums">
-                    {DAY_OF_WEEK_LABELS[slot.dayOfWeek]} · {slot.timeLabel}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleRemoveExternalSlot(idx)}
-                    aria-label="Termin entfernen"
-                    className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#9A9AA6] hover:text-[#F59E0B]"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
+              <span className="block text-xs text-[#A1A1AA]">Feste Termine</span>
 
-              <div className="flex items-center gap-2 pt-1">
+              {settings.plannedExternalSchedule.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {settings.plannedExternalSchedule.map((slot, idx) => (
+                    <span
+                      key={`${slot.dayOfWeek}-${slot.timeLabel}-${idx}`}
+                      className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-md bg-[#18181B] border border-[#27272A] text-xs text-[#F4F4F5] tabular-nums"
+                    >
+                      <span>
+                        {DAY_OF_WEEK_LABELS[slot.dayOfWeek]} {compactTimeLabel(slot.timeLabel)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveExternalSlot(idx)}
+                        aria-label="Termin entfernen"
+                        className="w-5 h-5 flex items-center justify-center rounded text-[#71717A] hover:text-[#F4F4F5]"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 pt-0.5">
                 <select
                   value={newSlotDay}
                   onChange={(e) => setNewSlotDay(Number(e.target.value))}
-                  className="min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] text-xs text-[#F4F4F5]"
+                  className="min-h-[40px] px-2.5 rounded bg-[#18181B] border border-[#27272A] text-xs text-[#F4F4F5]"
                 >
                   {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-                    <option key={d} value={d} className="bg-[#1A1A1E]">
+                    <option key={d} value={d} className="bg-[#18181B]">
                       {DAY_OF_WEEK_LABELS[d]}
                     </option>
                   ))}
@@ -276,13 +319,13 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
                   value={newSlotTime}
                   onChange={(e) => setNewSlotTime(e.target.value)}
                   placeholder="17:00–19:00"
-                  className="flex-1 min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-xs tabular-nums text-[#F4F4F5]"
+                  className="flex-1 min-h-[40px] px-2.5 rounded bg-[#18181B] border border-[#27272A] focus:border-[#F4F4F5] focus:outline-none text-xs tabular-nums text-[#F4F4F5]"
                 />
                 <button
                   type="button"
                   onClick={() => void handleAddExternalSlot()}
                   aria-label="Termin hinzufügen"
-                  className="min-w-[44px] min-h-[42px] rounded bg-[#84A98C] hover:bg-[#95B89C] text-[#111113] flex items-center justify-center transition-colors"
+                  className="min-w-[40px] min-h-[40px] rounded bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#111113] flex items-center justify-center transition-colors"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -292,233 +335,296 @@ export function SettingsView({ settings, exercises }: SettingsViewProps) {
         )}
       </section>
 
-      {/* Pause / Vacation / Sick */}
-      <section className="px-4 py-5 space-y-3">
-        <div>
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-[#9A9AA6]">
-            Auszeiten (Pause · Krank · Urlaub)
-          </h2>
-          <p className="text-xs text-[#9A9AA6] mt-1">
-            Werden aus deiner 28-Tage-Quote ausgeklammert.
-          </p>
-        </div>
-
-        {settings.pauseRanges.length > 0 && (
-          <div className="divide-y divide-[#2E2E36]/50">
-            {settings.pauseRanges.map((pr) => (
-              <div
-                key={pr.id}
-                className="flex items-center justify-between py-2 text-xs"
-              >
-                <span className="text-[#F4F4F5] tabular-nums">
-                  <strong>{pr.reason}</strong> · {pr.start} – {pr.end}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void handleRemovePauseRange(pr.id)}
-                  aria-label="Auszeit löschen"
-                  className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#9A9AA6] hover:text-[#F59E0B]"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <form onSubmit={handleAddPauseRange} className="space-y-2.5">
-          <div className="grid grid-cols-2 gap-2">
-            <label className="space-y-1">
-              <span className="text-[11px] text-[#9A9AA6]">Von</span>
-              <input
-                type="date"
-                value={pauseStart}
-                onChange={(e) => setPauseStart(e.target.value)}
-                className="w-full min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-xs tabular-nums text-[#F4F4F5]"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-[11px] text-[#9A9AA6]">Bis</span>
-              <input
-                type="date"
-                value={pauseEnd}
-                onChange={(e) => setPauseEnd(e.target.value)}
-                className="w-full min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-xs tabular-nums text-[#F4F4F5]"
-              />
-            </label>
-          </div>
-          <div className="flex items-center gap-2">
-            <select
-              value={pauseReason}
-              onChange={(e) => setPauseReason(e.target.value)}
-              className="flex-1 min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] text-xs text-[#F4F4F5]"
-            >
-              <option value="Pause" className="bg-[#1A1A1E]">Pause</option>
-              <option value="Deload" className="bg-[#1A1A1E]">Deload</option>
-              <option value="Krank" className="bg-[#1A1A1E]">Krank</option>
-              <option value="Urlaub" className="bg-[#1A1A1E]">Urlaub</option>
-            </select>
-            <button
-              type="submit"
-              className="min-h-[42px] px-4 rounded bg-[#1A1A1E] border border-[#84A98C]/60 text-xs font-semibold text-[#84A98C] hover:bg-[#84A98C]/12 transition-colors"
-            >
-              Eintragen
-            </button>
-          </div>
-        </form>
-      </section>
-
-      {/* Timer, Audio & Display */}
-      <section className="px-4 py-5 space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-[#9A9AA6]">
-          Timer & Gerät
-        </h2>
-
-        <div className="divide-y divide-[#2E2E36]/50">
-          <ToggleRow
-            title="Audio-Ping bei Pausenende"
-            checked={settings.soundEnabled}
-            onToggle={() => {
-              const next = !settings.soundEnabled;
-              void updateSettings({ soundEnabled: next });
-              if (next) {
-                unlockAudio();
-                playRestEndPing();
-              }
-            }}
-          />
-          <ToggleRow
-            title="Vibration"
-            subtitle={!isVibrationSupported() ? 'In diesem Browser nicht verfügbar' : undefined}
-            checked={settings.hapticsEnabled}
-            onToggle={() => {
-              const next = !settings.hapticsEnabled;
-              void updateSettings({ hapticsEnabled: next });
-              if (next) vibrateRestEnd();
-            }}
-          />
-          <ToggleRow
-            title="Display im Training anlassen"
-            subtitle={!isWakeLockSupported() ? 'In diesem Browser nicht verfügbar' : undefined}
-            checked={settings.wakeLockEnabled}
-            onToggle={() =>
-              void updateSettings({ wakeLockEnabled: !settings.wakeLockEnabled })
-            }
-          />
-          <ToggleRow
-            title="Benachrichtigung bei Pausenende"
-            subtitle={!isNotificationSupported() ? 'In diesem Browser nicht verfügbar' : undefined}
-            checked={settings.notificationsEnabled}
-            onToggle={() => void handleToggleNotifications()}
-          />
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 pt-2">
-          <label className="space-y-1">
-            <span className="text-[11px] text-[#9A9AA6]">Warm-up (s)</span>
-            <input
-              type="number"
-              min={0}
-              max={180}
-              step={15}
-              value={settings.defaultWarmupRestSec}
-              onChange={(e) =>
-                void updateSettings({
-                  defaultWarmupRestSec: Math.max(
-                    0,
-                    parseInt(e.target.value, 10) || 0
-                  ),
-                })
-              }
-              className="w-full min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-sm tabular-nums text-[#F4F4F5]"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[11px] text-[#9A9AA6]">Isolation (s)</span>
-            <input
-              type="number"
-              min={15}
-              max={300}
-              step={15}
-              value={settings.defaultIsolationRestSec}
-              onChange={(e) =>
-                void updateSettings({
-                  defaultIsolationRestSec: Math.max(
-                    15,
-                    parseInt(e.target.value, 10) || 75
-                  ),
-                })
-              }
-              className="w-full min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-sm tabular-nums text-[#F4F4F5]"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[11px] text-[#9A9AA6]">Verbund (s)</span>
-            <input
-              type="number"
-              min={30}
-              max={360}
-              step={15}
-              value={settings.defaultCompoundRestSec}
-              onChange={(e) =>
-                void updateSettings({
-                  defaultCompoundRestSec: Math.max(
-                    30,
-                    parseInt(e.target.value, 10) || 150
-                  ),
-                })
-              }
-              className="w-full min-h-[42px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] focus:border-[#84A98C] focus:outline-none text-sm tabular-nums text-[#F4F4F5]"
-            />
-          </label>
-        </div>
-      </section>
-
-      {/* Import & Backup */}
-      <section className="px-4 py-5 space-y-2.5">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-[#9A9AA6] pb-1">
-          Daten · Import & Backup
-        </h2>
-
+      {/* Accordion #1: Timer & Gerät */}
+      <section className="px-4 py-1">
         <button
           type="button"
-          onClick={() => setShowFitNotes(true)}
-          className="w-full min-h-[48px] px-3.5 rounded-md bg-[#1A1A1E] border border-[#84A98C]/50 text-sm font-semibold text-[#84A98C] hover:bg-[#222228] flex items-center justify-between transition-colors"
+          aria-expanded={openSection === 'timer'}
+          onClick={() => toggleAccordion('timer')}
+          className="w-full min-h-[56px] py-2.5 flex items-center justify-between gap-3 text-left"
         >
-          <span>FitNotes-CSV importieren</span>
-          <FileUp className="w-4 h-4" />
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-[#F4F4F5]">Timer & Gerät</div>
+            <div className="text-xs text-[#A1A1AA] tabular-nums truncate mt-0.5">
+              {timerSummary}
+            </div>
+          </div>
+          {openSection === 'timer' ? (
+            <ChevronUp className="w-4 h-4 text-[#A1A1AA] shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-[#71717A] shrink-0" />
+          )}
         </button>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={() => void handleExportJson()}
-            className="min-h-[48px] px-3.5 rounded-md bg-[#1A1A1E] border border-[#2E2E36] hover:border-[#84A98C]/60 text-xs font-semibold text-[#F4F4F5] flex items-center justify-between transition-colors"
-          >
-            <span>JSON-Backup</span>
-            <Download className="w-4 h-4 text-[#84A98C]" />
-          </button>
+        {openSection === 'timer' && (
+          <div className="pb-5 pt-1 space-y-3">
+            <div className="divide-y divide-[#27272A]/60 border-t border-[#27272A]">
+              <ToggleRow
+                title="Audio-Ping bei Pausenende"
+                checked={settings.soundEnabled}
+                onToggle={() => {
+                  const next = !settings.soundEnabled;
+                  void updateSettings({ soundEnabled: next });
+                  if (next) {
+                    unlockAudio();
+                    playRestEndPing();
+                  }
+                }}
+              />
+              {hasVibration && (
+                <ToggleRow
+                  title="Vibration"
+                  checked={settings.hapticsEnabled}
+                  onToggle={() => {
+                    const next = !settings.hapticsEnabled;
+                    void updateSettings({ hapticsEnabled: next });
+                    if (next) vibrateRestEnd();
+                  }}
+                />
+              )}
+              {hasWakeLock && (
+                <ToggleRow
+                  title="Display im Training anlassen"
+                  checked={settings.wakeLockEnabled}
+                  onToggle={() =>
+                    void updateSettings({ wakeLockEnabled: !settings.wakeLockEnabled })
+                  }
+                />
+              )}
+              {hasNotifications && (
+                <ToggleRow
+                  title="Benachrichtigung bei Pausenende"
+                  checked={settings.notificationsEnabled}
+                  onToggle={() => void handleToggleNotifications()}
+                />
+              )}
+            </div>
 
-          <button
-            type="button"
-            onClick={() => void handleExportCsv()}
-            className="min-h-[48px] px-3.5 rounded-md bg-[#1A1A1E] border border-[#2E2E36] hover:border-[#52B788]/60 text-xs font-semibold text-[#F4F4F5] flex items-center justify-between transition-colors"
-          >
-            <span>CSV-Export</span>
-            <FileSpreadsheet className="w-4 h-4 text-[#52B788]" />
-          </button>
-        </div>
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              <label className="space-y-1">
+                <span className="text-[11px] text-[#A1A1AA]">Warm-up (s)</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={180}
+                  step={15}
+                  value={settings.defaultWarmupRestSec}
+                  onChange={(e) =>
+                    void updateSettings({
+                      defaultWarmupRestSec: Math.max(
+                        0,
+                        parseInt(e.target.value, 10) || 0
+                      ),
+                    })
+                  }
+                  className="w-full min-h-[40px] px-2.5 rounded bg-[#18181B] border border-[#27272A] focus:border-[#F4F4F5] focus:outline-none text-sm tabular-nums text-[#F4F4F5]"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] text-[#A1A1AA]">Isolation (s)</span>
+                <input
+                  type="number"
+                  min={15}
+                  max={300}
+                  step={15}
+                  value={settings.defaultIsolationRestSec}
+                  onChange={(e) =>
+                    void updateSettings({
+                      defaultIsolationRestSec: Math.max(
+                        15,
+                        parseInt(e.target.value, 10) || 75
+                      ),
+                    })
+                  }
+                  className="w-full min-h-[40px] px-2.5 rounded bg-[#18181B] border border-[#27272A] focus:border-[#F4F4F5] focus:outline-none text-sm tabular-nums text-[#F4F4F5]"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] text-[#A1A1AA]">Verbund (s)</span>
+                <input
+                  type="number"
+                  min={30}
+                  max={360}
+                  step={15}
+                  value={settings.defaultCompoundRestSec}
+                  onChange={(e) =>
+                    void updateSettings({
+                      defaultCompoundRestSec: Math.max(
+                        30,
+                        parseInt(e.target.value, 10) || 150
+                      ),
+                    })
+                  }
+                  className="w-full min-h-[40px] px-2.5 rounded bg-[#18181B] border border-[#27272A] focus:border-[#F4F4F5] focus:outline-none text-sm tabular-nums text-[#F4F4F5]"
+                />
+              </label>
+            </div>
+          </div>
+        )}
+      </section>
 
-        <label className="w-full min-h-[44px] px-3.5 rounded-md bg-[#1A1A1E] border border-[#2E2E36] text-xs font-medium text-[#9A9AA6] hover:text-[#F4F4F5] flex items-center justify-between cursor-pointer transition-colors">
-          <span>JSON-Backup wiederherstellen</span>
-          <Upload className="w-4 h-4" />
-          <input
-            type="file"
-            accept="application/json,.json"
-            onChange={handleRestoreJson}
-            className="sr-only"
-          />
-        </label>
+      {/* Accordion #2: Auszeiten (Urlaub · Krank) */}
+      <section className="px-4 py-1">
+        <button
+          type="button"
+          aria-expanded={openSection === 'pauses'}
+          onClick={() => toggleAccordion('pauses')}
+          className="w-full min-h-[56px] py-2.5 flex items-center justify-between gap-3 text-left"
+        >
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-[#F4F4F5]">
+              Auszeiten (Urlaub · Krank)
+            </div>
+            <div className="text-xs text-[#A1A1AA] truncate mt-0.5">
+              {pausesSummary}
+            </div>
+          </div>
+          {openSection === 'pauses' ? (
+            <ChevronUp className="w-4 h-4 text-[#A1A1AA] shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-[#71717A] shrink-0" />
+          )}
+        </button>
+
+        {openSection === 'pauses' && (
+          <div className="pb-5 pt-1 space-y-3 border-t border-[#27272A]">
+            <p className="text-xs text-[#A1A1AA] pt-2">
+              Werden neutral aus deiner 28-Tage-Konsistenz ausgeklammert.
+            </p>
+
+            {settings.pauseRanges.length > 0 && (
+              <div className="divide-y divide-[#27272A]/60">
+                {settings.pauseRanges.map((pr) => (
+                  <div
+                    key={pr.id}
+                    className="flex items-center justify-between py-2 text-xs"
+                  >
+                    <span className="text-[#F4F4F5] tabular-nums">
+                      <strong>{pr.reason}</strong> · {pr.start} – {pr.end}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleRemovePauseRange(pr.id)}
+                      aria-label="Auszeit löschen"
+                      className="min-w-[36px] min-h-[36px] -mr-2 flex items-center justify-center text-[#71717A] hover:text-[#F4F4F5]"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <form onSubmit={handleAddPauseRange} className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[#A1A1AA]">Von</span>
+                  <input
+                    type="date"
+                    value={pauseStart}
+                    onChange={(e) => setPauseStart(e.target.value)}
+                    className="w-full min-h-[40px] px-2.5 rounded bg-[#18181B] border border-[#27272A] focus:border-[#F4F4F5] focus:outline-none text-xs tabular-nums text-[#F4F4F5]"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[#A1A1AA]">Bis</span>
+                  <input
+                    type="date"
+                    value={pauseEnd}
+                    onChange={(e) => setPauseEnd(e.target.value)}
+                    className="w-full min-h-[40px] px-2.5 rounded bg-[#18181B] border border-[#27272A] focus:border-[#F4F4F5] focus:outline-none text-xs tabular-nums text-[#F4F4F5]"
+                  />
+                </label>
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  value={pauseReason}
+                  onChange={(e) => setPauseReason(e.target.value)}
+                  className="flex-1 min-h-[40px] px-2.5 rounded bg-[#18181B] border border-[#27272A] text-xs text-[#F4F4F5]"
+                >
+                  <option value="Pause" className="bg-[#18181B]">Pause</option>
+                  <option value="Deload" className="bg-[#18181B]">Deload</option>
+                  <option value="Krank" className="bg-[#18181B]">Krank</option>
+                  <option value="Urlaub" className="bg-[#18181B]">Urlaub</option>
+                </select>
+                <button
+                  type="submit"
+                  className="min-h-[40px] px-4 rounded bg-[#F4F4F5] hover:bg-[#E4E4E7] text-xs font-semibold text-[#111113] transition-colors"
+                >
+                  Eintragen
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </section>
+
+      {/* Accordion #3: Daten · Import & Backup */}
+      <section className="px-4 py-1">
+        <button
+          type="button"
+          aria-expanded={openSection === 'data'}
+          onClick={() => toggleAccordion('data')}
+          className="w-full min-h-[56px] py-2.5 flex items-center justify-between gap-3 text-left"
+        >
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-[#F4F4F5]">
+              Daten · Import & Backup
+            </div>
+            <div className="text-xs text-[#A1A1AA] truncate mt-0.5">
+              FitNotes-CSV · JSON-Backup · CSV-Export
+            </div>
+          </div>
+          {openSection === 'data' ? (
+            <ChevronUp className="w-4 h-4 text-[#A1A1AA] shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-[#71717A] shrink-0" />
+          )}
+        </button>
+
+        {openSection === 'data' && (
+          <div className="pb-5 pt-2.5 space-y-2.5 border-t border-[#27272A]">
+            <button
+              type="button"
+              onClick={() => setShowFitNotes(true)}
+              className="w-full min-h-[46px] px-3.5 rounded-md bg-[#F4F4F5] hover:bg-[#E4E4E7] text-sm font-semibold text-[#111113] flex items-center justify-between transition-colors"
+            >
+              <span>FitNotes-CSV importieren</span>
+              <FileUp className="w-4 h-4" />
+            </button>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => void handleExportJson()}
+                className="min-h-[44px] px-3.5 rounded-md bg-[#18181B] border border-[#27272A] hover:border-[#3F3F46] text-xs font-semibold text-[#F4F4F5] flex items-center justify-between transition-colors"
+              >
+                <span>JSON-Backup</span>
+                <Download className="w-4 h-4 text-[#A1A1AA]" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleExportCsv()}
+                className="min-h-[44px] px-3.5 rounded-md bg-[#18181B] border border-[#27272A] hover:border-[#3F3F46] text-xs font-semibold text-[#F4F4F5] flex items-center justify-between transition-colors"
+              >
+                <span>CSV-Export</span>
+                <FileSpreadsheet className="w-4 h-4 text-[#A1A1AA]" />
+              </button>
+            </div>
+
+            <label className="w-full min-h-[44px] px-3.5 rounded-md bg-[#18181B] border border-[#27272A] text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5] flex items-center justify-between cursor-pointer transition-colors">
+              <span>JSON-Backup wiederherstellen</span>
+              <Upload className="w-4 h-4" />
+              <input
+                type="file"
+                accept="application/json,.json"
+                onChange={handleRestoreJson}
+                className="sr-only"
+              />
+            </label>
+          </div>
+        )}
       </section>
 
       {showFitNotes && (
@@ -547,13 +653,13 @@ function SwitchButton({
       aria-label={label}
       aria-checked={checked}
       onClick={onToggle}
-      className={`min-w-[50px] min-h-[30px] rounded-full p-1 transition-colors shrink-0 ${
-        checked ? 'bg-[#84A98C]' : 'bg-[#1A1A1E] border border-[#2E2E36]'
+      className={`min-w-[48px] min-h-[28px] rounded-full p-1 transition-colors shrink-0 ${
+        checked ? 'bg-[#F4F4F5]' : 'bg-[#18181B] border border-[#27272A]'
       }`}
     >
       <span
-        className={`block w-5 h-5 rounded-full transition-transform ${
-          checked ? 'translate-x-5 bg-[#111113]' : 'translate-x-0 bg-[#9A9AA6]'
+        className={`block w-4 h-4 rounded-full transition-transform ${
+          checked ? 'translate-x-5 bg-[#111113]' : 'translate-x-0 bg-[#71717A]'
         }`}
       />
     </button>
@@ -562,21 +668,16 @@ function SwitchButton({
 
 function ToggleRow({
   title,
-  subtitle,
   checked,
   onToggle,
 }: {
   title: string;
-  subtitle?: string;
   checked: boolean;
   onToggle: () => void;
 }) {
   return (
     <div className="py-3 flex items-center justify-between gap-3">
-      <div className="min-w-0">
-        <div className="text-sm font-medium text-[#F4F4F5]">{title}</div>
-        {subtitle && <div className="text-xs text-[#9A9AA6] mt-0.5">{subtitle}</div>}
-      </div>
+      <span className="text-sm font-medium text-[#F4F4F5]">{title}</span>
       <SwitchButton checked={checked} label={title} onToggle={onToggle} />
     </div>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, MoreVertical, Plus, Sun, Trash2 } from 'lucide-react';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
+import { isWakeLockSupported } from '../../services/wakeLock';
 import { ExerciseCard } from './ExerciseCard';
 import { RestTimerBar } from './RestTimerBar';
 import type { RestTimerState } from '../../hooks/useRestTimer';
@@ -34,6 +35,7 @@ interface ActiveWorkoutViewProps {
   onAddSet: (planDayExerciseId: string, setType: 'work' | 'warmup') => void;
   onRemoveSet: (planDayExerciseId: string, setId: string) => void;
   onAddAdHocExercise: (exercise: Exercise) => void;
+  onRemoveWorkoutExercise: (planDayExerciseId: string) => void;
   onSwapExercise: (planDayExerciseId: string, replacementExerciseId: string) => void;
   onPullForward: (targetPlanDayExerciseId: string, beforePlanDayExerciseId: string) => void;
   onSavePinnedNote: (exerciseId: string, note: string) => void;
@@ -61,6 +63,7 @@ export function ActiveWorkoutView({
   onAddSet,
   onRemoveSet,
   onAddAdHocExercise,
+  onRemoveWorkoutExercise,
   onSwapExercise,
   onPullForward,
   onSavePinnedNote,
@@ -119,10 +122,10 @@ export function ActiveWorkoutView({
       className="flex flex-col flex-1"
       style={{ '--workout-header-h': `${headerHeight}px` } as React.CSSProperties}
     >
-      {/* Top Zone: Calm Context, Small-Area Bar & Rare/Destructive Overflow ONLY here */}
+      {/* Top Zone: Calm Monochrome Context, Small-Area Bar & Overflow Menu */}
       <header
         ref={headerRef}
-        className="sticky top-0 z-20 bg-[#111113]/95 backdrop-blur-sm border-b border-[#2E2E36] px-4 pt-safe pb-3 space-y-2.5"
+        className="sticky top-0 z-20 bg-[#111113]/95 backdrop-blur-sm border-b border-[#27272A] px-4 pt-safe pb-3 space-y-2.5"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
@@ -131,12 +134,12 @@ export function ActiveWorkoutView({
                 {workout.planDayName}
               </h1>
               {workout.isDeload && (
-                <span className="px-2 py-0.5 rounded bg-[#84A98C]/15 border border-[#84A98C]/50 text-[10px] font-bold uppercase tracking-wider text-[#84A98C]">
+                <span className="px-2 py-0.5 rounded bg-[#18181B] border border-[#27272A] text-[10px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
                   Deload
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#9A9AA6] tabular-nums mt-0.5">
+            <p className="text-xs text-[#A1A1AA] tabular-nums mt-0.5">
               {smallAreaLabel}
             </p>
           </div>
@@ -150,45 +153,48 @@ export function ActiveWorkoutView({
               }}
               aria-label="Workout-Menü"
               aria-expanded={overflowOpen}
-              className="min-w-[44px] min-h-[44px] -mr-1.5 flex items-center justify-center rounded-md text-[#9A9AA6] hover:text-[#F4F4F5]"
+              className="min-w-[44px] min-h-[44px] -mr-1.5 flex items-center justify-center rounded-md text-[#A1A1AA] hover:text-[#F4F4F5]"
             >
               <MoreVertical className="w-5 h-5" />
             </button>
 
             {overflowOpen && (
-              <div className="absolute right-0 top-12 w-64 rounded-lg bg-[#1A1A1E] border border-[#2E2E36] p-2 space-y-1.5 z-40">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onToggleWakeLock();
-                    setOverflowOpen(false);
-                  }}
-                  className="w-full min-h-[44px] px-3 rounded-md text-left text-xs font-medium text-[#F4F4F5] hover:bg-[#222228] flex items-center justify-between gap-2"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <Sun className="w-4 h-4 text-[#84A98C]" />
-                    Display anlassen
-                  </span>
-                  <span className="text-[#9A9AA6]">
-                    {wakeLockEnabled ? 'Ein' : 'Aus'}
-                  </span>
-                </button>
-
-                <div className="border-t border-[#2E2E36]" />
+              <div className="absolute right-0 top-12 w-64 rounded-lg bg-[#18181B] border border-[#27272A] p-2 space-y-1.5 z-40">
+                {isWakeLockSupported() && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onToggleWakeLock();
+                        setOverflowOpen(false);
+                      }}
+                      className="w-full min-h-[44px] px-3 rounded-md text-left text-xs font-medium text-[#F4F4F5] hover:bg-[#202024] flex items-center justify-between gap-2"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Sun className="w-4 h-4 text-[#A1A1AA]" />
+                        Display anlassen
+                      </span>
+                      <span className="text-[#A1A1AA]">
+                        {wakeLockEnabled ? 'Ein' : 'Aus'}
+                      </span>
+                    </button>
+                    <div className="border-t border-[#27272A]" />
+                  </>
+                )}
 
                 {!confirmDiscard ? (
                   <button
                     type="button"
                     onClick={() => setConfirmDiscard(true)}
-                    className="w-full min-h-[44px] px-3 rounded-md text-left text-xs font-medium text-[#F59E0B] hover:bg-[#222228] flex items-center gap-2"
+                    className="w-full min-h-[44px] px-3 rounded-md text-left text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#202024] flex items-center gap-2"
                   >
                     <Trash2 className="w-4 h-4" />
                     Workout verwerfen
                   </button>
                 ) : (
-                  <div className="p-2 rounded-md bg-[#111113] border border-[#F59E0B]/50 space-y-2">
+                  <div className="p-2 rounded-md bg-[#111113] border border-[#27272A] space-y-2">
                     <p className="text-xs text-[#F4F4F5]">
-                      Aktive Einheit wirklich verwerfen? Alle Sätze dieser Einheit werden entfernt.
+                      Aktive Einheit wirklich verwerfen?
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                       <button
@@ -197,7 +203,7 @@ export function ActiveWorkoutView({
                           setConfirmDiscard(false);
                           setOverflowOpen(false);
                         }}
-                        className="min-h-[40px] rounded bg-[#1A1A1E] border border-[#2E2E36] text-xs text-[#F4F4F5]"
+                        className="min-h-[38px] rounded bg-[#18181B] border border-[#27272A] text-xs text-[#A1A1AA]"
                       >
                         Abbrechen
                       </button>
@@ -207,7 +213,7 @@ export function ActiveWorkoutView({
                           setOverflowOpen(false);
                           onDiscardWorkout();
                         }}
-                        className="min-h-[40px] rounded bg-[#F59E0B] text-xs font-semibold text-[#111113]"
+                        className="min-h-[38px] rounded bg-[#F4F4F5] text-xs font-semibold text-[#111113]"
                       >
                         Verwerfen
                       </button>
@@ -219,27 +225,23 @@ export function ActiveWorkoutView({
           </div>
         </div>
 
-        {/* Small-Area Progress Rail */}
+        {/* Small-Area Progress Rail (monochrome #F4F4F5) */}
         <div
           role="progressbar"
           aria-valuenow={progressPct}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label={smallAreaLabel}
-          className="h-1.5 w-full rounded-full bg-[#1A1A1E] overflow-hidden"
+          className="h-1 w-full rounded-full bg-[#27272A] overflow-hidden"
         >
           <div
-            className={`h-full transition-all duration-300 ${
-              remainingWorkSets === 0 && totalWorkSets > 0
-                ? 'bg-[#52B788]'
-                : 'bg-[#84A98C]'
-            }`}
+            className="h-full bg-[#F4F4F5] transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
       </header>
 
-      {/* Middle Zone: Precision Inline Set Matrices (generous whitespace, zero analytics) */}
+      {/* Middle Zone: Precision Inline Set Matrices */}
       <div className="px-4 py-5 space-y-5 flex-1">
         {workout.exercises.map((draft, idx) => {
           const ex = exercisesById.get(draft.exerciseId);
@@ -271,6 +273,7 @@ export function ActiveWorkoutView({
               onToggleSetComplete={onToggleSetComplete}
               onAddSet={onAddSet}
               onRemoveSet={onRemoveSet}
+              onRemoveExercise={onRemoveWorkoutExercise}
               onSwapExercise={onSwapExercise}
               onPullForward={onPullForward}
               onSavePinnedNote={onSavePinnedNote}
@@ -284,23 +287,19 @@ export function ActiveWorkoutView({
           <button
             type="button"
             onClick={() => setShowAddExercise(true)}
-            className="w-full min-h-[48px] px-4 rounded-md bg-[#1A1A1E] border border-[#2E2E36] hover:border-[#84A98C] text-sm font-medium text-[#F4F4F5] flex items-center justify-between transition-colors"
+            className="w-full min-h-[48px] px-4 rounded-md bg-[#18181B] border border-[#27272A] hover:border-[#3F3F46] text-sm font-medium text-[#F4F4F5] flex items-center justify-between transition-colors"
           >
             <span className="inline-flex items-center gap-2">
-              <Plus className="w-4 h-4 text-[#84A98C]" />
+              <Plus className="w-4 h-4 text-[#A1A1AA]" />
               <span>Übung hinzufügen</span>
             </span>
-            <span className="text-xs text-[#9A9AA6]">nur heute</span>
+            <span className="text-xs text-[#71717A]">nur heute</span>
           </button>
 
           <button
             type="button"
             onClick={onFinishWorkout}
-            className={`w-full min-h-[56px] px-4 rounded-md font-bold text-base flex items-center justify-between active:scale-[0.99] transition-all ${
-              remainingWorkSets === 0 && totalWorkSets > 0
-                ? 'bg-[#52B788] text-[#111113]'
-                : 'bg-[#84A98C] hover:bg-[#95B89C] text-[#111113]'
-            }`}
+            className="w-full min-h-[56px] px-4 rounded-md bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#111113] font-bold text-base flex items-center justify-between active:scale-[0.99] transition-all"
           >
             <span>
               {doneWorkSets > 0
@@ -312,7 +311,7 @@ export function ActiveWorkoutView({
         </div>
       </div>
 
-      {/* Sticky Thumb-Zone Rest Timer (replaces Bottom Navigation) */}
+      {/* Sticky Thumb-Zone Rest Timer */}
       <RestTimerBar
         timer={timer}
         defaultRestSec={defaultRestSec}

@@ -29,7 +29,7 @@ export function Layout({
   return (
     <div className="min-h-dvh w-full bg-[#111113] text-[#F4F4F5] flex justify-center">
       <div
-        className={`relative w-full max-w-[480px] min-h-dvh flex flex-col bg-[#111113] sm:border-x sm:border-[#2E2E36]/70 ${
+        className={`relative w-full max-w-[480px] min-h-dvh flex flex-col bg-[#111113] sm:border-x sm:border-[#27272A] ${
           ambientPulse ? 'animate-ambient-pulse' : ''
         }`}
       >
@@ -51,7 +51,7 @@ export function Layout({
         {!hideBottomNav && (
           <nav
             aria-label={`${APP_CONFIG.name} Hauptnavigation`}
-            className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-[#111113]/95 backdrop-blur-sm border-t border-[#2E2E36] pb-safe"
+            className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-[#111113]/95 backdrop-blur-sm border-t border-[#27272A] pb-safe"
           >
             <div className="grid grid-cols-4 h-16">
               {NAV_ITEMS.map((item) => {
@@ -63,14 +63,14 @@ export function Layout({
                     type="button"
                     onClick={() => onSelectTab(item.id)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`relative flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#84A98C] ${
-                      isActive ? 'text-[#84A98C]' : 'text-[#9A9AA6] hover:text-[#F4F4F5]'
+                    className={`relative flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4F4F5] ${
+                      isActive ? 'text-[#F4F4F5]' : 'text-[#71717A] hover:text-[#A1A1AA]'
                     }`}
                   >
                     {isActive && (
                       <span
                         aria-hidden="true"
-                        className="absolute top-0 left-4 right-4 h-[2px] bg-[#84A98C]"
+                        className="absolute top-0 left-4 right-4 h-[2px] bg-[#F4F4F5]"
                       />
                     )}
                     <Icon className="w-5 h-5" strokeWidth={isActive ? 2.2 : 1.75} />

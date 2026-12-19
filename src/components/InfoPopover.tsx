@@ -16,7 +16,7 @@ export function InfoPopover({ title, body, onClose }: InfoPopoverProps) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[448px] rounded-lg bg-[#1A1A1E] border border-[#2E2E36] p-4 space-y-3"
+        className="w-full max-w-[448px] rounded-lg bg-[#18181B] border border-[#27272A] p-4 space-y-3"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -25,16 +25,16 @@ export function InfoPopover({ title, body, onClose }: InfoPopoverProps) {
             type="button"
             onClick={onClose}
             aria-label="Schließen"
-            className="min-w-[44px] min-h-[44px] -mt-2 -mr-2 flex items-center justify-center text-[#9A9AA6] hover:text-[#F4F4F5]"
+            className="min-w-[44px] min-h-[44px] -mt-2 -mr-2 flex items-center justify-center text-[#A1A1AA] hover:text-[#F4F4F5]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <p className="text-sm leading-relaxed text-[#9A9AA6]">{body}</p>
+        <p className="text-sm leading-relaxed text-[#A1A1AA]">{body}</p>
         <button
           type="button"
           onClick={onClose}
-          className="w-full min-h-[48px] rounded-md bg-[#111113] border border-[#2E2E36] text-sm font-medium text-[#F4F4F5] hover:border-[#84A98C] transition-colors"
+          className="w-full min-h-[48px] rounded-md bg-[#111113] border border-[#27272A] text-sm font-medium text-[#F4F4F5] hover:border-[#F4F4F5] transition-colors"
         >
           Verstanden
         </button>

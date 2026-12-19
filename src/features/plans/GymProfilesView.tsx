@@ -76,13 +76,13 @@ export function GymProfilesView({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-[#9A9AA6]">
+        <p className="text-xs text-[#A1A1AA]">
           Geräteverfügbarkeit, reale Gewichtsstufen & Gerätelimits je Studio.
         </p>
         <button
           type="button"
           onClick={() => setShowAdd((prev) => !prev)}
-          className="min-h-[44px] px-3 rounded-md bg-[#84A98C] hover:bg-[#95B89C] text-[#111113] text-xs font-bold inline-flex items-center gap-1 shrink-0 transition-colors"
+          className="min-h-[44px] px-3 rounded-md bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#111113] text-xs font-bold inline-flex items-center gap-1 shrink-0 transition-colors"
         >
           <Plus className="w-4 h-4" />
           Neues Gym
@@ -92,22 +92,22 @@ export function GymProfilesView({
       {showAdd && (
         <form
           onSubmit={handleCreateGym}
-          className="rounded-lg bg-[#1A1A1E] border border-[#84A98C]/50 p-4 space-y-3"
+          className="rounded-lg bg-[#18181B] border border-[#27272A] p-4 space-y-3"
         >
           <div className="space-y-1">
-            <label className="text-xs text-[#9A9AA6]">Studio-Name</label>
+            <label className="text-xs text-[#A1A1AA]">Studio-Name</label>
             <input
               type="text"
               required
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="z. B. Homegym oder Studio Nord"
-              className="w-full min-h-[44px] px-3 rounded-md bg-[#111113] border border-[#2E2E36] text-sm text-[#F4F4F5] focus:outline-none focus:border-[#84A98C]"
+              className="w-full min-h-[44px] px-3 rounded-md bg-[#111113] border border-[#27272A] text-sm text-[#F4F4F5] focus:outline-none focus:border-[#F4F4F5]"
             />
           </div>
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-md bg-[#84A98C] hover:bg-[#95B89C] text-xs font-bold text-[#111113] transition-colors"
+            className="w-full min-h-[48px] rounded-md bg-[#F4F4F5] hover:bg-[#E4E4E7] text-xs font-bold text-[#111113] transition-colors"
           >
             Gym-Profil speichern
           </button>
@@ -123,17 +123,17 @@ export function GymProfilesView({
           return (
             <div
               key={gym.id}
-              className={`rounded-lg bg-[#1A1A1E] border p-4 space-y-3 ${
-                isActive ? 'border-[#84A98C]' : 'border-[#2E2E36]'
+              className={`rounded-lg bg-[#18181B] border p-4 space-y-3 ${
+                isActive ? 'border-[#F4F4F5]/60' : 'border-[#27272A]'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-[#84A98C]" />
+                    <Building2 className="w-4 h-4 text-[#A1A1AA]" />
                     <h3 className="text-sm font-bold text-[#F4F4F5]">{gym.name}</h3>
                   </div>
-                  <p className="text-xs text-[#9A9AA6] tabular-nums mt-1">
+                  <p className="text-xs text-[#A1A1AA] tabular-nums mt-1">
                     {overrideEntries.length === 0
                       ? 'Standard-Gerätestufen aktiv'
                       : `${overrideEntries.length} gerätespezifische Anpassung${
@@ -143,7 +143,7 @@ export function GymProfilesView({
                 </div>
 
                 {isActive ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#84A98C]/15 border border-[#84A98C]/50 text-xs font-semibold text-[#84A98C]">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#F4F4F5] text-xs font-semibold text-[#111113]">
                     <Check className="w-3.5 h-3.5" />
                     Aktiv
                   </span>
@@ -151,7 +151,7 @@ export function GymProfilesView({
                   <button
                     type="button"
                     onClick={() => onSelectGymProfile(gym.id)}
-                    className="min-h-[40px] px-3 rounded-md bg-[#111113] border border-[#2E2E36] text-xs font-medium text-[#F4F4F5] hover:border-[#84A98C]"
+                    className="min-h-[38px] px-3 rounded-md bg-[#111113] border border-[#27272A] text-xs font-medium text-[#F4F4F5] hover:border-[#F4F4F5]"
                   >
                     Aktivieren
                   </button>
@@ -161,14 +161,14 @@ export function GymProfilesView({
               <button
                 type="button"
                 onClick={() => setEditingOverridesGymId(isEditing ? null : gym.id)}
-                className="min-h-[40px] px-3 rounded-md bg-[#111113] border border-[#2E2E36] text-xs text-[#9A9AA6] hover:text-[#F4F4F5] inline-flex items-center gap-1.5"
+                className="min-h-[38px] px-3 rounded-md bg-[#111113] border border-[#27272A] text-xs text-[#A1A1AA] hover:text-[#F4F4F5] inline-flex items-center gap-1.5"
               >
                 <Settings2 className="w-3.5 h-3.5" />
                 Geräte-Overrides ({overrideEntries.length})
               </button>
 
               {isEditing && (
-                <div className="pt-2 border-t border-[#2E2E36] space-y-3">
+                <div className="pt-2 border-t border-[#27272A] space-y-3">
                   {overrideEntries.length > 0 && (
                     <ul className="space-y-1.5">
                       {overrideEntries.map(([exId, ov]) => {
@@ -189,12 +189,12 @@ export function GymProfilesView({
                         return (
                           <li
                             key={exId}
-                            className="flex items-center justify-between text-xs p-2 rounded bg-[#111113] border border-[#2E2E36]"
+                            className="flex items-center justify-between text-xs p-2 rounded bg-[#111113] border border-[#27272A]"
                           >
                             <span className="text-[#F4F4F5] truncate">
                               {exercisesById.get(exId)?.name ?? exId}
                             </span>
-                            <span className="text-[#9A9AA6] tabular-nums shrink-0 ml-2">
+                            <span className="text-[#A1A1AA] tabular-nums shrink-0 ml-2">
                               {parts.join(' · ')}
                             </span>
                           </li>
@@ -203,16 +203,16 @@ export function GymProfilesView({
                     </ul>
                   )}
 
-                  <div className="space-y-2 p-3 rounded-md bg-[#111113] border border-[#2E2E36]">
+                  <div className="space-y-2 p-3 rounded-md bg-[#111113] border border-[#27272A]">
                     <select
                       value={overrideExId}
                       onChange={(e) => setOverrideExId(e.target.value)}
-                      className="w-full min-h-[40px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] text-xs text-[#F4F4F5]"
+                      className="w-full min-h-[40px] px-2.5 rounded bg-[#18181B] border border-[#27272A] text-xs text-[#F4F4F5]"
                     >
                       {exercises
                         .filter((e) => !e.isExcluded)
                         .map((e) => (
-                          <option key={e.id} value={e.id} className="bg-[#1A1A1E]">
+                          <option key={e.id} value={e.id} className="bg-[#18181B]">
                             {e.name}
                           </option>
                         ))}
@@ -222,7 +222,7 @@ export function GymProfilesView({
                         type="checkbox"
                         checked={overrideAvailable}
                         onChange={(e) => setOverrideAvailable(e.target.checked)}
-                        className="accent-[#84A98C]"
+                        className="accent-[#F4F4F5]"
                       />
                       Gerät in diesem Studio verfügbar
                     </label>
@@ -235,7 +235,7 @@ export function GymProfilesView({
                             value={overrideMinInc}
                             onChange={(e) => setOverrideMinInc(e.target.value)}
                             placeholder="Min-Schritt (z. B. 2.5)"
-                            className="min-h-[40px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] text-xs text-[#F4F4F5] tabular-nums focus:outline-none focus:border-[#84A98C]"
+                            className="min-h-[40px] px-2.5 rounded bg-[#18181B] border border-[#27272A] text-xs text-[#F4F4F5] tabular-nums focus:outline-none focus:border-[#F4F4F5]"
                           />
                           <input
                             type="text"
@@ -243,7 +243,7 @@ export function GymProfilesView({
                             value={overrideMaxWeight}
                             onChange={(e) => setOverrideMaxWeight(e.target.value)}
                             placeholder="Max. kg Limit (z. B. 105)"
-                            className="min-h-[40px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] text-xs text-[#F4F4F5] tabular-nums focus:outline-none focus:border-[#84A98C]"
+                            className="min-h-[40px] px-2.5 rounded bg-[#18181B] border border-[#27272A] text-xs text-[#F4F4F5] tabular-nums focus:outline-none focus:border-[#F4F4F5]"
                           />
                         </div>
                         <input
@@ -251,14 +251,14 @@ export function GymProfilesView({
                           value={overrideSteps}
                           onChange={(e) => setOverrideSteps(e.target.value)}
                           placeholder="Explizite Stufen (z. B. 141, 157, 173)"
-                          className="w-full min-h-[40px] px-2.5 rounded bg-[#1A1A1E] border border-[#2E2E36] text-xs text-[#F4F4F5] tabular-nums focus:outline-none focus:border-[#84A98C]"
+                          className="w-full min-h-[40px] px-2.5 rounded bg-[#18181B] border border-[#27272A] text-xs text-[#F4F4F5] tabular-nums focus:outline-none focus:border-[#F4F4F5]"
                         />
                       </div>
                     )}
                     <button
                       type="button"
                       onClick={() => void handleSaveOverride(gym)}
-                      className="w-full min-h-[40px] rounded bg-[#84A98C] hover:bg-[#95B89C] text-xs font-bold text-[#111113] transition-colors"
+                      className="w-full min-h-[40px] rounded bg-[#F4F4F5] hover:bg-[#E4E4E7] text-xs font-bold text-[#111113] transition-colors"
                     >
                       Override speichern
                     </button>

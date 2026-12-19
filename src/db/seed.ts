@@ -842,6 +842,33 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
         updatedAt: nowIso(),
       });
     }
+    // Non-destructive v1.3 cleanup: merge 0-set Pull Up (Aufwärmen) into One Arm Pullup warmupSets
+    for (const dayId of ['day-ok-1', 'day-ok-2']) {
+      const day = await db.planDays.get(dayId);
+      if (!day || day.isDeleted) continue;
+      const wuIdx = day.exercises.findIndex(
+        (pe) => pe.exerciseId === 'ex-pullup-warmup' && pe.targetSets === 0
+      );
+      if (wuIdx !== -1) {
+        const wuEntry = day.exercises[wuIdx];
+        const merged = day.exercises
+          .filter((_, idx) => idx !== wuIdx)
+          .map((pe, idx) => {
+            if (pe.exerciseId === 'ex-one-arm-pullup' && pe.warmupSets.length === 0) {
+              return {
+                ...pe,
+                warmupSets:
+                  wuEntry.warmupSets.length > 0
+                    ? wuEntry.warmupSets
+                    : [{ weightKg: 0, reps: 5 }],
+                orderIndex: idx,
+              };
+            }
+            return { ...pe, orderIndex: idx };
+          });
+        await db.planDays.update(dayId, { exercises: merged, updatedAt: nowIso() });
+      }
+    }
     return;
   }
 
@@ -903,17 +930,8 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
           initialWeightKg: 140,
           defaultRestSec: 150,
         }),
-        pde('pde-ok1-2', 'ex-pullup-warmup', 1, {
+        pde('pde-ok1-3', 'ex-one-arm-pullup', 1, {
           warmupSets: [{ weightKg: 0, reps: 5 }],
-          targetSets: 0,
-          repMin: 5,
-          repMax: 8,
-          targetRir: 3,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 0,
-          defaultRestSec: 60,
-        }),
-        pde('pde-ok1-3', 'ex-one-arm-pullup', 2, {
           targetSets: 3,
           repMin: 4,
           repMax: 6,
@@ -922,7 +940,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
           initialWeightKg: 0,
           defaultRestSec: 180,
         }),
-        pde('pde-ok1-4', 'ex-overhead-press', 3, {
+        pde('pde-ok1-4', 'ex-overhead-press', 2, {
           targetSets: 3,
           repMin: 8,
           repMax: 12,
@@ -931,7 +949,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
           initialWeightKg: 30,
           defaultRestSec: 120,
         }),
-        pde('pde-ok1-5', 'ex-lat-pulldown', 4, {
+        pde('pde-ok1-5', 'ex-lat-pulldown', 3, {
           targetSets: 3,
           repMin: 8,
           repMax: 12,
@@ -940,7 +958,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
           initialWeightKg: 127,
           defaultRestSec: 120,
         }),
-        pde('pde-ok1-6', 'ex-db-hammer-curl', 5, {
+        pde('pde-ok1-6', 'ex-db-hammer-curl', 4, {
           targetSets: 3,
           repMin: 8,
           repMax: 12,
@@ -949,7 +967,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
           initialWeightKg: 24,
           defaultRestSec: 75,
         }),
-        pde('pde-ok1-7', 'ex-lateral-cable-raise', 6, {
+        pde('pde-ok1-7', 'ex-lateral-cable-raise', 5, {
           targetSets: 2,
           repMin: 10,
           repMax: 15,
@@ -958,7 +976,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
           initialWeightKg: 8.75,
           defaultRestSec: 60,
         }),
-        pde('pde-ok1-8', 'ex-pallof-press', 7, {
+        pde('pde-ok1-8', 'ex-pallof-press', 6, {
           targetSets: 3,
           repMin: 8,
           repMax: 12,
@@ -967,7 +985,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
           initialWeightKg: 16.25,
           defaultRestSec: 60,
         }),
-        pde('pde-ok1-9', 'ex-crunch-machine', 8, {
+        pde('pde-ok1-9', 'ex-crunch-machine', 7, {
           targetSets: 3,
           repMin: 15,
           repMax: 20,
@@ -1154,17 +1172,8 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
       updatedAt: ts,
       isDeleted: false,
       exercises: [
-        pde('pde-ok2-1', 'ex-pullup-warmup', 0, {
+        pde('pde-ok2-2', 'ex-one-arm-pullup', 0, {
           warmupSets: [{ weightKg: 0, reps: 5 }],
-          targetSets: 0,
-          repMin: 5,
-          repMax: 8,
-          targetRir: 3,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 0,
-          defaultRestSec: 60,
-        }),
-        pde('pde-ok2-2', 'ex-one-arm-pullup', 1, {
           targetSets: 3,
           repMin: 4,
           repMax: 6,
@@ -1173,7 +1182,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
           initialWeightKg: 0,
           defaultRestSec: 180,
         }),
-        pde('pde-ok2-3', 'ex-chest-press-machine', 2, {
+        pde('pde-ok2-3', 'ex-chest-press-machine', 1, {
           warmupSets: [{ weightKg: 60, reps: 7 }, { weightKg: 100, reps: 5 }],
           targetSets: 3,
           repMin: 8,
@@ -1183,7 +1192,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
           initialWeightKg: 120,
           defaultRestSec: 150,
         }),
-        pde('pde-ok2-4', 'ex-seated-machine-fly', 3, {
+        pde('pde-ok2-4', 'ex-seated-machine-fly', 2, {
           targetSets: 3,
           repMin: 10,
           repMax: 12,
@@ -1192,7 +1201,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
           initialWeightKg: 70,
           defaultRestSec: 75,
         }),
-        pde('pde-ok2-5', 'ex-seated-cable-row', 4, {
+        pde('pde-ok2-5', 'ex-seated-cable-row', 3, {
           targetSets: 3,
           repMin: 10,
           repMax: 12,
@@ -1201,7 +1210,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
           initialWeightKg: 100,
           defaultRestSec: 120,
         }),
-        pde('pde-ok2-6', 'ex-rope-pushdown', 5, {
+        pde('pde-ok2-6', 'ex-rope-pushdown', 4, {
           targetSets: 3,
           repMin: 10,
           repMax: 12,
@@ -1210,7 +1219,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
           initialWeightKg: 40,
           defaultRestSec: 75,
         }),
-        pde('pde-ok2-7', 'ex-wide-pullup', 6, {
+        pde('pde-ok2-7', 'ex-wide-pullup', 5, {
           targetSets: 3,
           repMin: 12,
           repMax: 22,
@@ -1219,7 +1228,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
           initialWeightKg: 0,
           defaultRestSec: 120,
         }),
-        pde('pde-ok2-8', 'ex-single-arm-face-pull', 7, {
+        pde('pde-ok2-8', 'ex-single-arm-face-pull', 6, {
           targetSets: 3,
           repMin: 12,
           repMax: 15,

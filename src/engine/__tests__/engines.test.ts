@@ -7,6 +7,7 @@ import {
   buildExerciseProgression,
   computePassiveRirSuggestion,
 } from '../progression';
+import { evaluateRecoveryStatus } from '../recovery';
 import { findSwapCandidates, optimizeExerciseOrder } from '../swap';
 import {
   computePlanVolumeCheck,
@@ -488,5 +489,64 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
     expect(res.rows[0].isSuggestedWarmup).toBe(true);
     expect(res.rows[1].isSuggestedWarmup).toBe(false);
     expect(res.rows[1].weightKg).toBeCloseTo(99.75, 1);
+  });
+
+  it('orders recovery nudges by priority (leg before BJJ > sparring <24h > 3+ days) without High-SFR jargon', () => {
+    const now = new Date('2026-05-21T10:00:00Z'); // Thursday (dayOfWeek = 4)
+    const rdl = makeExercise({
+      id: 'ex-rdl',
+      movementPattern: 'hinge',
+      isCompound: true,
+      primaryMuscle: 'Hamstrings',
+    });
+    const lowerDay: PlanDay = {
+      id: 'd-uk',
+      planId: 'p1',
+      name: 'Unterkörper 1',
+      orderIndex: 0,
+      exercises: [makePlanExercise({ exerciseId: 'ex-rdl', targetSets: 3 })],
+      updatedAt: '',
+      isDeleted: false,
+    };
+    const settings: AppSettings = {
+      id: 'default',
+      weeklyGymTarget: 4,
+      enableExternalLoad: true,
+      externalLoadLabel: 'BJJ',
+      weeklyExternalTarget: 2,
+      plannedExternalSchedule: [{ dayOfWeek: 4, timeLabel: '17:00–19:00' }],
+      pauseRanges: [],
+      wakeLockEnabled: true,
+      soundEnabled: true,
+      hapticsEnabled: true,
+      notificationsEnabled: false,
+      defaultWarmupRestSec: 45,
+      defaultIsolationRestSec: 75,
+      defaultCompoundRestSec: 150,
+      updatedAt: '',
+      isDeleted: false,
+    };
+    const sessions: WorkoutSession[] = [
+      { id: 's1', dateUtc: '2026-05-18T12:00:00Z', type: 'gym', isDeload: false, completedAt: '2026-05-18T13:00:00Z', updatedAt: '', isDeleted: false },
+      { id: 's2', dateUtc: '2026-05-19T12:00:00Z', type: 'gym', isDeload: false, completedAt: '2026-05-19T13:00:00Z', updatedAt: '', isDeleted: false },
+      { id: 's3', dateUtc: '2026-05-20T18:00:00Z', type: 'external_load', externalIntensity: 'hard_sparring', isDeload: false, completedAt: '2026-05-20T19:00:00Z', updatedAt: '', isDeleted: false },
+    ];
+
+    const res = evaluateRecoveryStatus({
+      sessions,
+      settings,
+      nextPlanDay: lowerDay,
+      exercisesById: new Map([[rdl.id, rdl]]),
+      now,
+    });
+
+    expect(res.nudges).toHaveLength(3);
+    expect(res.nudges[0].id).toContain('leg-before-ext');
+    expect(res.nudges[1].id).toBe('recent-hard-external');
+    expect(res.nudges[2].id).toContain('consecutive');
+    for (const n of res.nudges) {
+      expect(n.title).not.toMatch(/High-SFR/i);
+      expect(n.detail).not.toMatch(/High-SFR/i);
+    }
   });
 });

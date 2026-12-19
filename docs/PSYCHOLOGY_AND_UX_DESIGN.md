@@ -1,4 +1,4 @@
-# Psychologische Architektur & UX-Design von „kilo“ (v1.2)
+# Psychologische Architektur & UX-Design von „kilo“ (v1.3)
 
 Dieses Dokument beschreibt **warum** jede Funktion und jedes visuelle Detail in `kilo` genau so gestaltet ist. Es dient als Evaluationsgrundlage, um Design- und Verhaltensentscheidungen im realen Gym-Alltag kritisch zu prüfen.
 
@@ -70,24 +70,21 @@ Trainings-Apps scheitern bei erfahrenen Trainierenden selten an fehlender Grundm
 
 ## 3. Visuelles Designsystem & UX-Prinzipien
 
-### 3.1 Gestaltungsrichtung: Neutrales Präzisions-Instrument (ohne Tech-Blau)
-`kilo` verzichtet bewusst auf blaustichige Dashboard-Paletten, Schatten-Stapel und Verläufe. Die ruhige **Neutral-Anthrazit + Salbeigrün**-Ästhetik wirkt sachlich, entspannt die Augen unter grellem Studio-Licht und lenkt den Fokus vollständig auf Gewicht, Wiederholungen und Pausenzeit:
-- **Flache Struktur:** Vollbreite Sektionen auf `#111113`, getrennt durch klare `1px`-Haarlinien (`#2E2E36`) und großzügigen Weißraum.
-- **Erhöhte Flächen (`#1A1A1E`, Hover `#222228`)** nur dort, wo Interaktion stattfindet (Übungskarten, Inputs, Timer-Bar).
-- **Statuskodierung über linke 3px-Kante + Klartext/Icon** (WCAG 2.2 AA).
+### 3.1 Gestaltungsrichtung: Strikte Monochrom-Ästhetik (Swiss Precision)
+`kilo` verzichtet bewusst auf bunte Akzente, staubige Pastelltöne, Schatten-Stapel und Verläufe. Die strenge **Monochrom-Ästhetik (Anthrazit + klares Off-White)** wirkt ruhig, zeitlos und lenkt den Fokus vollständig auf Zahlen und Handlungen:
+- **Flache Struktur:** Vollbreite Sektionen auf `#111113`, getrennt durch klare `1px`-Haarlinien (`#27272A`) und großzügigen Weißraum.
+- **Erhöhte Flächen (`#18181B`)** nur dort, wo Interaktion stattfindet (Übungskarten, Inputs, Timer-Bar, Hinweise).
+- **Farbe nur für echte Semantik:** Abgehakte Sätze, Volumen im Zielkorridor (`10–16`), Timer `< 10 s` und dezente Warn-Icons.
 
-### 3.2 C.R.A.P.-Regeln & Farbpalette (v1.2)
-1. **Contrast (Neutrales Anthrazit statt Rein-Schwarz — keine Halation):**
+### 3.2 C.R.A.P.-Regeln & Farbpalette (v1.3)
+1. **Contrast (Neutrales Anthrazit + Off-White — keine Halation):**
    - Canvas / App-Hintergrund: `#111113`
-   - Interaktive Oberflächen / Inputs / Timer-Bar: `#1A1A1E`
-   - Subtile Elevated- / Hover-Fläche: `#222228`
-   - Haarlinien & Input-Rahmen: `#2E2E36`
-   - Primärtext: `#F4F4F5` (Zinc 100)
-   - Sekundärtext: `#9A9AA6` (kontrastsicher WCAG AA ≥ 4,5:1)
-   - Primär-Akzent: **Mattes Salbeigrün `#84A98C`** (Hover `#95B89C`; Kontrast zu `#111113` > 7:1; Text & Icons auf `#84A98C` stets in `#111113`; dezente Flächen-Tints in `#84A98C` mit 12–15 % Opazität)
-   - Erledigt / Hauptmuskeln „Im Ziel“: **Botanik-Grün `#52B788`** (Text/Icon `#111113`)
-   - Hauptmuskeln unter 10 & informative Nebengruppen: ruhiges Neutralgrau (`#71717A` / `#52525B`)
-   - Warnungen, Timer `< 10 s`, `Hartes Sparring` & Volumen `> 16`: gedämpftes **Amber `#F59E0B`**
+   - Interaktive Oberflächen / Inputs / Timer-Bar: `#18181B`
+   - Haarlinien & Input-Rahmen: `#27272A`
+   - Primärtext & Primär-Akzent (CTAs, aktive Tabs, Fokus, Fortschrittsleiste): **`#F4F4F5`** (Hover `#E4E4E7`, Text/Icons auf `#F4F4F5` in `#111113`)
+   - Sekundärtext: `#A1A1AA` (inaktive Tabs `#71717A`)
+   - Einziges ruhiges Grün (**`#34D399`**) ausschließlich für: abgehakte Satz-Häkchen (`✓`) und Hauptmuskel-Volumen im Zielkorridor (`10–16`).
+   - Gedämpftes Amber (**`#D97706`**) ausschließlich für: Timer `< 10 s` und dezente kleine Warn-Icons/Punkte — keine flächigen orangen Boxen oder Rahmen.
 2. **Repetition:**
    - Einheitliches 5-Spalten-Raster (`Satz | Vorher | kg | Reps | ✓`) in jeder Übungskarte.
    - Einheitliche zweigeteilte [VolumeCorridorList.tsx](file:///c:/Users/user/devbr/kilo/src/components/VolumeCorridorList.tsx) (Hauptmuskeln mit `0 | 10 | 16 | 20+`-Skala vs. informative Nebengruppen) in Plan-Check und Fortschritt.

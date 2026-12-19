@@ -290,7 +290,7 @@ export function buildGuidedPlan(input: PlanWizardInput): GeneratedPlanResult {
       'Tagesreihenfolge an deine externen Termine angepasst: griffschonende Varianten priorisiert und schwere Beintage von festen Terminen entkoppelt.';
   } else if (hasExternalSchedule) {
     schedulingNote =
-      'Bei aktiven externen Terminen wurden bevorzugt griffschonende High-SFR-Übungen gewählt.';
+      'Bei aktiven externen Terminen wurden bevorzugt griffschonende Übungen gewählt.';
   }
 
   const exercisesById = new Map(input.availableExercises.map((e) => [e.id, e]));
