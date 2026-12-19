@@ -128,7 +128,7 @@ export function TodayView({
     [sessions, settings]
   );
 
-  // Strictly show AT MOST ONE calm nudge on Today (highest priority first)
+  // Strictly show AT MOST ONE calm nudge on Today
   const topNudge = recovery.nudges.find((n) => !dismissedNudgeIds.includes(n.id));
   const deloadRecommended =
     suggestDeloadFromTrend || recovery.nudges.some((n) => n.suggestDeload);
@@ -165,14 +165,15 @@ export function TodayView({
 
   return (
     <div className="flex flex-col pb-10">
-      {/* Top Bar: Left edge wordmark + subtle gym switcher on right */}
-      <header className="px-4 pt-safe py-4 border-b border-[#27272A] flex items-baseline justify-between gap-3">
+      {/* Top Bar: Braun wordmark with Signal Orange dot + subtle gym switcher */}
+      <header className="px-4 pt-safe py-4 border-b border-[#2C2B27] flex items-baseline justify-between gap-3">
         <div className="flex items-baseline gap-2.5 min-w-0">
-          <span className="text-lg font-bold tracking-tight text-[#F4F4F5]">
+          <span className="text-lg font-bold tracking-[-0.02em] text-[#EDEAE4]">
             {APP_CONFIG.name}
+            <span className="text-[#E85D2A]">.</span>
           </span>
           {activePlan && (
-            <span className="text-xs text-[#A1A1AA] truncate">{activePlan.name}</span>
+            <span className="text-xs text-[#918E86] truncate">{activePlan.name}</span>
           )}
         </div>
 
@@ -181,62 +182,65 @@ export function TodayView({
             aria-label="Gym-Profil wechseln"
             value={activeGymProfile?.id ?? ''}
             onChange={(e) => onSelectGymProfile(e.target.value)}
-            className="bg-transparent text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5] text-right focus:outline-none min-h-[36px]"
+            className="bg-transparent text-xs font-medium text-[#918E86] hover:text-[#EDEAE4] text-right focus:outline-none min-h-[36px]"
           >
             {gymProfiles.map((g) => (
-              <option key={g.id} value={g.id} className="bg-[#18181B] text-[#F4F4F5]">
+              <option key={g.id} value={g.id} className="bg-[#1C1B19] text-[#EDEAE4]">
                 {g.name}
               </option>
             ))}
           </select>
         ) : (
           activeGymProfile && (
-            <span className="text-xs text-[#A1A1AA] shrink-0">
+            <span className="text-xs text-[#918E86] shrink-0">
               {activeGymProfile.name}
             </span>
           )
         )}
       </header>
 
-      {/* "Heute erledigt" calm confirmation strip when today's gym session is already done */}
+      {/* "Heute erledigt" calm confirmation strip */}
       {todayGymStatus.completedTodaySession && (
         <div
           role="status"
           aria-label="Heutiges Training erledigt"
-          className="px-4 py-3 bg-[#18181B] border-b border-[#27272A] flex items-center justify-between gap-3"
+          className="px-4 py-3 bg-[#1C1B19] border-b border-[#2C2B27] flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-5 h-5 rounded-full bg-[#34D399]/15 flex items-center justify-center shrink-0">
-              <Check className="w-3.5 h-3.5 text-[#34D399]" strokeWidth={2.75} />
+            <span className="w-5 h-5 rounded-full bg-[#3FA36C]/15 flex items-center justify-center shrink-0">
+              <Check className="w-3.5 h-3.5 text-[#3FA36C]" strokeWidth={2.75} />
             </span>
-            <p className="text-xs text-[#F4F4F5] truncate tabular-nums">
+            <p className="text-xs text-[#EDEAE4] truncate">
               <span className="font-semibold">Heute erledigt</span>
-              <span className="text-[#A1A1AA]">
+              <span className="text-[#918E86]">
                 {' '}
-                · {todayGymStatus.completedTodaySession.planDayName || 'Gym-Einheit'} ·{' '}
-                {todayGymStatus.completedTodayWorkSets} Sätze
+                · {todayGymStatus.completedTodaySession.planDayName || 'Einheit'} ·{' '}
+                <span className="font-mono tabular-nums">
+                  {todayGymStatus.completedTodayWorkSets}
+                </span>{' '}
+                Sätze
               </span>
             </p>
           </div>
           {completedTimeLabel && (
-            <span className="text-xs text-[#71717A] tabular-nums shrink-0">
+            <span className="text-xs text-[#5E5C56] font-mono tabular-nums shrink-0">
               {completedTimeLabel}
             </span>
           )}
         </div>
       )}
 
-      {/* At most ONE calm monochrome nudge bar with subtle amber icon */}
+      {/* At most ONE calm nudge bar with subtle amber icon */}
       {topNudge && (
         <div
           role="note"
           aria-label="Erholungshinweis"
-          className="px-4 py-3 bg-[#18181B] border-b border-[#27272A] flex items-start justify-between gap-3"
+          className="px-4 py-3 bg-[#1C1B19] border-b border-[#2C2B27] flex items-start justify-between gap-3"
         >
           <div className="flex items-start gap-2.5 min-w-0">
             <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
-            <p className="text-xs leading-relaxed text-[#A1A1AA]">
-              <span className="font-semibold text-[#F4F4F5]">{topNudge.title}. </span>
+            <p className="text-xs leading-relaxed text-[#918E86]">
+              <span className="font-semibold text-[#EDEAE4]">{topNudge.title}. </span>
               {topNudge.detail}
             </p>
           </div>
@@ -244,18 +248,17 @@ export function TodayView({
             type="button"
             onClick={() => setDismissedNudgeIds((prev) => [...prev, topNudge.id])}
             aria-label="Hinweis ausblenden"
-            className="min-w-[32px] min-h-[32px] -mt-1 -mr-1.5 flex items-center justify-center text-[#71717A] hover:text-[#F4F4F5] shrink-0"
+            className="min-w-[32px] min-h-[32px] -mt-1 -mr-1.5 flex items-center justify-center text-[#5E5C56] hover:text-[#EDEAE4] shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Primary Action Block: Above the fold, monochrome, visible 7-day rotation */}
-      <section aria-label="Training starten" className="px-4 py-6 border-b border-[#27272A] space-y-5">
-        {/* Flat underline day switcher with subtle green checkmarks for completed days in last 7d */}
+      {/* Primary Action Block: Above the fold, visible 7-day rotation */}
+      <section aria-label="Training starten" className="px-4 py-6 border-b border-[#2C2B27] space-y-5">
         {planDays.length > 1 && (
-          <div className="flex items-center gap-4 overflow-x-auto pb-1 border-b border-[#27272A]">
+          <div className="flex items-center gap-4 overflow-x-auto pb-1 border-b border-[#2C2B27]">
             {planDays.map((day) => {
               const isSelected = currentDay?.id === day.id;
               const isDoneThisWeek = todayGymStatus.completedPlanDayIdsLast7Days.has(day.id);
@@ -264,17 +267,17 @@ export function TodayView({
                   key={day.id}
                   type="button"
                   onClick={() => setSelectedDayId(day.id)}
-                  className={`shrink-0 pb-2.5 text-xs font-semibold tracking-wide transition-colors border-b-2 -mb-[5px] inline-flex items-center gap-1 ${
+                  className={`shrink-0 pb-2.5 text-xs font-semibold transition-colors border-b-2 -mb-[5px] inline-flex items-center gap-1 ${
                     isSelected
-                      ? 'border-[#F4F4F5] text-[#F4F4F5]'
-                      : 'border-transparent text-[#71717A] hover:text-[#A1A1AA]'
+                      ? 'border-[#EDEAE4] text-[#EDEAE4]'
+                      : 'border-transparent text-[#5E5C56] hover:text-[#918E86]'
                   }`}
                 >
                   <span>{day.name}</span>
                   {isDoneThisWeek && (
                     <Check
                       aria-label="diese Woche absolviert"
-                      className="w-3 h-3 text-[#34D399] shrink-0"
+                      className="w-3 h-3 text-[#3FA36C] shrink-0"
                       strokeWidth={2.75}
                     />
                   )}
@@ -287,29 +290,29 @@ export function TodayView({
         {currentDay ? (
           <div className="space-y-4">
             <div className="space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-widest text-[#A1A1AA]">
+              <div className="text-xs font-medium text-[#918E86]">
                 {currentDay.id === recommendedDay?.id ? 'Als Nächstes' : 'Gewählt'}
               </div>
               <h1
-                className={`font-bold tracking-tight text-[#F4F4F5] leading-tight ${
-                  hasTrainedToday ? 'text-2xl' : 'text-3xl'
+                className={`font-bold tracking-[-0.02em] text-[#EDEAE4] leading-tight ${
+                  hasTrainedToday ? 'text-2xl' : 'text-[28px]'
                 }`}
               >
                 {currentDay.name}
               </h1>
-              <p className="text-sm text-[#A1A1AA] tabular-nums">
+              <p className="text-sm text-[#918E86] font-mono tabular-nums">
                 {workingExercises.length} Übungen · {plannedSetsCount} Arbeitssätze
               </p>
             </div>
 
-            {/* Primary CTA: Calm secondary outline if already trained today; clear Off-White otherwise */}
+            {/* Primary CTA: Calm secondary surface if already trained today; Warm Chalk White otherwise */}
             <button
               type="button"
               onClick={() => onStartWorkout(currentDay, deloadToggle)}
-              className={`w-full min-h-[54px] px-4 rounded-md font-bold text-base flex items-center justify-between active:scale-[0.99] transition-all ${
+              className={`w-full min-h-[54px] px-4 rounded-lg font-bold text-base flex items-center justify-between active:scale-[0.99] transition-all ${
                 hasTrainedToday
-                  ? 'bg-[#18181B] border border-[#27272A] hover:border-[#F4F4F5] text-[#F4F4F5]'
-                  : 'bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#111113]'
+                  ? 'bg-[#1C1B19] border border-[#2C2B27] hover:bg-[#242320] text-[#EDEAE4]'
+                  : 'bg-[#EDEAE4] hover:bg-[#DDD9D0] text-[#141312]'
               }`}
             >
               <span>
@@ -322,7 +325,7 @@ export function TodayView({
               <ArrowRight className="w-5 h-5" strokeWidth={2.5} />
             </button>
 
-            {/* Secondary inline controls: Deload toggle + Exercise preview toggle */}
+            {/* Secondary inline controls */}
             <div className="flex items-center justify-between gap-3 pt-0.5">
               <div className="flex items-center gap-1">
                 <button
@@ -330,10 +333,10 @@ export function TodayView({
                   role="switch"
                   aria-checked={deloadToggle}
                   onClick={() => setDeloadToggle((prev) => !prev)}
-                  className={`min-h-[40px] px-3 rounded-md border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                  className={`min-h-[38px] px-3 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                     deloadToggle
-                      ? 'bg-[#F4F4F5] border-[#F4F4F5] text-[#111113]'
-                      : 'bg-transparent border-[#27272A] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                      ? 'bg-[#EDEAE4] border-[#EDEAE4] text-[#141312] font-semibold'
+                      : 'bg-transparent border-[#2C2B27] text-[#918E86] hover:text-[#EDEAE4]'
                   }`}
                 >
                   {!deloadToggle && deloadRecommended && (
@@ -359,7 +362,7 @@ export function TodayView({
                     )
                   }
                   aria-label="Info zu Deload"
-                  className="min-w-[36px] min-h-[40px] flex items-center justify-center text-[#71717A] hover:text-[#F4F4F5]"
+                  className="min-w-[36px] min-h-[38px] flex items-center justify-center text-[#5E5C56] hover:text-[#EDEAE4]"
                 >
                   <Info className="w-4 h-4" />
                 </button>
@@ -369,7 +372,7 @@ export function TodayView({
                 type="button"
                 onClick={() => setShowExerciseList((prev) => !prev)}
                 aria-expanded={showExerciseList}
-                className="min-h-[40px] px-2 text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F5] inline-flex items-center gap-1"
+                className="min-h-[38px] px-2 text-xs font-medium text-[#918E86] hover:text-[#EDEAE4] inline-flex items-center gap-1"
               >
                 <span>Übungen</span>
                 {showExerciseList ? (
@@ -381,7 +384,7 @@ export function TodayView({
             </div>
 
             {showExerciseList && (
-              <ul className="pt-2 border-t border-[#27272A] divide-y divide-[#27272A]/60">
+              <ul className="pt-2 border-t border-[#2C2B27] divide-y divide-[#2C2B27]/60">
                 {workingExercises.map((pe) => {
                   const ex = exercisesById.get(pe.exerciseId);
                   if (!ex) return null;
@@ -393,8 +396,8 @@ export function TodayView({
                       key={pe.id}
                       className="py-2 flex items-baseline justify-between gap-3 text-sm"
                     >
-                      <span className="text-[#F4F4F5] truncate">{ex.name}</span>
-                      <span className="text-xs text-[#A1A1AA] tabular-nums shrink-0">
+                      <span className="text-[#EDEAE4] truncate">{ex.name}</span>
+                      <span className="text-xs text-[#918E86] font-mono tabular-nums shrink-0">
                         {sets}× {pe.repMin}–{pe.repMax}
                       </span>
                     </li>
@@ -404,13 +407,13 @@ export function TodayView({
             )}
           </div>
         ) : (
-          <p className="text-sm text-[#A1A1AA]">
+          <p className="text-sm text-[#918E86]">
             Kein Trainingsplan aktiv. Erstelle einen im Tab „Pläne“.
           </p>
         )}
       </section>
 
-      {/* Automatic BJJ Opt-out Bar: ONLY shown on BJJ day (from start time) or day after */}
+      {/* Automatic BJJ Exception Bar: ONLY shown on BJJ day (from start time) or day after */}
       {scheduledExternalBanner && (() => {
         const altIntensity: 'light_tech' | 'hard_sparring' =
           scheduledExternalBanner.defaultIntensity === 'hard_sparring'
@@ -429,16 +432,16 @@ export function TodayView({
         return (
           <section
             aria-label={`${settings.externalLoadLabel} Status`}
-            className="px-4 py-3.5 border-b border-[#27272A] flex items-center justify-between gap-3"
+            className="px-4 py-3.5 border-b border-[#2C2B27] flex items-center justify-between gap-3"
           >
             <div className="min-w-0">
-              <div className="text-xs font-medium text-[#F4F4F5] truncate">
+              <div className="text-xs font-medium text-[#EDEAE4] truncate">
                 {settings.externalLoadLabel} ({scheduledExternalBanner.dayLabel}) ·{' '}
-                <span className="text-[#A1A1AA] font-normal">{statusLabel}</span>
+                <span className="text-[#918E86] font-normal">{statusLabel}</span>
               </div>
             </div>
 
-            <div className="inline-flex items-center p-0.5 rounded-md bg-[#18181B] border border-[#27272A] shrink-0">
+            <div className="inline-flex items-center p-0.5 rounded-md bg-[#1C1B19] border border-[#2C2B27] shrink-0">
               <button
                 type="button"
                 aria-pressed={isAltActive}
@@ -450,8 +453,8 @@ export function TodayView({
                 }
                 className={`min-h-[34px] px-2.5 rounded text-xs font-medium transition-colors ${
                   isAltActive
-                    ? 'bg-[#F4F4F5] text-[#111113] font-semibold'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+                    ? 'bg-[#EDEAE4] text-[#141312] font-semibold'
+                    : 'text-[#918E86] hover:text-[#EDEAE4]'
                 }`}
               >
                 {altLabel}
@@ -467,8 +470,8 @@ export function TodayView({
                 }
                 className={`min-h-[34px] px-2.5 rounded text-xs font-medium transition-colors ${
                   isSkipped
-                    ? 'bg-[#F4F4F5] text-[#111113] font-semibold'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+                    ? 'bg-[#EDEAE4] text-[#141312] font-semibold'
+                    : 'text-[#918E86] hover:text-[#EDEAE4]'
                 }`}
               >
                 Ausgefallen
@@ -478,21 +481,21 @@ export function TodayView({
         );
       })()}
 
-      {/* Flat Monochrome Consistency Strip */}
-      <section aria-label="Konsistenz" className="px-4 py-5 space-y-3">
+      {/* Activity Strip (renamed from Konsistenz -> Aktivität) */}
+      <section aria-label="Aktivität" className="px-4 py-6 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-[#A1A1AA]">
-            Konsistenz
+          <h2 className="text-sm font-semibold tracking-[-0.02em] text-[#EDEAE4]">
+            Aktivität
           </h2>
 
           <div className="flex items-center gap-2.5 text-xs">
             {consistency.isCurrentlyPaused && (
-              <span className="font-medium text-[#F4F4F5]">
+              <span className="font-medium text-[#EDEAE4]">
                 {consistency.activePauseReason || 'Pause'} aktiv
               </span>
             )}
             {settings.enableExternalLoad && (
-              <span className="text-[#71717A] tabular-nums inline-flex items-center gap-1.5">
+              <span className="text-[#5E5C56] font-mono tabular-nums inline-flex items-center gap-1.5">
                 <span>
                   {settings.externalLoadLabel} {consistency.last7DaysExternal}/
                   {consistency.weeklyExternalTarget}
@@ -501,7 +504,7 @@ export function TodayView({
                   <button
                     type="button"
                     onClick={() => setShowAdHocExternal((prev) => !prev)}
-                    className="text-[#A1A1AA] hover:text-[#F4F4F5] font-medium inline-flex items-center gap-0.5 py-1"
+                    className="text-[#918E86] hover:text-[#EDEAE4] font-sans font-medium inline-flex items-center gap-0.5 py-1"
                   >
                     <Plus className="w-3 h-3" />
                     <span>{settings.externalLoadLabel}</span>
@@ -512,11 +515,11 @@ export function TodayView({
           </div>
         </div>
 
-        {/* Optional ad-hoc external load picker (only when user taps "+ BJJ" on an off-day) */}
+        {/* Optional ad-hoc external load picker */}
         {settings.enableExternalLoad && !scheduledExternalBanner && (showAdHocExternal || todayAdHocExternalSession) && (
-          <div className="py-2 px-3 rounded-md bg-[#18181B] border border-[#27272A] flex items-center justify-between gap-2">
-            <span className="text-xs text-[#A1A1AA]">
-              Außerplanmäßiges {settings.externalLoadLabel} heute
+          <div className="py-2 px-3 rounded-md bg-[#1C1B19] border border-[#2C2B27] flex items-center justify-between gap-2">
+            <span className="text-xs text-[#918E86]">
+              Zusätzliches {settings.externalLoadLabel} heute
             </span>
             <div className="inline-flex items-center gap-1">
               {(
@@ -532,10 +535,10 @@ export function TodayView({
                     type="button"
                     aria-pressed={active}
                     onClick={() => onToggleExternalLoadToday(opt.id)}
-                    className={`min-h-[32px] px-2.5 rounded text-xs font-medium inline-flex items-center gap-1 transition-colors ${
+                    className={`min-h-[32px] px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1 transition-colors ${
                       active
-                        ? 'bg-[#F4F4F5] text-[#111113] font-semibold'
-                        : 'bg-[#111113] text-[#A1A1AA] hover:text-[#F4F4F5]'
+                        ? 'bg-[#EDEAE4] text-[#141312] font-semibold'
+                        : 'bg-[#242320] text-[#918E86] hover:text-[#EDEAE4]'
                     }`}
                   >
                     {active && <Check className="w-3 h-3" strokeWidth={2.5} />}
@@ -549,25 +552,25 @@ export function TodayView({
 
         <div className="grid grid-cols-2 gap-6">
           <div>
-            <div className="text-2xl font-bold text-[#F4F4F5] tabular-nums leading-none">
+            <div className="text-2xl font-mono font-semibold text-[#EDEAE4] tabular-nums leading-none">
               {consistency.last7DaysGym}
-              <span className="text-sm font-normal text-[#71717A]">
+              <span className="text-sm font-normal text-[#5E5C56]">
                 {' '}
                 / {consistency.weeklyGymTarget}
               </span>
             </div>
-            <div className="text-xs text-[#A1A1AA] mt-1">Letzte 7 Tage</div>
+            <div className="text-xs text-[#918E86] mt-1.5">Letzte 7 Tage</div>
           </div>
 
           <div>
-            <div className="text-2xl font-bold text-[#F4F4F5] tabular-nums leading-none">
+            <div className="text-2xl font-mono font-semibold text-[#EDEAE4] tabular-nums leading-none">
               {consistency.consistencyPct} %
-              <span className="text-sm font-normal text-[#71717A]">
+              <span className="text-sm font-normal text-[#5E5C56]">
                 {' '}
                 ({consistency.last28DaysGym}/{consistency.expected28DaysGym})
               </span>
             </div>
-            <div className="text-xs text-[#A1A1AA] mt-1">
+            <div className="text-xs text-[#918E86] mt-1.5">
               28 Tage
               {consistency.pausedDaysInWindow > 0 &&
                 ` · ${consistency.pausedDaysInWindow} T. Pause`}
@@ -575,9 +578,9 @@ export function TodayView({
           </div>
         </div>
 
-        <div className="h-1.5 w-full bg-[#18181B] overflow-hidden">
+        <div className="h-1.5 w-full bg-[#242320] overflow-hidden rounded-full">
           <div
-            className="h-full bg-[#F4F4F5] transition-all duration-300"
+            className="h-full bg-[#EDEAE4] transition-all duration-300"
             style={{ width: `${consistency.consistencyPct}%` }}
           />
         </div>

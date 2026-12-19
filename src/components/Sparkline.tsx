@@ -12,13 +12,13 @@ interface SparklineProps {
 export function Sparkline({
   points,
   height = 88,
-  accentColor = '#F4F4F5',
+  accentColor = '#EDEAE4',
 }: SparklineProps) {
   if (points.length === 0) {
     return (
       <div
         style={{ height }}
-        className="flex items-center justify-center rounded-md bg-[#111113] border border-[#27272A] text-xs text-[#A1A1AA]"
+        className="flex items-center justify-center rounded-lg bg-[#1C1B19] border border-[#2C2B27] text-xs text-[#918E86]"
       >
         Noch keine Datenpunkte
       </div>
@@ -45,21 +45,20 @@ export function Sparkline({
   const polyline = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
 
   return (
-    <div className="rounded-md bg-[#111113] border border-[#27272A] p-2">
+    <div className="rounded-lg bg-[#1C1B19] border border-[#2C2B27] p-2.5">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full overflow-visible"
         style={{ height }}
         role="img"
-        aria-label="e1RM Verlauf"
+        aria-label="1RM Verlauf"
       >
-        {/* Horizontal baseline guides */}
         <line
           x1={padX}
           y1={padY}
           x2={width - padX}
           y2={padY}
-          stroke="#27272A"
+          stroke="#2C2B27"
           strokeDasharray="2 4"
           strokeWidth="1"
         />
@@ -68,7 +67,7 @@ export function Sparkline({
           y1={height - padY}
           x2={width - padX}
           y2={height - padY}
-          stroke="#27272A"
+          stroke="#2C2B27"
           strokeDasharray="2 4"
           strokeWidth="1"
         />
@@ -90,16 +89,16 @@ export function Sparkline({
             cx={c.x}
             cy={c.y}
             r={idx === coords.length - 1 ? 3.5 : 2.25}
-            fill={idx === coords.length - 1 ? accentColor : '#111113'}
+            fill={idx === coords.length - 1 ? accentColor : '#1C1B19'}
             stroke={accentColor}
             strokeWidth="1.8"
           />
         ))}
       </svg>
-      <div className="flex items-center justify-between text-[11px] text-[#A1A1AA] tabular-nums px-1 pt-1">
+      <div className="flex items-center justify-between text-[11px] text-[#918E86] font-mono tabular-nums px-1 pt-1">
         <span>{points[0].label}</span>
         <span>
-          Min {minVal.toFixed(1).replace('.', ',')} · Max {maxVal.toFixed(1).replace('.', ',')} kg
+          {minVal.toFixed(1).replace('.', ',')} – {maxVal.toFixed(1).replace('.', ',')} kg
         </span>
         <span>{points[points.length - 1].label}</span>
       </div>

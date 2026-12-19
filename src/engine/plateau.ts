@@ -156,7 +156,7 @@ export function analyzeExerciseTrend(
         points,
         latestE1rm: latest.bestE1rm,
         deltaE1rmPct: deltaPct,
-        message: `Reiz-Plateau über ${windowSize} Einheiten bei stabiler RIR: Prüfe +2 Wochensätze für diese Muskelgruppe, einen Rep-Range-Wechsel oder eine Übungsvariation.`,
+        message: `Reiz-Plateau über ${windowSize} Einheiten bei stabiler RIR: Prüfe +2 Wochensätze für diese Muskelgruppe, einen Wdh.-Bereichswechsel oder eine Übungsvariation.`,
         suggestDeload: false,
       };
     }
@@ -249,7 +249,7 @@ export function generateSilverLinings(params: {
       } else if (curMaxWeight === lastMaxWeight && curTotalReps > lastTotalReps) {
         const repDiff = curTotalReps - lastTotalReps;
         highlights.push({
-          headline: `+${repDiff} ${repDiff === 1 ? 'Rep' : 'Reps'} bei ${ex.name}`,
+          headline: `+${repDiff} Wdh. bei ${ex.name}`,
           detail:
             curMaxWeight > 0
               ? `Mehr Wiederholungen bei ${formatKgDe(curMaxWeight)} kg gegenüber der letzten Einheit.`

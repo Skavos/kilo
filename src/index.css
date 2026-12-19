@@ -1,29 +1,32 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #111113;
-  --color-surface: #18181B;
-  --color-elevated: #202024;
-  --color-hairline: #27272A;
-  --color-ink-primary: #F4F4F5;
-  --color-ink-secondary: #A1A1AA;
-  --color-ink-muted: #71717A;
-  --color-accent: #F4F4F5;
-  --color-accent-hover: #E4E4E7;
-  --color-semantic-green: #34D399;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-canvas: #141312;
+  --color-surface: #1C1B19;
+  --color-input: #242320;
+  --color-hairline: #2C2B27;
+  --color-ink-primary: #EDEAE4;
+  --color-ink-secondary: #918E86;
+  --color-ink-muted: #5E5C56;
+  --color-signal: #E85D2A;
+  --color-semantic-green: #3FA36C;
   --color-semantic-amber: #D97706;
 }
 
 :root {
   color-scheme: dark;
-  --bg-canvas: #111113;
-  --bg-surface: #18181B;
-  --bg-elevated: #202024;
-  --border-subtle: #27272A;
-  --text-primary: #F4F4F5;
-  --text-secondary: #A1A1AA;
-  --accent-active: #F4F4F5;
-  --accent-done: #34D399;
+  --bg-canvas: #141312;
+  --bg-surface: #1C1B19;
+  --bg-input: #242320;
+  --border-subtle: #2C2B27;
+  --text-primary: #EDEAE4;
+  --text-secondary: #918E86;
+  --text-muted: #5E5C56;
+  --accent-signal: #E85D2A;
+  --accent-done: #3FA36C;
   --accent-warn: #D97706;
 }
 
@@ -33,9 +36,9 @@
 
 html,
 body {
-  background-color: #111113;
-  color: #F4F4F5;
-  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: #141312;
+  color: #EDEAE4;
+  font-family: var(--font-sans);
   overscroll-behavior-y: none;
   margin: 0;
   padding: 0;
@@ -57,19 +60,19 @@ input[type='number'] {
 
 @keyframes ambient-border-pulse {
   0% {
-    box-shadow: inset 0 0 0 0px rgba(244, 244, 245, 0);
+    box-shadow: inset 0 0 0 0px rgba(232, 93, 42, 0);
   }
   18% {
-    box-shadow: inset 0 0 0 5px rgba(244, 244, 245, 0.85);
+    box-shadow: inset 0 0 0 4px rgba(232, 93, 42, 0.9);
   }
   45% {
-    box-shadow: inset 0 0 0 2px rgba(244, 244, 245, 0.2);
+    box-shadow: inset 0 0 0 1px rgba(232, 93, 42, 0.2);
   }
   70% {
-    box-shadow: inset 0 0 0 5px rgba(244, 244, 245, 0.85);
+    box-shadow: inset 0 0 0 4px rgba(232, 93, 42, 0.9);
   }
   100% {
-    box-shadow: inset 0 0 0 0px rgba(244, 244, 245, 0);
+    box-shadow: inset 0 0 0 0px rgba(232, 93, 42, 0);
   }
 }
 

@@ -23,19 +23,19 @@ export function UndoBanner({ action, aboveTimer = false }: UndoBannerProps) {
         aboveTimer ? 'bottom-[136px]' : 'bottom-20'
       }`}
     >
-      <div className="relative overflow-hidden rounded-lg bg-[#18181B] border border-[#27272A] px-3.5 py-2.5 flex items-center justify-between gap-3">
-        <span className="text-sm text-[#F4F4F5] truncate">{action.message}</span>
+      <div className="relative overflow-hidden rounded-lg bg-[#1C1B19] border border-[#2C2B27] px-3.5 py-2.5 flex items-center justify-between gap-3">
+        <span className="text-sm text-[#EDEAE4] truncate">{action.message}</span>
         <button
           type="button"
           onClick={action.onUndo}
-          className="shrink-0 inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-md bg-[#F4F4F5] hover:bg-[#E4E4E7] text-[#111113] text-xs font-semibold tracking-wide active:scale-95 transition-all"
+          className="shrink-0 inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-md bg-[#EDEAE4] hover:bg-[#DDD9D0] text-[#141312] text-xs font-semibold active:scale-95 transition-all"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Rückgängig
         </button>
         <div
           aria-hidden="true"
-          className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#F4F4F5] animate-undo-bar"
+          className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#EDEAE4] animate-undo-bar"
         />
       </div>
     </div>

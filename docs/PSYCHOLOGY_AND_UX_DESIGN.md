@@ -1,4 +1,4 @@
-# Psychologische Architektur & UX-Design von „kilo“ (v1.4)
+# Psychologische Architektur & UX-Design von „kilo“ (v1.5)
 
 Dieses Dokument beschreibt **warum** jede Funktion und jedes visuelle Detail in `kilo` genau so gestaltet ist. Es dient als Evaluationsgrundlage, um Design- und Verhaltensentscheidungen im realen Gym-Alltag kritisch zu prüfen.
 
@@ -70,30 +70,37 @@ Trainings-Apps scheitern bei erfahrenen Trainierenden selten an fehlender Grundm
 
 ## 3. Visuelles Designsystem & UX-Prinzipien
 
-### 3.1 Gestaltungsrichtung: Strikte Monochrom-Ästhetik (Swiss Precision)
-`kilo` verzichtet bewusst auf bunte Akzente, staubige Pastelltöne, Schatten-Stapel und Verläufe. Die strenge **Monochrom-Ästhetik (Anthrazit + klares Off-White)** wirkt ruhig, zeitlos und lenkt den Fokus vollständig auf Zahlen und Handlungen:
-- **Flache Struktur:** Vollbreite Sektionen auf `#111113`, getrennt durch klare `1px`-Haarlinien (`#27272A`) und großzügigen Weißraum.
-- **Erhöhte Flächen (`#18181B`)** nur dort, wo Interaktion stattfindet (Übungskarten, Inputs, Timer-Bar, Hinweise).
-- **Farbe nur für echte Semantik:** Abgehakte Sätze, Volumen im Zielkorridor (`10–16`), Timer `< 10 s` und dezente Warn-Icons.
+### 3.1 Gestaltungsrichtung: Braun / Dieter Rams (Warmes Graphit + Signalorange-Details)
+`kilo` folgt einer ruhigen, präzisen Instrumenten-Ästhetik statt generischer Dark-Mode-Templates:
+- **Flache Struktur:** Vollbreite Sektionen auf warmem Graphit (`#141312`), getrennt durch feine `1px`-Haarlinien (`#2C2B27`) und großzügigen Weißraum.
+- **Ohne Box-in-Box:** Rahmenlose Satznummern in `JetBrains Mono`, weiche Eingabeflächen (`#242320`) ohne harte Rahmen im Ruhezustand, schärfere präzise Radien (`rounded-lg` 8 px für Karten/primäre Buttons, `rounded-md` 6 px für Inputs/Chips).
+- **Einzel-Fokus & Auto-Collapse:** Immer nur die aktuell aktive Übung erhält eine `2px`-Signalorange-Kante links; fertig abgehakte Übungen klappen automatisch auf eine kompakte Einzelzeile (`✓ Übung` · `3 × 80 kg`) zusammen.
+- **Lokal gebündelte Offline-Typografie:** `Plus Jakarta Sans` (400–700, Überschriften mit `tracking-[-0.02em]`) für UI-Texte und `JetBrains Mono` (400–600, `tabular-nums`) ausschließlich für alle numerischen Werte — 100 % offline über Vite & Workbox precached.
 
-### 3.2 C.R.A.P.-Regeln & Farbpalette (v1.3)
-1. **Contrast (Neutrales Anthrazit + Off-White — keine Halation):**
-   - Canvas / App-Hintergrund: `#111113`
-   - Interaktive Oberflächen / Inputs / Timer-Bar: `#18181B`
-   - Haarlinien & Input-Rahmen: `#27272A`
-   - Primärtext & Primär-Akzent (CTAs, aktive Tabs, Fokus, Fortschrittsleiste): **`#F4F4F5`** (Hover `#E4E4E7`, Text/Icons auf `#F4F4F5` in `#111113`)
-   - Sekundärtext: `#A1A1AA` (inaktive Tabs `#71717A`)
-   - Einziges ruhiges Grün (**`#34D399`**) ausschließlich für: abgehakte Satz-Häkchen (`✓`) und Hauptmuskel-Volumen im Zielkorridor (`10–16`).
-   - Gedämpftes Amber (**`#D97706`**) ausschließlich für: Timer `< 10 s` und dezente kleine Warn-Icons/Punkte — keine flächigen orangen Boxen oder Rahmen.
+### 3.2 C.R.A.P.-Regeln & Farbpalette (v1.5)
+1. **Contrast (Warmes Graphit + Kreide-Weiß + Signalorange-Indikatoren):**
+   - Canvas / App-Hintergrund: `#141312` (warmes Graphit, kein reines Schwarz)
+   - Oberflächen / Karten / Header / Timer-Leiste: `#1C1B19`
+   - Inputs / Sekundärflächen: `#242320`
+   - Haarlinien & Trenner: `#2C2B27`
+   - Primärtext & Primär-CTA-Fläche: **`#EDEAE4`** (Hover `#DDD9D0`, Text/Icons auf `#EDEAE4` in `#141312`)
+   - Sekundärtext: `#918E86` (WCAG AA ≥ 4,5:1), Muted / Platzhalter: `#5E5C56`
+   - **Signature-Akzent Signalorange (`#E85D2A`) — strikt sparsam an genau 4 Hardware-Indikatoren:**
+     1. Punkt im Wortmarken-Logo `kilo.`
+     2. `2px`-Fokuslinie links an der einen aktuell aktiven Übung im Workout
+     3. `2px`-Fortschrittslinie am oberen Rand des laufenden Pausen-Timers und der Workout-Progressbar
+     4. `2px`-Indikator am aktiven Bottom-Tab *(niemals als ausgefüllte Button-Fläche)*
+   - **Warmes semantisches Grün (`#3FA36C`)** ausschließlich für abgehakte Sätze (`✓`) und Volumen-Balken im Zielkorridor (`10–16`).
+   - **Gedämpftes Amber (`#D97706`)** ausschließlich für Timer `< 10 s` und dezente kleine Warn-Icons.
 2. **Repetition:**
-   - Einheitliches 5-Spalten-Raster (`Satz | Vorher | kg | Reps | ✓`) in jeder Übungskarte.
-   - Einheitliche zweigeteilte [VolumeCorridorList.tsx](file:///c:/Users/user/devbr/kilo/src/components/VolumeCorridorList.tsx) (Hauptmuskeln mit `0 | 10 | 16 | 20+`-Skala vs. informative Nebengruppen) in Plan-Check und Fortschritt.
+   - Einheitliches 5-Spalten-Raster (`Satz | Vorher | kg | Wdh. | ✓`) in jeder Übungskarte.
+   - Einheitliche [VolumeCorridorList.tsx](file:///c:/Users/user/devbr/kilo/src/components/VolumeCorridorList.tsx) (Hauptmuskeln mit `0 | 10 | 16 | 20+`-Skala, weitere Muskeln eingeklappt hinter `Weitere Muskeln anzeigen ▾`) in Wochenvolumen-Vorschau und Fortschritt.
 3. **Alignment:**
-   - Einspaltiges Layout (`max-w-[480px]`), strenge linke Kante, primäre CTAs linksbündig mit rechtsbündigem Icon, durchgängig `tabular-nums`.
+   - Einspaltiges Layout (`max-w-[480px]`), strenge linke Kante, primäre CTAs linksbündig mit rechtsbündigem Icon, durchgängig `font-mono tabular-nums` auf allen Zahlen.
 4. **Proximity:**
-   - Großzügiger Abstand zwischen Übungen (`space-y-5`), enge Kopplung zusammengehöriger Kontrollen, ≥ 8 px (`gap-2`) zwischen Touch-Targets.
+   - Großzügiger Abstand zwischen Sektionen (`space-y-8` im Tab „Fortschritt“) und Übungen, enge Kopplung zusammengehöriger Kontrollen, ≥ 8 px (`gap-2`) zwischen Touch-Targets.
 
 ### 3.3 Mobile Ergonomie & Screen-Zonierung (Active Workout)
-- **Oberer Bereich:** Ruhiger Kontext, Small-Area-Fortschrittsbalken, Overflow-Menü (`Workout verwerfen` ausschließlich hier oben). Darunter rastet der kompakte **Sticky-Header** jeder Übungskarte bündig ein, sodass der Übungsname beim Scrollen stets zuordenbar bleibt.
-- **Bildschirmmitte:** Inline-Satzmatrix mit ≥ 56 px Zeilenhöhe und 48×48 px Checkmark-Targets.
-- **Unterer Bereich (Sticky Daumen-Zone):** Pausen-Timer mit großen `tabular-nums`-Ziffern, sauber gekürztem Übungsnamen (`truncate`) und drei luftigen 48-px-Daumen-Buttons (`-15s`, `+15s`, `Weiter`).
+- **Oberer Bereich:** Ruhiger Kontext, Small-Area-Fortschrittsbalken (`2px` `#E85D2A`), Overflow-Menü (`Workout verwerfen` ausschließlich hier oben). Darunter rastet der kompakte **Sticky-Header** jeder Übungskarte bündig ein.
+- **Bildschirmmitte:** Ruhige Inline-Satzmatrix ohne Box-in-Box mit ≥ 56 px Zeilenhöhe und 48×48 px Checkmark-Targets; abgeschlossene Übungen klappen automatisch zusammen.
+- **Unterer Bereich (Sticky Daumen-Zone):** Im Leerlauf eine schmale Leiste (`Pause` + `1:00` / `2:30`); im aktiven Countdown große `JetBrains Mono`-Ziffern, `2px`-Fortschrittslinie und drei luftige 48-px-Daumen-Buttons (`-15s`, `+15s`, `Weiter`).

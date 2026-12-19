@@ -1,6 +1,6 @@
-# Änderungsprotokoll & Evaluations-Checkliste (v1.4)
+# Änderungsprotokoll & Evaluations-Checkliste (v1.5)
 
-Dieses Dokument protokolliert alle Ausbaustufen (`v1.0` bis `v1.4`) auf Basis realer Praxistests und bietet eine strukturierte Prüf-Checkliste fürs Gym.
+Dieses Dokument protokolliert alle Ausbaustufen (`v1.0` bis `v1.5`) auf Basis realer Praxistests und bietet eine strukturierte Prüf-Checkliste fürs Gym.
 
 ---
 
@@ -59,22 +59,31 @@ Basierend auf dem ersten echten Praxistest wurden 7 gezielte Verbesserungen umge
 
 ---
 
-## 2. Praxis-Evaluations-Checkliste (v1.4)
+### Version 1.5 — Design-, Typografie- & Reduktions-Pass (Braun / Dieter Rams)
 
-### A. Optik & Ergonomie
-- [ ] **Farbpalette:** Neutrales Anthrazit (`#111113` / `#1A1A1E`) + Salbeigrün (`#84A98C`) + Botanik-Grün (`#52B788`) — nirgends mehr Slate-Blau oder Sky-Blue.
-- [ ] **Sticky Übungsheader:** Beim Scrollen innerhalb einer Übung bleibt der Übungsname klar sichtbar unter dem Fortschrittsbalken.
-- [ ] **Sticky Timer:** Auch bei langen Übungsnamen (z. B. *Schrägbank-Brustpresse Maschine*) bleiben Ziffern und `-15s` / `+15s` / `Weiter` unverzerrt und gut greifbar.
-- [ ] **Einstellungen:** Ganz nach unten scrollen — letzte Eingabefelder & Buttons haben reichlich Luft zur Bottom-Navigation.
+| Bereich | Problem in v1.4 | Lösung in v1.5 | Betroffene Dateien |
+| :--- | :--- | :--- | :--- |
+| **1. Warmes Graphit + Signalorange + Offline-Fonts** | Kaltes Zink-Schwarz/Rein-Weiß und System-Fonts wirkten nach generischem Template. | Umstellung auf warmes Graphit (`#141312` / `#1C1B19` / `#242320` / `#2C2B27`), warmes Kreide-Weiß (`#EDEAE4`), warmes semantisches Grün (`#3FA36C`) und sparsames Signalorange (`#E85D2A`) an exakt 4 Hardware-Indikatoren (`kilo.`-Punkt, `2px`-Fokuslinie aktive Übung, `2px`-Progress-/Timer-Linie, `2px`-Tab-Indikator). Lokale Offline-Bündelung von `@fontsource/plus-jakarta-sans` (UI) & `@fontsource/jetbrains-mono` (alle Zahlen) + `rounded-lg`/`rounded-md`. | Alle Views & Komponenten, `main.tsx`, `index.css`, `index.html`, `appConfig.ts`, `icon.svg` |
+| **2. Beruhigtes Active Workout** | Box-in-Box-Raster mit 4 gerahmten Kästchen pro Zeile, alle Übungen trugen gleichzeitig eine linke Kante, fertige Übungen blieben aufgeklappt, großer `00:00`-Leerlauf-Timer. | Rahmenlose Mono-Satznummern, weiche `#242320`-Inputs ohne harten Ruhe-Rahmen, kompakte Zielzeile (`10–12 Wdh. · RIR 1 · 75s`), `Zusatzsatz` erhalten. Einzel-Fokus (`#E85D2A` nur auf der einen aktiven Übung), **Auto-Collapse** abgeschlossener Übungen auf 1 klickbare Zeile (`✓ Name` · `3 × 80 kg`), schmale Leerlauf-Timer-Leiste (`Pause` + `1:00` / `2:30`). | `ExerciseCard.tsx`, `ActiveWorkoutView.tsx`, `RestTimerBar.tsx` |
+| **3. Fortschritt & Pläne entschlackt** | Gestapelte Großbuchstaben-Untertitel, repetitives `Noch X bis 10` auf jeder Zeile, offene Nebengruppen und überdominanter `+ Übung hinzufügen`-Button. | Ruhige Sektions-Titel (`Wochenvolumen`, `Kraftverlauf` mit inline `1RM`, `Verlauf`) mit `space-y-8`, `Noch X bis 10` entfernt, weitere Muskeln eingeklappt hinter `Weitere Muskeln anzeigen ▾`. In `Pläne`: ruhiger sekundärer `+ Übung hinzufügen`-Button (`#242320`) und kurzes `Wochenvolumen · X/Y im Ziel`. | `ProgressView.tsx`, `VolumeCorridorList.tsx`, `PlansView.tsx` |
+| **4. Einheitliches Standard-Deutsch** | Denglisch & künstliche Labels (`Reps`, `Warm-up`, `0 Limit`, `POSITIVES SIGNAL`, `KONSISTENZ`, `Opt-out`, `1-Tap-Swap`, `Auszeiten`). | Durchgängig knappes Standard-Deutsch (`Wdh.`, `Aufwärmen` / `Aufwärmsatz`, `0 \| 1 \| 2 \| 3+`, ohne `POSITIVES SIGNAL`-Kopfzeile, `Aktivität`, `Feste Termine zählen automatisch mit.`, `Standard-Intensität`, `Pausen & Urlaub`, `Daten & Backup`, `Tauschen`). | Alle Views, `progression.ts`, `plateau.ts`, `workoutDraft.ts` |
 
-### B. RIR, Gerätelimit & Subtractive Design
-- [ ] **Keine Ballast-Elemente:** Kein Gelenk-Tracking und kein Hantelscheiben-Rechner mehr in der App.
-- [ ] **Kompakter Footer:** Nur `RIR` (einzeilige Pill-Reihe `Satz X | 0 Limit | 1 | 2 | 3+`), `Notiz` (mit Punkt-Indikator bei vorhandener Notiz) und `+ Satz`.
-- [ ] **Passive RIR-Logik:** Bei einer Übung mit Ziel-RIR `2` auf Satz 1 `0 Limit` tippen → Satz 2 bleibt unverändert, stattdessen erscheint der optionale Chip (*„Satz war am Limit — nächsten Satz auf … kg reduzieren?“*). Zurück auf `2` tippen → Chip verschwindet spurlos, Satz 2 bleibt unverändert.
-- [ ] **Gerätelimit (`maxWeightKg`):** Bei `Adduktoren` (105 kg) nach Erreichen von `repMax` schlägt die nächste Einheit weiterhin `105 kg` mit `+1 Wdh.` vor und zeigt im `(i)` *„Gerätelimit (105 kg) erreicht — +1 Wdh. vorgeschlagen.“*
+---
 
-### C. Pläne, Volumen & Spontanes Hinzufügen
-- [ ] **Plan-Check eingeklappt:** Tab „Pläne“ zeigt oben nur `Plan-Check · X/Y Hauptmuskeln im Ziel`; Trainingstage sind sofort sichtbar.
-- [ ] **Haupt- vs. Nebengruppen:** Im Plan-Check und in „Fortschritt“ erscheinen `Unterarme`, `Waden`, `Core`, `Adduktoren`, `Unterer Rücken` getrennt ohne `Noch X bis 10`-Label.
-- [ ] **Übung hinzufügen:** Im Plan-Tag über `+ Übung hinzufügen` suchen oder direkt `+ Eigene Übung erstellen` testen; Sätze per `−`/`+`, Reihenfolge per `↑`/`↓` und Entfernen per Undo testen.
-- [ ] **Im aktiven Workout:** `+ Satz` (inkl. Entfernen per `×` oder Undo) und ganz unten `+ Übung hinzufügen` testen und prüfen, dass der Stammplan unverändert bleibt.
+## 2. Praxis-Evaluations-Checkliste (v1.5)
+
+### A. Optik, Typografie & Hardware-Indikatoren
+- [ ] **Farbpalette:** Warmes Graphit (`#141312` / `#1C1B19` / `#242320`), Kreide-Weiß (`#EDEAE4`), Grün (`#3FA36C`) nur bei `✓` & `10–16`, Signalorange (`#E85D2A`) strikt nur an den 4 Indikator-Stellen (`kilo.`-Punkt, aktive Übungskante, Timer-/Workout-Progress-Linie, aktiver Bottom-Tab).
+- [ ] **Offline-Typografie:** `Plus Jakarta Sans` für UI-Texte und `JetBrains Mono` (`tabular-nums`) für alle Zahlen laden auch im Flugmodus ohne Netzwerkzugriff.
+- [ ] **Schlanker Leerlauf-Timer:** Im Leerlauf kompakte Zeile (`Pause` + `1:00` / `2:30`); im laufenden Countdown großer Mono-Timer mit `2px`-Signalorange-Linie.
+
+### B. Beruhigtes Active Workout & RIR
+- [ ] **Ohne Box-in-Box:** Rahmenlose Satznummern (antippbar für `Als Aufwärmsatz` / `Als Arbeitssatz` / `Satz löschen`), weiche rahmenlose Eingabefelder bis zum Fokus, `Zusatzsatz`-Label bei `+ Satz`.
+- [ ] **Einzel-Fokus & Auto-Collapse:** Nur eine Übung hat die `2px`-Signalorange-Kante links; nach Abhaken des letzten Arbeitssatzes klappt die Übung auf eine Zeile (`✓ Name` · `3 × 80 kg`) zusammen und lässt sich per Tap wieder öffnen.
+- [ ] **Passive RIR-Logik:** RIR-Pills `0 | 1 | 2 | 3+` (mit `(i)`-Info) ändern offene Sätze niemals automatisch; bei `0` & `Ziel-RIR >= 2` erscheint nur der optionale Chip (`Übernehmen` / `×`).
+- [ ] **Gerätelimit (`maxWeightKg`):** Bei `Adduktoren` (105 kg) nach Erreichen von `repMax` schlägt die nächste Einheit weiterhin `105 kg` mit `+1 Wdh.` vor.
+
+### C. Pläne, Fortschritt & Alltagssprache
+- [ ] **Einheitliches Deutsch:** Nirgends `Reps`, `Warm-up`, `0 Limit`, `POSITIVES SIGNAL`, `Opt-out` oder `High-SFR` in der Oberfläche.
+- [ ] **Fortschritt luftig:** Drei ruhige Sektionen (`Wochenvolumen`, `Kraftverlauf`, `Verlauf`), kein `Noch X bis 10`, weitere Muskeln standardmäßig eingeklappt (`Weitere Muskeln anzeigen ▾`).
+- [ ] **Pläne & Einstellungen:** `Wochenvolumen · X/Y im Ziel`, ruhiger sekundärer `+ Übung hinzufügen`-Button, Multi-Plan-Umschalter, Einstellungen mit `Pausen & Urlaub`, `Daten & Backup` und `Feste Termine zählen automatisch mit.`

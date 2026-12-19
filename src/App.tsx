@@ -257,7 +257,7 @@ export default function App() {
           targetWeightKg: wu.weightKg,
           targetReps: wu.reps,
           targetRir: 4,
-          previousLabel: 'Warm-up',
+          previousLabel: 'Aufwärmen',
           completed: false,
         })
       );
@@ -496,7 +496,7 @@ export default function App() {
           targetWeightKg: last?.targetWeightKg ?? 0,
           targetReps: last?.targetReps ?? ed.repMin,
           targetRir: setType === 'warmup' ? 4 : ed.targetRir,
-          previousLabel: setType === 'warmup' ? 'Warm-up' : 'Zusatzsatz',
+          previousLabel: setType === 'warmup' ? 'Aufwärmen' : 'Zusatzsatz',
           completed: false,
           isExtra: true,
         };
@@ -989,7 +989,7 @@ export default function App() {
 
   if (!seeded || !appData.isReady || !appData.settings) {
     return (
-      <div className="min-h-dvh bg-[#111113] text-[#A1A1AA] flex items-center justify-center text-sm">
+      <div className="min-h-dvh bg-[#141312] text-[#918E86] flex items-center justify-center text-sm">
         Lade {APP_CONFIG.name}…
       </div>
     );

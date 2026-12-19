@@ -32,8 +32,8 @@ export function toggleSetTypeInDraft(
       rir: nextType === 'warmup' ? undefined : s.rir,
       previousLabel:
         nextType === 'warmup'
-          ? 'Warm-up'
-          : s.previousLabel === 'Warm-up'
+          ? 'Aufwärmen'
+          : s.previousLabel === 'Aufwärmen' || s.previousLabel === 'Warm-up'
             ? '—'
             : s.previousLabel,
     };
