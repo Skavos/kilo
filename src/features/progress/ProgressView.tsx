@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
-  Info,
   Trash2,
 } from 'lucide-react';
 import { Sparkline } from '../../components/Sparkline';
@@ -26,7 +25,6 @@ interface ProgressViewProps {
   sessionsById: Map<string, WorkoutSession>;
   setLogs: SetLog[];
   settings: AppSettings;
-  onShowInfo: (title: string, body: string) => void;
   onShowUndo: (message: string, onUndo: () => void) => void;
 }
 
@@ -48,7 +46,6 @@ export function ProgressView({
   sessionsById,
   setLogs,
   settings,
-  onShowInfo,
   onShowUndo,
 }: ProgressViewProps) {
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
@@ -130,9 +127,9 @@ export function ProgressView({
   };
 
   return (
-    <div className="flex flex-col pb-8">
-      <header className="px-4 pt-safe py-4 border-b border-[#2C2B27]">
-        <h1 className="text-xl font-bold tracking-[-0.02em] text-[#EDEAE4]">
+    <div className="flex flex-col pb-8 bg-[#0D0D0F]">
+      <header className="px-4 pt-safe py-4 border-b border-[#26262B]">
+        <h1 className="text-[25px] font-bold tracking-[-0.02em] text-[#F5F5F7]">
           Fortschritt
         </h1>
       </header>
@@ -141,17 +138,17 @@ export function ProgressView({
       {alerts.length > 0 && (
         <section
           aria-label="Hinweise"
-          className="border-b border-[#2C2B27] divide-y divide-[#2C2B27]/70 bg-[#1C1B19]"
+          className="border-b border-[#26262B] divide-y divide-[#26262B] bg-[#1A1A1E]"
         >
           {alerts.map((alert) => {
             const ex = exercisesById.get(alert.exerciseId);
             const isFatigue = alert.status === 'fatigue_regression';
             return (
-              <div key={alert.exerciseId} className="px-4 py-3 space-y-1">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#EDEAE4]">
+              <div key={alert.exerciseId} className="px-4 py-3.5 space-y-1">
+                <div className="flex items-center gap-2 text-[14px] font-semibold text-[#F5F5F7]">
                   <AlertTriangle
-                    className={`w-3.5 h-3.5 shrink-0 ${
-                      isFatigue ? 'text-[#D97706]' : 'text-[#918E86]'
+                    className={`w-4 h-4 shrink-0 ${
+                      isFatigue ? 'text-[#D97706]' : 'text-[#8E8E93]'
                     }`}
                   />
                   <span>
@@ -159,7 +156,7 @@ export function ProgressView({
                     {isFatigue ? 'Deload prüfen' : 'Plateau'}
                   </span>
                 </div>
-                <p className="text-xs leading-relaxed text-[#918E86]">
+                <p className="text-[14px] leading-relaxed text-[#8E8E93]">
                   {alert.message}
                 </p>
               </div>
@@ -169,30 +166,15 @@ export function ProgressView({
       )}
 
       <div className="px-4 py-6 space-y-8">
-        {/* 1. Wochenvolumen */}
+        {/* 1. Wochenvolumen (no (i) button) */}
         <section aria-label="Wochenvolumen" className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-[#EDEAE4]">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-[18px] font-semibold text-[#F5F5F7]">
               Wochenvolumen
             </h2>
-            <div className="flex items-center gap-1">
-              <span className="text-xs text-[#918E86] font-mono tabular-nums">
-                7 Tage · Ziel 10–16
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  onShowInfo(
-                    'Wochenvolumen',
-                    'Zählt alle abgeschlossenen Arbeitssätze der letzten 7 Tage (Hauptmuskel 1,0 / Hilfsmuskel 0,5). Große Hauptmuskelgruppen werden gegen den Zielkorridor 10–16 geprüft; weitere Muskeln lassen sich darunter einblenden.'
-                  )
-                }
-                aria-label="Wie wird das Wochenvolumen berechnet?"
-                className="min-w-[32px] min-h-[32px] -mr-1.5 flex items-center justify-center text-[#5E5C56] hover:text-[#EDEAE4]"
-              >
-                <Info className="w-4 h-4" />
-              </button>
-            </div>
+            <span className="text-[13px] text-[#8E8E93] tabular-nums">
+              7 Tage · Ziel 10–16
+            </span>
           </div>
 
           <VolumeCorridorList
@@ -201,32 +183,17 @@ export function ProgressView({
           />
         </section>
 
-        {/* 2. Kraftverlauf */}
+        {/* 2. Kraftverlauf (no (i) button, clean readable rows without terminal look) */}
         <section
           aria-label="Kraftverlauf"
-          className="pt-6 border-t border-[#2C2B27] space-y-4"
+          className="pt-6 border-t border-[#26262B] space-y-4"
         >
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-[#EDEAE4]">
-              Kraftverlauf
-            </h2>
-            <button
-              type="button"
-              onClick={() =>
-                onShowInfo(
-                  '1RM-Schätzung',
-                  'Rechnet Gewicht, Wiederholungen und deine verbleibenden Reserven (RIR) in ein vergleichbares Maximalgewicht für 1 Wiederholung um. So siehst du echten Kraftzuwachs auch bei wechselnden Wiederholungszahlen.'
-                )
-              }
-              aria-label="Was ist die 1RM-Schätzung?"
-              className="min-w-[32px] min-h-[32px] -mr-1.5 flex items-center justify-center text-[#5E5C56] hover:text-[#EDEAE4]"
-            >
-              <Info className="w-4 h-4" />
-            </button>
-          </div>
+          <h2 className="text-[18px] font-semibold text-[#F5F5F7]">
+            Kraftverlauf
+          </h2>
 
           {trainedExerciseIds.length === 0 ? (
-            <p className="text-sm text-[#918E86]">
+            <p className="text-[15px] text-[#8E8E93]">
               Noch keine abgeschlossenen Übungen vorhanden.
             </p>
           ) : (
@@ -235,10 +202,10 @@ export function ProgressView({
                 aria-label="Übung wählen"
                 value={activeExId}
                 onChange={(e) => setSelectedExId(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-md bg-[#242320] border border-transparent focus:border-[#EDEAE4] focus:outline-none text-sm font-medium text-[#EDEAE4]"
+                className="w-full min-h-[46px] px-3.5 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] focus:outline-none text-[15px] font-medium text-[#F5F5F7]"
               >
                 {trainedExerciseIds.map((id) => (
-                  <option key={id} value={id} className="bg-[#1C1B19]">
+                  <option key={id} value={id} className="bg-[#1A1A1E]">
                     {exercisesById.get(id)?.name ?? id}
                   </option>
                 ))}
@@ -246,23 +213,21 @@ export function ProgressView({
 
               {selectedExercise?.isBodyweight &&
               (!selectedTrend || selectedTrend.points.length === 0) ? (
-                <p className="text-xs text-[#918E86]">
-                  Eigengewicht-Übung (0 kg) – Fortschritt läuft direkt über mehr Wiederholungen.
+                <p className="text-[14px] text-[#8E8E93]">
+                  Eigengewicht-Übung – Fortschritt läuft direkt über mehr Wiederholungen.
                 </p>
               ) : selectedTrend && selectedTrend.points.length > 0 ? (
-                <div className="space-y-3.5">
+                <div className="space-y-4">
                   <div className="flex items-baseline justify-between gap-2">
                     <div className="flex items-baseline gap-1.5">
-                      <span className="text-3xl font-mono font-semibold text-[#EDEAE4] tabular-nums leading-none">
+                      <span className="text-[30px] font-bold text-[#F5F5F7] tabular-nums leading-none">
                         {formatKgDe(selectedTrend.latestE1rm)}
                       </span>
-                      <span className="text-sm font-mono text-[#918E86]">kg</span>
-                      <span className="text-xs font-mono text-[#5E5C56] ml-0.5">
-                        1RM
-                      </span>
+                      <span className="text-[16px] text-[#8E8E93]">kg</span>
+                      <span className="text-[13px] text-[#6E6E73] ml-1">1RM</span>
                     </div>
                     {selectedTrend.points.length >= 2 && (
-                      <span className="text-xs font-mono tabular-nums text-[#918E86]">
+                      <span className="text-[14px] tabular-nums text-[#8E8E93]">
                         {selectedTrend.deltaE1rmPct > 0 ? '+' : ''}
                         {selectedTrend.deltaE1rmPct.toFixed(1).replace('.', ',')} %
                       </span>
@@ -275,24 +240,25 @@ export function ProgressView({
                         label: formatDateDe(p.dateUtc),
                         value: p.bestE1rm,
                       }))}
-                      accentColor="#EDEAE4"
+                      accentColor="#F5F5F7"
                     />
                   )}
 
-                  <div className="divide-y divide-[#2C2B27]/60 border-t border-[#2C2B27]">
+                  <div className="divide-y divide-[#26262B] border-t border-[#26262B]">
                     {[...selectedTrend.points]
                       .reverse()
                       .slice(0, 5)
                       .map((pt) => (
                         <div
                           key={pt.sessionId}
-                          className="py-2 flex items-baseline justify-between text-xs font-mono tabular-nums"
+                          className="py-2.5 flex items-baseline justify-between gap-3 text-[14px] tabular-nums"
                         >
-                          <span className="text-[#918E86]">{formatDateDe(pt.dateUtc)}</span>
-                          <span className="text-[#EDEAE4]">
-                            {formatKgDe(pt.bestWeightKg)} kg × {pt.bestReps} · RIR {pt.avgRir}
+                          <span className="text-[#F5F5F7] truncate">
+                            <span className="text-[#8E8E93]">{formatDateDe(pt.dateUtc)}</span>
+                            {' · '}
+                            {formatKgDe(pt.bestWeightKg)} kg × {pt.bestReps}
                           </span>
-                          <span className="text-[#EDEAE4] font-medium">
+                          <span className="text-[#8E8E93] shrink-0">
                             {formatKgDe(pt.bestE1rm)} kg
                           </span>
                         </div>
@@ -300,7 +266,7 @@ export function ProgressView({
                   </div>
                 </div>
               ) : (
-                <p className="text-xs text-[#918E86]">Keine gewichteten Sätze vorhanden.</p>
+                <p className="text-[14px] text-[#8E8E93]">Keine gewichteten Sätze vorhanden.</p>
               )}
             </>
           )}
@@ -309,23 +275,23 @@ export function ProgressView({
         {/* 3. Verlauf */}
         <section
           aria-label="Verlauf"
-          className="pt-6 border-t border-[#2C2B27] space-y-3"
+          className="pt-6 border-t border-[#26262B] space-y-3"
         >
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-[#EDEAE4]">
+            <h2 className="text-[18px] font-semibold text-[#F5F5F7]">
               Verlauf
             </h2>
             {completedSessions.length > 0 && (
-              <span className="text-xs font-mono tabular-nums text-[#5E5C56]">
+              <span className="text-[14px] tabular-nums text-[#8E8E93]">
                 {completedSessions.length}
               </span>
             )}
           </div>
 
           {completedSessions.length === 0 ? (
-            <p className="text-sm text-[#918E86]">Noch keine Einheiten gespeichert.</p>
+            <p className="text-[15px] text-[#8E8E93]">Noch keine Einheiten gespeichert.</p>
           ) : (
-            <div className="divide-y divide-[#2C2B27]/70 border-t border-[#2C2B27]">
+            <div className="divide-y divide-[#26262B] border-t border-[#26262B]">
               {completedSessions.slice(0, 30).map((sess) => {
                 const isExpanded = expandedSessionId === sess.id;
                 const logs = setLogs.filter(
@@ -338,11 +304,11 @@ export function ProgressView({
                     <button
                       type="button"
                       onClick={() => setExpandedSessionId(isExpanded ? null : sess.id)}
-                      className="w-full min-h-[52px] py-2.5 flex items-center justify-between gap-2 text-left"
+                      className="w-full min-h-[56px] py-3 flex items-center justify-between gap-2 text-left"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-[#EDEAE4] truncate">
+                          <span className="text-[15px] font-medium text-[#F5F5F7] truncate">
                             {sess.type === 'external_load'
                               ? `${settings.externalLoadLabel} · ${
                                   sess.externalIntensity === 'hard_sparring'
@@ -352,39 +318,39 @@ export function ProgressView({
                               : sess.planDayName || 'Einheit'}
                           </span>
                           {sess.isDeload && (
-                            <span className="text-[11px] text-[#918E86]">Deload</span>
+                            <span className="text-[13px] text-[#8E8E93]">Deload</span>
                           )}
                         </div>
-                        <div className="text-xs text-[#918E86] font-mono tabular-nums mt-0.5">
+                        <div className="text-[13px] text-[#8E8E93] tabular-nums mt-0.5">
                           {formatDateDe(sess.dateUtc)}
                           {sess.type === 'gym' && ` · ${workLogs.length} Sätze`}
                         </div>
                       </div>
                       {isExpanded ? (
-                        <ChevronUp className="w-4 h-4 text-[#5E5C56] shrink-0" />
+                        <ChevronUp className="w-4 h-4 text-[#6E6E73] shrink-0" />
                       ) : (
-                        <ChevronDown className="w-4 h-4 text-[#5E5C56] shrink-0" />
+                        <ChevronDown className="w-4 h-4 text-[#6E6E73] shrink-0" />
                       )}
                     </button>
 
                     {isExpanded && (
-                      <div className="pb-3.5 space-y-2.5">
+                      <div className="pb-4 space-y-3">
                         {sess.type === 'gym' && workLogs.length > 0 && (
-                          <div className="space-y-1.5 pl-3 border-l-2 border-[#2C2B27]">
+                          <div className="space-y-1.5 pl-3 border-l border-[#26262B]">
                             {workLogs.map((l) => {
                               const ex = exercisesById.get(l.exerciseId);
                               return (
                                 <div
                                   key={l.id}
-                                  className="flex items-baseline justify-between text-xs"
+                                  className="flex items-baseline justify-between gap-2 text-[14px]"
                                 >
-                                  <span className="text-[#EDEAE4] truncate pr-2">
+                                  <span className="text-[#F5F5F7] truncate">
                                     {ex?.name ?? l.exerciseId}
                                     {l.exerciseId !== l.plannedExerciseId && (
-                                      <span className="text-[#5E5C56] ml-1">(Getauscht)</span>
+                                      <span className="text-[#8E8E93] ml-1">(Getauscht)</span>
                                     )}
                                   </span>
-                                  <span className="text-[#918E86] font-mono tabular-nums shrink-0">
+                                  <span className="text-[#8E8E93] tabular-nums shrink-0">
                                     {l.weightKg > 0 ? `${formatKgDe(l.weightKg)} kg` : 'BW'} × {l.reps}
                                     {l.rir !== undefined ? ` · RIR ${l.rir}` : ''}
                                   </span>
@@ -396,9 +362,9 @@ export function ProgressView({
                         <button
                           type="button"
                           onClick={() => void handleDeleteSession(sess.id)}
-                          className="min-h-[36px] text-xs text-[#918E86] hover:text-[#EDEAE4] inline-flex items-center gap-1.5"
+                          className="min-h-[38px] text-[14px] text-[#8E8E93] hover:text-[#F5F5F7] inline-flex items-center gap-1.5"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                           Löschen
                         </button>
                       </div>

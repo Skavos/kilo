@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { InfoPopover } from './components/InfoPopover';
 import { Layout, type NavTab } from './components/Layout';
 import { UndoBanner, type UndoAction } from './components/UndoBanner';
 import { APP_CONFIG } from './config/appConfig';
@@ -109,7 +108,6 @@ export default function App() {
     }
   });
   const [summary, setSummary] = useState<SummaryPayload | null>(null);
-  const [infoModal, setInfoModal] = useState<{ title: string; body: string } | null>(null);
   const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
   const undoTimerRef = useRef<number | null>(null);
 
@@ -989,7 +987,7 @@ export default function App() {
 
   if (!seeded || !appData.isReady || !appData.settings) {
     return (
-      <div className="min-h-dvh bg-[#141312] text-[#918E86] flex items-center justify-center text-sm">
+      <div className="min-h-dvh bg-[#0D0D0F] text-[#8E8E93] flex items-center justify-center text-[15px]">
         Lade {APP_CONFIG.name}…
       </div>
     );
@@ -1030,7 +1028,6 @@ export default function App() {
           onSavePinnedNote={handleSavePinnedNote}
           onFinishWorkout={handleFinishWorkout}
           onDiscardWorkout={handleDiscardWorkout}
-          onShowInfo={(title, body) => setInfoModal({ title, body })}
         />
       ) : summary ? (
         <WorkoutSummaryView
@@ -1075,7 +1072,6 @@ export default function App() {
           onToggleExternalLoadToday={handleToggleExternalLoadToday}
           onSetExternalOverrideForDate={handleSetExternalOverrideForDate}
           onSelectGymProfile={handleSelectGymProfile}
-          onShowInfo={(title, body) => setInfoModal({ title, body })}
         />
       ) : activeTab === 'plans' ? (
         <PlansView
@@ -1090,7 +1086,6 @@ export default function App() {
           settings={appData.settings}
           onSelectPlan={handleSelectPlan}
           onSelectGymProfile={handleSelectGymProfile}
-          onShowInfo={(title, body) => setInfoModal({ title, body })}
           onShowUndo={showUndo}
         />
       ) : activeTab === 'progress' ? (
@@ -1101,7 +1096,6 @@ export default function App() {
           sessionsById={appData.sessionsById}
           setLogs={appData.setLogs}
           settings={appData.settings}
-          onShowInfo={(title, body) => setInfoModal({ title, body })}
           onShowUndo={showUndo}
         />
       ) : (
@@ -1113,14 +1107,6 @@ export default function App() {
       )}
 
       <UndoBanner action={undoAction} aboveTimer={Boolean(activeWorkout)} />
-
-      {infoModal && (
-        <InfoPopover
-          title={infoModal.title}
-          body={infoModal.body}
-          onClose={() => setInfoModal(null)}
-        />
-      )}
     </Layout>
   );
 }

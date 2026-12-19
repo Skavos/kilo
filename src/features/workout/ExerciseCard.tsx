@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   Check,
   ChevronUp,
-  Info,
   MoreHorizontal,
   Pin,
   Plus,
@@ -26,7 +25,7 @@ import type {
 interface ExerciseCardProps {
   draft: ActiveWorkoutExerciseDraft;
   exercise: Exercise;
-  isFocused: boolean;
+  isCurrentExercise: boolean;
   allExercises: Exercise[];
   laterExercises: { planDayExerciseId: string; exercise: Exercise }[];
   gymProfile?: GymProfile;
@@ -48,7 +47,6 @@ interface ExerciseCardProps {
   onSwapExercise: (planDayExerciseId: string, replacementExerciseId: string) => void;
   onPullForward: (targetPlanDayExerciseId: string, beforePlanDayExerciseId: string) => void;
   onSavePinnedNote: (exerciseId: string, note: string) => void;
-  onShowInfo: (title: string, body: string) => void;
 }
 
 const RIR_PILLS = [
@@ -91,7 +89,7 @@ function buildCollapsedSummary(
 export function ExerciseCard({
   draft,
   exercise,
-  isFocused,
+  isCurrentExercise,
   allExercises,
   laterExercises,
   gymProfile,
@@ -108,7 +106,6 @@ export function ExerciseCard({
   onSwapExercise,
   onPullForward,
   onSavePinnedNote,
-  onShowInfo,
 }: ExerciseCardProps) {
   const warmupSets = draft.sets.filter((s) => s.setType === 'warmup');
   const workSets = draft.sets.filter((s) => s.setType === 'work');
@@ -122,9 +119,19 @@ export function ExerciseCard({
   const [manualSetId, setManualSetId] = useState<string | null>(null);
   const [activeSetMenuId, setActiveSetMenuId] = useState<string | null>(null);
   const [actionMode, setActionMode] = useState<'closed' | 'bar' | 'swap' | 'pull_forward'>('closed');
+  const [forceAddedWeight, setForceAddedWeight] = useState(false);
   const [pinnedNoteDraft, setPinnedNoteDraft] = useState(exercise.pinnedNote ?? '');
   const [editingPinnedNote, setEditingPinnedNote] = useState(false);
   const [dismissedRirKeys, setDismissedRirKeys] = useState<string[]>([]);
+
+  // Hide kg column on pure bodyweight exercises unless weight > 0 exists or user enabled "+ Zusatzgewicht"
+  const hasAddedWeight = draft.sets.some((s) => parseWeight(s.weightKg) > 0);
+  const showWeightColumn = !exercise.isBodyweight || hasAddedWeight || forceAddedWeight;
+
+  // Next open working set gets highest visual salience (SEEV model)
+  const nextOpenWorkSetId = isCurrentExercise
+    ? workSets.find((s) => !s.completed)?.id ?? null
+    : null;
 
   // Auto-collapse smoothly when the last working set is checked off; re-open if unchecked or set added
   useEffect(() => {
@@ -147,25 +154,24 @@ export function ExerciseCard({
     return () => document.removeEventListener('click', handleOutside);
   }, [activeSetMenuId]);
 
-  // Collapsed 1-line summary when all working sets are completed
+  // Collapsed 1-line summary when all working sets are completed (flat, quiet)
   if (allWorkDone && isCollapsed) {
     return (
       <section aria-label={`${exercise.name} erledigt`}>
         <button
           type="button"
           onClick={() => setIsCollapsed(false)}
-          className="w-full min-h-[52px] px-3.5 py-3 rounded-lg bg-[#1C1B19] border border-[#2C2B27] hover:bg-[#242320] flex items-center justify-between gap-3 text-left transition-colors"
+          className="w-full min-h-[58px] px-4 py-3.5 hover:bg-[#1A1A1E]/50 flex items-center justify-between gap-3 text-left transition-colors"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Check
-              className="w-4 h-4 text-[#3FA36C] shrink-0"
-              strokeWidth={2.5}
-            />
-            <span className="text-sm font-medium text-[#EDEAE4] truncate">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-6 h-6 rounded-md bg-[#16261B] text-[#34C759] inline-flex items-center justify-center shrink-0">
+              <Check className="w-4 h-4" strokeWidth={2.5} />
+            </span>
+            <span className="text-[16px] font-medium text-[#A1A1AA] truncate">
               {exercise.name}
             </span>
           </div>
-          <span className="text-xs font-mono tabular-nums text-[#918E86] shrink-0">
+          <span className="text-[14px] tabular-nums text-[#8E8E93] shrink-0">
             {buildCollapsedSummary(workSets, exercise.isBodyweight)}
           </span>
         </button>
@@ -254,70 +260,51 @@ export function ExerciseCard({
     exercise.pinnedNote?.trim() || draft.sets.some((s) => Boolean(s.sessionNote?.trim()))
   );
 
+  const gridColsClass = showWeightColumn
+    ? 'grid-cols-[36px_1fr_80px_72px_48px]'
+    : 'grid-cols-[36px_1fr_84px_48px]';
+
   return (
-    <section
-      aria-label={exercise.name}
-      className={`rounded-lg bg-[#1C1B19] border border-[#2C2B27] transition-opacity ${
-        isFocused
-          ? 'border-l-2 border-l-[#E85D2A]'
-          : allWorkDone
-            ? ''
-            : 'opacity-90'
-      }`}
-    >
-      {/* Compact Sticky Exercise Header */}
+    <section aria-label={exercise.name} className="py-5 bg-[#0D0D0F]">
+      {/* Flat Sticky Exercise Header */}
       <div
-        style={{ top: 'var(--workout-header-h, 74px)' }}
-        className="sticky z-10 bg-[#1C1B19]/95 backdrop-blur-sm rounded-t-lg px-3.5 pt-3 pb-2 flex items-start justify-between gap-2"
+        style={{ top: 'var(--workout-header-h, 68px)' }}
+        className="sticky z-10 bg-[#0D0D0F]/95 backdrop-blur-md px-4 pb-3 flex items-start justify-between gap-2"
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-[15px] font-semibold text-[#EDEAE4] leading-snug tracking-[-0.02em]">
+            <h2 className="text-[19px] font-semibold text-[#F5F5F7] leading-snug tracking-[-0.015em]">
               {exercise.name}
             </h2>
             {isSwapped && (
-              <span className="px-1.5 py-0.5 rounded bg-[#242320] text-[10px] font-medium text-[#918E86]">
+              <span className="px-2 py-0.5 rounded-md bg-[#1A1A1E] text-[13px] text-[#8E8E93]">
                 Getauscht
               </span>
             )}
             {draft.isAdHoc && (
-              <span className="px-1.5 py-0.5 rounded bg-[#242320] text-[10px] font-medium text-[#918E86]">
+              <span className="px-2 py-0.5 rounded-md bg-[#1A1A1E] text-[13px] text-[#8E8E93]">
                 Zusatz
               </span>
             )}
           </div>
-          <div className="mt-0.5 text-xs text-[#918E86] font-mono tabular-nums">
+          <div className="mt-0.5 text-[14px] text-[#8E8E93] tabular-nums">
             {workSets.length > 0
-              ? `${draft.repMin}–${draft.repMax} Wdh. · RIR ${draft.targetRir} · ${draft.restSec}s`
-              : `Aufwärmen · ${draft.restSec}s`}
-            {exercise.isBodyweight && ' · Eigengewicht'}
+              ? `Ziel ${draft.repMin}–${draft.repMax} · RIR ${draft.targetRir}`
+              : 'Aufwärmen'}
           </div>
         </div>
 
-        <div className="flex items-center gap-0.5 shrink-0 -mr-1.5 -mt-1">
+        <div className="flex items-center gap-0.5 shrink-0 -mr-2 -mt-1">
           {allWorkDone && (
             <button
               type="button"
               onClick={() => setIsCollapsed(true)}
               aria-label={`${exercise.name} einklappen`}
-              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-md text-[#918E86] hover:text-[#EDEAE4]"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#8E8E93] hover:text-[#F5F5F7]"
             >
-              <ChevronUp className="w-4 h-4" />
+              <ChevronUp className="w-5 h-5" />
             </button>
           )}
-          <button
-            type="button"
-            onClick={() =>
-              onShowInfo(
-                `Vorschlag · ${exercise.name}`,
-                draft.progressionExplanation
-              )
-            }
-            aria-label={`Warum diese Vorgabe für ${exercise.name}?`}
-            className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-md text-[#5E5C56] hover:text-[#EDEAE4] active:scale-95 transition-colors"
-          >
-            <Info className="w-4 h-4" />
-          </button>
 
           <button
             type="button"
@@ -326,10 +313,10 @@ export function ExerciseCard({
             }
             aria-label="Übungsoptionen"
             aria-expanded={actionMode !== 'closed'}
-            className={`min-w-[38px] min-h-[38px] flex items-center justify-center rounded-md active:scale-95 transition-colors ${
+            className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg active:scale-95 transition-colors ${
               actionMode !== 'closed'
-                ? 'text-[#EDEAE4] bg-[#242320]'
-                : 'text-[#5E5C56] hover:text-[#EDEAE4]'
+                ? 'text-[#F5F5F7] bg-[#1A1A1E]'
+                : 'text-[#8E8E93] hover:text-[#F5F5F7]'
             }`}
           >
             <MoreHorizontal className="w-5 h-5" />
@@ -337,22 +324,28 @@ export function ExerciseCard({
         </div>
       </div>
 
-      {/* Slim 1-Row Exercise Action Bar (Tauschen · Vorziehen · + Aufwärmsatz) */}
+      {/* Exercise Options Menu (includes calm progression rationale at top, no (i) button) */}
       {actionMode !== 'closed' && (
-        <div className="border-t border-[#2C2B27] bg-[#141312]/50">
-          <div className="px-2.5 py-1 flex items-center gap-1 overflow-x-auto">
+        <div className="mx-4 mb-3 rounded-xl bg-[#1A1A1E] overflow-hidden">
+          {draft.progressionExplanation && (
+            <div className="px-3.5 py-2.5 border-b border-[#26262B] text-[13px] leading-relaxed text-[#8E8E93]">
+              {draft.progressionExplanation}
+            </div>
+          )}
+
+          <div className="px-2 py-1.5 flex items-center gap-1 overflow-x-auto">
             <button
               type="button"
               onClick={() =>
                 setActionMode((prev) => (prev === 'swap' ? 'bar' : 'swap'))
               }
-              className={`min-h-[36px] px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors ${
+              className={`min-h-[40px] px-3 rounded-lg text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors ${
                 actionMode === 'swap'
-                  ? 'bg-[#EDEAE4] text-[#141312]'
-                  : 'text-[#918E86] hover:text-[#EDEAE4]'
+                  ? 'bg-[#F5F5F7] text-[#0D0D0F]'
+                  : 'text-[#F5F5F7] hover:bg-[#242429]'
               }`}
             >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <ArrowLeftRight className="w-4 h-4" />
               <span>Tauschen</span>
             </button>
 
@@ -364,13 +357,13 @@ export function ExerciseCard({
                   prev === 'pull_forward' ? 'bar' : 'pull_forward'
                 )
               }
-              className={`min-h-[36px] px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-35 transition-colors ${
+              className={`min-h-[40px] px-3 rounded-lg text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-35 transition-colors ${
                 actionMode === 'pull_forward'
-                  ? 'bg-[#EDEAE4] text-[#141312]'
-                  : 'text-[#918E86] hover:text-[#EDEAE4]'
+                  ? 'bg-[#F5F5F7] text-[#0D0D0F]'
+                  : 'text-[#F5F5F7] hover:bg-[#242429]'
               }`}
             >
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <ArrowUpRight className="w-4 h-4" />
               <span>Vorziehen</span>
             </button>
 
@@ -381,11 +374,26 @@ export function ExerciseCard({
                 onAddSet(draft.planDayExerciseId, 'warmup');
                 setActionMode('closed');
               }}
-              className="min-h-[36px] px-2.5 rounded-md text-xs font-medium text-[#918E86] hover:text-[#EDEAE4] inline-flex items-center gap-1 shrink-0 transition-colors"
+              className="min-h-[40px] px-3 rounded-lg text-[14px] font-medium text-[#F5F5F7] hover:bg-[#242429] inline-flex items-center gap-1 shrink-0 transition-colors"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4" />
               <span>Aufwärmsatz</span>
             </button>
+
+            {exercise.isBodyweight && !showWeightColumn && (
+              <button
+                type="button"
+                onClick={() => {
+                  onInteract();
+                  setForceAddedWeight(true);
+                  setActionMode('closed');
+                }}
+                className="min-h-[40px] px-3 rounded-lg text-[14px] font-medium text-[#F5F5F7] hover:bg-[#242429] inline-flex items-center gap-1 shrink-0 transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Zusatzgewicht</span>
+              </button>
+            )}
 
             {draft.isAdHoc && onRemoveExercise && (
               <button
@@ -394,18 +402,18 @@ export function ExerciseCard({
                   onRemoveExercise(draft.planDayExerciseId);
                   setActionMode('closed');
                 }}
-                className="min-h-[36px] px-2.5 ml-auto rounded-md text-xs font-medium text-[#5E5C56] hover:text-[#EDEAE4] inline-flex items-center gap-1 shrink-0 transition-colors"
+                className="min-h-[40px] px-3 ml-auto rounded-lg text-[14px] font-medium text-[#8E8E93] hover:text-[#F5F5F7] inline-flex items-center gap-1 shrink-0 transition-colors"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-4 h-4" />
                 <span>Entfernen</span>
               </button>
             )}
           </div>
 
           {actionMode === 'swap' && (
-            <div className="px-3.5 pb-3 pt-1.5 border-t border-[#2C2B27] space-y-1.5 max-h-56 overflow-y-auto">
+            <div className="px-3 pb-3 pt-2 border-t border-[#26262B] space-y-1.5 max-h-60 overflow-y-auto">
               {swapCandidates.length === 0 ? (
-                <p className="text-xs text-[#918E86] py-1">
+                <p className="text-[14px] text-[#8E8E93] py-1">
                   Keine passende Alternative mit gleichem Bewegungsmuster gefunden.
                 </p>
               ) : (
@@ -418,19 +426,19 @@ export function ExerciseCard({
                       onSwapExercise(draft.planDayExerciseId, cand.id);
                       setActionMode('closed');
                     }}
-                    className="w-full min-h-[44px] px-3 py-1.5 rounded-md bg-[#242320] hover:bg-[#2C2B27] text-left flex items-center justify-between gap-2 transition-colors"
+                    className="w-full min-h-[48px] px-3 py-2 rounded-lg bg-[#242429] hover:bg-[#2C2C32] text-left flex items-center justify-between gap-2 transition-colors"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-[#EDEAE4] truncate">
+                      <div className="text-[15px] font-medium text-[#F5F5F7] truncate">
                         {cand.name}
                       </div>
                       {reasonTag && (
-                        <div className="text-[11px] text-[#918E86] font-mono tabular-nums truncate">
+                        <div className="text-[13px] text-[#8E8E93] tabular-nums truncate">
                           {reasonTag}
                         </div>
                       )}
                     </div>
-                    <ArrowLeftRight className="w-3.5 h-3.5 text-[#5E5C56] shrink-0" />
+                    <ArrowLeftRight className="w-4 h-4 text-[#8E8E93] shrink-0" />
                   </button>
                 ))
               )}
@@ -438,7 +446,7 @@ export function ExerciseCard({
           )}
 
           {actionMode === 'pull_forward' && (
-            <div className="px-3.5 pb-3 pt-1.5 border-t border-[#2C2B27] space-y-1.5 max-h-56 overflow-y-auto">
+            <div className="px-3 pb-3 pt-2 border-t border-[#26262B] space-y-1.5 max-h-60 overflow-y-auto">
               {pullForwardOptions.map((opt) => (
                 <button
                   key={opt.planDayExerciseId}
@@ -447,14 +455,14 @@ export function ExerciseCard({
                     onPullForward(opt.planDayExerciseId, draft.planDayExerciseId);
                     setActionMode('closed');
                   }}
-                  className="w-full min-h-[44px] px-3 py-1.5 rounded-md bg-[#242320] hover:bg-[#2C2B27] text-left space-y-0.5 transition-colors"
+                  className="w-full min-h-[48px] px-3 py-2 rounded-lg bg-[#242429] hover:bg-[#2C2C32] text-left space-y-0.5 transition-colors"
                 >
-                  <div className="text-sm font-medium text-[#EDEAE4]">
+                  <div className="text-[15px] font-medium text-[#F5F5F7]">
                     {opt.exercise.name}
                   </div>
                   {opt.preFatigueWarning && (
-                    <div className="flex items-start gap-1.5 text-[11px] text-[#918E86]">
-                      <AlertTriangle className="w-3.5 h-3.5 text-[#D97706] shrink-0 mt-0.5" />
+                    <div className="flex items-start gap-1.5 text-[13px] text-[#8E8E93]">
+                      <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
                       <span>{opt.preFatigueWarning}</span>
                     </div>
                   )}
@@ -467,38 +475,43 @@ export function ExerciseCard({
 
       {/* Pinned equipment / technique note */}
       {exercise.pinnedNote && activePanel !== 'note' && (
-        <div className="mx-3.5 mb-2 px-2.5 py-1.5 rounded-md bg-[#242320]/70 flex items-center gap-2 text-xs text-[#918E86]">
-          <Pin className="w-3.5 h-3.5 text-[#5E5C56] shrink-0" />
+        <div className="mx-4 mb-2.5 px-3 py-2 rounded-lg bg-[#1A1A1E] flex items-center gap-2 text-[13px] text-[#8E8E93]">
+          <Pin className="w-3.5 h-3.5 text-[#6E6E73] shrink-0" />
           <span className="truncate">{exercise.pinnedNote}</span>
         </div>
       )}
 
       {/* Calm BJJ grip note (only after hard sparring) */}
       {draft.gripWarning && (
-        <div className="mx-3.5 mb-2 px-2.5 py-1.5 rounded-md bg-[#242320] flex items-start gap-2 text-xs text-[#918E86]">
-          <AlertTriangle className="w-3.5 h-3.5 text-[#D97706] shrink-0 mt-0.5" />
+        <div className="mx-4 mb-2.5 px-3 py-2 rounded-lg bg-[#1A1A1E] flex items-start gap-2 text-[13px] text-[#8E8E93]">
+          <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
           <span>
             Hohe Griffbelastung nach hartem Sparring – griffschonende Alternative über „Tauschen“ verfügbar.
           </span>
         </div>
       )}
 
-      {/* Clean Matrix Header: SATZ | VORHER | KG | WDH | ✓ */}
-      <div className="grid grid-cols-[34px_1fr_76px_66px_46px] items-center gap-2 px-3.5 py-1.5 border-y border-[#2C2B27] text-[10px] font-medium uppercase tracking-wider text-[#5E5C56]">
+      {/* Quiet Column Header: Satz | Vorher | [kg] | Wdh. (no checkmark icon in header) */}
+      <div
+        className={`grid ${gridColsClass} items-center gap-2.5 px-4 pb-1.5 text-[13px] font-medium text-[#6E6E73]`}
+      >
         <span>Satz</span>
         <span>Vorher</span>
-        <span className="text-center">kg</span>
-        <span className="text-center">Wdh</span>
-        <span className="text-center">✓</span>
+        {showWeightColumn && <span className="text-center">kg</span>}
+        <span className="text-center">Wdh.</span>
+        <span aria-hidden="true" />
       </div>
 
       {/* Warm-up Sets */}
       {warmupSets.length > 0 && (
-        <div className="divide-y divide-[#2C2B27]/50 bg-[#141312]/20">
+        <div className="space-y-1">
           {warmupSets.map((set) => (
             <SetMatrixRow
               key={set.id}
               set={set}
+              gridColsClass={gridColsClass}
+              showWeightColumn={showWeightColumn}
+              isNextSet={false}
               isSelected={activePanel !== 'none' && targetAnySet?.id === set.id}
               isMenuOpen={activeSetMenuId === set.id}
               onToggleMenu={() => {
@@ -535,15 +548,18 @@ export function ExerciseCard({
       )}
 
       {warmupSets.length > 0 && workSets.length > 0 && (
-        <div className="border-t border-dashed border-[#2C2B27]" />
+        <div className="mx-4 my-1.5 border-t border-dashed border-[#26262B]" />
       )}
 
       {/* Working Sets */}
-      <div className="divide-y divide-[#2C2B27]/60">
+      <div className="space-y-1">
         {workSets.map((set) => (
           <SetMatrixRow
             key={set.id}
             set={set}
+            gridColsClass={gridColsClass}
+            showWeightColumn={showWeightColumn}
+            isNextSet={nextOpenWorkSetId === set.id}
             isSelected={activePanel === 'rir' && targetWorkSet?.id === set.id}
             isMenuOpen={activeSetMenuId === set.id}
             onToggleMenu={() => {
@@ -581,13 +597,13 @@ export function ExerciseCard({
 
       {/* Passive optional live RIR reduction chip */}
       {passiveRirOffer && (
-        <div className="mx-3.5 my-2 px-3 py-2 rounded-md bg-[#242320] flex items-center justify-between gap-2">
+        <div className="mx-4 mt-2.5 px-3.5 py-2.5 rounded-xl bg-[#1A1A1E] flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 min-w-0">
             <span
               aria-hidden="true"
-              className="w-1.5 h-1.5 rounded-full bg-[#D97706] shrink-0"
+              className="w-2 h-2 rounded-full bg-[#D97706] shrink-0"
             />
-            <span className="text-xs text-[#EDEAE4] leading-snug min-w-0">
+            <span className="text-[14px] text-[#F5F5F7] leading-snug min-w-0">
               {passiveRirOffer.suggestion.message}
             </span>
           </div>
@@ -602,7 +618,7 @@ export function ExerciseCard({
                   formatInputKg(passiveRirOffer.suggestion.suggestedWeightKg)
                 )
               }
-              className="min-h-[34px] px-2.5 rounded-md bg-[#EDEAE4] hover:bg-[#DDD9D0] text-[#141312] text-xs font-semibold active:scale-95 transition-all"
+              className="min-h-[38px] px-3 rounded-lg bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[#0D0D0F] text-[13px] font-semibold active:scale-95 transition-all"
             >
               Übernehmen
             </button>
@@ -612,18 +628,18 @@ export function ExerciseCard({
                 setDismissedRirKeys((prev) => [...prev, passiveRirOffer.key])
               }
               aria-label="Vorschlag verwerfen"
-              className="min-w-[30px] min-h-[34px] flex items-center justify-center rounded-md text-[#5E5C56] hover:text-[#EDEAE4]"
+              className="min-w-[34px] min-h-[38px] flex items-center justify-center rounded-lg text-[#8E8E93] hover:text-[#F5F5F7]"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
       )}
 
-      {/* Slim Footer: RIR | Notiz (left) + "+ Satz" (right) */}
-      <div className="border-t border-[#2C2B27] rounded-b-lg">
-        <div className="px-2.5 flex items-center justify-between gap-1 min-h-[42px]">
-          <div className="flex items-center gap-1">
+      {/* Calm text-based footer without box chrome: RIR · Notiz (left) + "+ Satz" (right) */}
+      <div className="mt-2 px-4">
+        <div className="flex items-center justify-between gap-2 min-h-[42px]">
+          <div className="flex items-center gap-4">
             {workSets.length > 0 && (
               <button
                 type="button"
@@ -631,15 +647,15 @@ export function ExerciseCard({
                   setActivePanel((prev) => (prev === 'rir' ? 'none' : 'rir'))
                 }
                 aria-expanded={activePanel === 'rir'}
-                className={`min-h-[34px] px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                className={`min-h-[40px] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors ${
                   activePanel === 'rir'
-                    ? 'bg-[#242320] text-[#EDEAE4]'
-                    : 'text-[#918E86] hover:text-[#EDEAE4]'
+                    ? 'text-[#F5F5F7]'
+                    : 'text-[#8E8E93] hover:text-[#F5F5F7]'
                 }`}
               >
                 <span>RIR</span>
                 {targetWorkSet?.rir !== undefined && (
-                  <span className="font-mono tabular-nums text-[11px] font-semibold text-[#EDEAE4]">
+                  <span className="tabular-nums text-[13px] font-semibold text-[#F5F5F7]">
                     {targetWorkSet.rir === 3 ? '3+' : targetWorkSet.rir}
                   </span>
                 )}
@@ -652,17 +668,17 @@ export function ExerciseCard({
                 setActivePanel((prev) => (prev === 'note' ? 'none' : 'note'))
               }
               aria-expanded={activePanel === 'note'}
-              className={`min-h-[34px] px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+              className={`min-h-[40px] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors ${
                 activePanel === 'note'
-                  ? 'bg-[#242320] text-[#EDEAE4]'
-                  : 'text-[#918E86] hover:text-[#EDEAE4]'
+                  ? 'text-[#F5F5F7]'
+                  : 'text-[#8E8E93] hover:text-[#F5F5F7]'
               }`}
             >
               <span>Notiz</span>
               {hasNoteIndicator && (
                 <span
                   aria-label="Notiz vorhanden"
-                  className="w-1.5 h-1.5 rounded-full bg-[#EDEAE4]"
+                  className="w-1.5 h-1.5 rounded-full bg-[#F5F5F7]"
                 />
               )}
             </button>
@@ -674,20 +690,20 @@ export function ExerciseCard({
               onInteract();
               onAddSet(draft.planDayExerciseId, 'work');
             }}
-            className="min-h-[34px] px-2.5 rounded-md text-xs font-medium text-[#918E86] hover:text-[#EDEAE4] inline-flex items-center gap-1 transition-colors"
+            className="min-h-[40px] text-[14px] font-medium text-[#8E8E93] hover:text-[#F5F5F7] inline-flex items-center gap-1 transition-colors"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-4 h-4" />
             <span>Satz</span>
           </button>
         </div>
 
-        {/* Clean single-line RIR pills: 0 | 1 | 2 | 3+ */}
+        {/* Clean single-line RIR pills: 0 | 1 | 2 | 3+ (no (i) button) */}
         {activePanel === 'rir' && targetWorkSet && (
-          <div className="px-3.5 pb-3 pt-1.5 border-t border-[#2C2B27]/80 flex items-center gap-2">
-            <span className="text-[11px] font-mono tabular-nums text-[#918E86] shrink-0">
+          <div className="pt-2 pb-1 flex items-center gap-2.5">
+            <span className="text-[13px] tabular-nums text-[#8E8E93] shrink-0">
               Satz {targetWorkSet.setIndex}
             </span>
-            <div className="flex-1 grid grid-cols-4 gap-1.5">
+            <div className="flex-1 grid grid-cols-4 gap-2">
               {RIR_PILLS.map((pill) => {
                 const active = targetWorkSet.rir === pill.value;
                 return (
@@ -702,10 +718,10 @@ export function ExerciseCard({
                         active ? undefined : pill.value
                       )
                     }
-                    className={`min-h-[36px] px-1 rounded-md text-xs font-mono font-semibold tabular-nums transition-colors ${
+                    className={`min-h-[40px] rounded-lg text-[15px] font-semibold tabular-nums transition-colors ${
                       active
-                        ? 'bg-[#EDEAE4] text-[#141312]'
-                        : 'bg-[#242320] text-[#EDEAE4] hover:bg-[#2C2B27]'
+                        ? 'bg-[#F5F5F7] text-[#0D0D0F]'
+                        : 'bg-[#1A1A1E] text-[#F5F5F7] hover:bg-[#242429]'
                     }`}
                   >
                     {pill.label}
@@ -713,29 +729,16 @@ export function ExerciseCard({
                 );
               })}
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                onShowInfo(
-                  'RIR (Reserve-Wiederholungen)',
-                  '0 = am Limit, 1 = noch 1 Wdh. möglich, 2 = noch 2 Wdh. möglich, 3+ = locker. RIR steuert automatisch das Gewicht für das nächste Training.'
-                )
-              }
-              aria-label="Info zu RIR"
-              className="min-w-[28px] min-h-[36px] flex items-center justify-center text-[#5E5C56] hover:text-[#EDEAE4] shrink-0"
-            >
-              <Info className="w-3.5 h-3.5" />
-            </button>
           </div>
         )}
 
         {/* Compact Notes Panel */}
         {activePanel === 'note' && targetAnySet && (
-          <div className="px-3.5 pb-3.5 pt-2 border-t border-[#2C2B27]/80 space-y-2.5">
-            <div className="space-y-1">
+          <div className="pt-2 pb-1 space-y-3">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="inline-flex items-center gap-1.5 text-[11px] text-[#918E86] font-medium">
-                  <Pin className="w-3 h-3" />
+                <label className="inline-flex items-center gap-1.5 text-[13px] text-[#8E8E93]">
+                  <Pin className="w-3.5 h-3.5" />
                   Geräte- / Technik-Notiz (dauerhaft)
                 </label>
                 {editingPinnedNote && (
@@ -745,7 +748,7 @@ export function ExerciseCard({
                       onSavePinnedNote(exercise.id, pinnedNoteDraft.trim());
                       setEditingPinnedNote(false);
                     }}
-                    className="text-xs font-semibold text-[#EDEAE4] px-1.5"
+                    className="text-[13px] font-semibold text-[#F5F5F7] px-1.5"
                   >
                     Speichern
                   </button>
@@ -763,13 +766,13 @@ export function ExerciseCard({
                   }
                 }}
                 placeholder="z. B. Sitzstufe 4, weiter Griff"
-                className="w-full min-h-[40px] px-3 rounded-md bg-[#242320] border border-transparent text-xs text-[#EDEAE4] placeholder:text-[#5E5C56] focus:outline-none focus:border-[#EDEAE4]"
+                className="w-full min-h-[44px] px-3 rounded-lg bg-[#1A1A1E] border border-transparent text-[15px] text-[#F5F5F7] placeholder:text-[#6E6E73] focus:outline-none focus:border-[#F5F5F7]"
               />
             </div>
 
-            <div className="space-y-1">
-              <label className="inline-flex items-center gap-1.5 text-[11px] text-[#918E86] font-medium">
-                <StickyNote className="w-3 h-3" />
+            <div className="space-y-1.5">
+              <label className="inline-flex items-center gap-1.5 text-[13px] text-[#8E8E93]">
+                <StickyNote className="w-3.5 h-3.5" />
                 Tages-Notiz (Satz {targetAnySet.setIndex})
               </label>
               <input
@@ -784,7 +787,7 @@ export function ExerciseCard({
                   )
                 }
                 placeholder="z. B. letzte Wdh. langsam"
-                className="w-full min-h-[40px] px-3 rounded-md bg-[#242320] border border-transparent text-xs text-[#EDEAE4] placeholder:text-[#5E5C56] focus:outline-none focus:border-[#EDEAE4]"
+                className="w-full min-h-[44px] px-3 rounded-lg bg-[#1A1A1E] border border-transparent text-[15px] text-[#F5F5F7] placeholder:text-[#6E6E73] focus:outline-none focus:border-[#F5F5F7]"
               />
             </div>
           </div>
@@ -796,6 +799,9 @@ export function ExerciseCard({
 
 interface SetMatrixRowProps {
   set: ActiveWorkoutSetDraft;
+  gridColsClass: string;
+  showWeightColumn: boolean;
+  isNextSet: boolean;
   isSelected: boolean;
   isMenuOpen: boolean;
   onToggleMenu: () => void;
@@ -808,6 +814,9 @@ interface SetMatrixRowProps {
 
 function SetMatrixRow({
   set,
+  gridColsClass,
+  showWeightColumn,
+  isNextSet,
   isSelected,
   isMenuOpen,
   onToggleMenu,
@@ -821,19 +830,32 @@ function SetMatrixRow({
   const displayPrev =
     set.previousLabel === 'Warm-up' ? 'Aufwärmen' : set.previousLabel;
 
+  // SEEV input & check styling: next open working set stands out cleanly; completed sets recede quietly
+  const inputSurface = set.completed
+    ? 'bg-[#141417] text-[#A1A1AA]'
+    : isNextSet
+      ? 'bg-[#242429] text-[#F5F5F7]'
+      : isWarmup
+        ? 'bg-[#1A1A1E] text-[#8E8E93]'
+        : 'bg-[#1A1A1E] text-[#F5F5F7]';
+
+  const checkStyle = set.completed
+    ? 'bg-[#16261B] text-[#34C759]'
+    : isNextSet
+      ? 'bg-[#242429] text-[#F5F5F7] hover:bg-[#2E2E35]'
+      : isWarmup
+        ? 'bg-[#1A1A1E] text-[#6E6E73] hover:text-[#8E8E93]'
+        : 'bg-[#1A1A1E] text-[#8E8E93] hover:text-[#F5F5F7]';
+
   return (
     <div>
       <div
         onClick={onFocusRow}
-        className={`grid grid-cols-[34px_1fr_76px_66px_46px] items-center gap-2 px-3.5 py-1.5 min-h-[54px] transition-colors ${
-          set.completed
-            ? 'bg-[#3FA36C]/[0.06]'
-            : isSelected || isMenuOpen
-              ? 'bg-[#242320]/50'
-              : ''
+        className={`grid ${gridColsClass} items-center gap-2.5 px-4 py-1 min-h-[54px] transition-colors ${
+          isSelected || isMenuOpen ? 'bg-[#1A1A1E]/40' : ''
         }`}
       >
-        {/* Borderless JetBrains Mono set digit (still tappable for type/delete menu) */}
+        {/* Borderless native system set digit (tappable for type/delete strip) */}
         <div className="flex items-center">
           <button
             type="button"
@@ -843,14 +865,16 @@ function SetMatrixRow({
             }}
             aria-expanded={isMenuOpen}
             aria-label={`Optionen für ${isWarmup ? `Aufwärmsatz W${set.setIndex}` : `Satz ${set.setIndex}`}`}
-            className={`inline-flex items-center justify-center w-8 h-8 rounded-md font-mono font-medium tabular-nums transition-colors active:scale-95 ${
+            className={`inline-flex items-center justify-center w-9 h-9 rounded-lg text-[15px] tabular-nums transition-colors active:scale-95 ${
               isMenuOpen
-                ? 'bg-[#EDEAE4] text-[#141312] text-xs'
-                : isWarmup
-                  ? 'text-[#5E5C56] hover:bg-[#242320] text-xs'
-                  : set.completed
-                    ? 'text-[#918E86] hover:bg-[#242320] text-xs'
-                    : 'text-[#EDEAE4] hover:bg-[#242320] text-xs'
+                ? 'bg-[#F5F5F7] text-[#0D0D0F] font-semibold'
+                : set.completed
+                  ? 'text-[#6E6E73] hover:bg-[#1A1A1E] font-medium'
+                  : isNextSet
+                    ? 'text-[#F5F5F7] hover:bg-[#242429] font-semibold'
+                    : isWarmup
+                      ? 'text-[#6E6E73] hover:bg-[#1A1A1E] font-medium'
+                      : 'text-[#8E8E93] hover:bg-[#1A1A1E] font-medium'
             }`}
           >
             {isWarmup ? `W${set.setIndex}` : set.setIndex}
@@ -860,36 +884,36 @@ function SetMatrixRow({
         {/* Previous performance + subtle inline RIR */}
         <div className="min-w-0">
           <div
-            className={`text-xs font-mono tabular-nums truncate ${
-              isWarmup ? 'text-[#5E5C56]' : 'text-[#918E86]'
+            className={`text-[14px] tabular-nums truncate ${
+              set.completed || isWarmup ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
             }`}
           >
             {displayPrev}
           </div>
           {set.rir !== undefined && (
-            <div className="mt-0.5 text-[10px] font-mono tabular-nums text-[#EDEAE4]">
+            <div className="text-[13px] tabular-nums text-[#8E8E93]">
               RIR {set.rir === 3 ? '3+' : set.rir}
             </div>
           )}
         </div>
 
-        {/* Weight Input (kg) — soft #242320 surface, no hard border until focus */}
-        <input
-          type="text"
-          inputMode="decimal"
-          aria-label={`${isWarmup ? 'Aufwärmsatz' : 'Arbeitssatz'} ${set.setIndex} Gewicht in kg`}
-          value={set.weightKg}
-          onFocus={(e) => {
-            onFocusRow();
-            e.currentTarget.select();
-          }}
-          onChange={(e) => onUpdateField('weightKg', e.target.value)}
-          className={`w-full min-h-[42px] px-1.5 rounded-md bg-[#242320] border border-transparent focus:border-[#EDEAE4] focus:outline-none text-center text-sm font-mono font-medium tabular-nums transition-colors ${
-            isWarmup ? 'text-[#918E86]' : 'text-[#EDEAE4]'
-          }`}
-        />
+        {/* Weight Input (kg) — hidden on pure bodyweight exercises */}
+        {showWeightColumn && (
+          <input
+            type="text"
+            inputMode="decimal"
+            aria-label={`${isWarmup ? 'Aufwärmsatz' : 'Arbeitssatz'} ${set.setIndex} Gewicht in kg`}
+            value={set.weightKg}
+            onFocus={(e) => {
+              onFocusRow();
+              e.currentTarget.select();
+            }}
+            onChange={(e) => onUpdateField('weightKg', e.target.value)}
+            className={`w-full min-h-[44px] px-2 rounded-lg border border-transparent focus:border-[#F5F5F7] focus:outline-none text-center text-[17px] font-semibold tabular-nums transition-colors ${inputSurface}`}
+          />
+        )}
 
-        {/* Reps (Wdh.) Input — soft #242320 surface, no hard border until focus */}
+        {/* Reps (Wdh.) Input */}
         <input
           type="text"
           inputMode="numeric"
@@ -900,12 +924,10 @@ function SetMatrixRow({
             e.currentTarget.select();
           }}
           onChange={(e) => onUpdateField('reps', e.target.value)}
-          className={`w-full min-h-[42px] px-1.5 rounded-md bg-[#242320] border border-transparent focus:border-[#EDEAE4] focus:outline-none text-center text-sm font-mono font-medium tabular-nums transition-colors ${
-            isWarmup ? 'text-[#918E86]' : 'text-[#EDEAE4]'
-          }`}
+          className={`w-full min-h-[44px] px-2 rounded-lg border border-transparent focus:border-[#F5F5F7] focus:outline-none text-center text-[17px] font-semibold tabular-nums transition-colors ${inputSurface}`}
         />
 
-        {/* 1-Tap Checkmark Button */}
+        {/* 1-Tap Checkmark Button (quiet muted green tint when completed, salient on next set) */}
         <button
           type="button"
           onClick={(e) => {
@@ -918,15 +940,9 @@ function SetMatrixRow({
               : `Satz ${set.setIndex} abhaken`
           }
           aria-pressed={set.completed}
-          className={`w-[46px] h-[44px] justify-self-end rounded-md flex items-center justify-center active:scale-95 transition-all ${
-            set.completed
-              ? 'bg-[#3FA36C] text-[#141312]'
-              : isWarmup
-                ? 'bg-[#242320] text-[#5E5C56] hover:text-[#918E86]'
-                : 'bg-[#242320] text-[#918E86] hover:text-[#EDEAE4]'
-          }`}
+          className={`w-[48px] h-[44px] justify-self-end rounded-lg flex items-center justify-center active:scale-95 transition-all ${checkStyle}`}
         >
-          <Check className="w-5 h-5" strokeWidth={set.completed ? 2.75 : 2} />
+          <Check className="w-5 h-5" strokeWidth={set.completed ? 2.5 : 2} />
         </button>
       </div>
 
@@ -934,23 +950,23 @@ function SetMatrixRow({
       {isMenuOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="px-3.5 py-1.5 bg-[#141312]/70 border-t border-[#2C2B27] flex items-center justify-between gap-2"
+          className="mx-4 my-1 px-3 py-1.5 rounded-lg bg-[#1A1A1E] flex items-center justify-between gap-2"
         >
           <button
             type="button"
             onClick={onToggleType}
-            className="min-h-[34px] px-2.5 rounded-md text-xs font-medium text-[#918E86] hover:text-[#EDEAE4] inline-flex items-center gap-1.5 transition-colors"
+            className="min-h-[38px] px-2 rounded-md text-[14px] font-medium text-[#F5F5F7] hover:bg-[#242429] inline-flex items-center gap-1.5 transition-colors"
           >
-            <Repeat2 className="w-3.5 h-3.5" />
+            <Repeat2 className="w-4 h-4 text-[#8E8E93]" />
             <span>{isWarmup ? 'Als Arbeitssatz' : 'Als Aufwärmsatz'}</span>
           </button>
 
           <button
             type="button"
             onClick={onRemove}
-            className="min-h-[34px] px-2.5 rounded-md text-xs font-medium text-[#918E86] hover:text-[#EDEAE4] inline-flex items-center gap-1.5 transition-colors"
+            className="min-h-[38px] px-2 rounded-md text-[14px] font-medium text-[#8E8E93] hover:text-[#F5F5F7] inline-flex items-center gap-1.5 transition-colors"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="w-4 h-4" />
             <span>Satz löschen</span>
           </button>
         </div>

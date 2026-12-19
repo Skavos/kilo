@@ -1,4 +1,4 @@
-# Architektur, Datenmodell & Sportwissenschaftliche Engines (v1.5)
+# Architektur, Datenmodell & Sportwissenschaftliche Engines (v2.0)
 
 Dieses Dokument beschreibt die technische Struktur von `kilo` sowie die exakten Algorithmen der reinen Engine-Module unter `src/engine/`.
 
@@ -94,7 +94,7 @@ Steuert die Zielwerte beim Start einer Einheit sowie optionale passive Hinweise 
 
 ## 3. Offline-PWA & Web-Hardware-APIs (mit Graceful Fallbacks)
 
-- **Workbox Service Worker:** Pre-Caching aller JS-, CSS-, HTML-, Icon- und lokalen `.woff2`-Font-Assets (`Plus Jakarta Sans` & `JetBrains Mono` via `@fontsource`, keinerlei externe CDN-Requests) in `dist/sw.js` mit Manifest-Farbe `#141312`.
+- **Workbox Service Worker:** Pre-Caching aller JS-, CSS-, HTML- und Icon-Assets (`dist/sw.js`) mit Manifest-Farbe `#0D0D0F` und nativer Systemschrift ohne externe Font-Requests.
 - **Active-Workout-Persistenz:** Laufende Einheiten werden parallel in `localStorage` (`kilo_active_workout_v1`) zwischengespeichert.
 - **Web Audio API (`src/services/audio.ts`):** Synthetisiert zwei reine Sinustöne (880 Hz → 1174,66 Hz) ohne MP3-Abhängigkeit; entsperrt den `AudioContext` im User-Gesture beim Satz-Tap (iOS Safari) und spielt sauber über laufende Musik-Apps hinweg.
 - **Vibration API (`src/services/haptics.ts`):** Kurzes Bestätigungs-Feedback (25 ms) & Pausenende-Muster (`[120, 70, 160]`); stiller No-op auf iOS/Desktop.

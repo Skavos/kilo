@@ -1,6 +1,6 @@
-# Änderungsprotokoll & Evaluations-Checkliste (v1.5)
+# Änderungsprotokoll & Evaluations-Checkliste (v2.0)
 
-Dieses Dokument protokolliert alle Ausbaustufen (`v1.0` bis `v1.5`) auf Basis realer Praxistests und bietet eine strukturierte Prüf-Checkliste fürs Gym.
+Dieses Dokument protokolliert alle Ausbaustufen (`v1.0` bis `v2.0`) auf Basis realer Praxistests und bietet eine strukturierte Prüf-Checkliste fürs Gym.
 
 ---
 
@@ -70,20 +70,31 @@ Basierend auf dem ersten echten Praxistest wurden 7 gezielte Verbesserungen umge
 
 ---
 
-## 2. Praxis-Evaluations-Checkliste (v1.5)
+### Version 2.0 — Klassische native Fitness-App (SEEV-Modell & C.R.A.P.)
 
-### A. Optik, Typografie & Hardware-Indikatoren
-- [ ] **Farbpalette:** Warmes Graphit (`#141312` / `#1C1B19` / `#242320`), Kreide-Weiß (`#EDEAE4`), Grün (`#3FA36C`) nur bei `✓` & `10–16`, Signalorange (`#E85D2A`) strikt nur an den 4 Indikator-Stellen (`kilo.`-Punkt, aktive Übungskante, Timer-/Workout-Progress-Linie, aktiver Bottom-Tab).
-- [ ] **Offline-Typografie:** `Plus Jakarta Sans` für UI-Texte und `JetBrains Mono` (`tabular-nums`) für alle Zahlen laden auch im Flugmodus ohne Netzwerkzugriff.
-- [ ] **Schlanker Leerlauf-Timer:** Im Leerlauf kompakte Zeile (`Pause` + `1:00` / `2:30`); im laufenden Countdown großer Mono-Timer mit `2px`-Signalorange-Linie.
+| Bereich | Problem in v1.5 | Lösung in v2.0 | Betroffene Dateien |
+| :--- | :--- | :--- | :--- |
+| **1. Eine native Systemschrift** | Gemischte Schriften (Monospace-Code-Font mitten in deutschen Zeilen) und zu kleine Mikrotexte wirkten technisch. | `@fontsource/jetbrains-mono` und `@fontsource/plus-jakarta-sans` vollständig entfernt. Einheitliche native Systemschrift (`-apple-system, SF Pro Text, Segoe UI, Roboto`) mit `tabular-nums` auf Zahlen und entspannteren Schriftgrößen (`25–26 px` Titel, `19 px` Übungen, `17 px` Inputs, `15–16 px` Text/Buttons, `≥ 13 px` Sekundärtext). | `package.json`, `main.tsx`, `index.css`, alle Views & Komponenten |
+| **2. Farbdisziplin & SEEV-Salienz** | Orange + Grün + Weiß konkurrierten; abgehakte Sätze schrien mit leuchtend grünen Quadraten lauter als der nächste offene Satz. | Signalorange (`#E85D2A`) restlos entfernt; neutraler nativer Dark Mode (`#0D0D0F` / `#1A1A1E` / `#242429` / `#26262B` / `#F5F5F7` / `#8E8E93`). SEEV korrigiert: **nächster offener Satz** hebt sich klar ab (`#242429` + helles Weiß), **abgehakte Sätze** treten ruhig zurück (`#34C759` auf `#16261B`, Text `#A1A1AA`). | Alle Views & Komponenten, `appConfig.ts`, `index.html`, `icon.svg` |
+| **3. Flaches Active Workout & Eigengewicht** | Äußere Übungs-Kartenboxen, Progressbar oben, `(i)`-Buttons an jeder Übung, `0`-kg-Spalte bei Eigengewicht und Balken auf Timer-Leiste. | Flaches, vollbreites Layout direkt auf `#0D0D0F` mit `1px`-Trennlinien, schlicht `2 / 21 Sätze` im Header, Zielbegründung sauber oben im `...`-Menü (alle `(i)`-Buttons entfernt), `kg`-Spalte bei reinem Eigengewicht ausgeblendet (mit `+ Zusatzgewicht` im `...`-Menü), ruhiger Text-Footer und balkenfreier Timer (`2:59`). | `ActiveWorkoutView.tsx`, `ExerciseCard.tsx`, `RestTimerBar.tsx`, `App.tsx` (`InfoPopover.tsx` entfernt) |
+| **4. Heute, Fortschritt, Pläne & Bottom-Nav** | Balken unter `Aktivität`, gemischte Tages-Unterstriche, farbige Bottom-Tab-Linie, überladene Volumen-Skalen und grelles `+ Neuer Plan`. | Aktivitäts-Balken entfernt, einheitliche Tages-Pills auf „Heute“, native Bottom-Nav (weiß aktiv / grau inaktiv ohne Linie), dünne Volumen-Balken ohne Zahlenachse, normal lesbare Kraftverlauf-Zeilen, schlichtes `+ Neuer Plan` als Text-/Icon-Button. | `TodayView.tsx`, `ProgressView.tsx`, `VolumeCorridorList.tsx`, `PlansView.tsx`, `Layout.tsx` |
 
-### B. Beruhigtes Active Workout & RIR
-- [ ] **Ohne Box-in-Box:** Rahmenlose Satznummern (antippbar für `Als Aufwärmsatz` / `Als Arbeitssatz` / `Satz löschen`), weiche rahmenlose Eingabefelder bis zum Fokus, `Zusatzsatz`-Label bei `+ Satz`.
-- [ ] **Einzel-Fokus & Auto-Collapse:** Nur eine Übung hat die `2px`-Signalorange-Kante links; nach Abhaken des letzten Arbeitssatzes klappt die Übung auf eine Zeile (`✓ Name` · `3 × 80 kg`) zusammen und lässt sich per Tap wieder öffnen.
-- [ ] **Passive RIR-Logik:** RIR-Pills `0 | 1 | 2 | 3+` (mit `(i)`-Info) ändern offene Sätze niemals automatisch; bei `0` & `Ziel-RIR >= 2` erscheint nur der optionale Chip (`Übernehmen` / `×`).
-- [ ] **Gerätelimit (`maxWeightKg`):** Bei `Adduktoren` (105 kg) nach Erreichen von `repMax` schlägt die nächste Einheit weiterhin `105 kg` mit `+1 Wdh.` vor.
+---
 
-### C. Pläne, Fortschritt & Alltagssprache
-- [ ] **Einheitliches Deutsch:** Nirgends `Reps`, `Warm-up`, `0 Limit`, `POSITIVES SIGNAL`, `Opt-out` oder `High-SFR` in der Oberfläche.
-- [ ] **Fortschritt luftig:** Drei ruhige Sektionen (`Wochenvolumen`, `Kraftverlauf`, `Verlauf`), kein `Noch X bis 10`, weitere Muskeln standardmäßig eingeklappt (`Weitere Muskeln anzeigen ▾`).
-- [ ] **Pläne & Einstellungen:** `Wochenvolumen · X/Y im Ziel`, ruhiger sekundärer `+ Übung hinzufügen`-Button, Multi-Plan-Umschalter, Einstellungen mit `Pausen & Urlaub`, `Daten & Backup` und `Feste Termine zählen automatisch mit.`
+## 2. Praxis-Evaluations-Checkliste (v2.0)
+
+### A. Typografie, Farben & Native Anmutung
+- [ ] **Eine Systemschrift:** Keine Monospace-Schrift mehr; Zahlen bleiben durch `tabular-nums` sauber ausgerichtet, alle Sekundärtexte mindestens `13 px`.
+- [ ] **Kein Orange:** Schlicht weißes `kilo`-Logo, neutrale Graustufen (`#0D0D0F` / `#1A1A1E` / `#242429`), native Bottom-Navigation ohne bunte Linie.
+- [ ] **Manifest:** `theme_color` & `background_color` sind `#0D0D0F`.
+
+### B. Active Workout (SEEV-Modell)
+- [ ] **Flach & luftig:** Keine äußeren Rahmenkarten um Übungen, nur feine `1px`-Trennlinien; Header zeigt ruhig `X / Y Sätze` ohne Balken.
+- [ ] **SEEV-Salienz:** Der nächste offene Arbeitssatz zieht sofort den Blick an (`#242429` + helles Weiß); abgehakte Sätze treten leise zurück (`#34C759` auf `#16261B`, Text `#A1A1AA`).
+- [ ] **Eigengewicht:** Bei `One Arm Pullup` / Klimmzügen ist die `kg`-Spalte ausgeblendet und über `... → + Zusatzgewicht` bei Bedarf zuschaltbar.
+- [ ] **Kein `(i)`-Rauschen:** Zielbegründung steht ruhig oben im `...`-Menü der Übung.
+- [ ] **Auto-Collapse & Timer:** Erledigte Übungen klappen auf 1 ruhige Zeile zusammen; Pausen-Timer ohne Farbbalken (`Pause · 1:00 · 2:30` im Leerlauf, `2:59` + `-15s`/`+15s`/`Weiter` im Lauf).
+
+### C. Heute, Fortschritt & Pläne
+- [ ] **Heute:** Kein Balken unter `Aktivität`, einheitliche Tages-Pills (`Oberkörper 1`, `Unterkörper 2 ✓`), kein `(i)` neben `Deload`.
+- [ ] **Fortschritt & Pläne:** Keine `(i)`-Buttons, dünne Volumen-Balken ohne überladene Zahlenachse, normal lesbare Kraftverlauf-Zeilen, schlichtes `+ Neuer Plan` oben rechts.

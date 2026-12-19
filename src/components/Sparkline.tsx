@@ -12,13 +12,13 @@ interface SparklineProps {
 export function Sparkline({
   points,
   height = 88,
-  accentColor = '#EDEAE4',
+  accentColor = '#F5F5F7',
 }: SparklineProps) {
   if (points.length === 0) {
     return (
       <div
         style={{ height }}
-        className="flex items-center justify-center rounded-lg bg-[#1C1B19] border border-[#2C2B27] text-xs text-[#918E86]"
+        className="flex items-center justify-center rounded-xl bg-[#1A1A1E] text-[14px] text-[#8E8E93]"
       >
         Noch keine Datenpunkte
       </div>
@@ -45,7 +45,7 @@ export function Sparkline({
   const polyline = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
 
   return (
-    <div className="rounded-lg bg-[#1C1B19] border border-[#2C2B27] p-2.5">
+    <div className="rounded-xl bg-[#1A1A1E] p-3">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full overflow-visible"
@@ -58,7 +58,7 @@ export function Sparkline({
           y1={padY}
           x2={width - padX}
           y2={padY}
-          stroke="#2C2B27"
+          stroke="#26262B"
           strokeDasharray="2 4"
           strokeWidth="1"
         />
@@ -67,7 +67,7 @@ export function Sparkline({
           y1={height - padY}
           x2={width - padX}
           y2={height - padY}
-          stroke="#2C2B27"
+          stroke="#26262B"
           strokeDasharray="2 4"
           strokeWidth="1"
         />
@@ -89,13 +89,13 @@ export function Sparkline({
             cx={c.x}
             cy={c.y}
             r={idx === coords.length - 1 ? 3.5 : 2.25}
-            fill={idx === coords.length - 1 ? accentColor : '#1C1B19'}
+            fill={idx === coords.length - 1 ? accentColor : '#1A1A1E'}
             stroke={accentColor}
             strokeWidth="1.8"
           />
         ))}
       </svg>
-      <div className="flex items-center justify-between text-[11px] text-[#918E86] font-mono tabular-nums px-1 pt-1">
+      <div className="flex items-center justify-between text-[13px] text-[#8E8E93] tabular-nums px-1 pt-1.5">
         <span>{points[0].label}</span>
         <span>
           {minVal.toFixed(1).replace('.', ',')} – {maxVal.toFixed(1).replace('.', ',')} kg

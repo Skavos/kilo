@@ -31,7 +31,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
   const [editingExcludeId, setEditingExcludeId] = useState<string | null>(null);
   const [excludeReasonDraft, setExcludeReasonDraft] = useState('');
 
-  // Excluded (Blacklist) exercises are placed cleanly at the BOTTOM of the main list
+  // Excluded exercises are placed cleanly at the BOTTOM of the main list
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return exercises
@@ -122,19 +122,19 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
       {/* Top Action Row */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#5E5C56] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#6E6E73] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Übung oder Muskel suchen..."
-            className="w-full min-h-[44px] pl-9 pr-3 rounded-md bg-[#242320] border border-transparent focus:border-[#EDEAE4] text-sm text-[#EDEAE4] placeholder:text-[#5E5C56] focus:outline-none"
+            className="w-full min-h-[46px] pl-10 pr-3 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] text-[15px] text-[#F5F5F7] placeholder:text-[#6E6E73] focus:outline-none"
           />
         </div>
         <button
           type="button"
           onClick={() => setShowCreateForm((prev) => !prev)}
-          className="min-h-[44px] px-3 rounded-lg bg-[#EDEAE4] hover:bg-[#DDD9D0] text-[#141312] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors"
+          className="min-h-[46px] px-3.5 rounded-lg bg-[#242429] hover:bg-[#2C2C32] text-[#F5F5F7] text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors"
         >
           <Plus className="w-4 h-4" />
           Eigene
@@ -142,24 +142,21 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
       </div>
 
       {/* Filter Row */}
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="text-[#918E86]">
-          <span className="font-mono tabular-nums">{exercises.length}</span> Übungen ·{' '}
-          <span className="font-mono tabular-nums">{excludedCount}</span> gesperrt
+      <div className="flex items-center justify-between gap-2 text-[13px]">
+        <span className="text-[#8E8E93] tabular-nums">
+          {exercises.length} Übungen · {excludedCount} gesperrt
         </span>
         <button
           type="button"
           onClick={() => setShowExcludedOnly((prev) => !prev)}
-          className={`min-h-[34px] px-2.5 rounded-md border inline-flex items-center gap-1.5 transition-colors ${
+          className={`min-h-[36px] px-3 rounded-lg inline-flex items-center gap-1.5 tabular-nums transition-colors ${
             showExcludedOnly
-              ? 'bg-[#EDEAE4] border-[#EDEAE4] text-[#141312] font-semibold'
-              : 'bg-transparent border-[#2C2B27] text-[#918E86] hover:text-[#EDEAE4]'
+              ? 'bg-[#242429] text-[#F5F5F7] font-semibold'
+              : 'bg-[#1A1A1E] text-[#8E8E93] hover:text-[#F5F5F7]'
           }`}
         >
           <Ban className="w-3.5 h-3.5" />
-          <span>
-            Gesperrt (<span className="font-mono tabular-nums">{excludedCount}</span>)
-          </span>
+          <span>Gesperrt ({excludedCount})</span>
         </button>
       </div>
 
@@ -167,27 +164,27 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
       {showCreateForm && (
         <form
           onSubmit={handleCreateExercise}
-          className="rounded-lg bg-[#1C1B19] border border-[#2C2B27] p-4 space-y-4"
+          className="rounded-xl bg-[#1A1A1E] p-4 space-y-4"
         >
-          <h3 className="text-sm font-bold tracking-[-0.02em] text-[#EDEAE4]">
+          <h3 className="text-[17px] font-semibold text-[#F5F5F7]">
             Eigene Übung erstellen
           </h3>
 
-          <div className="space-y-1">
-            <label className="block text-xs font-medium text-[#918E86]">1. Name</label>
+          <div className="space-y-1.5">
+            <label className="block text-[13px] text-[#8E8E93]">1. Name</label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="z. B. Chest Press Gym80"
-              className="w-full min-h-[44px] px-3 rounded-md bg-[#242320] border border-transparent focus:border-[#EDEAE4] text-sm text-[#EDEAE4] placeholder:text-[#5E5C56] focus:outline-none"
+              className="w-full min-h-[46px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[15px] text-[#F5F5F7] placeholder:text-[#6E6E73] focus:outline-none"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="block text-xs font-medium text-[#918E86]">
-              2. Hauptmuskel (<span className="font-mono tabular-nums">1,0</span>) & optionale Hilfsmuskeln (je <span className="font-mono tabular-nums">0,5</span>)
+            <label className="block text-[13px] text-[#8E8E93] tabular-nums">
+              2. Hauptmuskel (1,0) & optionale Hilfsmuskeln (je 0,5)
             </label>
             <select
               value={primaryMuscle}
@@ -195,10 +192,10 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                 setPrimaryMuscle(e.target.value);
                 setSecondaryMuscles((prev) => prev.filter((m) => m !== e.target.value));
               }}
-              className="w-full min-h-[44px] px-3 rounded-md bg-[#242320] border border-[#2C2B27] text-sm text-[#EDEAE4]"
+              className="w-full min-h-[46px] px-3 rounded-lg bg-[#242429] text-[15px] text-[#F5F5F7]"
             >
               {MUSCLE_GROUPS.map((m) => (
-                <option key={m} value={m} className="bg-[#1C1B19]">
+                <option key={m} value={m} className="bg-[#1A1A1E]">
                   {m}
                 </option>
               ))}
@@ -211,10 +208,10 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                     key={m}
                     type="button"
                     onClick={() => toggleSecondary(m)}
-                    className={`min-h-[34px] px-2.5 rounded-md border text-[11px] font-medium transition-colors ${
+                    className={`min-h-[36px] px-2.5 rounded-lg text-[13px] font-medium transition-colors ${
                       active
-                        ? 'bg-[#EDEAE4] border-[#EDEAE4] text-[#141312]'
-                        : 'bg-[#242320] border-[#2C2B27] text-[#918E86]'
+                        ? 'bg-[#F5F5F7] text-[#0D0D0F]'
+                        : 'bg-[#242429] text-[#8E8E93]'
                     }`}
                   >
                     {m}
@@ -224,17 +221,17 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="block text-xs font-medium text-[#918E86]">
+          <div className="space-y-1.5">
+            <label className="block text-[13px] text-[#8E8E93]">
               3. Bewegungsmuster (für Tauschen)
             </label>
             <select
               value={movementPattern}
               onChange={(e) => setMovementPattern(e.target.value as MovementPattern)}
-              className="w-full min-h-[44px] px-3 rounded-md bg-[#242320] border border-[#2C2B27] text-sm text-[#EDEAE4]"
+              className="w-full min-h-[46px] px-3 rounded-lg bg-[#242429] text-[15px] text-[#F5F5F7]"
             >
               {(Object.keys(MOVEMENT_PATTERN_LABELS) as MovementPattern[]).map((key) => (
-                <option key={key} value={key} className="bg-[#1C1B19]">
+                <option key={key} value={key} className="bg-[#1A1A1E]">
                   {MOVEMENT_PATTERN_LABELS[key]}
                 </option>
               ))}
@@ -242,17 +239,17 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
           </div>
 
           <div className="space-y-2">
-            <span className="block text-xs font-medium text-[#918E86]">
+            <span className="block text-[13px] text-[#8E8E93]">
               4. Typ & Eigengewicht
             </span>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setIsCompound(true)}
-                className={`min-h-[44px] rounded-md border text-xs font-semibold transition-colors ${
+                className={`min-h-[44px] rounded-lg text-[14px] font-semibold transition-colors ${
                   isCompound
-                    ? 'bg-[#EDEAE4] border-[#EDEAE4] text-[#141312]'
-                    : 'bg-[#242320] border-[#2C2B27] text-[#918E86]'
+                    ? 'bg-[#F5F5F7] text-[#0D0D0F]'
+                    : 'bg-[#242429] text-[#8E8E93]'
                 }`}
               >
                 Verbundübung
@@ -260,21 +257,21 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
               <button
                 type="button"
                 onClick={() => setIsCompound(false)}
-                className={`min-h-[44px] rounded-md border text-xs font-semibold transition-colors ${
+                className={`min-h-[44px] rounded-lg text-[14px] font-semibold transition-colors ${
                   !isCompound
-                    ? 'bg-[#EDEAE4] border-[#EDEAE4] text-[#141312]'
-                    : 'bg-[#242320] border-[#2C2B27] text-[#918E86]'
+                    ? 'bg-[#F5F5F7] text-[#0D0D0F]'
+                    : 'bg-[#242429] text-[#8E8E93]'
                 }`}
               >
                 Isolation
               </button>
             </div>
-            <label className="flex items-center gap-2.5 p-2.5 rounded-md bg-[#242320] border border-[#2C2B27] text-xs text-[#EDEAE4] cursor-pointer">
+            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#242429] text-[14px] text-[#F5F5F7] cursor-pointer">
               <input
                 type="checkbox"
                 checked={isBodyweight}
                 onChange={(e) => setIsBodyweight(e.target.checked)}
-                className="accent-[#EDEAE4] w-4 h-4"
+                className="accent-[#F5F5F7] w-4 h-4"
               />
               <span>Eigengewicht (Steigerung über Wdh.)</span>
             </label>
@@ -282,7 +279,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
 
           {!isBodyweight && (
             <div className="space-y-2">
-              <span className="block text-xs font-medium text-[#918E86]">
+              <span className="block text-[13px] text-[#8E8E93]">
                 5. Gewichtsstufen & optionales Gerätelimit
               </span>
               <div className="grid grid-cols-3 gap-2">
@@ -291,10 +288,10 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                     key={inc}
                     type="button"
                     onClick={() => setMinIncrementKg(inc)}
-                    className={`min-h-[44px] rounded-md border text-xs font-semibold font-mono tabular-nums transition-colors ${
+                    className={`min-h-[44px] rounded-lg text-[14px] font-semibold tabular-nums transition-colors ${
                       minIncrementKg === inc
-                        ? 'bg-[#EDEAE4] border-[#EDEAE4] text-[#141312]'
-                        : 'bg-[#242320] border-[#2C2B27] text-[#918E86]'
+                        ? 'bg-[#F5F5F7] text-[#0D0D0F]'
+                        : 'bg-[#242429] text-[#8E8E93]'
                     }`}
                   >
                     {inc.toString().replace('.', ',')} kg
@@ -306,7 +303,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                 value={customStepsInput}
                 onChange={(e) => setCustomStepsInput(e.target.value)}
                 placeholder="Optional explizite Stufen, z. B. 8.75, 13.75, 16.25"
-                className="w-full min-h-[44px] px-3 rounded-md bg-[#242320] border border-transparent focus:border-[#EDEAE4] text-xs text-[#EDEAE4] font-mono tabular-nums placeholder:font-sans placeholder:text-[#5E5C56] focus:outline-none"
+                className="w-full min-h-[44px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[14px] text-[#F5F5F7] tabular-nums placeholder:text-[#6E6E73] focus:outline-none"
               />
               <input
                 type="text"
@@ -314,7 +311,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                 value={maxWeightInput}
                 onChange={(e) => setMaxWeightInput(e.target.value)}
                 placeholder="Optional Gerätelimit max. kg, z. B. 105"
-                className="w-full min-h-[44px] px-3 rounded-md bg-[#242320] border border-transparent focus:border-[#EDEAE4] text-xs text-[#EDEAE4] font-mono tabular-nums placeholder:font-sans placeholder:text-[#5E5C56] focus:outline-none"
+                className="w-full min-h-[44px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[14px] text-[#F5F5F7] tabular-nums placeholder:text-[#6E6E73] focus:outline-none"
               />
             </div>
           )}
@@ -323,22 +320,22 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
             <button
               type="button"
               onClick={() => setShowCreateForm(false)}
-              className="min-h-[48px] rounded-lg bg-[#242320] border border-[#2C2B27] text-xs font-medium text-[#918E86]"
+              className="min-h-[48px] rounded-xl bg-[#242429] text-[15px] font-medium text-[#8E8E93]"
             >
               Abbrechen
             </button>
             <button
               type="submit"
-              className="min-h-[48px] rounded-lg bg-[#EDEAE4] hover:bg-[#DDD9D0] text-xs font-bold text-[#141312] transition-colors"
+              className="min-h-[48px] rounded-xl bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[15px] font-semibold text-[#0D0D0F] transition-colors"
             >
-              Übung speichern
+              Speichern
             </button>
           </div>
         </form>
       )}
 
       {/* Flat Dense List separated by fine 1px lines */}
-      <div className="divide-y divide-[#2C2B27] border-t border-[#2C2B27]">
+      <div className="divide-y divide-[#26262B] border-t border-[#26262B]">
         {filtered.map((ex) => {
           const isEditingExclude = editingExcludeId === ex.id;
           const weightMeta = ex.isBodyweight
@@ -346,35 +343,26 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
             : `±${ex.minIncrementKg.toString().replace('.', ',')} kg`;
 
           return (
-            <div key={ex.id} className="py-2.5 space-y-2">
+            <div key={ex.id} className="py-3 space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`text-sm font-medium truncate ${
-                        ex.isExcluded ? 'text-[#5E5C56]' : 'text-[#EDEAE4]'
+                      className={`text-[15px] font-medium truncate ${
+                        ex.isExcluded ? 'text-[#6E6E73]' : 'text-[#F5F5F7]'
                       }`}
                     >
                       {ex.name}
                     </span>
                     {ex.isExcluded && (
-                      <span className="px-1.5 py-0.5 rounded-md bg-[#1C1B19] border border-[#2C2B27] text-[10px] font-medium text-[#5E5C56] shrink-0">
+                      <span className="px-2 py-0.5 rounded-md bg-[#1A1A1E] text-[13px] text-[#6E6E73] shrink-0">
                         Gesperrt
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-[#918E86] truncate mt-0.5">
-                    {ex.primaryMuscle} · {ex.isCompound ? 'Verbund' : 'Isolation'} ·{' '}
-                    <span className="font-mono tabular-nums">{weightMeta}</span>
-                    {ex.maxWeightKg ? (
-                      <>
-                        {' '}
-                        · max.{' '}
-                        <span className="font-mono tabular-nums">
-                          {ex.maxWeightKg} kg
-                        </span>
-                      </>
-                    ) : null}
+                  <div className="text-[13px] text-[#8E8E93] tabular-nums truncate mt-0.5">
+                    {ex.primaryMuscle} · {ex.isCompound ? 'Verbund' : 'Isolation'} · {weightMeta}
+                    {ex.maxWeightKg ? ` · max. ${ex.maxWeightKg} kg` : ''}
                   </div>
                 </div>
 
@@ -393,7 +381,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                       ? `${ex.name} wieder freigeben`
                       : `${ex.name} sperren`
                   }
-                  className="min-h-[36px] px-2 rounded-md text-xs font-medium text-[#5E5C56] hover:text-[#EDEAE4] shrink-0 inline-flex items-center gap-1 transition-colors"
+                  className="min-h-[38px] px-2 rounded-lg text-[13px] font-medium text-[#8E8E93] hover:text-[#F5F5F7] shrink-0 inline-flex items-center gap-1 transition-colors"
                 >
                   {ex.isExcluded ? (
                     <>
@@ -416,13 +404,13 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                     value={excludeReasonDraft}
                     onChange={(e) => setExcludeReasonDraft(e.target.value)}
                     placeholder="Optionaler Grund (z. B. Verletzungshistorie)"
-                    className="w-full min-h-[38px] px-2.5 rounded-md bg-[#242320] border border-transparent focus:border-[#EDEAE4] text-xs text-[#EDEAE4] placeholder:text-[#5E5C56] focus:outline-none"
+                    className="w-full min-h-[42px] px-3 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] text-[14px] text-[#F5F5F7] placeholder:text-[#6E6E73] focus:outline-none"
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setEditingExcludeId(null)}
-                      className="min-h-[38px] rounded-md bg-[#242320] border border-[#2C2B27] text-xs text-[#918E86]"
+                      className="min-h-[40px] rounded-lg bg-[#1A1A1E] text-[14px] text-[#8E8E93]"
                     >
                       Abbrechen
                     </button>
@@ -431,7 +419,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                       onClick={() =>
                         void handleConfirmExclude(ex, true, excludeReasonDraft)
                       }
-                      className="min-h-[38px] rounded-md bg-[#EDEAE4] hover:bg-[#DDD9D0] text-xs font-bold text-[#141312] transition-colors"
+                      className="min-h-[40px] rounded-lg bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[14px] font-semibold text-[#0D0D0F] transition-colors"
                     >
                       Ausschließen
                     </button>

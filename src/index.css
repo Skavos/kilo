@@ -1,32 +1,31 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
-  --color-canvas: #141312;
-  --color-surface: #1C1B19;
-  --color-input: #242320;
-  --color-hairline: #2C2B27;
-  --color-ink-primary: #EDEAE4;
-  --color-ink-secondary: #918E86;
-  --color-ink-muted: #5E5C56;
-  --color-signal: #E85D2A;
-  --color-semantic-green: #3FA36C;
-  --color-semantic-amber: #D97706;
+  --color-canvas: #0D0D0F;
+  --color-surface: #1A1A1E;
+  --color-active-surface: #242429;
+  --color-hairline: #26262B;
+  --color-ink-primary: #F5F5F7;
+  --color-ink-secondary: #8E8E93;
+  --color-ink-muted: #6E6E73;
+  --color-status-green: #34C759;
+  --color-status-green-muted: #2EA043;
+  --color-status-green-bg: #16261B;
+  --color-status-amber: #D97706;
 }
 
 :root {
   color-scheme: dark;
-  --bg-canvas: #141312;
-  --bg-surface: #1C1B19;
-  --bg-input: #242320;
-  --border-subtle: #2C2B27;
-  --text-primary: #EDEAE4;
-  --text-secondary: #918E86;
-  --text-muted: #5E5C56;
-  --accent-signal: #E85D2A;
-  --accent-done: #3FA36C;
+  --bg-canvas: #0D0D0F;
+  --bg-surface: #1A1A1E;
+  --bg-active-surface: #242429;
+  --border-subtle: #26262B;
+  --text-primary: #F5F5F7;
+  --text-secondary: #8E8E93;
+  --text-muted: #6E6E73;
+  --accent-done: #34C759;
   --accent-warn: #D97706;
 }
 
@@ -36,9 +35,10 @@
 
 html,
 body {
-  background-color: #141312;
-  color: #EDEAE4;
+  background-color: #0D0D0F;
+  color: #F5F5F7;
   font-family: var(--font-sans);
+  font-size: 15px;
   overscroll-behavior-y: none;
   margin: 0;
   padding: 0;
@@ -60,19 +60,19 @@ input[type='number'] {
 
 @keyframes ambient-border-pulse {
   0% {
-    box-shadow: inset 0 0 0 0px rgba(232, 93, 42, 0);
+    box-shadow: inset 0 0 0 0px rgba(245, 245, 247, 0);
   }
   18% {
-    box-shadow: inset 0 0 0 4px rgba(232, 93, 42, 0.9);
+    box-shadow: inset 0 0 0 3px rgba(245, 245, 247, 0.55);
   }
   45% {
-    box-shadow: inset 0 0 0 1px rgba(232, 93, 42, 0.2);
+    box-shadow: inset 0 0 0 1px rgba(245, 245, 247, 0.12);
   }
   70% {
-    box-shadow: inset 0 0 0 4px rgba(232, 93, 42, 0.9);
+    box-shadow: inset 0 0 0 3px rgba(245, 245, 247, 0.55);
   }
   100% {
-    box-shadow: inset 0 0 0 0px rgba(232, 93, 42, 0);
+    box-shadow: inset 0 0 0 0px rgba(245, 245, 247, 0);
   }
 }
 
