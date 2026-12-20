@@ -20,6 +20,11 @@ import {
   isSecondaryMuscleGroup,
 } from '../volume';
 import { removeSetFromDraft, toggleSetTypeInDraft } from '../workoutDraft';
+import {
+  buildWeekSchedule,
+  derivePlanDayShortLabel,
+  movePlanDayForWeek,
+} from '../weekSchedule';
 import type {
   ActiveWorkoutSetDraft,
   AppSettings,
@@ -719,5 +724,91 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
     for (const s of swaps) {
       expect(s.reasonTag ?? '').not.toContain('Stabil & effizient');
     }
+  });
+
+  it('builds 7-day Mo–So schedule with BJJ/rest detection and 1-tap weekly rescheduling/swapping', () => {
+    const days: PlanDay[] = [
+      { id: 'd-ok1', planId: 'p1', name: 'Oberkörper 1', orderIndex: 0, defaultWeekday: 1, shortLabel: 'OK 1', exercises: [], updatedAt: '', isDeleted: false },
+      { id: 'd-uk1', planId: 'p1', name: 'Unterkörper 1', orderIndex: 1, defaultWeekday: 2, shortLabel: 'UK 1', exercises: [], updatedAt: '', isDeleted: false },
+      { id: 'd-uk2', planId: 'p1', name: 'Unterkörper 2', orderIndex: 2, defaultWeekday: 5, shortLabel: 'UK 2', exercises: [], updatedAt: '', isDeleted: false },
+      { id: 'd-ok2', planId: 'p1', name: 'Oberkörper 2', orderIndex: 3, defaultWeekday: 6, shortLabel: 'OK 2', exercises: [], updatedAt: '', isDeleted: false },
+    ];
+    const settings: AppSettings = {
+      id: 'default',
+      weeklyGymTarget: 4,
+      enableExternalLoad: true,
+      externalLoadLabel: 'BJJ',
+      weeklyExternalTarget: 2,
+      defaultExternalIntensity: 'hard_sparring',
+      plannedExternalSchedule: [
+        { dayOfWeek: 4, timeLabel: '17:00–19:00' },
+        { dayOfWeek: 0, timeLabel: '12:00–14:00' },
+      ],
+      pauseRanges: [],
+      wakeLockEnabled: true,
+      soundEnabled: true,
+      hapticsEnabled: true,
+      notificationsEnabled: false,
+      defaultWarmupRestSec: 45,
+      defaultIsolationRestSec: 75,
+      defaultCompoundRestSec: 150,
+      updatedAt: '',
+      isDeleted: false,
+    };
+
+    // Wednesday (rest day) 2026-04-08
+    const wed = new Date(2026, 3, 8, 12, 0, 0);
+    const monDone: WorkoutSession = {
+      id: 's-mon',
+      dateUtc: new Date(2026, 3, 6, 18, 0, 0).toISOString(),
+      type: 'gym',
+      planDayId: 'd-ok1',
+      planDayName: 'Oberkörper 1',
+      isDeload: false,
+      completedAt: new Date(2026, 3, 6, 19, 0, 0).toISOString(),
+      updatedAt: '',
+      isDeleted: false,
+    };
+    const wedSched = buildWeekSchedule({ planDays: days, sessions: [monDone], settings, now: wed });
+    expect(wedSched.slots.map((s) => `${s.weekdayLabel}:${s.shortLabel}`)).toEqual([
+      'Mo:OK 1',
+      'Di:UK 1',
+      'Mi:—',
+      'Do:BJJ',
+      'Fr:UK 2',
+      'Sa:OK 2',
+      'So:BJJ',
+    ]);
+    expect(wedSched.todayStatus.kind).toBe('rest');
+    expect(wedSched.slots[0].isCompleted).toBe(true);
+    // Next upcoming uncompleted gym day from Wed is Fr (UK 2)
+    expect(wedSched.nextRecommendedPlanDay?.id).toBe('d-uk2');
+
+    // Move UK 1 from Tue (2) to Wed (3) for this week only
+    const overrides = movePlanDayForWeek({
+      planDayId: 'd-uk1',
+      targetWeekday: 3,
+      planDays: days,
+      settings,
+      now: wed,
+    });
+    const movedSched = buildWeekSchedule({
+      planDays: days,
+      sessions: [monDone],
+      settings: { ...settings, weekScheduleOverrides: overrides },
+      now: wed,
+    });
+    expect(movedSched.slots[1].shortLabel).toBe('—');
+    expect(movedSched.slots[2].planDay?.id).toBe('d-uk1');
+    expect(movedSched.todayStatus.kind).toBe('gym');
+    expect(movedSched.nextRecommendedPlanDay?.id).toBe('d-uk1');
+
+    // Sunday BJJ day detection
+    const sun = new Date(2026, 3, 12, 10, 0, 0);
+    const sunSched = buildWeekSchedule({ planDays: days, sessions: [monDone], settings, now: sun });
+    expect(sunSched.todayStatus.kind).toBe('external');
+    expect(sunSched.todayStatus.label).toBe('Heute: BJJ');
+    expect(sunSched.todayStatus.detail).toBe('12:00–14:00');
+    expect(derivePlanDayShortLabel({ name: 'Ganzkörper A' })).toBe('GK A');
   });
 });

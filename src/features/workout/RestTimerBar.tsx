@@ -39,14 +39,14 @@ export function RestTimerBar({
             <button
               type="button"
               onClick={() => onStart(60, 'Kurzpause')}
-              className="min-h-[42px] px-3.5 rounded-lg bg-[#1A1A1E] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums active:scale-95 transition-all"
+              className="min-h-[42px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums active:scale-95 transition-all"
             >
               1:00
             </button>
             <button
               type="button"
               onClick={() => onStart(150, 'Pause')}
-              className="min-h-[42px] px-3.5 rounded-lg bg-[#1A1A1E] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums active:scale-95 transition-all"
+              className="min-h-[42px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums active:scale-95 transition-all"
             >
               2:30
             </button>
@@ -56,7 +56,7 @@ export function RestTimerBar({
     );
   }
 
-  const digitColor = isWarning ? 'text-[#D97706]' : 'text-[#F5F5F7]';
+  const digitColor = isWarning ? 'text-[#F59E0B]' : 'text-[#F5F5F7]';
 
   return (
     <div
@@ -64,7 +64,7 @@ export function RestTimerBar({
       aria-label="Pausen-Timer"
       className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-[#0D0D0F]/95 backdrop-blur-md border-t border-[#26262B] pb-safe"
     >
-      <div className="px-4 py-3 flex items-center justify-between gap-3">
+      <div className="px-4 py-3 flex items-center justify-between gap-2.5">
         <div className="flex flex-col min-w-0 flex-1">
           <span className="text-[13px] text-[#8E8E93] truncate">
             {timer.justFinished
@@ -80,14 +80,14 @@ export function RestTimerBar({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {timer.isRunning ? (
             <>
               <button
                 type="button"
                 onClick={() => onAdjust(-15)}
                 aria-label="15 Sekunden weniger"
-                className="min-w-[54px] min-h-[44px] px-2.5 rounded-lg bg-[#1A1A1E] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums inline-flex items-center justify-center gap-0.5 active:scale-95 transition-all"
+                className="min-w-[50px] min-h-[44px] px-2 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums inline-flex items-center justify-center gap-0.5 active:scale-95 transition-all"
               >
                 <Minus className="w-3.5 h-3.5" />
                 15s
@@ -96,7 +96,7 @@ export function RestTimerBar({
                 type="button"
                 onClick={() => onAdjust(15)}
                 aria-label="15 Sekunden mehr"
-                className="min-w-[54px] min-h-[44px] px-2.5 rounded-lg bg-[#1A1A1E] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums inline-flex items-center justify-center gap-0.5 active:scale-95 transition-all"
+                className="min-w-[50px] min-h-[44px] px-2 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums inline-flex items-center justify-center gap-0.5 active:scale-95 transition-all"
               >
                 <Plus className="w-3.5 h-3.5" />
                 15s
@@ -105,7 +105,7 @@ export function RestTimerBar({
                 type="button"
                 onClick={onSkip}
                 aria-label="Pause überspringen"
-                className="min-h-[44px] px-3.5 rounded-lg bg-[#242429] hover:bg-[#2E2E35] text-[#F5F5F7] text-[14px] font-medium active:scale-95 transition-all"
+                className="min-h-[44px] px-3.5 rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[#090D0A] text-[14px] font-semibold active:scale-95 transition-all"
               >
                 Weiter
               </button>
@@ -114,7 +114,7 @@ export function RestTimerBar({
             <button
               type="button"
               onClick={onSkip}
-              className="min-h-[44px] px-4 rounded-lg bg-[#242429] hover:bg-[#2E2E35] text-[#F5F5F7] text-[14px] font-medium active:scale-95 transition-all"
+              className="min-h-[44px] px-4 rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[#090D0A] text-[14px] font-semibold active:scale-95 transition-all"
             >
               Weiter
             </button>

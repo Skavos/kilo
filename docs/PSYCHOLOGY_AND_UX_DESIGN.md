@@ -1,4 +1,4 @@
-# Psychologische Architektur & UX-Design von „kilo“ (v2.0)
+# Psychologische Architektur & UX-Design von „kilo“ (v2.1)
 
 Dieses Dokument beschreibt **warum** jede Funktion und jedes visuelle Detail in `kilo` genau so gestaltet ist. Es dient als Evaluationsgrundlage, um Design- und Verhaltensentscheidungen im realen Gym-Alltag kritisch zu prüfen.
 
@@ -77,18 +77,17 @@ Trainings-Apps scheitern bei erfahrenen Trainierenden selten an fehlender Grundm
 - **Flach & ohne Box-in-Box:** Keine äußeren Rahmenkarten um Übungen im Workout, keine bunten Akzentlinien oder Fortschrittsbalken im Header/Timer/Aktivität, keine verstreuten `(i)`-Buttons (Begründungen stehen ruhig oben im `...`-Menü der Übung).
 - **Eigengewicht ohne `0`-kg-Rauschen:** Bei reinen Eigengewichts-Übungen wird die `kg`-Spalte ausgeblendet und nur bei Bedarf über `+ Zusatzgewicht` eingeblendet.
 
-### 3.2 C.R.A.P.-Regeln & Farbpalette (v2.0)
-1. **Contrast (Neutrales Native-Dark-Mode-Grau — kein Orange, kein Blau):**
+### 3.2 C.R.A.P.-Regeln & Farbpalette (v2.1)
+1. **Contrast (Neutrales Dark-Mode-Anthrazit + EIN eindeutiger grüner Akzent `#22C55E`):**
    - Canvas / App-Hintergrund: `#0D0D0F`
-   - Subtile Eingabefelder & Sekundärflächen: `#1A1A1E`
-   - Aktive Input-Fläche (nächster offener Satz) & aktive Pills: `#242429`
+   - Subtile Eingabefelder & Sekundärflächen: `#18181B`
+   - Aktive Input-Fläche (nächster offener Satz): `#242429`
    - Feine Trennlinien: `#26262B`
-   - Primärtext & Primär-Buttons: **`#F5F5F7`** (Text auf Primär-Button `#0D0D0F`, Hover `#E5E5EA`)
-   - Sekundärtext: `#8E8E93`, inaktive Tabs / Platzhalter: `#6E6E73`, erledigte Sätze: `#A1A1AA`
-   - Gedämpftes Status-Grün (`#34C759` / `#2EA043`) ausschließlich für abgehakte Sätze (auf `#16261B`) und „Im Ziel“ im Wochenvolumen.
-   - Gedämpftes Amber (`#D97706`) ausschließlich für Timer `< 10 s` und dezente kleine Warn-Icons.
-2. **Repetition („Gleiches gleich, Unterschiedliches unterschiedlich“):**
-   - Einheitliche Tages-Pills auf „Heute“, einheitliche native Bottom-Navigation (aktiv weiß `#F5F5F7`, inaktiv `#6E6E73`, ohne Balkenlinie), schlichtes Text-Layout im Workout (`Satz | Vorher | [kg] | Wdh.`).
+   - Primärtext: `#F5F5F7`, Sekundärtext: `#8E8E93`, inaktive Tabs / Platzhalter: `#71717A`, erledigte Sätze: `#A1A1AA`
+   - **Einziges klares Grün (`#22C55E`, Hover `#16A34A`, Text `#090D0A`, Tint `rgba(34, 197, 94, 0.14)`):** Primär-CTA (`Training starten`), aktiver Bottom-Tab (3 Tabs: `Heute | Pläne | Fortschritt`), aktive Toggles/Segmente/Wochentag, abgehakte Sätze (auf dezentem Tint, SEEV-konform) und Wochenvolumen im Zielkorridor `10–16`.
+   - **Amber (`#F59E0B`)** ausschließlich für Timer `< 10 s` und dezente Warn-Icons.
+2. **Repetition („Gleiches gleich, Unterschiedliches unterschiedlich“) & null horizontales Abschneiden:**
+   - Vollbreiter 7-Spalten-Wochenstreifen (`Mo–So`, `grid-cols-7`), 2×2-Raster im Workout-`...`-Menü (`grid-cols-2`), 3-Tab-Bottom-Navigation plus einheitliches Zahnrad-Icon oben rechts für Einstellungen.
 3. **Alignment:**
    - Einspaltiges Layout (`max-w-[480px]`), strenge linke Kante, primäre CTAs linksbündig mit rechtsbündigem Icon, durchgängig `tabular-nums`.
 4. **Proximity:**

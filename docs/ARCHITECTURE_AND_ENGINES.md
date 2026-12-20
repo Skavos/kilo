@@ -1,4 +1,4 @@
-# Architektur, Datenmodell & Sportwissenschaftliche Engines (v2.0)
+# Architektur, Datenmodell & Sportwissenschaftliche Engines (v2.1)
 
 Dieses Dokument beschreibt die technische Struktur von `kilo` sowie die exakten Algorithmen der reinen Engine-Module unter `src/engine/`.
 
@@ -13,7 +13,7 @@ Definiert in [database.ts](file:///c:/Users/user/devbr/kilo/src/db/database.ts) 
 | `exercises` | Übungsbibliothek (~50+ Seed-Übungen + eigene): `movementPattern`, `isCompound`, `isBodyweight`, `primaryMuscle`, `secondaryMuscles[]`, `sfrTier`, `gripDemand`, `defaultRestSec`, `minIncrementKg`, `weightStepsKg?`, `maxWeightKg?` (z. B. `105` bei `Adduktoren`), `pinnedNote?`, `isCustom`, `isExcluded`, `excludeReason?`. |
 | `gymProfiles` | Studio-Profile: `name`, `exerciseOverrides` (Geräteverfügbarkeit, `minIncrementKg`, `weightStepsKg`, `maxWeightKg` pro Gerät). |
 | `plans` | Trainingspläne (`name`, `isActive`). |
-| `planDays` | Tage eines Plans mit `orderIndex` und `exercises[]` (`exerciseId`, `warmupSets[]`, `targetSets`, `repMin`, `repMax`, `targetRir`, `progressionMode`, `defaultRestSec?`, `initialWeightKg?`). |
+| `planDays` | Tage eines Plans mit `orderIndex`, optionalem `defaultWeekday?` (`1=Mo..0=So`, `null=Flexibel`), `shortLabel?` (`OK 1`, `UK 1`, …) und `exercises[]` (`exerciseId`, `warmupSets[]`, `targetSets`, `repMin`, `repMax`, `targetRir`, `progressionMode`, `defaultRestSec?`, `initialWeightKg?`). |
 | `workoutSessions` | Protokollierte Einheiten (`dateUtc`, `type: 'gym' \| 'external_load'`, `planDayId?`, `gymProfileId?`, `externalIntensity?`, `isDeload`, `completedAt?`). |
 | `setLogs` | Einzelne Sätze (`sessionId`, `exerciseId`, `plannedExerciseId`, `setIndex`, `setType: 'warmup' \| 'work'`, `weightKg`, `reps`, `rir?`, `e1rmEst`, `sessionNote?`). Das optionale Feld `jointFlag?` bleibt aus Kompatibilitätsgründen im Typ erhalten, hat aber keinerlei UI- oder Logik-Effekt. Die getrennte Speicherung von `exerciseId` und `plannedExerciseId` hält Swaps und Stammübungen in allen Auswertungen sauber auseinander. |
 | `settings` | Globale Einstellungen (`weeklyGymTarget`, `enableExternalLoad`, `externalLoadLabel`, `weeklyExternalTarget`, `plannedExternalSchedule[]`, `pauseRanges[]`, Audio/Haptik/WakeLock/Notifications, Standard-Pausenzeiten). |

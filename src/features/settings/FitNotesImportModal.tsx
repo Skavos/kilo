@@ -105,13 +105,13 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
         {resultSummary ? (
           <div className="space-y-4">
             <div className="p-4 rounded-xl bg-[#0D0D0F] flex items-start gap-2.5 text-[15px] text-[#F5F5F7]">
-              <CheckCircle2 className="w-5 h-5 text-[#34C759] shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-5 h-5 text-[#22C55E] shrink-0 mt-0.5" />
               <span>{resultSummary}</span>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="w-full min-h-[50px] rounded-xl bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[15px] font-semibold text-[#0D0D0F] transition-colors"
+              className="w-full min-h-[50px] rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] transition-colors"
             >
               Fertig
             </button>
@@ -151,14 +151,14 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
             </div>
 
             {errorMsg && (
-              <p className="text-[13px] text-[#D97706]">{errorMsg}</p>
+              <p className="text-[13px] text-[#F59E0B]">{errorMsg}</p>
             )}
 
             <button
               type="button"
               disabled={!csvText.trim()}
               onClick={() => analyzeCsv(csvText)}
-              className="w-full min-h-[50px] rounded-xl bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[15px] font-semibold text-[#0D0D0F] disabled:opacity-40 transition-colors"
+              className="w-full min-h-[50px] rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] disabled:opacity-40 transition-colors"
             >
               CSV analysieren
             </button>
@@ -225,7 +225,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
                           type="checkbox"
                           checked={confirmedWarmups.has(row.rowIndex)}
                           onChange={() => toggleWarmup(row.rowIndex)}
-                          className="accent-[#F5F5F7] w-4 h-4"
+                          className="accent-[#22C55E] w-4 h-4"
                         />
                         <span className="truncate text-[#F5F5F7] tabular-nums">
                           {row.date} · {row.exerciseName}
@@ -256,7 +256,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
               <button
                 type="button"
                 onClick={() => void handleCommit()}
-                className="min-h-[48px] rounded-xl bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[15px] font-semibold text-[#0D0D0F] transition-colors"
+                className="min-h-[48px] rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] transition-colors"
               >
                 Import starten
               </button>

@@ -9,6 +9,7 @@ import type {
   PlanDayExercise,
 } from '../types/domain';
 import { optimizeExerciseOrder } from './swap';
+import { derivePlanDayShortLabel, WEEKDAYS_MON_TO_SUN } from './weekSchedule';
 
 export interface PlanWizardInput {
   name: string;
@@ -296,6 +297,24 @@ export function buildGuidedPlan(input: PlanWizardInput): GeneratedPlanResult {
   const exercisesById = new Map(input.availableExercises.map((e) => [e.id, e]));
   const globalUsedPerPattern = new Map<string, Set<string>>();
 
+  const externalDays = new Set(
+    (input.externalSchedule ?? []).map((slot) => slot.dayOfWeek)
+  );
+  const defaultWeekdaysByCount: Record<number, number[]> = {
+    2: [1, 4],
+    3: [1, 3, 5],
+    4: [1, 2, 5, 6],
+    5: [1, 2, 3, 5, 6],
+    6: [1, 2, 3, 4, 5, 6],
+  };
+  const preferredWeekdays =
+    defaultWeekdaysByCount[orderedBlueprints.length] ?? [1, 2, 5, 6];
+  const freeWeekdays = WEEKDAYS_MON_TO_SUN.filter((d) => !externalDays.has(d));
+  const assignedWeekdays =
+    externalDays.size > 0 && freeWeekdays.length >= orderedBlueprints.length
+      ? freeWeekdays.slice(0, orderedBlueprints.length)
+      : preferredWeekdays;
+
   const days: PlanDay[] = orderedBlueprints.map((bp, dayIdx) => {
     const usedToday = new Set<string>();
     const rawSlots: PlanDayExercise[] = [];
@@ -345,6 +364,8 @@ export function buildGuidedPlan(input: PlanWizardInput): GeneratedPlanResult {
       planId,
       name: bp.name,
       orderIndex: dayIdx,
+      defaultWeekday: assignedWeekdays[dayIdx] ?? null,
+      shortLabel: derivePlanDayShortLabel({ name: bp.name }),
       exercises: optimized,
       updatedAt: ts,
       isDeleted: false,

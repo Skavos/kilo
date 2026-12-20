@@ -4,29 +4,29 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
   --color-canvas: #0D0D0F;
-  --color-surface: #1A1A1E;
+  --color-surface: #18181B;
   --color-active-surface: #242429;
   --color-hairline: #26262B;
   --color-ink-primary: #F5F5F7;
   --color-ink-secondary: #8E8E93;
-  --color-ink-muted: #6E6E73;
-  --color-status-green: #34C759;
-  --color-status-green-muted: #2EA043;
-  --color-status-green-bg: #16261B;
-  --color-status-amber: #D97706;
+  --color-ink-muted: #71717A;
+  --color-accent: #22C55E;
+  --color-accent-hover: #16A34A;
+  --color-accent-ink: #090D0A;
+  --color-status-amber: #F59E0B;
 }
 
 :root {
   color-scheme: dark;
   --bg-canvas: #0D0D0F;
-  --bg-surface: #1A1A1E;
+  --bg-surface: #18181B;
   --bg-active-surface: #242429;
   --border-subtle: #26262B;
   --text-primary: #F5F5F7;
   --text-secondary: #8E8E93;
-  --text-muted: #6E6E73;
-  --accent-done: #34C759;
-  --accent-warn: #D97706;
+  --text-muted: #71717A;
+  --accent-green: #22C55E;
+  --accent-warn: #F59E0B;
 }
 
 * {
@@ -60,19 +60,19 @@ input[type='number'] {
 
 @keyframes ambient-border-pulse {
   0% {
-    box-shadow: inset 0 0 0 0px rgba(245, 245, 247, 0);
+    box-shadow: inset 0 0 0 0px rgba(34, 197, 94, 0);
   }
   18% {
-    box-shadow: inset 0 0 0 3px rgba(245, 245, 247, 0.55);
+    box-shadow: inset 0 0 0 3px rgba(34, 197, 94, 0.65);
   }
   45% {
-    box-shadow: inset 0 0 0 1px rgba(245, 245, 247, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.16);
   }
   70% {
-    box-shadow: inset 0 0 0 3px rgba(245, 245, 247, 0.55);
+    box-shadow: inset 0 0 0 3px rgba(34, 197, 94, 0.65);
   }
   100% {
-    box-shadow: inset 0 0 0 0px rgba(245, 245, 247, 0);
+    box-shadow: inset 0 0 0 0px rgba(34, 197, 94, 0);
   }
 }
 

@@ -151,8 +151,8 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
           onClick={() => setShowExcludedOnly((prev) => !prev)}
           className={`min-h-[36px] px-3 rounded-lg inline-flex items-center gap-1.5 tabular-nums transition-colors ${
             showExcludedOnly
-              ? 'bg-[#242429] text-[#F5F5F7] font-semibold'
-              : 'bg-[#1A1A1E] text-[#8E8E93] hover:text-[#F5F5F7]'
+              ? 'bg-[#22C55E] text-[#090D0A] font-semibold'
+              : 'bg-[#18181B] text-[#8E8E93] hover:text-[#F5F5F7]'
           }`}
         >
           <Ban className="w-3.5 h-3.5" />
@@ -210,7 +210,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                     onClick={() => toggleSecondary(m)}
                     className={`min-h-[36px] px-2.5 rounded-lg text-[13px] font-medium transition-colors ${
                       active
-                        ? 'bg-[#F5F5F7] text-[#0D0D0F]'
+                        ? 'bg-[#22C55E] text-[#090D0A]'
                         : 'bg-[#242429] text-[#8E8E93]'
                     }`}
                   >
@@ -248,7 +248,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                 onClick={() => setIsCompound(true)}
                 className={`min-h-[44px] rounded-lg text-[14px] font-semibold transition-colors ${
                   isCompound
-                    ? 'bg-[#F5F5F7] text-[#0D0D0F]'
+                    ? 'bg-[#22C55E] text-[#090D0A]'
                     : 'bg-[#242429] text-[#8E8E93]'
                 }`}
               >
@@ -259,7 +259,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                 onClick={() => setIsCompound(false)}
                 className={`min-h-[44px] rounded-lg text-[14px] font-semibold transition-colors ${
                   !isCompound
-                    ? 'bg-[#F5F5F7] text-[#0D0D0F]'
+                    ? 'bg-[#22C55E] text-[#090D0A]'
                     : 'bg-[#242429] text-[#8E8E93]'
                 }`}
               >
@@ -271,7 +271,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                 type="checkbox"
                 checked={isBodyweight}
                 onChange={(e) => setIsBodyweight(e.target.checked)}
-                className="accent-[#F5F5F7] w-4 h-4"
+                className="accent-[#22C55E] w-4 h-4"
               />
               <span>Eigengewicht (Steigerung über Wdh.)</span>
             </label>
@@ -290,7 +290,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                     onClick={() => setMinIncrementKg(inc)}
                     className={`min-h-[44px] rounded-lg text-[14px] font-semibold tabular-nums transition-colors ${
                       minIncrementKg === inc
-                        ? 'bg-[#F5F5F7] text-[#0D0D0F]'
+                        ? 'bg-[#22C55E] text-[#090D0A]'
                         : 'bg-[#242429] text-[#8E8E93]'
                     }`}
                   >
@@ -326,7 +326,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
             </button>
             <button
               type="submit"
-              className="min-h-[48px] rounded-xl bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[15px] font-semibold text-[#0D0D0F] transition-colors"
+              className="min-h-[48px] rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] transition-colors"
             >
               Speichern
             </button>
@@ -419,7 +419,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                       onClick={() =>
                         void handleConfirmExclude(ex, true, excludeReasonDraft)
                       }
-                      className="min-h-[40px] rounded-lg bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[14px] font-semibold text-[#0D0D0F] transition-colors"
+                      className="min-h-[40px] rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[14px] font-semibold text-[#090D0A] transition-colors"
                     >
                       Ausschließen
                     </button>

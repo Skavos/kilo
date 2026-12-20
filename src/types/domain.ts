@@ -115,6 +115,8 @@ export interface PlanDay extends BaseEntity {
   planId: string;
   name: string;
   orderIndex: number;
+  defaultWeekday?: number | null; // 1 = Mo .. 6 = Sa, 0 = So; null = Flexibel
+  shortLabel?: string;
   exercises: PlanDayExercise[];
 }
 
@@ -155,6 +157,11 @@ export interface PauseRange {
   reason: string; // Pause | Deload | Krank | Urlaub
 }
 
+export interface WeekScheduleOverrides {
+  weekStartKey: string; // YYYY-MM-DD of Monday (local)
+  planDayWeekdays: Record<string, number>; // planDayId -> weekday (0..6)
+}
+
 export interface AppSettings extends BaseEntity {
   weeklyGymTarget: number;
   enableExternalLoad: boolean;
@@ -162,6 +169,7 @@ export interface AppSettings extends BaseEntity {
   weeklyExternalTarget: number;
   defaultExternalIntensity?: 'light_tech' | 'hard_sparring';
   plannedExternalSchedule: ExternalScheduleSlot[];
+  weekScheduleOverrides?: WeekScheduleOverrides;
   pauseRanges: PauseRange[];
   wakeLockEnabled: boolean;
   soundEnabled: boolean;

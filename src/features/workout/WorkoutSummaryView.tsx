@@ -36,7 +36,7 @@ export function WorkoutSummaryView({
         {/* Calm Header */}
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 text-[14px] font-medium text-[#8E8E93]">
-            <CheckCircle2 className="w-4 h-4 text-[#34C759]" />
+            <CheckCircle2 className="w-4 h-4 text-[#22C55E]" />
             <span>{isDeload ? 'Deload gespeichert' : 'Einheit gespeichert'}</span>
           </div>
           <h1 className="text-[26px] font-bold tracking-[-0.02em] text-[#F5F5F7]">
@@ -107,7 +107,7 @@ export function WorkoutSummaryView({
                       onClick={() =>
                         onAcceptPermanentSwap(sug.plannedExerciseId, sug.replacementExerciseId)
                       }
-                      className="min-h-[44px] rounded-lg bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[14px] font-semibold text-[#0D0D0F] transition-colors"
+                      className="min-h-[44px] rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[14px] font-semibold text-[#090D0A] transition-colors"
                     >
                       Übernehmen
                     </button>
@@ -122,7 +122,7 @@ export function WorkoutSummaryView({
       <button
         type="button"
         onClick={onDone}
-        className="w-full min-h-[54px] px-4 rounded-xl bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[#0D0D0F] text-[16px] font-semibold text-left active:scale-[0.99] transition-all"
+        className="w-full min-h-[54px] px-4 rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[#090D0A] text-[16px] font-semibold text-left active:scale-[0.99] transition-all"
       >
         Zurück zu Heute
       </button>

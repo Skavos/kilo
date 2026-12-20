@@ -161,10 +161,10 @@ export function ExerciseCard({
         <button
           type="button"
           onClick={() => setIsCollapsed(false)}
-          className="w-full min-h-[58px] px-4 py-3.5 hover:bg-[#1A1A1E]/50 flex items-center justify-between gap-3 text-left transition-colors"
+          className="w-full min-h-[58px] px-4 py-3.5 hover:bg-[#18181B]/60 flex items-center justify-between gap-3 text-left transition-colors"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-6 h-6 rounded-md bg-[#16261B] text-[#34C759] inline-flex items-center justify-center shrink-0">
+            <span className="w-6 h-6 rounded-md bg-[#22C55E]/[0.14] text-[#22C55E] inline-flex items-center justify-center shrink-0">
               <Check className="w-4 h-4" strokeWidth={2.5} />
             </span>
             <span className="text-[16px] font-medium text-[#A1A1AA] truncate">
@@ -324,28 +324,28 @@ export function ExerciseCard({
         </div>
       </div>
 
-      {/* Exercise Options Menu (includes calm progression rationale at top, no (i) button) */}
+      {/* Exercise Options Menu: Clean 2×2 Grid (zero horizontal clipping on 360px) */}
       {actionMode !== 'closed' && (
-        <div className="mx-4 mb-3 rounded-xl bg-[#1A1A1E] overflow-hidden">
+        <div className="mx-4 mb-3 rounded-xl bg-[#18181B] overflow-hidden">
           {draft.progressionExplanation && (
             <div className="px-3.5 py-2.5 border-b border-[#26262B] text-[13px] leading-relaxed text-[#8E8E93]">
               {draft.progressionExplanation}
             </div>
           )}
 
-          <div className="px-2 py-1.5 flex items-center gap-1 overflow-x-auto">
+          <div className="p-2.5 grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() =>
                 setActionMode((prev) => (prev === 'swap' ? 'bar' : 'swap'))
               }
-              className={`min-h-[40px] px-3 rounded-lg text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors ${
+              className={`min-h-[44px] px-3 rounded-lg text-[14px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
                 actionMode === 'swap'
-                  ? 'bg-[#F5F5F7] text-[#0D0D0F]'
-                  : 'text-[#F5F5F7] hover:bg-[#242429]'
+                  ? 'bg-[#22C55E] text-[#090D0A] font-semibold'
+                  : 'bg-[#242429] text-[#F5F5F7] hover:bg-[#2C2C32]'
               }`}
             >
-              <ArrowLeftRight className="w-4 h-4" />
+              <ArrowLeftRight className="w-4 h-4 shrink-0" />
               <span>Tauschen</span>
             </button>
 
@@ -357,13 +357,13 @@ export function ExerciseCard({
                   prev === 'pull_forward' ? 'bar' : 'pull_forward'
                 )
               }
-              className={`min-h-[40px] px-3 rounded-lg text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-35 transition-colors ${
+              className={`min-h-[44px] px-3 rounded-lg text-[14px] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-35 transition-colors ${
                 actionMode === 'pull_forward'
-                  ? 'bg-[#F5F5F7] text-[#0D0D0F]'
-                  : 'text-[#F5F5F7] hover:bg-[#242429]'
+                  ? 'bg-[#22C55E] text-[#090D0A] font-semibold'
+                  : 'bg-[#242429] text-[#F5F5F7] hover:bg-[#2C2C32]'
               }`}
             >
-              <ArrowUpRight className="w-4 h-4" />
+              <ArrowUpRight className="w-4 h-4 shrink-0" />
               <span>Vorziehen</span>
             </button>
 
@@ -374,9 +374,13 @@ export function ExerciseCard({
                 onAddSet(draft.planDayExerciseId, 'warmup');
                 setActionMode('closed');
               }}
-              className="min-h-[40px] px-3 rounded-lg text-[14px] font-medium text-[#F5F5F7] hover:bg-[#242429] inline-flex items-center gap-1 shrink-0 transition-colors"
+              className={`min-h-[44px] px-3 rounded-lg bg-[#242429] hover:bg-[#2C2C32] text-[14px] font-medium text-[#F5F5F7] inline-flex items-center justify-center gap-1.5 transition-colors ${
+                !(exercise.isBodyweight && !showWeightColumn) && !(draft.isAdHoc && onRemoveExercise)
+                  ? 'col-span-2'
+                  : ''
+              }`}
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 shrink-0" />
               <span>Aufwärmsatz</span>
             </button>
 
@@ -388,9 +392,9 @@ export function ExerciseCard({
                   setForceAddedWeight(true);
                   setActionMode('closed');
                 }}
-                className="min-h-[40px] px-3 rounded-lg text-[14px] font-medium text-[#F5F5F7] hover:bg-[#242429] inline-flex items-center gap-1 shrink-0 transition-colors"
+                className="min-h-[44px] px-3 rounded-lg bg-[#242429] hover:bg-[#2C2C32] text-[14px] font-medium text-[#F5F5F7] inline-flex items-center justify-center gap-1.5 transition-colors"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 shrink-0" />
                 <span>Zusatzgewicht</span>
               </button>
             )}
@@ -402,9 +406,11 @@ export function ExerciseCard({
                   onRemoveExercise(draft.planDayExerciseId);
                   setActionMode('closed');
                 }}
-                className="min-h-[40px] px-3 ml-auto rounded-lg text-[14px] font-medium text-[#8E8E93] hover:text-[#F5F5F7] inline-flex items-center gap-1 shrink-0 transition-colors"
+                className={`min-h-[44px] px-3 rounded-lg bg-[#242429] hover:bg-[#2C2C32] text-[14px] font-medium text-[#8E8E93] hover:text-[#F5F5F7] inline-flex items-center justify-center gap-1.5 transition-colors ${
+                  exercise.isBodyweight && !showWeightColumn ? 'col-span-2' : ''
+                }`}
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-4 h-4 shrink-0" />
                 <span>Entfernen</span>
               </button>
             )}
@@ -462,7 +468,7 @@ export function ExerciseCard({
                   </div>
                   {opt.preFatigueWarning && (
                     <div className="flex items-start gap-1.5 text-[13px] text-[#8E8E93]">
-                      <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+                      <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
                       <span>{opt.preFatigueWarning}</span>
                     </div>
                   )}
@@ -483,8 +489,8 @@ export function ExerciseCard({
 
       {/* Calm BJJ grip note (only after hard sparring) */}
       {draft.gripWarning && (
-        <div className="mx-4 mb-2.5 px-3 py-2 rounded-lg bg-[#1A1A1E] flex items-start gap-2 text-[13px] text-[#8E8E93]">
-          <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+        <div className="mx-4 mb-2.5 px-3 py-2 rounded-lg bg-[#18181B] flex items-start gap-2 text-[13px] text-[#8E8E93]">
+          <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
           <span>
             Hohe Griffbelastung nach hartem Sparring – griffschonende Alternative über „Tauschen“ verfügbar.
           </span>
@@ -597,11 +603,11 @@ export function ExerciseCard({
 
       {/* Passive optional live RIR reduction chip */}
       {passiveRirOffer && (
-        <div className="mx-4 mt-2.5 px-3.5 py-2.5 rounded-xl bg-[#1A1A1E] flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="mx-4 mt-2.5 px-3.5 py-2.5 rounded-xl bg-[#18181B] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <span
               aria-hidden="true"
-              className="w-2 h-2 rounded-full bg-[#D97706] shrink-0"
+              className="w-2 h-2 rounded-full bg-[#F59E0B] shrink-0"
             />
             <span className="text-[14px] text-[#F5F5F7] leading-snug min-w-0">
               {passiveRirOffer.suggestion.message}
@@ -618,7 +624,7 @@ export function ExerciseCard({
                   formatInputKg(passiveRirOffer.suggestion.suggestedWeightKg)
                 )
               }
-              className="min-h-[38px] px-3 rounded-lg bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[#0D0D0F] text-[13px] font-semibold active:scale-95 transition-all"
+              className="min-h-[38px] px-3 rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[#090D0A] text-[13px] font-semibold active:scale-95 transition-all"
             >
               Übernehmen
             </button>
@@ -678,7 +684,7 @@ export function ExerciseCard({
               {hasNoteIndicator && (
                 <span
                   aria-label="Notiz vorhanden"
-                  className="w-1.5 h-1.5 rounded-full bg-[#F5F5F7]"
+                  className="w-1.5 h-1.5 rounded-full bg-[#22C55E]"
                 />
               )}
             </button>
@@ -720,8 +726,8 @@ export function ExerciseCard({
                     }
                     className={`min-h-[40px] rounded-lg text-[15px] font-semibold tabular-nums transition-colors ${
                       active
-                        ? 'bg-[#F5F5F7] text-[#0D0D0F]'
-                        : 'bg-[#1A1A1E] text-[#F5F5F7] hover:bg-[#242429]'
+                        ? 'bg-[#22C55E] text-[#090D0A]'
+                        : 'bg-[#18181B] text-[#F5F5F7] hover:bg-[#242429]'
                     }`}
                   >
                     {pill.label}
@@ -836,16 +842,16 @@ function SetMatrixRow({
     : isNextSet
       ? 'bg-[#242429] text-[#F5F5F7]'
       : isWarmup
-        ? 'bg-[#1A1A1E] text-[#8E8E93]'
-        : 'bg-[#1A1A1E] text-[#F5F5F7]';
+        ? 'bg-[#18181B] text-[#8E8E93]'
+        : 'bg-[#18181B] text-[#F5F5F7]';
 
   const checkStyle = set.completed
-    ? 'bg-[#16261B] text-[#34C759]'
+    ? 'bg-[#22C55E]/[0.14] text-[#22C55E]'
     : isNextSet
       ? 'bg-[#242429] text-[#F5F5F7] hover:bg-[#2E2E35]'
       : isWarmup
-        ? 'bg-[#1A1A1E] text-[#6E6E73] hover:text-[#8E8E93]'
-        : 'bg-[#1A1A1E] text-[#8E8E93] hover:text-[#F5F5F7]';
+        ? 'bg-[#18181B] text-[#71717A] hover:text-[#8E8E93]'
+        : 'bg-[#18181B] text-[#8E8E93] hover:text-[#F5F5F7]';
 
   return (
     <div>

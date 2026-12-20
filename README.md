@@ -12,16 +12,18 @@ Für eine vollständige fachliche, psychologische und gestalterische Evaluation 
 
 1. **[docs/PSYCHOLOGY_AND_UX_DESIGN.md](docs/PSYCHOLOGY_AND_UX_DESIGN.md)** — Verhaltenspsychologische Wirkmechanismen, SEEV-Modell (*Salience, Effort, Expectancy, Value*), C.R.A.P.-Designsystem, ruhiger nativer Dark Mode (`#0D0D0F`, native Systemschrift, WCAG 2.2 AA), Daumen-Ergonomie und bewusste Streichliste.
 2. **[docs/ARCHITECTURE_AND_ENGINES.md](docs/ARCHITECTURE_AND_ENGINES.md)** — Datenmodell (Dexie.js / IndexedDB), alle sportwissenschaftlichen Engine-Module mit Formeln, Sonderfällen (Wdh.-Pivot >12 %, Gerätelimit `maxWeightKg`, Eigengewicht, passive RIR-Vorschläge, Haupt-/Nebengruppen, automatisches BJJ) sowie Offline- & Web-API-Architektur.
-3. **[docs/CHANGELOG_AND_EVALUATION.md](docs/CHANGELOG_AND_EVALUATION.md)** — Vollständige Übersicht aller Iterationen (`v1.0` bis `v2.0`) sowie eine praxisnahe Test- & Evaluations-Checkliste fürs Gym.
+3. **[docs/CHANGELOG_AND_EVALUATION.md](docs/CHANGELOG_AND_EVALUATION.md)** — Vollständige Übersicht aller Iterationen (`v1.0` bis `v2.1`) sowie eine praxisnahe Test- & Evaluations-Checkliste fürs Gym.
 
 ---
 
-## Funktionsübersicht (Stand v2.0)
+## Funktionsübersicht (Stand v2.1)
 
-### 1. Tab „Heute“
-- **Klassischer nativer Dark Mode (Strong / FitNotes / iOS-Stil):** Neutrale dunkle Grautöne (`#0D0D0F` Canvas, `#1A1A1E` Sekundärflächen, `#242429` aktive Felder, `#F5F5F7` Text/Buttons, `#8E8E93` Sekundärtext), durchgehend eine einzige native Systemschrift (`-apple-system, SF Pro Text, Segoe UI, Roboto`) mit `tabular-nums` auf Zahlen — kein Code-Font, kein Orange, kein Deko-Ballast.
-- **„Heute erledigt“-Status & sichtbare Wochen-Rotation:** Wurde heute bereits trainiert, erscheint oben eine ruhige Bestätigung (`✓ Heute erledigt · Unterkörper 2 · 23 Sätze` mit Uhrzeit), während die nächste Einheit der Rotation darunter mit einem ruhigeren sekundären Button startbar bleibt. Die einheitliche Pill-Tagesauswahl markiert alle in den letzten 7 Tagen absolvierten Tage mit einem dezenten grünen Häkchen (`✓`).
-- **1-Tap-Trainingsstart direkt Above-the-Fold:** Zeigt automatisch die nächste geplante Einheit der Rotation; über die flachen Tages-Pills lässt sich jederzeit frei ein anderer Tag wählen.
+### 1. Tab „Heute“ & 3-Tab-Navigation
+- **Klarer grüner Charakter-Akzent (`#22C55E`):** Auf neutralem Dark-Mode-Anthrazit (`#0D0D0F` / `#18181B` / `#242429`) mit durchgehend einer nativen Systemschrift (`tabular-nums` auf Zahlen). Ein einziges Grün (`#22C55E`) für primäre CTAs (`Training starten`), aktiven Bottom-Tab, aktive Zustände, abgehakte Sätze (auf dezentem Tint `rgba(34, 197, 94, 0.14)`) und Wochenvolumen im Zielkorridor.
+- **3 Bottom-Tabs + Einstellungen oben rechts:** Die untere Daumen-Navigation beschränkt sich auf `Heute` | `Pläne` | `Fortschritt`. Das Zahnrad-Icon oben rechts auf allen drei Tabs öffnet die Einstellungen mit `← Zurück`-Header.
+- **Flexibler 7-Spalten-Wochenplan (`Mo–So`, ohne horizontales Scrollen):** Zeigt vollbreit alle 7 Wochentage mit Kurzlabels (`OK 1`, `UK 1`, `—`, `BJJ`, `UK 2`, `OK 2`, `BJJ`), heutigem Tag und grünen `✓`-Häkchen. Jeder Trainingstag ist per 1 Tap auswählbar und über **`Verschieben`** für die laufende Woche mit 1 Tap auf einen anderen Wochentag verschieb- bzw. tauschbar (ohne den dauerhaften Grundplan zu ändern).
+- **Smarter Ruhetag / BJJ-Tag:** Fällt „Heute“ auf einen freien Tag oder BJJ-Tag, zeigt „Heute“ ruhig den Tagesstatus (z. B. `Heute: BJJ · 12:00–14:00` oder `Ruhetag`) und direkt darunter die nächste anstehende Gym-Einheit zum Vorziehen per 1 Tap.
+- **„Heute erledigt“-Status:** Wurde heute bereits trainiert, erscheint oben eine ruhige Bestätigung (`✓ Heute erledigt · Unterkörper 2 · 23 Sätze` mit Uhrzeit), während `Weitere Einheit starten` darunter ruhig sekundär bleibt.
 - **1-Tap-Deload:** Halbiert die Arbeitssätze (mind. 1–2 Sätze), senkt die Arbeitslast um ca. 10 % (gerundet auf reale Gerätestufen) und hebt das Ziel-RIR um +2 an. Übungen und Frequenz bleiben stabil.
 - **Automatisches BJJ-Tracking (standardmäßig AUS):** Wenn aktiviert und feste Termine hinterlegt sind, zählen vergangene feste Termine automatisch mit der eingestellten Standard-Intensität (Default: `Sparring`) für Wochenzähler und Erholungslogik mit. Nur am BJJ-Tag (ab Terminbeginn) oder am Folgetag erscheint eine kompakte Ausnahme-Leiste (`Leicht | Ausgefallen`); an anderen Tagen bleibt „Heute“ frei (nur dezentes `+ BJJ` neben der Aktivität für außerplanmäßige Einheiten).
 - **Maximal 1 ruhiger Erholungshinweis (wegklickbar, nach Priorität):** Beintag < 24 h vor BJJ > hartes Sparring < 24 h > ≥ 3 intensive Tage in Folge — schlicht mit dezentem Amber-Icon.
@@ -40,7 +42,7 @@ Für eine vollständige fachliche, psychologische und gestalterische Evaluation 
   - **`Notiz`** klappt kompakt die dauerhafte Geräte-/Technik-Notiz und optional eine einmalige Tages-Notiz auf.
   - **`+ Satz`** hängt spontan einen weiteren Arbeitssatz (markiert als `Zusatzsatz`) an.
 - **RIR fürs nächste Training + rein passiver Live-Vorschlag:** Kein automatisches Überschreiben offener Satzgewichte. Nur bei starker Überforderung (`0` bei `Ziel-RIR >= 2`) erscheint ein wegklickbarer Chip (*„Satz war am Limit — nächsten Satz auf X kg reduzieren?“* mit `Übernehmen` / `×`).
-- **Übungsmenü (`...`):** Zeigt oben die sachliche Zielbegründung, darunter `Tauschen` · `Vorziehen` · `+ Aufwärmsatz` (und `+ Zusatzgewicht` bei Eigengewicht). Im Tausch-Menü stehen klare Alltagslabels wie `Griffschonend`, `zuletzt 100 kg × 10` oder `Weniger Ermüdung`.
+- **Übungsmenü (`...`) im 2×2-Raster:** Zeigt oben die sachliche Zielbegründung und darunter ungekürzt im 2×2-Raster `Tauschen`, `Vorziehen`, `+ Aufwärmsatz` und (bei Eigengewicht) `+ Zusatzgewicht` — null horizontales Abschneiden auf 360 px.
 - **Spontane Übungen (`+ Übung hinzufügen`):** Ganz unten oberhalb von `Einheit abschließen` lassen sich zusätzliche Übungen für die laufende Einheit hinzufügen, ohne den Stammplan zu verändern.
 - **Ruhiger Pausen-Timer in der Daumen-Zone:** Ohne farbige Balkenlinie, nur mit feiner `1px`-Trennlinie. Im Leerlauf flach (`Pause` · `1:00` · `2:30`); im Lauf große ruhige System-Ziffern (`2:59`), `-15s` / `+15s` und ein schlichter `Weiter`-Button, plus Web-Audio-Ping, Vibration und optionale Benachrichtigung.
 - **Persistenz gegen Reloads:** Laufende Workouts werden automatisch zwischengespeichert, sodass ein App-Wechsel oder Reload im Keller-Gym keinen Satz verliert.
@@ -63,8 +65,8 @@ Für eine vollständige fachliche, psychologische und gestalterische Evaluation 
 - **Plateau- & Ermüdungserkennung:** Unterscheidet Reiz-Plateau (stabile RIR über 3–4 Einheiten) von Ermüdungs-Regression (sinkende RIR bei fallender Leistung → Deload-Vorschlag).
 - **Verlauf:** Aufklappbare Chronologie aller Gym- und externen Einheiten (Löschen mit Undo).
 
-### 6. Tab „Einstellungen“
-- **Nach Häufigkeit strukturiert:** Wochenziel (Gym) und Externe Belastung (inkl. kompakter Termin-Chips `Do 17–19 ×`, `Standard-Intensität`) direkt sichtbar; `Timer & Gerät`, `Pausen & Urlaub` und `Daten & Backup` als aufklappbare Akkordeon-Zeilen mit Live-Kurzstatus.
+### 6. Einstellungen (über Zahnrad oben rechts)
+- **Kompakt nach Häufigkeit:** `Wochenziel (Gym)` direkt sichtbar (`2×`–`6×`); `Externe Belastung (z. B. BJJ)` (mit Inline-Switch & Kurzstatus `BJJ · Do & So · Sparring`), `Timer & Gerät`, `Pausen & Urlaub` und `Daten & Backup` als standardmäßig eingeklappte Akkordeon-Zeilen.
 - **Keine toten Schalter:** Nicht unterstützte Browser-Features (Vibration, Wake Lock, Benachrichtigungen) werden automatisch ausgeblendet.
 - **Datenhoheit:** FitNotes-CSV-Importer (`lbs → kg`, Mapping-UI, bestätigbare `<75 %`-Aufwärmsatz-Heuristik), 1-Tap-JSON-Backup & -Restore sowie CSV-Export.
 

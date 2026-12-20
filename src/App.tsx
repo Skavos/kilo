@@ -18,6 +18,7 @@ import { toLocalDateKey } from './engine/externalLoad';
 import { evaluateRecoveryStatus } from './engine/recovery';
 import { detectRepeatedSwaps, type PermanentSwapSuggestion } from './engine/swap';
 import { computeTrailing7DayVolume } from './engine/volume';
+import { movePlanDayForWeek } from './engine/weekSchedule';
 import { removeSetFromDraft, toggleSetTypeInDraft } from './engine/workoutDraft';
 import { PlansView } from './features/plans/PlansView';
 import { ProgressView } from './features/progress/ProgressView';
@@ -99,6 +100,7 @@ function parseDecimalInput(raw: string): number {
 export default function App() {
   const [seeded, setSeeded] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>('today');
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkoutState | null>(() => {
     try {
       const saved = localStorage.getItem(ACTIVE_WORKOUT_STORAGE_KEY);
@@ -985,6 +987,23 @@ export default function App() {
     });
   }, [appData.settings]);
 
+  const handleMovePlanDayForWeek = useCallback(
+    async (planDayId: string, targetWeekday: number) => {
+      if (!appData.settings) return;
+      const overrides = movePlanDayForWeek({
+        planDayId,
+        targetWeekday,
+        planDays: appData.activePlanDays,
+        settings: appData.settings,
+      });
+      await db.settings.update('default', {
+        weekScheduleOverrides: overrides,
+        updatedAt: nowIso(),
+      });
+    },
+    [appData.settings, appData.activePlanDays]
+  );
+
   if (!seeded || !appData.isReady || !appData.settings) {
     return (
       <div className="min-h-dvh bg-[#0D0D0F] text-[#8E8E93] flex items-center justify-center text-[15px]">
@@ -996,8 +1015,11 @@ export default function App() {
   return (
     <Layout
       activeTab={activeTab}
-      onSelectTab={setActiveTab}
-      hideBottomNav={Boolean(activeWorkout || summary)}
+      onSelectTab={(tab) => {
+        setSettingsOpen(false);
+        setActiveTab(tab);
+      }}
+      hideBottomNav={Boolean(activeWorkout || summary || settingsOpen)}
       ambientPulse={timer.justFinished}
     >
       {activeWorkout ? (
@@ -1057,6 +1079,13 @@ export default function App() {
             setActiveTab('today');
           }}
         />
+      ) : settingsOpen ? (
+        <SettingsView
+          settings={appData.settings}
+          exercises={appData.exercises}
+          onBack={() => setSettingsOpen(false)}
+          onShowUndo={showUndo}
+        />
       ) : activeTab === 'today' ? (
         <TodayView
           settings={appData.settings}
@@ -1071,7 +1100,9 @@ export default function App() {
           onStartWorkout={handleStartWorkout}
           onToggleExternalLoadToday={handleToggleExternalLoadToday}
           onSetExternalOverrideForDate={handleSetExternalOverrideForDate}
+          onMovePlanDayForWeek={handleMovePlanDayForWeek}
           onSelectGymProfile={handleSelectGymProfile}
+          onOpenSettings={() => setSettingsOpen(true)}
         />
       ) : activeTab === 'plans' ? (
         <PlansView
@@ -1086,9 +1117,10 @@ export default function App() {
           settings={appData.settings}
           onSelectPlan={handleSelectPlan}
           onSelectGymProfile={handleSelectGymProfile}
+          onOpenSettings={() => setSettingsOpen(true)}
           onShowUndo={showUndo}
         />
-      ) : activeTab === 'progress' ? (
+      ) : (
         <ProgressView
           exercises={appData.exercises}
           exercisesById={appData.exercisesById}
@@ -1096,12 +1128,7 @@ export default function App() {
           sessionsById={appData.sessionsById}
           setLogs={appData.setLogs}
           settings={appData.settings}
-          onShowUndo={showUndo}
-        />
-      ) : (
-        <SettingsView
-          settings={appData.settings}
-          exercises={appData.exercises}
+          onOpenSettings={() => setSettingsOpen(true)}
           onShowUndo={showUndo}
         />
       )}

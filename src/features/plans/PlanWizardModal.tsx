@@ -114,7 +114,7 @@ export function PlanWizardModal({
                     onClick={() => setDaysPerWeek(d)}
                     className={`min-h-[46px] rounded-lg text-[16px] font-semibold tabular-nums transition-colors ${
                       daysPerWeek === d
-                        ? 'bg-[#F5F5F7] text-[#0D0D0F]'
+                        ? 'bg-[#22C55E] text-[#090D0A]'
                         : 'bg-[#242429] text-[#F5F5F7]'
                     }`}
                   >
@@ -142,7 +142,7 @@ export function PlanWizardModal({
                     onClick={() => setEquipment(opt.id)}
                     className={`min-h-[48px] px-2 rounded-lg text-[13px] font-medium transition-colors ${
                       equipment === opt.id
-                        ? 'bg-[#F5F5F7] text-[#0D0D0F] font-semibold'
+                        ? 'bg-[#22C55E] text-[#090D0A] font-semibold'
                         : 'bg-[#242429] text-[#8E8E93]'
                     }`}
                   >
@@ -158,7 +158,7 @@ export function PlanWizardModal({
                   type="checkbox"
                   checked={considerExternal}
                   onChange={(e) => setConsiderExternal(e.target.checked)}
-                  className="mt-0.5 accent-[#F5F5F7] w-4 h-4"
+                  className="mt-0.5 accent-[#22C55E] w-4 h-4"
                 />
                 <span className="text-[14px] text-[#F5F5F7] leading-relaxed">
                   {settings.externalLoadLabel}-Termine berücksichtigen (griffschonende Varianten & kluge OK/UK-Abfolge)
@@ -169,7 +169,7 @@ export function PlanWizardModal({
             <button
               type="button"
               onClick={handleGeneratePreview}
-              className="w-full min-h-[52px] rounded-xl bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[#0D0D0F] text-[16px] font-semibold transition-colors"
+              className="w-full min-h-[52px] rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[#090D0A] text-[16px] font-semibold transition-colors"
             >
               Vorschau erzeugen
             </button>
@@ -220,7 +220,7 @@ export function PlanWizardModal({
               <button
                 type="button"
                 onClick={handleConfirm}
-                className="min-h-[48px] rounded-xl bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[15px] font-semibold text-[#0D0D0F] transition-colors"
+                className="min-h-[48px] rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] transition-colors"
               >
                 Plan aktivieren
               </button>

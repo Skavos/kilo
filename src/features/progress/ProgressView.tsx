@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
+  Settings,
   Trash2,
 } from 'lucide-react';
 import { Sparkline } from '../../components/Sparkline';
@@ -25,6 +26,7 @@ interface ProgressViewProps {
   sessionsById: Map<string, WorkoutSession>;
   setLogs: SetLog[];
   settings: AppSettings;
+  onOpenSettings: () => void;
   onShowUndo: (message: string, onUndo: () => void) => void;
 }
 
@@ -46,6 +48,7 @@ export function ProgressView({
   sessionsById,
   setLogs,
   settings,
+  onOpenSettings,
   onShowUndo,
 }: ProgressViewProps) {
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
@@ -128,17 +131,25 @@ export function ProgressView({
 
   return (
     <div className="flex flex-col pb-8 bg-[#0D0D0F]">
-      <header className="px-4 pt-safe py-4 border-b border-[#26262B]">
+      <header className="px-4 pt-safe py-3.5 border-b border-[#26262B] flex items-center justify-between gap-2">
         <h1 className="text-[25px] font-bold tracking-[-0.02em] text-[#F5F5F7]">
           Fortschritt
         </h1>
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          aria-label="Einstellungen öffnen"
+          className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-lg text-[#8E8E93] hover:text-[#F5F5F7] active:scale-95 transition-colors"
+        >
+          <Settings className="w-5 h-5" />
+        </button>
       </header>
 
       {/* Plateau & Fatigue Alerts */}
       {alerts.length > 0 && (
         <section
           aria-label="Hinweise"
-          className="border-b border-[#26262B] divide-y divide-[#26262B] bg-[#1A1A1E]"
+          className="border-b border-[#26262B] divide-y divide-[#26262B] bg-[#18181B]"
         >
           {alerts.map((alert) => {
             const ex = exercisesById.get(alert.exerciseId);
@@ -148,7 +159,7 @@ export function ProgressView({
                 <div className="flex items-center gap-2 text-[14px] font-semibold text-[#F5F5F7]">
                   <AlertTriangle
                     className={`w-4 h-4 shrink-0 ${
-                      isFatigue ? 'text-[#D97706]' : 'text-[#8E8E93]'
+                      isFatigue ? 'text-[#F59E0B]' : 'text-[#8E8E93]'
                     }`}
                   />
                   <span>

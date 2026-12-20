@@ -1,6 +1,6 @@
-# Änderungsprotokoll & Evaluations-Checkliste (v2.0)
+# Änderungsprotokoll & Evaluations-Checkliste (v2.1)
 
-Dieses Dokument protokolliert alle Ausbaustufen (`v1.0` bis `v2.0`) auf Basis realer Praxistests und bietet eine strukturierte Prüf-Checkliste fürs Gym.
+Dieses Dokument protokolliert alle Ausbaustufen (`v1.0` bis `v2.1`) auf Basis realer Praxistests und bietet eine strukturierte Prüf-Checkliste fürs Gym.
 
 ---
 
@@ -81,20 +81,20 @@ Basierend auf dem ersten echten Praxistest wurden 7 gezielte Verbesserungen umge
 
 ---
 
-## 2. Praxis-Evaluations-Checkliste (v2.0)
+### Version 2.1 — Grüner Charakter-Akzent (`#22C55E`), 3 Bottom-Tabs, `Mo–So`-Wochenplan & kein horizontales Abschneiden
 
-### A. Typografie, Farben & Native Anmutung
-- [ ] **Eine Systemschrift:** Keine Monospace-Schrift mehr; Zahlen bleiben durch `tabular-nums` sauber ausgerichtet, alle Sekundärtexte mindestens `13 px`.
-- [ ] **Kein Orange:** Schlicht weißes `kilo`-Logo, neutrale Graustufen (`#0D0D0F` / `#1A1A1E` / `#242429`), native Bottom-Navigation ohne bunte Linie.
-- [ ] **Manifest:** `theme_color` & `background_color` sind `#0D0D0F`.
+| Bereich | Problem in v2.0 | Lösung in v2.1 | Betroffene Dateien |
+| :--- | :--- | :--- | :--- |
+| **1. Ein grüner Akzent (`#22C55E`)** | Reines Grau/Weiß wirkte blutleer und nutzte zwei verschiedene Grüntöne (`#34C759`/`#2EA043`). | Ein einziges klares Grün (`#22C55E`, Hover `#16A34A`, Tint `rgba(34, 197, 94, 0.14)`) für `Training starten`, aktiven Bottom-Tab, aktive Toggles/Segmente/Wochentag, abgehakte Sätze (SEEV-konform gedämpft) und Volumen im Zielkorridor. | Alle Views & Komponenten, `index.css`, `icon.svg` |
+| **2. 3 Bottom-Tabs + Zahnrad oben rechts** | Einstellungen belegten permanent den 4. Bottom-Tab; BJJ-Felder waren dauerhaft aufgeklappt. | Bottom-Nav auf 3 Tabs (`Heute \| Pläne \| Fortschritt`) reduziert; Zahnrad-Icon oben rechts auf allen 3 Tabs öffnet Einstellungen mit `← Zurück`-Header; `Externe Belastung (z. B. BJJ)` als kompakte, eingeklappte Akkordeon-Zeile mit Inline-Switch. | `Layout.tsx`, `App.tsx`, `TodayView.tsx`, `PlansView.tsx`, `ProgressView.tsx`, `SettingsView.tsx` |
+| **3. Flexibler `Mo–So`-Wochenplan** | Horizontaler Pill-Slider wurde rechts abgeschnitten und zeigte nicht, wann Gym & BJJ diese Woche liegen. | Neues Modul `weekSchedule.ts` + `defaultWeekday`/`shortLabel` an `PlanDay` (Seed: `Mo OK 1`, `Di UK 1`, `Fr UK 2`, `Sa OK 2`; im Plan-Editor frei wählbar inkl. `Flexibel`). Vollbreiter `grid-cols-7`-Wochenstreifen auf „Heute“ mit 1-Tap-Auswahl, 1-Tap-`Verschieben` für die laufende Woche und Ruhetag-/BJJ-Status. | `domain.ts`, `seed.ts`, `weekSchedule.ts`, `planBuilder.ts`, `TodayView.tsx`, `PlansView.tsx`, `App.tsx` |
+| **4. Null horizontales Abschneiden** | `Oberkör…` auf „Heute“ und `+ Zusatzgew…` im Workout-`...`-Menü schnitten auf 360 px ab. | Workout-`...`-Menü als sauberes 2×2-Raster (`grid-cols-2`), `grid-cols-7`-Wochenstreifen, 0 `overflow-x-auto`-Leisten in der gesamten App. | `ExerciseCard.tsx`, `TodayView.tsx`, `PlansView.tsx`, `SettingsView.tsx` |
 
-### B. Active Workout (SEEV-Modell)
-- [ ] **Flach & luftig:** Keine äußeren Rahmenkarten um Übungen, nur feine `1px`-Trennlinien; Header zeigt ruhig `X / Y Sätze` ohne Balken.
-- [ ] **SEEV-Salienz:** Der nächste offene Arbeitssatz zieht sofort den Blick an (`#242429` + helles Weiß); abgehakte Sätze treten leise zurück (`#34C759` auf `#16261B`, Text `#A1A1AA`).
-- [ ] **Eigengewicht:** Bei `One Arm Pullup` / Klimmzügen ist die `kg`-Spalte ausgeblendet und über `... → + Zusatzgewicht` bei Bedarf zuschaltbar.
-- [ ] **Kein `(i)`-Rauschen:** Zielbegründung steht ruhig oben im `...`-Menü der Übung.
-- [ ] **Auto-Collapse & Timer:** Erledigte Übungen klappen auf 1 ruhige Zeile zusammen; Pausen-Timer ohne Farbbalken (`Pause · 1:00 · 2:30` im Leerlauf, `2:59` + `-15s`/`+15s`/`Weiter` im Lauf).
+---
 
-### C. Heute, Fortschritt & Pläne
-- [ ] **Heute:** Kein Balken unter `Aktivität`, einheitliche Tages-Pills (`Oberkörper 1`, `Unterkörper 2 ✓`), kein `(i)` neben `Deload`.
-- [ ] **Fortschritt & Pläne:** Keine `(i)`-Buttons, dünne Volumen-Balken ohne überladene Zahlenachse, normal lesbare Kraftverlauf-Zeilen, schlichtes `+ Neuer Plan` oben rechts.
+## 2. Praxis-Evaluations-Checkliste (v2.1)
+
+- [ ] **Ein Grün (`#22C55E`):** Primär-CTA `Training starten`, aktiver Bottom-Tab, aktive Toggles/Segmente, abgehakte Sätze (auf dunklem Tint) und Volumen `10–16` nutzen konsistent `#22C55E`; SEEV-Fokus liegt weiterhin klar auf dem nächsten offenen Satz.
+- [ ] **3 Bottom-Tabs + Zahnrad:** Unten nur `Heute | Pläne | Fortschritt`; Zahnrad oben rechts öffnet Einstellungen mit `← Zurück` und eingeklapptem BJJ-Akkordeon.
+- [ ] **`Mo–So`-Wochenplan:** Alle 7 Tage passen ohne Scrollen auf 360 px (`OK 1`, `UK 1`, `—`, `BJJ`, `UK 2`, `OK 2`, `BJJ`); Tippen wählt den Tag, `Verschieben` verschiebt/tauscht ihn für diese Woche ohne den Grundplan zu ändern; im Plan-Editor pro Tag einstellbar.
+- [ ] **Null horizontales Abschneiden:** Auf 360 px und 390 px schneidet weder der Wochenstreifen noch das 2×2-Workout-Menü (`Tauschen | Vorziehen | + Aufwärmsatz | + Zusatzgewicht`) ab.

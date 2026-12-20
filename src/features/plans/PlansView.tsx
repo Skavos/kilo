@@ -11,6 +11,7 @@ import {
   Minus,
   Pencil,
   Plus,
+  Settings,
   Trash2,
   X,
 } from 'lucide-react';
@@ -19,7 +20,9 @@ import { VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { createId, db, nowIso } from '../../db/database';
 import { optimizeExerciseOrder } from '../../engine/swap';
 import { computePlanVolumeCheck } from '../../engine/volume';
+import { WEEKDAYS_MON_TO_SUN } from '../../engine/weekSchedule';
 import {
+  DAY_OF_WEEK_LABELS,
   PROGRESSION_MODE_LABELS,
   type AppSettings,
   type Exercise,
@@ -45,6 +48,7 @@ interface PlansViewProps {
   settings: AppSettings;
   onSelectPlan: (planId: string) => void;
   onSelectGymProfile: (gymProfileId: string) => void;
+  onOpenSettings: () => void;
   onShowUndo: (message: string, onUndo: () => void) => void;
 }
 
@@ -62,6 +66,7 @@ export function PlansView({
   settings,
   onSelectPlan,
   onSelectGymProfile,
+  onOpenSettings,
   onShowUndo,
 }: PlansViewProps) {
   const [subTab, setSubTab] = useState<PlansSubTab>('plan');
@@ -295,6 +300,13 @@ export function PlansView({
     setExpandedPdeId(newItem.id);
   };
 
+  const handleUpdatePlanDayWeekday = async (
+    day: PlanDay,
+    defaultWeekday: number | null
+  ) => {
+    await db.planDays.update(day.id, { defaultWeekday, updatedAt: nowIso() });
+  };
+
   const handleOpenOrderPreview = (day: PlanDay) => {
     const optimized = optimizeExerciseOrder(day.exercises, exercisesById);
     setOrderPreview({
@@ -321,20 +333,30 @@ export function PlansView({
           <h1 className="text-[25px] font-bold tracking-[-0.02em] text-[#F5F5F7]">
             Pläne
           </h1>
-          {subTab === 'plan' && (
+          <div className="flex items-center gap-1">
+            {subTab === 'plan' && (
+              <button
+                type="button"
+                onClick={() => setShowWizard(true)}
+                className="min-h-[40px] px-2 text-[15px] font-medium text-[#22C55E] hover:text-[#16A34A] inline-flex items-center gap-1 transition-colors"
+              >
+                <Plus className="w-4 h-4" strokeWidth={2.25} />
+                <span>Neuer Plan</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setShowWizard(true)}
-              className="min-h-[40px] px-2 -mr-2 text-[15px] font-medium text-[#F5F5F7] hover:text-[#E5E5EA] inline-flex items-center gap-1 transition-colors"
+              onClick={onOpenSettings}
+              aria-label="Einstellungen öffnen"
+              className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-lg text-[#8E8E93] hover:text-[#F5F5F7] active:scale-95 transition-colors"
             >
-              <Plus className="w-4 h-4" strokeWidth={2.25} />
-              <span>Neuer Plan</span>
+              <Settings className="w-5 h-5" />
             </button>
-          )}
+          </div>
         </div>
 
         {/* Clean segmented sub-tabs */}
-        <div className="flex items-center gap-2 pb-3">
+        <div className="grid grid-cols-3 gap-2 pb-3">
           {(
             [
               { id: 'plan', label: 'Plan' },
@@ -346,10 +368,10 @@ export function PlansView({
               key={tab.id}
               type="button"
               onClick={() => setSubTab(tab.id)}
-              className={`min-h-[36px] px-3.5 rounded-lg text-[14px] font-medium transition-colors ${
+              className={`min-h-[38px] px-3 rounded-lg text-[14px] font-medium transition-colors ${
                 subTab === tab.id
-                  ? 'bg-[#242429] text-[#F5F5F7] font-semibold'
-                  : 'bg-[#1A1A1E] text-[#8E8E93] hover:text-[#F5F5F7]'
+                  ? 'bg-[#22C55E] text-[#090D0A] font-semibold'
+                  : 'bg-[#18181B] text-[#8E8E93] hover:text-[#F5F5F7]'
               }`}
             >
               {tab.label}
@@ -396,7 +418,7 @@ export function PlansView({
                 </span>
                 {planCheck.sessionWarnings.length > 0 && (
                   <span className="inline-flex items-center gap-1 text-[13px] text-[#8E8E93] tabular-nums shrink-0">
-                    <AlertTriangle className="w-3.5 h-3.5 text-[#D97706]" />
+                    <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B]" />
                     {planCheck.sessionWarnings.length}
                   </span>
                 )}
@@ -415,9 +437,9 @@ export function PlansView({
                     {planCheck.sessionWarnings.map((w, idx) => (
                       <div
                         key={`${w.planDayId}-${w.muscle}-${idx}`}
-                        className="px-3.5 py-2.5 rounded-lg bg-[#1A1A1E] flex items-start gap-2 text-[13px] text-[#8E8E93]"
+                        className="px-3.5 py-2.5 rounded-lg bg-[#18181B] flex items-start gap-2 text-[13px] text-[#8E8E93]"
                       >
-                        <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+                        <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
                         <span>{w.message}</span>
                       </div>
                     ))}
@@ -449,9 +471,16 @@ export function PlansView({
                   className="w-full min-h-[60px] py-3 flex items-center justify-between text-left"
                 >
                   <div>
-                    <h2 className="text-[17px] font-semibold text-[#F5F5F7]">
-                      {day.name}
-                    </h2>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-[17px] font-semibold text-[#F5F5F7]">
+                        {day.name}
+                      </h2>
+                      <span className="px-2 py-0.5 rounded-md bg-[#18181B] text-[13px] font-medium text-[#8E8E93]">
+                        {day.defaultWeekday !== undefined && day.defaultWeekday !== null
+                          ? DAY_OF_WEEK_LABELS[day.defaultWeekday]
+                          : 'Flexibel'}
+                      </span>
+                    </div>
                     <p className="text-[13px] text-[#8E8E93] tabular-nums mt-0.5">
                       {activeExercisesCount} Übungen · {workSetsSum} Arbeitssätze
                     </p>
@@ -465,19 +494,51 @@ export function PlansView({
 
                 {isExpanded && (
                   <div className="pb-5 pt-1 space-y-3">
+                    {/* Preferred Weekday Selector (Mo–So or Flexibel) */}
+                    <div className="flex items-center justify-between gap-3 py-1">
+                      <span className="text-[13px] text-[#8E8E93]">
+                        Wochentag im Wochenplan
+                      </span>
+                      <select
+                        aria-label={`Wochentag für ${day.name}`}
+                        value={
+                          day.defaultWeekday !== undefined && day.defaultWeekday !== null
+                            ? String(day.defaultWeekday)
+                            : 'flexible'
+                        }
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          void handleUpdatePlanDayWeekday(
+                            day,
+                            v === 'flexible' ? null : Number(v)
+                          );
+                        }}
+                        className="min-h-[38px] px-3 rounded-lg bg-[#18181B] text-[14px] font-medium text-[#F5F5F7] focus:outline-none focus:ring-1 focus:ring-[#22C55E]"
+                      >
+                        <option value="flexible" className="bg-[#18181B]">
+                          Flexibel
+                        </option>
+                        {WEEKDAYS_MON_TO_SUN.map((wd) => (
+                          <option key={wd} value={String(wd)} className="bg-[#18181B]">
+                            {DAY_OF_WEEK_LABELS[wd]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setPickerDay(day)}
-                        className="flex-1 min-h-[44px] px-3.5 rounded-lg bg-[#1A1A1E] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors"
+                        className="flex-1 min-h-[44px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors"
                       >
-                        <Plus className="w-4 h-4 text-[#8E8E93]" strokeWidth={2.25} />
+                        <Plus className="w-4 h-4 text-[#22C55E]" strokeWidth={2.25} />
                         <span>Übung hinzufügen</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleOpenOrderPreview(day)}
-                        className="min-h-[44px] px-3.5 rounded-lg bg-[#1A1A1E] hover:bg-[#242429] text-[#8E8E93] hover:text-[#F5F5F7] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors"
+                        className="min-h-[44px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#8E8E93] hover:text-[#F5F5F7] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors"
                       >
                         <ArrowUpDown className="w-4 h-4" />
                         <span>Sortieren</span>
@@ -532,7 +593,7 @@ export function PlansView({
                               <div className="pb-4 pt-1 space-y-3">
                                 {pe.targetSets > 0 ? (
                                   <>
-                                    <div className="grid grid-cols-[116px_1fr_1fr_68px] gap-2">
+                                    <div className="grid grid-cols-[108px_1fr_1fr_60px] gap-2">
                                       <div className="space-y-1">
                                         <span className="text-[13px] text-[#8E8E93]">Sätze</span>
                                         <div className="flex items-center rounded-lg bg-[#1A1A1E] overflow-hidden min-h-[44px]">
@@ -841,8 +902,8 @@ export function PlansView({
                               {p.name}
                             </span>
                             {isActive && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#242429] text-[13px] font-medium text-[#F5F5F7] shrink-0">
-                                <Check className="w-3 h-3 text-[#34C759]" strokeWidth={2.75} />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#22C55E]/[0.14] text-[13px] font-medium text-[#22C55E] shrink-0">
+                                <Check className="w-3 h-3 text-[#22C55E]" strokeWidth={2.75} />
                                 Aktiv
                               </span>
                             )}
@@ -903,7 +964,7 @@ export function PlansView({
                   setShowPlanSheet(false);
                   setShowWizard(true);
                 }}
-                className="w-full min-h-[48px] px-4 rounded-xl bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[15px] font-semibold text-[#0D0D0F] flex items-center justify-between transition-colors"
+                className="w-full min-h-[48px] px-4 rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] flex items-center justify-between transition-colors"
               >
                 <span>Neuen Plan erstellen</span>
                 <Plus className="w-4 h-4" strokeWidth={2.5} />
@@ -978,7 +1039,7 @@ export function PlansView({
               <button
                 type="button"
                 onClick={() => void handleApplyOptimizedOrder()}
-                className="min-h-[46px] px-3 rounded-lg bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[14px] font-semibold text-[#0D0D0F] transition-colors"
+                className="min-h-[46px] px-3 rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[14px] font-semibold text-[#090D0A] transition-colors"
               >
                 Übernehmen
               </button>

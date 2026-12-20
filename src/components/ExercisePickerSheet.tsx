@@ -248,7 +248,7 @@ export function ExercisePickerSheet({
                 onClick={() => setIsCompound(true)}
                 className={`min-h-[44px] rounded-lg text-[14px] font-semibold transition-colors ${
                   isCompound
-                    ? 'bg-[#F5F5F7] text-[#0D0D0F]'
+                    ? 'bg-[#22C55E] text-[#090D0A]'
                     : 'bg-[#242429] text-[#8E8E93]'
                 }`}
               >
@@ -259,7 +259,7 @@ export function ExercisePickerSheet({
                 onClick={() => setIsCompound(false)}
                 className={`min-h-[44px] rounded-lg text-[14px] font-semibold transition-colors ${
                   !isCompound
-                    ? 'bg-[#F5F5F7] text-[#0D0D0F]'
+                    ? 'bg-[#22C55E] text-[#090D0A]'
                     : 'bg-[#242429] text-[#8E8E93]'
                 }`}
               >
@@ -272,7 +272,7 @@ export function ExercisePickerSheet({
                 type="checkbox"
                 checked={isBodyweight}
                 onChange={(e) => setIsBodyweight(e.target.checked)}
-                className="accent-[#F5F5F7] w-4 h-4"
+                className="accent-[#22C55E] w-4 h-4"
               />
               <span>Eigengewicht</span>
             </label>
@@ -310,7 +310,7 @@ export function ExercisePickerSheet({
 
             <button
               type="submit"
-              className="w-full min-h-[50px] px-4 rounded-xl bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[15px] font-semibold text-[#0D0D0F] text-left transition-colors"
+              className="w-full min-h-[50px] px-4 rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] text-left transition-colors"
             >
               Erstellen & hinzufügen
             </button>

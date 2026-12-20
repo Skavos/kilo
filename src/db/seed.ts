@@ -869,6 +869,24 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
         await db.planDays.update(dayId, { exercises: merged, updatedAt: nowIso() });
       }
     }
+    // Non-destructive v2.1 seed enrichment: default weekdays & short labels on the 4-day seed plan
+    const defaultScheduleByDayId: Record<string, { defaultWeekday: number; shortLabel: string }> = {
+      'day-ok-1': { defaultWeekday: 1, shortLabel: 'OK 1' }, // Mo
+      'day-uk-1': { defaultWeekday: 2, shortLabel: 'UK 1' }, // Di
+      'day-uk-2': { defaultWeekday: 5, shortLabel: 'UK 2' }, // Fr
+      'day-ok-2': { defaultWeekday: 6, shortLabel: 'OK 2' }, // Sa
+    };
+    for (const [dayId, defaults] of Object.entries(defaultScheduleByDayId)) {
+      const day = await db.planDays.get(dayId);
+      if (!day || day.isDeleted) continue;
+      if (day.defaultWeekday === undefined) {
+        await db.planDays.update(dayId, {
+          defaultWeekday: defaults.defaultWeekday,
+          shortLabel: day.shortLabel ?? defaults.shortLabel,
+          updatedAt: nowIso(),
+        });
+      }
+    }
     return;
   }
 
@@ -917,6 +935,8 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
       planId: DEFAULT_PLAN_ID,
       name: 'Oberkörper 1',
       orderIndex: 0,
+      defaultWeekday: 1,
+      shortLabel: 'OK 1',
       updatedAt: ts,
       isDeleted: false,
       exercises: [
@@ -1001,6 +1021,8 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
       planId: DEFAULT_PLAN_ID,
       name: 'Unterkörper 1',
       orderIndex: 1,
+      defaultWeekday: 2,
+      shortLabel: 'UK 1',
       updatedAt: ts,
       isDeleted: false,
       exercises: [
@@ -1085,6 +1107,8 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
       planId: DEFAULT_PLAN_ID,
       name: 'Unterkörper 2',
       orderIndex: 2,
+      defaultWeekday: 5,
+      shortLabel: 'UK 2',
       updatedAt: ts,
       isDeleted: false,
       exercises: [
@@ -1169,6 +1193,8 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
       planId: DEFAULT_PLAN_ID,
       name: 'Oberkörper 2',
       orderIndex: 3,
+      defaultWeekday: 6,
+      shortLabel: 'OK 2',
       updatedAt: ts,
       isDeleted: false,
       exercises: [

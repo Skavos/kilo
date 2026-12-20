@@ -107,7 +107,7 @@ export function GymProfilesView({
           </div>
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-xl bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[15px] font-semibold text-[#0D0D0F] transition-colors"
+            className="w-full min-h-[48px] rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] transition-colors"
           >
             Gym-Profil speichern
           </button>
@@ -140,8 +140,8 @@ export function GymProfilesView({
                 </div>
 
                 {isActive ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#242429] text-[13px] font-medium text-[#F5F5F7]">
-                    <Check className="w-3.5 h-3.5 text-[#34C759]" strokeWidth={2.75} />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#22C55E]/[0.14] text-[13px] font-medium text-[#22C55E]">
+                    <Check className="w-3.5 h-3.5 text-[#22C55E]" strokeWidth={2.75} />
                     Aktiv
                   </span>
                 ) : (
@@ -219,7 +219,7 @@ export function GymProfilesView({
                         type="checkbox"
                         checked={overrideAvailable}
                         onChange={(e) => setOverrideAvailable(e.target.checked)}
-                        className="accent-[#F5F5F7] w-4 h-4"
+                        className="accent-[#22C55E] w-4 h-4"
                       />
                       Gerät in diesem Studio verfügbar
                     </label>
@@ -255,7 +255,7 @@ export function GymProfilesView({
                     <button
                       type="button"
                       onClick={() => void handleSaveOverride(gym)}
-                      className="w-full min-h-[44px] rounded-lg bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[14px] font-semibold text-[#0D0D0F] transition-colors"
+                      className="w-full min-h-[44px] rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[14px] font-semibold text-[#090D0A] transition-colors"
                     >
                       Anpassung speichern
                     </button>

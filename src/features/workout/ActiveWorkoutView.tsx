@@ -137,7 +137,7 @@ export function ActiveWorkoutView({
                 {workout.planDayName}
               </h1>
               {workout.isDeload && (
-                <span className="px-2 py-0.5 rounded-md bg-[#1A1A1E] text-[13px] font-medium text-[#8E8E93]">
+                <span className="px-2 py-0.5 rounded-md bg-[#22C55E]/[0.14] text-[13px] font-medium text-[#22C55E]">
                   Deload
                 </span>
               )}
@@ -162,7 +162,7 @@ export function ActiveWorkoutView({
             </button>
 
             {overflowOpen && (
-              <div className="absolute right-0 top-12 w-64 rounded-xl bg-[#1A1A1E] border border-[#26262B] p-2 space-y-1.5 z-40">
+              <div className="absolute right-0 top-12 w-64 rounded-xl bg-[#18181B] border border-[#26262B] p-2 space-y-1.5 z-40">
                 {isWakeLockSupported() && (
                   <>
                     <button
@@ -206,7 +206,7 @@ export function ActiveWorkoutView({
                           setConfirmDiscard(false);
                           setOverflowOpen(false);
                         }}
-                        className="min-h-[40px] rounded-lg bg-[#1A1A1E] text-[14px] text-[#8E8E93]"
+                        className="min-h-[40px] rounded-lg bg-[#18181B] text-[14px] text-[#8E8E93]"
                       >
                         Abbrechen
                       </button>
@@ -216,7 +216,7 @@ export function ActiveWorkoutView({
                           setOverflowOpen(false);
                           onDiscardWorkout();
                         }}
-                        className="min-h-[40px] rounded-lg bg-[#F5F5F7] text-[14px] font-semibold text-[#0D0D0F]"
+                        className="min-h-[40px] rounded-lg bg-[#22C55E] text-[14px] font-semibold text-[#090D0A]"
                       >
                         Verwerfen
                       </button>
@@ -278,7 +278,7 @@ export function ActiveWorkoutView({
           <button
             type="button"
             onClick={() => setShowAddExercise(true)}
-            className="w-full min-h-[48px] px-4 rounded-xl bg-[#1A1A1E] hover:bg-[#242429] text-[15px] font-medium text-[#F5F5F7] flex items-center justify-between transition-colors"
+            className="w-full min-h-[48px] px-4 rounded-xl bg-[#18181B] hover:bg-[#242429] text-[15px] font-medium text-[#F5F5F7] flex items-center justify-between transition-colors"
           >
             <span className="inline-flex items-center gap-2">
               <Plus className="w-4 h-4 text-[#8E8E93]" />
@@ -290,7 +290,11 @@ export function ActiveWorkoutView({
           <button
             type="button"
             onClick={onFinishWorkout}
-            className="w-full min-h-[54px] px-4 rounded-xl bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[#0D0D0F] font-semibold text-[16px] flex items-center justify-between active:scale-[0.99] transition-all"
+            className={`w-full min-h-[54px] px-4 rounded-xl font-semibold text-[16px] flex items-center justify-between active:scale-[0.99] transition-all ${
+              doneWorkSets > 0
+                ? 'bg-[#22C55E] hover:bg-[#16A34A] text-[#090D0A]'
+                : 'bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7]'
+            }`}
           >
             <span>
               {doneWorkSets > 0

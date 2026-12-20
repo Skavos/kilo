@@ -21,7 +21,7 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
 
   return (
     <div className="space-y-4">
-      {/* Main Muscle Groups: clean slim bars without overloaded axis */}
+      {/* Main Muscle Groups: clean slim bars using single green accent #22C55E */}
       {mainItems.length > 0 && (
         <div className="space-y-3.5">
           {mainItems.map((item) => {
@@ -29,9 +29,9 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
 
             const barColor =
               item.status === 'optimal'
-                ? 'bg-[#2EA043]'
+                ? 'bg-[#22C55E]'
                 : item.status === 'high'
-                  ? 'bg-[#D97706]'
+                  ? 'bg-[#F59E0B]'
                   : 'bg-[#52525B]';
 
             return (
@@ -42,12 +42,12 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
                   </span>
                   <div className="flex items-baseline gap-2.5 shrink-0">
                     {item.status === 'optimal' && (
-                      <span className="text-[13px] text-[#34C759] font-medium">
+                      <span className="text-[13px] text-[#22C55E] font-medium">
                         Im Ziel
                       </span>
                     )}
                     {item.status === 'high' && (
-                      <span className="text-[13px] text-[#D97706] font-medium">
+                      <span className="text-[13px] text-[#F59E0B] font-medium">
                         Über 16
                       </span>
                     )}
@@ -57,10 +57,10 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
                   </div>
                 </div>
 
-                <div className="relative h-1.5 bg-[#1A1A1E] overflow-hidden rounded-full">
+                <div className="relative h-1.5 bg-[#18181B] overflow-hidden rounded-full">
                   <div
                     aria-hidden="true"
-                    className="absolute inset-y-0 left-[50%] w-[30%] bg-[#2EA043]/12"
+                    className="absolute inset-y-0 left-[50%] w-[30%] bg-[#22C55E]/[0.14]"
                   />
                   <div
                     className={`relative z-10 h-full rounded-full transition-all duration-300 ${barColor}`}
@@ -73,7 +73,7 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
         </div>
       )}
 
-      {/* Secondary Muscle Groups: collapsed by default in 1 calm row */}
+      {/* Secondary Muscle Groups: collapsed by default */}
       {secondaryItems.length > 0 && (
         <div className={mainItems.length > 0 ? 'pt-2 border-t border-[#26262B]' : ''}>
           <button
@@ -88,9 +88,9 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
                 : 'Weitere Muskeln anzeigen'}
             </span>
             {showSecondary ? (
-              <ChevronUp className="w-4 h-4 text-[#6E6E73]" />
+              <ChevronUp className="w-4 h-4 text-[#71717A]" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-[#6E6E73]" />
+              <ChevronDown className="w-4 h-4 text-[#71717A]" />
             )}
           </button>
 
@@ -108,7 +108,7 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
                         {item.sets.toFixed(1).replace('.', ',')}
                       </span>
                     </div>
-                    <div className="relative h-1.5 bg-[#1A1A1E] overflow-hidden rounded-full">
+                    <div className="relative h-1.5 bg-[#18181B] overflow-hidden rounded-full">
                       <div
                         className="h-full rounded-full bg-[#52525B] transition-all duration-300"
                         style={{ width: `${clampedPct}%` }}
