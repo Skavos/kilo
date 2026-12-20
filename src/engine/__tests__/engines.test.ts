@@ -961,6 +961,14 @@ describe('Regression: Wochenstreifen, Plan-Assistent & Anlaufphase', () => {
     const lateFriday = gymSession('s-fri', new Date(2026, 3, 10, 23, 30, 0), { planDayId: 'd-uk2' });
     const sched2 = buildWeekSchedule({ planDays: days, sessions: [lateFriday], settings: baseSettings(), now: sunday });
     expect(sched2.slots.filter((s) => s.isCompleted).map((s) => s.weekdayLabel)).toEqual(['Fr']);
+
+    // Sunday after a full week: next training is next Monday's plan day, not one skipped for "done this week"
+    const fullWeek = [
+      gymSession('w1', new Date(2026, 3, 6, 18, 0, 0), { planDayId: 'd-ok1' }),
+      gymSession('w2', new Date(2026, 3, 7, 18, 0, 0), { planDayId: 'd-uk1' }),
+    ];
+    const sched3 = buildWeekSchedule({ planDays: days, sessions: fullWeek, settings: baseSettings(), now: sunday });
+    expect(sched3.nextRecommendedPlanDay?.id).toBe('d-ok1');
   });
 
   it('planBuilder: never back-to-back lower/upper days and no leg day right before a fixed external slot', () => {
@@ -1070,6 +1078,19 @@ describe('Regression: Wochenstreifen, Plan-Assistent & Anlaufphase', () => {
     );
     expect(mid.activeDaysInWindow).toBe(15);
     expect(mid.windowLabel).toBe('Seit Start');
+
+    // Day 8 morning after a 3/4 first week: a started week is never demanded → 3/4 = 75 %, not 3/5
+    const day8 = computeRollingConsistency(
+      [
+        gymSession('a', new Date(2026, 11, 7, 18, 0, 0)),
+        gymSession('b', new Date(2026, 11, 8, 18, 0, 0)),
+        gymSession('c', new Date(2026, 11, 11, 18, 0, 0)),
+      ],
+      settings,
+      new Date(2026, 11, 14, 8, 0, 0)
+    );
+    expect(day8.expected28DaysGym).toBe(4);
+    expect(day8.consistencyPct).toBe(75);
 
     // Long-time user: full 28-day window
     const veteran = computeRollingConsistency(

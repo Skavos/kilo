@@ -335,7 +335,8 @@ export function computeRollingConsistency(
   const expected28DaysGym =
     activeDaysInWindow === 0
       ? 0
-      : Math.max(1, Math.round((settings.weeklyGymTarget / 7) * activeDaysInWindow));
+      : // floor: only fully elapsed share of the target is expected (no "behind" before you could act)
+        Math.max(1, Math.floor((settings.weeklyGymTarget / 7) * activeDaysInWindow + 1e-9));
 
   const consistencyPct =
     expected28DaysGym === 0

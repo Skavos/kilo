@@ -333,13 +333,13 @@ export function buildWeekSchedule(params: {
     nextRecommendedPlanDay = todaySlot.planDay;
   } else {
     const todayIdx = slots.findIndex((s) => s.isToday);
-    const orderedFromToday = [
-      ...slots.slice(Math.max(0, todayIdx + 1)),
-      ...slots.slice(0, Math.max(0, todayIdx)),
-    ];
-    const upcomingSlot = orderedFromToday.find(
-      (s) => s.planDay && !s.isCompleted && !s.isPlanDayCompletedThisWeek
-    );
+    // Rest of this week first (skip plan days already done this week), then
+    // next week's slots, where this week's completion no longer applies.
+    const laterThisWeek = slots
+      .slice(Math.max(0, todayIdx + 1))
+      .filter((s) => !s.isCompleted && !s.isPlanDayCompletedThisWeek);
+    const nextWeek = slots.slice(0, Math.max(0, todayIdx + 1));
+    const upcomingSlot = [...laterThisWeek, ...nextWeek].find((s) => s.planDay);
     if (upcomingSlot?.planDay) {
       nextRecommendedPlanDay = upcomingSlot.planDay;
     } else if (planDays.length > 0) {

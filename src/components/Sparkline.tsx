@@ -1,3 +1,5 @@
+import { formatE1rmDe } from '../engine/progression';
+
 interface SparklinePoint {
   label: string;
   value: number;
@@ -98,7 +100,7 @@ export function Sparkline({
       <div className="flex items-center justify-between text-[13px] text-[#A1A1AA] tabular-nums px-1 pt-1.5">
         <span>{points[0].label}</span>
         <span>
-          {minVal.toFixed(1).replace('.', ',')} – {maxVal.toFixed(1).replace('.', ',')} kg
+          {formatE1rmDe(minVal)} – {formatE1rmDe(maxVal)} kg
         </span>
         <span>{points[points.length - 1].label}</span>
       </div>

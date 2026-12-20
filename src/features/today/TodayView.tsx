@@ -1101,6 +1101,8 @@ export function TodayView({
             <div className="text-[14px] text-[#A1A1AA]">Diese Woche</div>
           </div>
 
+          {/* In the first week the rolling quote only repeats "Diese Woche" (and opens with 0 %) → hide it */}
+          {consistency.windowLabel !== '7 Tage' && (
           <div className="space-y-2">
             <div className="text-[28px] font-bold text-[#F5F5F7] tabular-nums leading-none">
               {consistency.consistencyPct} %
@@ -1113,6 +1115,7 @@ export function TodayView({
                 ` · ${consistency.pausedDaysInWindow} Tage Pause`}
             </div>
           </div>
+          )}
         </div>
       </section>
     </div>
