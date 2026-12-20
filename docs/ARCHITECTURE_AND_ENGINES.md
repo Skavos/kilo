@@ -49,12 +49,13 @@ Steuert die Zielwerte beim Start einer Einheit sowie optionale passive Hinweise 
 ### 2.2 Volumen (Haupt- vs. Nebengruppen) & Rollierende Konsistenz (`src/engine/volume.ts`)
 - **Fraktionale Wochensätze:** Nur Arbeitssätze (`setType === 'work'`). Primärmuskel zählt **1,0**, jeder beteiligte Hilfsmuskel **0,5**.
 - **Trennung in zwei Gruppen (`tier: 'main' | 'secondary'`):**
-  - **Hauptmuskelgruppen (Zielkorridor `10–16`):** `Brust`, `Rücken (Lat)`, `Oberer Rücken`, `Quads`, `Hamstrings`, `Glutes`, `Vordere Schulter`, `Seitliche Schulter`, `Hintere Schulter`, `Bizeps`, `Trizeps`. Status: `below` (`< 10`, Neutralgrau), `optimal` (`10–16`, Botanik-Grün), `high` (`> 16`, Amber).
-  - **Nebengruppen (rein informativ, `status: 'info'`):** `Unterarme`, `Waden`, `Core`, `Adduktoren`, `Unterer Rücken`. Keine Defizit-Labels, kein 10–16-Korridor, kein Junk-Volume-Druck.
+  - **Hauptmuskelgruppen (Zielkorridor `10–16`):** `Brust`, `Rücken (Lat)`, `Oberer Rücken`, `Oberschenkel vorn`, `Beinbeuger`, `Gesäß`, `Vordere Schulter`, `Seitliche Schulter`, `Hintere Schulter`, `Bizeps`, `Trizeps`. Status: `below` (`< 10`, Neutralgrau), `optimal` (`10–16`, Botanik-Grün), `high` (`> 16`, Amber).
+  - **Nebengruppen (rein informativ, `status: 'info'`):** `Unterarme`, `Waden`, `Rumpf`, `Adduktoren`, `Unterer Rücken`. Keine Defizit-Labels, kein 10–16-Korridor, kein Junk-Volume-Druck.
 - **Plan-Check Session-Stacking:** Warnt im Plan-Editor, wenn eine einzelne Trainingseinheit **> 11 fraktionale Sätze** desselben Muskels stapelt.
 - **28-Tage-Konsistenz (Anti-Streak):**
-  - Zählt absolvierte Gym-Einheiten in den letzten 7 und 28 Tagen.
-  - Zieht alle Tage, die in `settings.pauseRanges` liegen, vom 28-Tage-Fenster ab (`activeDays = 28 - pausedDays`) und berechnet das Soll proportional (`round(weeklyGymTarget / 7 × activeDays)`).
+  - Faire Anlaufphase: Das Fenster beginnt am Tag der ersten geloggten Gym-Session (min. 7, max. 28 Tage; Label `7 Tage` → `Seit Start` → `28 Tage`).
+  - Zieht alle Tage aus `settings.pauseRanges` innerhalb des Fensters ab (`activeDays = windowDays - pausedDays`) und berechnet das Soll proportional (`round(weeklyGymTarget / 7 × activeDays)`).
+  - Muskelnamen sind durchgehend deutsch; Altdaten (`Quads`, `Hamstrings`, `Glutes`, `Core`) werden per Dexie-Migration v2 und beim Backup-Restore normalisiert.
 
 ### 2.3 Swap, Vorziehen & Reihenfolge-Optimierer (`src/engine/swap.ts`)
 - **1-Tap-Swap (`findSwapCandidates`):**
@@ -84,7 +85,9 @@ Steuert die Zielwerte beim Start einer Einheit sowie optionale passive Hinweise 
   3. ≥ 3 aufeinanderfolgende intensive Tage (abgeschlossene Non-Deload-Gym-Einheiten + ggf. hartes Sparring; Deload-Hinweis ab ≥ 4 Tagen).
 
 ### 2.6 Geführter Plan-Assistent (`src/engine/planBuilder.ts`)
-- Baut stabile 2- bis 6-Tage-Splits (`GK`, `OK/UK`, `OK/UK/PPL`, `PPL ×2`), ignoriert strikt `isExcluded`-Übungen, gewichtet nach Equipment-Präferenz (`maschinen_kabel | gemischt | freihantel`), optimiert die Tagesreihenfolge und entkoppelt bei aktiven externen Terminen schwere Beintage sowie grifflastige Übungen.
+- Baut stabile 2- bis 6-Tage-Splits (`GK`, `OK/UK`, `OK/UK/PPL`, `PPL ×2`), ignoriert strikt gesperrte Übungen, gewichtet nach Equipment-Präferenz (`maschinen_kabel | gemischt | freihantel`).
+- Wochentage per vollständiger Suche (`assignBlueprintWeekdays`) mit harten Constraints: nie zwei UK- oder zwei OK-Tage direkt hintereinander (inkl. So→Mo), kein UK-Tag am Kalendertag direkt vor einem festen externen Termin; weich: keine Gym-Tage auf Terminen, keine 3 Tage in Folge.
+- Start-Wochenvolumen des 4-Tage-Splits liegt für die meisten Hauptmuskeln im `10–16`-Korridor.
 
 ### 2.7 FitNotes-CSV-Importer & Backup (`src/engine/fitnotesImport.ts`)
 - **FitNotes-Importer:** Parst das Standard-CSV, konvertiert `lbs → kg` (auf 0,25 kg gerundet), überspringt defekte Zeilen sauber, mappt bekannte Übungen über Normalisierung + Alias-Tabelle, bietet Mapping-UI für unbekannte Namen und schlägt Sätze mit `< 75 %` des Tages-Maximalgewichts derselben Übung als bestätigbare Warm-ups vor.

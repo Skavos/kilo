@@ -35,14 +35,14 @@ export function WorkoutSummaryView({
       <div className="space-y-6">
         {/* Calm Header */}
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 text-[14px] font-medium text-[#8E8E93]">
+          <div className="inline-flex items-center gap-2 text-[14px] font-medium text-[#A1A1AA]">
             <CheckCircle2 className="w-4 h-4 text-[#22C55E]" />
             <span>{isDeload ? 'Deload gespeichert' : 'Einheit gespeichert'}</span>
           </div>
           <h1 className="text-[26px] font-bold tracking-[-0.02em] text-[#F5F5F7]">
             {planDayName}
           </h1>
-          <div className="flex items-center gap-2.5 text-[15px] text-[#8E8E93] tabular-nums">
+          <div className="flex items-center gap-2.5 text-[15px] text-[#A1A1AA] tabular-nums">
             <span>{completedWorkSets} Sätze</span>
             <span aria-hidden="true">·</span>
             <span>{exercisesCount} Übungen</span>
@@ -65,7 +65,7 @@ export function WorkoutSummaryView({
               <div className="text-[16px] font-semibold text-[#F5F5F7]">
                 {item.headline}
               </div>
-              <p className="text-[14px] leading-relaxed text-[#8E8E93]">
+              <p className="text-[14px] leading-relaxed text-[#A1A1AA]">
                 {item.detail}
               </p>
             </div>
@@ -75,7 +75,7 @@ export function WorkoutSummaryView({
         {/* 3-Consecutive-Swaps Plan Update Prompt */}
         {permanentSwapSuggestions.length > 0 && (
           <section aria-label="Plan-Anpassung" className="space-y-2.5">
-            <h2 className="text-[14px] font-medium text-[#8E8E93]">
+            <h2 className="text-[14px] font-medium text-[#A1A1AA]">
               Plan dauerhaft aktualisieren?
             </h2>
             {permanentSwapSuggestions.map((sug) => {
@@ -98,7 +98,7 @@ export function WorkoutSummaryView({
                     <button
                       type="button"
                       onClick={() => onDismissPermanentSwap(sug.plannedExerciseId)}
-                      className="min-h-[44px] rounded-lg bg-[#242429] text-[14px] font-medium text-[#8E8E93]"
+                      className="min-h-[44px] rounded-lg bg-[#18181B] text-[14px] font-medium text-[#F5F5F7]"
                     >
                       So belassen
                     </button>
@@ -107,7 +107,7 @@ export function WorkoutSummaryView({
                       onClick={() =>
                         onAcceptPermanentSwap(sug.plannedExerciseId, sug.replacementExerciseId)
                       }
-                      className="min-h-[44px] rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[14px] font-semibold text-[#090D0A] transition-colors"
+                      className="min-h-[44px] rounded-lg btn-secondary text-[14px] font-semibold transition-colors"
                     >
                       Übernehmen
                     </button>
@@ -122,7 +122,7 @@ export function WorkoutSummaryView({
       <button
         type="button"
         onClick={onDone}
-        className="w-full min-h-[54px] px-4 rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[#090D0A] text-[16px] font-semibold text-left active:scale-[0.99] transition-all"
+        className="w-full min-h-[54px] px-4 rounded-xl btn-primary text-[16px] text-left active:scale-[0.99] transition-all"
       >
         Zurück zu Heute
       </button>

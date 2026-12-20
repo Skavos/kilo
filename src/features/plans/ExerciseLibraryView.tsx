@@ -1,42 +1,35 @@
 import { useMemo, useState } from 'react';
-import { Ban, Plus, RotateCcw, Search, ShieldOff } from 'lucide-react';
-import { createId, db, nowIso } from '../../db/database';
-import {
-  MOVEMENT_PATTERN_LABELS,
-  MUSCLE_GROUPS,
-  type Exercise,
-  type MovementPattern,
-} from '../../types/domain';
+import { Ban, ChevronRight, Plus, Search } from 'lucide-react';
+import { CustomExerciseForm } from '../../components/CustomExerciseForm';
+import { Sheet } from '../../components/Sheet';
+import { db, nowIso } from '../../db/database';
+import { formatKgDe } from '../../engine/progression';
+import { MOVEMENT_PATTERN_LABELS, type Exercise } from '../../types/domain';
 
 interface ExerciseLibraryViewProps {
   exercises: Exercise[];
 }
 
+function exerciseMeta(ex: Exercise): string {
+  const weight = ex.isBodyweight ? 'Eigengewicht' : `±${formatKgDe(ex.minIncrementKg)} kg`;
+  return `${ex.primaryMuscle} · ${ex.isCompound ? 'Verbund' : 'Isolation'} · ${weight}${
+    ex.maxWeightKg ? ` · max. ${formatKgDe(ex.maxWeightKg)} kg` : ''
+  }`;
+}
+
 export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
   const [query, setQuery] = useState('');
-  const [showExcludedOnly, setShowExcludedOnly] = useState(false);
-  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [showLockedOnly, setShowLockedOnly] = useState(false);
+  const [showCreate, setShowCreate] = useState(false);
+  const [openExerciseId, setOpenExerciseId] = useState<string | null>(null);
+  const [reasonDraft, setReasonDraft] = useState('');
 
-  const [name, setName] = useState('');
-  const [primaryMuscle, setPrimaryMuscle] = useState<string>('Brust');
-  const [secondaryMuscles, setSecondaryMuscles] = useState<string[]>([]);
-  const [movementPattern, setMovementPattern] =
-    useState<MovementPattern>('horizontal_push');
-  const [isCompound, setIsCompound] = useState(true);
-  const [isBodyweight, setIsBodyweight] = useState(false);
-  const [minIncrementKg, setMinIncrementKg] = useState<number>(2.5);
-  const [customStepsInput, setCustomStepsInput] = useState('');
-  const [maxWeightInput, setMaxWeightInput] = useState('');
-
-  const [editingExcludeId, setEditingExcludeId] = useState<string | null>(null);
-  const [excludeReasonDraft, setExcludeReasonDraft] = useState('');
-
-  // Excluded exercises are placed cleanly at the BOTTOM of the main list
+  // Locked exercises sit at the bottom of the list
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return exercises
       .filter((ex) => {
-        if (showExcludedOnly && !ex.isExcluded) return false;
+        if (showLockedOnly && !ex.isExcluded) return false;
         if (!q) return true;
         return (
           ex.name.toLowerCase().includes(q) ||
@@ -46,390 +39,162 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
       })
       .sort(
         (a, b) =>
-          Number(a.isExcluded) - Number(b.isExcluded) ||
-          a.name.localeCompare(b.name, 'de')
+          Number(a.isExcluded) - Number(b.isExcluded) || a.name.localeCompare(b.name, 'de')
       );
-  }, [exercises, query, showExcludedOnly]);
+  }, [exercises, query, showLockedOnly]);
 
-  const excludedCount = exercises.filter((e) => e.isExcluded).length;
+  const lockedCount = exercises.filter((e) => e.isExcluded).length;
+  const openExercise = exercises.find((e) => e.id === openExerciseId);
 
-  const toggleSecondary = (muscle: string) => {
-    if (muscle === primaryMuscle) return;
-    setSecondaryMuscles((prev) =>
-      prev.includes(muscle) ? prev.filter((m) => m !== muscle) : [...prev, muscle]
-    );
+  const openSheet = (ex: Exercise) => {
+    setOpenExerciseId(ex.id);
+    setReasonDraft(ex.excludeReason ?? '');
   };
 
-  const handleCreateExercise = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = name.trim();
-    if (!trimmed) return;
-
-    const parsedSteps = customStepsInput
-      .split(/[,;\s]+/)
-      .map((token) => parseFloat(token.replace(',', '.')))
-      .filter((n) => Number.isFinite(n) && n > 0)
-      .sort((a, b) => a - b);
-
-    const parsedMax = parseFloat(maxWeightInput.replace(',', '.'));
-
-    const newExercise: Exercise = {
-      id: createId(),
-      name: trimmed,
-      primaryMuscle,
-      secondaryMuscles: secondaryMuscles.filter((m) => m !== primaryMuscle),
-      movementPattern,
-      isCompound,
-      isBodyweight,
-      sfrTier: isCompound ? 'medium' : 'high',
-      gripDemand:
-        movementPattern === 'vertical_pull' || movementPattern === 'hinge'
-          ? 'medium'
-          : 'low',
-      defaultRestSec: isCompound ? 150 : 75,
-      minIncrementKg: isBodyweight ? 0 : minIncrementKg,
-      weightStepsKg: parsedSteps.length > 0 ? Array.from(new Set(parsedSteps)) : undefined,
-      maxWeightKg:
-        !isBodyweight && Number.isFinite(parsedMax) && parsedMax > 0
-          ? parsedMax
-          : undefined,
-      isCustom: true,
-      isExcluded: false,
-      updatedAt: nowIso(),
-      isDeleted: false,
-    };
-
-    await db.exercises.put(newExercise);
-    setName('');
-    setSecondaryMuscles([]);
-    setCustomStepsInput('');
-    setMaxWeightInput('');
-    setShowCreateForm(false);
-  };
-
-  const handleConfirmExclude = async (ex: Exercise, excluded: boolean, reason?: string) => {
+  const setLocked = async (ex: Exercise, locked: boolean) => {
     await db.exercises.update(ex.id, {
-      isExcluded: excluded,
-      excludeReason: excluded ? reason?.trim() || 'Ausgeschlossen' : undefined,
+      isExcluded: locked,
+      excludeReason: locked ? reasonDraft.trim() || undefined : undefined,
       updatedAt: nowIso(),
     });
-    setEditingExcludeId(null);
-    setExcludeReasonDraft('');
+    setOpenExerciseId(null);
   };
 
   return (
     <div className="space-y-4">
-      {/* Top Action Row */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#6E6E73] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Übung oder Muskel suchen..."
-            className="w-full min-h-[46px] pl-10 pr-3 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] text-[15px] text-[#F5F5F7] placeholder:text-[#6E6E73] focus:outline-none"
+            aria-label="Übung oder Muskel suchen"
+            className="w-full min-h-[46px] pl-10 pr-3 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] text-[15px] text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none"
           />
         </div>
         <button
           type="button"
-          onClick={() => setShowCreateForm((prev) => !prev)}
-          className="min-h-[46px] px-3.5 rounded-lg bg-[#242429] hover:bg-[#2C2C32] text-[#F5F5F7] text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors"
+          onClick={() => setShowCreate(true)}
+          className="min-h-[46px] px-3.5 rounded-lg btn-secondary text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors"
         >
           <Plus className="w-4 h-4" />
           Eigene
         </button>
       </div>
 
-      {/* Filter Row */}
       <div className="flex items-center justify-between gap-2 text-[13px]">
-        <span className="text-[#8E8E93] tabular-nums">
-          {exercises.length} Übungen · {excludedCount} gesperrt
+        <span className="text-[#A1A1AA] tabular-nums">
+          {exercises.length} Übungen · {lockedCount} gesperrt
         </span>
         <button
           type="button"
-          onClick={() => setShowExcludedOnly((prev) => !prev)}
-          className={`min-h-[36px] px-3 rounded-lg inline-flex items-center gap-1.5 tabular-nums transition-colors ${
-            showExcludedOnly
-              ? 'bg-[#22C55E] text-[#090D0A] font-semibold'
-              : 'bg-[#18181B] text-[#8E8E93] hover:text-[#F5F5F7]'
+          aria-pressed={showLockedOnly}
+          onClick={() => setShowLockedOnly((prev) => !prev)}
+          className={`min-h-[44px] px-3 rounded-lg inline-flex items-center gap-1.5 tabular-nums transition-colors ${
+            showLockedOnly ? 'seg-on' : 'seg-off'
           }`}
         >
           <Ban className="w-3.5 h-3.5" />
-          <span>Gesperrt ({excludedCount})</span>
+          <span>Gesperrt ({lockedCount})</span>
         </button>
       </div>
 
-      {/* Custom Exercise Quick Form */}
-      {showCreateForm && (
-        <form
-          onSubmit={handleCreateExercise}
-          className="rounded-xl bg-[#1A1A1E] p-4 space-y-4"
-        >
-          <h3 className="text-[17px] font-semibold text-[#F5F5F7]">
-            Eigene Übung erstellen
-          </h3>
-
-          <div className="space-y-1.5">
-            <label className="block text-[13px] text-[#8E8E93]">1. Name</label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="z. B. Brustpresse"
-              className="w-full min-h-[46px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[15px] text-[#F5F5F7] placeholder:text-[#6E6E73] focus:outline-none"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label className="block text-[13px] text-[#8E8E93]">
-              2. Hauptmuskel & optionale Hilfsmuskeln
-            </label>
-            <select
-              value={primaryMuscle}
-              onChange={(e) => {
-                setPrimaryMuscle(e.target.value);
-                setSecondaryMuscles((prev) => prev.filter((m) => m !== e.target.value));
-              }}
-              className="w-full min-h-[46px] px-3 rounded-lg bg-[#242429] text-[15px] text-[#F5F5F7]"
-            >
-              {MUSCLE_GROUPS.map((m) => (
-                <option key={m} value={m} className="bg-[#1A1A1E]">
-                  {m}
-                </option>
-              ))}
-            </select>
-            <div className="flex flex-wrap gap-1.5">
-              {MUSCLE_GROUPS.filter((m) => m !== primaryMuscle).map((m) => {
-                const active = secondaryMuscles.includes(m);
-                return (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => toggleSecondary(m)}
-                    className={`min-h-[36px] px-2.5 rounded-lg text-[13px] font-medium transition-colors ${
-                      active
-                        ? 'bg-[#22C55E] text-[#090D0A]'
-                        : 'bg-[#242429] text-[#8E8E93]'
-                    }`}
-                  >
-                    {m}
-                  </button>
-                );
-              })}
+      {/* Whole row opens the exercise sheet (Sperren / Freigeben) */}
+      <div className="divide-y divide-[#26262B] border-t border-[#26262B]">
+        {filtered.map((ex) => (
+          <button
+            key={ex.id}
+            type="button"
+            onClick={() => openSheet(ex)}
+            className="w-full min-h-[58px] py-3 flex items-center justify-between gap-3 text-left"
+          >
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className={`text-[15px] font-medium truncate ${
+                    ex.isExcluded ? 'text-[#A1A1AA]' : 'text-[#F5F5F7]'
+                  }`}
+                >
+                  {ex.name}
+                </span>
+                {ex.isExcluded && (
+                  <span className="px-2 py-0.5 rounded-md bg-[#1A1A1E] text-[13px] text-[#A1A1AA] shrink-0">
+                    Gesperrt
+                  </span>
+                )}
+              </div>
+              <div className="text-[13px] text-[#A1A1AA] tabular-nums truncate mt-0.5">
+                {exerciseMeta(ex)}
+              </div>
             </div>
-          </div>
+            <ChevronRight className="w-4 h-4 text-[#8E8E93] shrink-0" />
+          </button>
+        ))}
+      </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-[13px] text-[#8E8E93]">
-              3. Bewegungsmuster (für Tauschen)
-            </label>
-            <select
-              value={movementPattern}
-              onChange={(e) => setMovementPattern(e.target.value as MovementPattern)}
-              className="w-full min-h-[46px] px-3 rounded-lg bg-[#242429] text-[15px] text-[#F5F5F7]"
-            >
-              {(Object.keys(MOVEMENT_PATTERN_LABELS) as MovementPattern[]).map((key) => (
-                <option key={key} value={key} className="bg-[#1A1A1E]">
-                  {MOVEMENT_PATTERN_LABELS[key]}
-                </option>
-              ))}
-            </select>
-          </div>
+      {openExercise && (
+        <Sheet
+          title={openExercise.name}
+          subtitle={exerciseMeta(openExercise)}
+          onClose={() => setOpenExerciseId(null)}
+        >
+          <div className="p-4 space-y-4">
+            <p className="text-[14px] leading-relaxed text-[#A1A1AA]">
+              {openExercise.isExcluded
+                ? 'Diese Übung ist gesperrt: Sie wird nie eingeplant und nie zum Tauschen vorgeschlagen.'
+                : 'Eine gesperrte Übung wird nie eingeplant und nie zum Tauschen vorgeschlagen.'}
+            </p>
 
-          <div className="space-y-2">
-            <span className="block text-[13px] text-[#8E8E93]">
-              4. Typ & Eigengewicht
-            </span>
+            {!openExercise.isExcluded && (
+              <div className="space-y-1.5">
+                <label htmlFor="lock-reason" className="block text-[13px] text-[#A1A1AA]">
+                  Grund (optional)
+                </label>
+                <input
+                  id="lock-reason"
+                  type="text"
+                  value={reasonDraft}
+                  onChange={(e) => setReasonDraft(e.target.value)}
+                  placeholder="z. B. Schulter"
+                  className="w-full min-h-[46px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[15px] text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none"
+                />
+              </div>
+            )}
+            {openExercise.isExcluded && openExercise.excludeReason && (
+              <p className="text-[14px] text-[#F5F5F7]">Grund: {openExercise.excludeReason}</p>
+            )}
+
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => setIsCompound(true)}
-                className={`min-h-[44px] rounded-lg text-[14px] font-semibold transition-colors ${
-                  isCompound
-                    ? 'bg-[#22C55E] text-[#090D0A]'
-                    : 'bg-[#242429] text-[#8E8E93]'
-                }`}
+                onClick={() => setOpenExerciseId(null)}
+                className="min-h-[48px] rounded-xl bg-[#242429] text-[15px] font-medium text-[#F5F5F7]"
               >
-                Verbundübung
+                Abbrechen
               </button>
               <button
                 type="button"
-                onClick={() => setIsCompound(false)}
-                className={`min-h-[44px] rounded-lg text-[14px] font-semibold transition-colors ${
-                  !isCompound
-                    ? 'bg-[#22C55E] text-[#090D0A]'
-                    : 'bg-[#242429] text-[#8E8E93]'
-                }`}
+                onClick={() => void setLocked(openExercise, !openExercise.isExcluded)}
+                className="min-h-[48px] rounded-xl bg-[#26262C] ring-1 ring-inset ring-[#3F3F46] hover:bg-[#2E2E35] text-[15px] font-semibold text-[#F5F5F7] transition-colors"
               >
-                Isolation
+                {openExercise.isExcluded ? 'Freigeben' : 'Sperren'}
               </button>
             </div>
-            <label className="flex items-center gap-2.5 p-3 rounded-lg bg-[#242429] text-[14px] text-[#F5F5F7] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isBodyweight}
-                onChange={(e) => setIsBodyweight(e.target.checked)}
-                className="accent-[#22C55E] w-4 h-4"
-              />
-              <span>Eigengewicht (Steigerung über Wdh.)</span>
-            </label>
           </div>
-
-          {!isBodyweight && (
-            <div className="space-y-2">
-              <span className="block text-[13px] text-[#8E8E93]">
-                5. Gewichtsstufen & optionales Gerätelimit
-              </span>
-              <div className="grid grid-cols-3 gap-2">
-                {[1.25, 2.5, 5].map((inc) => (
-                  <button
-                    key={inc}
-                    type="button"
-                    onClick={() => setMinIncrementKg(inc)}
-                    className={`min-h-[44px] rounded-lg text-[14px] font-semibold tabular-nums transition-colors ${
-                      minIncrementKg === inc
-                        ? 'bg-[#22C55E] text-[#090D0A]'
-                        : 'bg-[#242429] text-[#8E8E93]'
-                    }`}
-                  >
-                    {inc.toString().replace('.', ',')} kg
-                  </button>
-                ))}
-              </div>
-              <input
-                type="text"
-                value={customStepsInput}
-                onChange={(e) => setCustomStepsInput(e.target.value)}
-                placeholder="Feste Gewichtsstufen, z. B. 8,75, 13,75, 16,25"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[14px] text-[#F5F5F7] tabular-nums placeholder:text-[#6E6E73] focus:outline-none"
-              />
-              <input
-                type="text"
-                inputMode="decimal"
-                value={maxWeightInput}
-                onChange={(e) => setMaxWeightInput(e.target.value)}
-                placeholder="Maximalgewicht (optional), z. B. 105 kg"
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[14px] text-[#F5F5F7] tabular-nums placeholder:text-[#6E6E73] focus:outline-none"
-              />
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => setShowCreateForm(false)}
-              className="min-h-[48px] rounded-xl bg-[#242429] text-[15px] font-medium text-[#8E8E93]"
-            >
-              Abbrechen
-            </button>
-            <button
-              type="submit"
-              className="min-h-[48px] rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] transition-colors"
-            >
-              Speichern
-            </button>
-          </div>
-        </form>
+        </Sheet>
       )}
 
-      {/* Flat Dense List separated by fine 1px lines */}
-      <div className="divide-y divide-[#26262B] border-t border-[#26262B]">
-        {filtered.map((ex) => {
-          const isEditingExclude = editingExcludeId === ex.id;
-          const weightMeta = ex.isBodyweight
-            ? 'Eigengewicht'
-            : `±${ex.minIncrementKg.toString().replace('.', ',')} kg`;
-
-          return (
-            <div key={ex.id} className="py-3 space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className={`text-[15px] font-medium truncate ${
-                        ex.isExcluded ? 'text-[#6E6E73]' : 'text-[#F5F5F7]'
-                      }`}
-                    >
-                      {ex.name}
-                    </span>
-                    {ex.isExcluded && (
-                      <span className="px-2 py-0.5 rounded-md bg-[#1A1A1E] text-[13px] text-[#6E6E73] shrink-0">
-                        Gesperrt
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[13px] text-[#8E8E93] tabular-nums truncate mt-0.5">
-                    {ex.primaryMuscle} · {ex.isCompound ? 'Verbund' : 'Isolation'} · {weightMeta}
-                    {ex.maxWeightKg ? ` · max. ${ex.maxWeightKg} kg` : ''}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (ex.isExcluded) {
-                      void handleConfirmExclude(ex, false);
-                    } else {
-                      setEditingExcludeId(isEditingExclude ? null : ex.id);
-                      setExcludeReasonDraft(ex.excludeReason ?? 'Verletzungshistorie');
-                    }
-                  }}
-                  aria-label={
-                    ex.isExcluded
-                      ? `${ex.name} wieder freigeben`
-                      : `${ex.name} sperren`
-                  }
-                  className="min-h-[38px] px-2 rounded-lg text-[13px] font-medium text-[#8E8E93] hover:text-[#F5F5F7] shrink-0 inline-flex items-center gap-1 transition-colors"
-                >
-                  {ex.isExcluded ? (
-                    <>
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Freigeben</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShieldOff className="w-3.5 h-3.5" />
-                      <span>Sperren</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {isEditingExclude && (
-                <div className="pt-1 space-y-2">
-                  <input
-                    type="text"
-                    value={excludeReasonDraft}
-                    onChange={(e) => setExcludeReasonDraft(e.target.value)}
-                    placeholder="Optionaler Grund (z. B. Verletzungshistorie)"
-                    className="w-full min-h-[42px] px-3 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] text-[14px] text-[#F5F5F7] placeholder:text-[#6E6E73] focus:outline-none"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditingExcludeId(null)}
-                      className="min-h-[40px] rounded-lg bg-[#1A1A1E] text-[14px] text-[#8E8E93]"
-                    >
-                      Abbrechen
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void handleConfirmExclude(ex, true, excludeReasonDraft)
-                      }
-                      className="min-h-[40px] rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[14px] font-semibold text-[#090D0A] transition-colors"
-                    >
-                      Ausschließen
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      {showCreate && (
+        <Sheet title="Eigene Übung erstellen" onClose={() => setShowCreate(false)}>
+          <CustomExerciseForm
+            submitLabel="Speichern"
+            onCreated={() => setShowCreate(false)}
+            onCancel={() => setShowCreate(false)}
+          />
+        </Sheet>
+      )}
     </div>
   );
 }

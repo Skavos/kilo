@@ -365,10 +365,10 @@ describe('Blacklist, Swap, Plan Wizard & Order Optimizer', () => {
 describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV', () => {
   it('separates main muscle groups (10-16 corridor) from informative secondary groups', () => {
     expect(isSecondaryMuscleGroup('Brust')).toBe(false);
-    expect(isSecondaryMuscleGroup('Quads')).toBe(false);
+    expect(isSecondaryMuscleGroup('Oberschenkel vorn')).toBe(false);
     expect(isSecondaryMuscleGroup('Unterarme')).toBe(true);
     expect(isSecondaryMuscleGroup('Waden')).toBe(true);
-    expect(isSecondaryMuscleGroup('Core')).toBe(true);
+    expect(isSecondaryMuscleGroup('Rumpf')).toBe(true);
     expect(isSecondaryMuscleGroup('Adduktoren')).toBe(true);
     expect(isSecondaryMuscleGroup('Unterer Rücken')).toBe(true);
 
@@ -443,6 +443,16 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
       updatedAt: '2026-05-28T00:00:00Z',
       isDeleted: false,
     }));
+    // Long-time user: a session well before the window keeps the full 28-day window
+    sessions.push({
+      id: 's-old',
+      dateUtc: '2026-04-10T12:00:00Z',
+      type: 'gym',
+      isDeload: false,
+      completedAt: '2026-04-10T13:00:00Z',
+      updatedAt: '',
+      isDeleted: false,
+    });
 
     const stats = computeRollingConsistency(sessions, settings, now);
     expect(stats.pausedDaysInWindow).toBe(14);
@@ -451,7 +461,7 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
   });
 
   it('detects > 11 fractional sets in a single session in Plan-Check', () => {
-    const ex = makeExercise({ id: 'ex-q', primaryMuscle: 'Quads', secondaryMuscles: [] });
+    const ex = makeExercise({ id: 'ex-q', primaryMuscle: 'Oberschenkel vorn', secondaryMuscles: [] });
     const day: PlanDay = {
       id: 'd1',
       planId: 'p1',
@@ -511,7 +521,7 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
       id: 'ex-rdl',
       movementPattern: 'hinge',
       isCompound: true,
-      primaryMuscle: 'Hamstrings',
+      primaryMuscle: 'Beinbeuger',
     });
     const lowerDay: PlanDay = {
       id: 'd-uk',
@@ -892,5 +902,182 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
       weeklyGymTarget: 4,
     });
     expect(progNudge).toBe('Steigerung eingeplant: Brustpresse auf 105 kg.');
+  });
+});
+
+const baseSettings = (overrides: Partial<AppSettings> = {}): AppSettings => ({
+  id: 'default',
+  weeklyGymTarget: 4,
+  enableExternalLoad: false,
+  externalLoadLabel: 'BJJ',
+  weeklyExternalTarget: 2,
+  plannedExternalSchedule: [],
+  pauseRanges: [],
+  wakeLockEnabled: true,
+  soundEnabled: true,
+  hapticsEnabled: true,
+  notificationsEnabled: false,
+  defaultWarmupRestSec: 45,
+  defaultIsolationRestSec: 75,
+  defaultCompoundRestSec: 150,
+  updatedAt: '',
+  isDeleted: false,
+  ...overrides,
+});
+
+const gymSession = (id: string, start: Date, overrides: Partial<WorkoutSession> = {}): WorkoutSession => ({
+  id,
+  dateUtc: start.toISOString(),
+  type: 'gym',
+  isDeload: false,
+  completedAt: new Date(start.getTime() + 60 * 60 * 1000).toISOString(),
+  updatedAt: '',
+  isDeleted: false,
+  ...overrides,
+});
+
+describe('Regression: Wochenstreifen, Plan-Assistent & Anlaufphase', () => {
+  it('weekSchedule: ✓ only for a real, non-deleted, completed gym session on exactly that local day', () => {
+    const days: PlanDay[] = [
+      { id: 'd-ok1', planId: 'p', name: 'Oberkörper 1', orderIndex: 0, defaultWeekday: 1, exercises: [], updatedAt: '', isDeleted: false },
+      { id: 'd-uk1', planId: 'p', name: 'Unterkörper 1', orderIndex: 1, defaultWeekday: 2, exercises: [], updatedAt: '', isDeleted: false },
+      { id: 'd-uk2', planId: 'p', name: 'Unterkörper 2', orderIndex: 2, defaultWeekday: 5, exercises: [], updatedAt: '', isDeleted: false },
+      { id: 'd-ok2', planId: 'p', name: 'Oberkörper 2', orderIndex: 3, defaultWeekday: 6, exercises: [], updatedAt: '', isDeleted: false },
+    ];
+    const sunday = new Date(2026, 3, 12, 12, 0, 0);
+    const sessions: WorkoutSession[] = [
+      // the only real session: Mo, but it trained Fr's plan day (pulled forward)
+      gymSession('s-mon', new Date(2026, 3, 6, 18, 0, 0), { planDayId: 'd-uk2', planDayName: 'Unterkörper 2' }),
+      // deleted session on Sa
+      gymSession('s-sat', new Date(2026, 3, 11, 18, 0, 0), { planDayId: 'd-ok2', isDeleted: true }),
+      // started but never completed on Di
+      gymSession('s-tue', new Date(2026, 3, 7, 18, 0, 0), { planDayId: 'd-uk1', completedAt: undefined }),
+    ];
+    const sched = buildWeekSchedule({ planDays: days, sessions, settings: baseSettings(), now: sunday });
+    const done = sched.slots.filter((s) => s.isCompleted).map((s) => s.weekdayLabel);
+    expect(done).toEqual(['Mo']);
+
+    // Late-evening local session never drifts to the next day
+    const lateFriday = gymSession('s-fri', new Date(2026, 3, 10, 23, 30, 0), { planDayId: 'd-uk2' });
+    const sched2 = buildWeekSchedule({ planDays: days, sessions: [lateFriday], settings: baseSettings(), now: sunday });
+    expect(sched2.slots.filter((s) => s.isCompleted).map((s) => s.weekdayLabel)).toEqual(['Fr']);
+  });
+
+  it('planBuilder: never back-to-back lower/upper days and no leg day right before a fixed external slot', () => {
+    const fullExercises: Exercise[] = SEED_EXERCISES.map((s) => ({
+      ...s,
+      isCustom: false,
+      isExcluded: false,
+      updatedAt: '',
+      isDeleted: false,
+    }));
+    const externalSchedule = [
+      { dayOfWeek: 4, timeLabel: '18:00–20:00' },
+      { dayOfWeek: 0, timeLabel: '12:00–14:00' },
+    ];
+    for (const daysPerWeek of [2, 3, 4, 5]) {
+      const generated = buildGuidedPlan({
+        name: 'Test',
+        daysPerWeek,
+        equipmentPreference: 'gemischt',
+        availableExercises: fullExercises,
+        externalSchedule,
+      });
+      const byWeekday = new Map<number, string>();
+      for (const d of generated.days) {
+        expect(d.defaultWeekday).not.toBeNull();
+        byWeekday.set(d.defaultWeekday as number, d.name);
+      }
+      const isLower = (n?: string) => Boolean(n && /^Unterkörper|^Beine/.test(n));
+      const isUpper = (n?: string) => Boolean(n && /^Oberkörper/.test(n));
+      for (let wd = 0; wd < 7; wd++) {
+        const today = byWeekday.get(wd);
+        const tomorrow = byWeekday.get((wd + 1) % 7);
+        if (isLower(today)) {
+          expect(isLower(tomorrow), `${daysPerWeek} Tage: zwei UK-Tage hintereinander`).toBe(false);
+          expect(
+            externalSchedule.some((s) => s.dayOfWeek === (wd + 1) % 7),
+            `${daysPerWeek} Tage: UK direkt vor externem Termin`
+          ).toBe(false);
+        }
+        if (isUpper(today)) expect(isUpper(tomorrow)).toBe(false);
+      }
+    }
+
+    // Classic 4-day + BJJ Do & So case from the bug report
+    const four = buildGuidedPlan({
+      name: 'Test',
+      daysPerWeek: 4,
+      equipmentPreference: 'gemischt',
+      availableExercises: fullExercises,
+      externalSchedule,
+    });
+    const lowerWeekdays = four.days
+      .filter((d) => d.name.startsWith('Unterkörper'))
+      .map((d) => d.defaultWeekday);
+    expect(lowerWeekdays).toHaveLength(2);
+    expect(lowerWeekdays).not.toContain(3); // Mi = direkt vor Do-BJJ
+    expect(lowerWeekdays).not.toContain(6); // Sa = direkt vor So-BJJ
+  });
+
+  it('planBuilder: generated 4-day plan puts most main muscles into the 10–16 corridor', () => {
+    const fullExercises: Exercise[] = SEED_EXERCISES.map((s) => ({
+      ...s,
+      isCustom: false,
+      isExcluded: false,
+      updatedAt: '',
+      isDeleted: false,
+    }));
+    const generated = buildGuidedPlan({
+      name: 'Test',
+      daysPerWeek: 4,
+      equipmentPreference: 'gemischt',
+      availableExercises: fullExercises,
+    });
+    const check = computePlanVolumeCheck(
+      generated.days,
+      new Map(fullExercises.map((e) => [e.id, e]))
+    );
+    const optimal = check.weeklyVolume.filter((v) => v.tier === 'main' && v.status === 'optimal');
+    expect(optimal.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('volume: fair ramp-up window starts at the first logged gym session (7..28 days)', () => {
+    const now = new Date(2026, 11, 20, 12, 0, 0);
+    const settings = baseSettings({ weeklyGymTarget: 4 });
+
+    // Week 1: first session 2 days ago → 7-day window, 1/4 expected
+    const week1 = computeRollingConsistency(
+      [gymSession('a', new Date(2026, 11, 18, 18, 0, 0))],
+      settings,
+      now
+    );
+    expect(week1.activeDaysInWindow).toBe(7);
+    expect(week1.expected28DaysGym).toBe(4);
+    expect(week1.consistencyPct).toBe(25);
+    expect(week1.windowLabel).toBe('7 Tage');
+
+    // Brand-new user without any session: still the 7-day window, never "28 Tage · 0/16"
+    const fresh = computeRollingConsistency([], settings, now);
+    expect(fresh.windowLabel).toBe('7 Tage');
+    expect(fresh.expected28DaysGym).toBe(4);
+
+    // Day 15 since start
+    const mid = computeRollingConsistency(
+      [gymSession('a', new Date(2026, 11, 6, 18, 0, 0))],
+      settings,
+      now
+    );
+    expect(mid.activeDaysInWindow).toBe(15);
+    expect(mid.windowLabel).toBe('Seit Start');
+
+    // Long-time user: full 28-day window
+    const veteran = computeRollingConsistency(
+      [gymSession('a', new Date(2026, 9, 1, 18, 0, 0))],
+      settings,
+      now
+    );
+    expect(veteran.activeDaysInWindow).toBe(28);
+    expect(veteran.windowLabel).toBe('28 Tage');
   });
 });

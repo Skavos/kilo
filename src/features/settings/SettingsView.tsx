@@ -17,6 +17,7 @@ import {
   exportSetLogsAsCsv,
   restoreDatabaseFromJson,
 } from '../../engine/fitnotesImport';
+import { formatDateKeyDe, toLocalDateKey } from '../../engine/externalLoad';
 import { findPauseForDate } from '../../engine/volume';
 import { playRestEndPing, unlockAudio } from '../../services/audio';
 import { isVibrationSupported, vibrateRestEnd } from '../../services/haptics';
@@ -68,9 +69,10 @@ export function SettingsView({
   const [openSection, setOpenSection] = useState<SettingsAccordion | null>(null);
 
   const [newSlotDay, setNewSlotDay] = useState<number>(4);
-  const [newSlotTime, setNewSlotTime] = useState('17:00–19:00');
+  const [newSlotFrom, setNewSlotFrom] = useState('17:00');
+  const [newSlotTo, setNewSlotTo] = useState('19:00');
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = toLocalDateKey(new Date());
   const [pauseStart, setPauseStart] = useState(todayStr);
   const [pauseEnd, setPauseEnd] = useState(todayStr);
   const [pauseReason, setPauseReason] = useState('Urlaub');
@@ -99,7 +101,10 @@ export function SettingsView({
   const handleAddExternalSlot = async () => {
     const next = [
       ...settings.plannedExternalSchedule,
-      { dayOfWeek: newSlotDay, timeLabel: newSlotTime.trim() || '18:00–19:30' },
+      {
+        dayOfWeek: newSlotDay,
+        timeLabel: newSlotTo ? `${newSlotFrom || '18:00'}–${newSlotTo}` : newSlotFrom || '18:00',
+      },
     ];
     await updateSettings({ plannedExternalSchedule: next });
   };
@@ -219,7 +224,7 @@ export function SettingsView({
           <button
             type="button"
             onClick={() => setStatusFeedback(null)}
-            className="text-[#22C55E] font-medium"
+            className="min-w-[44px] min-h-[44px] text-[#F5F5F7] font-semibold"
           >
             OK
           </button>
@@ -237,9 +242,10 @@ export function SettingsView({
               key={target}
               type="button"
               onClick={() => void updateSettings({ weeklyGymTarget: target })}
+              aria-pressed={settings.weeklyGymTarget === target}
               className={`min-h-[46px] rounded-lg text-[16px] font-semibold tabular-nums transition-colors ${
                 settings.weeklyGymTarget === target
-                  ? 'bg-[#22C55E] text-[#090D0A]'
+                  ? 'seg-on'
                   : 'bg-[#18181B] text-[#F5F5F7] hover:bg-[#242429]'
               }`}
             >
@@ -251,48 +257,41 @@ export function SettingsView({
 
       {/* Accordion #1: Externe Belastung (compact collapsed row by default) */}
       <section className="px-4 py-1">
-        <div className="min-h-[64px] py-3 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            aria-expanded={openSection === 'external'}
-            onClick={() => toggleAccordion('external')}
-            className="flex-1 min-w-0 text-left flex items-center justify-between gap-2"
-          >
-            <div className="min-w-0">
-              <div className="text-[16px] font-semibold text-[#F5F5F7] truncate">
-                Weitere Sportart (z. B. BJJ)
-              </div>
-              <div className="text-[13px] text-[#8E8E93] truncate mt-0.5">
-                {externalSummary}
-              </div>
+        <button
+          type="button"
+          aria-expanded={openSection === 'external'}
+          onClick={() => toggleAccordion('external')}
+          className="w-full min-h-[60px] py-3 flex items-center justify-between gap-3 text-left"
+        >
+          <div className="min-w-0">
+            <div className="text-[16px] font-semibold text-[#F5F5F7] truncate">
+              Weitere Sportart (z. B. BJJ)
             </div>
-            {openSection === 'external' ? (
-              <ChevronUp className="w-5 h-5 text-[#8E8E93] shrink-0" />
-            ) : (
-              <ChevronDown className="w-5 h-5 text-[#71717A] shrink-0" />
-            )}
-          </button>
-
-          <SwitchButton
-            checked={settings.enableExternalLoad}
-            label="Externe Belastung umschalten"
-            onToggle={() => {
-              const next = !settings.enableExternalLoad;
-              void updateSettings({ enableExternalLoad: next });
-              if (next) setOpenSection('external');
-            }}
-          />
-        </div>
+            <div className="text-[13px] text-[#A1A1AA] truncate mt-0.5">{externalSummary}</div>
+          </div>
+          {openSection === 'external' ? (
+            <ChevronUp className="w-5 h-5 text-[#A1A1AA] shrink-0" />
+          ) : (
+            <ChevronDown className="w-5 h-5 text-[#A1A1AA] shrink-0" />
+          )}
+        </button>
 
         {openSection === 'external' && (
-          <div className="pb-5 pt-2.5 space-y-3.5 border-t border-[#26262B]">
-            <p className="text-[14px] text-[#8E8E93]">
+          <div className="pb-5 space-y-3.5 border-t border-[#26262B]">
+            <ToggleRow
+              title="Aktiv"
+              checked={settings.enableExternalLoad}
+              onToggle={() => void updateSettings({ enableExternalLoad: !settings.enableExternalLoad })}
+            />
+            {settings.enableExternalLoad && (
+            <>
+            <p className="text-[14px] text-[#A1A1AA]">
               Feste Termine zählen automatisch mit.
             </p>
 
             <div className="grid grid-cols-2 gap-2.5">
               <label className="space-y-1.5">
-                <span className="text-[13px] text-[#8E8E93]">Name</span>
+                <span className="text-[13px] text-[#A1A1AA]">Name</span>
                 <input
                   type="text"
                   value={settings.externalLoadLabel}
@@ -303,7 +302,7 @@ export function SettingsView({
                 />
               </label>
               <label className="space-y-1.5">
-                <span className="text-[13px] text-[#8E8E93]">Ziel / Woche</span>
+                <span className="text-[13px] text-[#A1A1AA]">Ziel / Woche</span>
                 <input
                   type="number"
                   min={1}
@@ -323,7 +322,7 @@ export function SettingsView({
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-[13px] text-[#8E8E93]">
+              <span className="block text-[13px] text-[#A1A1AA]">
                 Standard-Intensität
               </span>
               <div className="grid grid-cols-2 gap-2">
@@ -342,10 +341,9 @@ export function SettingsView({
                       onClick={() =>
                         void updateSettings({ defaultExternalIntensity: opt.id })
                       }
-                      className={`min-h-[42px] rounded-lg text-[14px] font-semibold transition-colors ${
-                        active
-                          ? 'bg-[#22C55E] text-[#090D0A]'
-                          : 'bg-[#18181B] text-[#8E8E93] hover:text-[#F5F5F7]'
+                      aria-pressed={active}
+                      className={`min-h-[44px] rounded-lg text-[14px] font-medium transition-colors ${
+                        active ? 'seg-on' : 'seg-off'
                       }`}
                     >
                       {opt.label}
@@ -356,14 +354,14 @@ export function SettingsView({
             </div>
 
             <div className="space-y-2">
-              <span className="block text-[13px] text-[#8E8E93]">Feste Termine</span>
+              <span className="block text-[13px] text-[#A1A1AA]">Feste Termine</span>
 
               {settings.plannedExternalSchedule.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {settings.plannedExternalSchedule.map((slot, idx) => (
                     <span
                       key={`${slot.dayOfWeek}-${slot.timeLabel}-${idx}`}
-                      className="inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-lg bg-[#18181B] text-[14px] text-[#F5F5F7] tabular-nums"
+                      className="inline-flex items-center gap-0.5 pl-3 rounded-lg bg-[#18181B] text-[14px] text-[#F5F5F7] tabular-nums"
                     >
                       <span>
                         {DAY_OF_WEEK_LABELS[slot.dayOfWeek]}{' '}
@@ -373,44 +371,60 @@ export function SettingsView({
                         type="button"
                         onClick={() => void handleRemoveExternalSlot(idx)}
                         aria-label="Termin entfernen"
-                        className="w-5 h-5 flex items-center justify-center rounded text-[#71717A] hover:text-[#F5F5F7]"
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded text-[#A1A1AA] hover:text-[#F5F5F7]"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4" />
                       </button>
                     </span>
                   ))}
                 </div>
               )}
 
-              <div className="grid grid-cols-[72px_1fr_44px] gap-2 pt-0.5">
-                <select
-                  value={newSlotDay}
-                  onChange={(e) => setNewSlotDay(Number(e.target.value))}
-                  className="min-h-[44px] px-2.5 rounded-lg bg-[#18181B] text-[14px] text-[#F5F5F7]"
-                >
-                  {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-                    <option key={d} value={d} className="bg-[#18181B]">
-                      {DAY_OF_WEEK_LABELS[d]}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  value={newSlotTime}
-                  onChange={(e) => setNewSlotTime(e.target.value)}
-                  placeholder="17:00–19:00"
-                  className="min-w-0 min-h-[44px] px-3 rounded-lg bg-[#18181B] border border-transparent focus:border-[#22C55E] focus:outline-none text-[14px] tabular-nums text-[#F5F5F7] placeholder:text-[#71717A]"
-                />
+              <div className="grid grid-cols-[64px_1fr_1fr_44px] gap-2 pt-0.5 items-end">
+                <label className="space-y-1.5">
+                  <span className="block text-[13px] text-[#A1A1AA]">Tag</span>
+                  <select
+                    value={newSlotDay}
+                    onChange={(e) => setNewSlotDay(Number(e.target.value))}
+                    className="w-full min-h-[44px] px-2 rounded-lg bg-[#18181B] text-[14px] text-[#F5F5F7]"
+                  >
+                    {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+                      <option key={d} value={d} className="bg-[#18181B]">
+                        {DAY_OF_WEEK_LABELS[d]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-1.5 min-w-0">
+                  <span className="block text-[13px] text-[#A1A1AA]">Von</span>
+                  <input
+                    type="time"
+                    value={newSlotFrom}
+                    onChange={(e) => setNewSlotFrom(e.target.value)}
+                    className="w-full min-w-0 min-h-[44px] px-2 rounded-lg bg-[#18181B] border border-transparent focus:border-[#22C55E] focus:outline-none text-[14px] tabular-nums text-[#F5F5F7] [color-scheme:dark]"
+                  />
+                </label>
+                <label className="space-y-1.5 min-w-0">
+                  <span className="block text-[13px] text-[#A1A1AA]">Bis</span>
+                  <input
+                    type="time"
+                    value={newSlotTo}
+                    onChange={(e) => setNewSlotTo(e.target.value)}
+                    className="w-full min-w-0 min-h-[44px] px-2 rounded-lg bg-[#18181B] border border-transparent focus:border-[#22C55E] focus:outline-none text-[14px] tabular-nums text-[#F5F5F7] [color-scheme:dark]"
+                  />
+                </label>
                 <button
                   type="button"
                   onClick={() => void handleAddExternalSlot()}
                   aria-label="Termin hinzufügen"
-                  className="min-h-[44px] rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[#090D0A] flex items-center justify-center transition-colors"
+                  className="min-h-[44px] rounded-lg btn-secondary flex items-center justify-center transition-colors"
                 >
                   <Plus className="w-4 h-4" strokeWidth={2.5} />
                 </button>
               </div>
             </div>
+            </>
+            )}
           </div>
         )}
       </section>
@@ -425,15 +439,16 @@ export function SettingsView({
         >
           <div className="min-w-0">
             <div className="text-[16px] font-semibold text-[#F5F5F7]">Timer & Gerät</div>
-            <div className="text-[13px] text-[#8E8E93] tabular-nums truncate mt-0.5">
-              {settings.soundEnabled ? 'Audio an' : 'Audio aus'} ·{' '}
-              {settings.defaultCompoundRestSec}s / {settings.defaultIsolationRestSec}s
+            <div className="text-[13px] text-[#A1A1AA] tabular-nums truncate mt-0.5">
+              {settings.soundEnabled ? 'Ton an' : 'Ton aus'} · Pausen{' '}
+              {settings.defaultWarmupRestSec} / {settings.defaultIsolationRestSec} /{' '}
+              {settings.defaultCompoundRestSec} s
             </div>
           </div>
           {openSection === 'timer' ? (
-            <ChevronUp className="w-5 h-5 text-[#8E8E93] shrink-0" />
+            <ChevronUp className="w-5 h-5 text-[#A1A1AA] shrink-0" />
           ) : (
-            <ChevronDown className="w-5 h-5 text-[#71717A] shrink-0" />
+            <ChevronDown className="w-5 h-5 text-[#A1A1AA] shrink-0" />
           )}
         </button>
 
@@ -483,7 +498,7 @@ export function SettingsView({
 
             <div className="grid grid-cols-3 gap-2 pt-1">
               <label className="space-y-1.5">
-                <span className="text-[13px] text-[#8E8E93]">Aufwärmen (s)</span>
+                <span className="text-[13px] text-[#A1A1AA]">Aufwärmen (s)</span>
                 <input
                   type="number"
                   min={0}
@@ -502,7 +517,7 @@ export function SettingsView({
                 />
               </label>
               <label className="space-y-1.5">
-                <span className="text-[13px] text-[#8E8E93]">Isolation (s)</span>
+                <span className="text-[13px] text-[#A1A1AA]">Isolation (s)</span>
                 <input
                   type="number"
                   min={15}
@@ -521,7 +536,7 @@ export function SettingsView({
                 />
               </label>
               <label className="space-y-1.5">
-                <span className="text-[13px] text-[#8E8E93]">Verbund (s)</span>
+                <span className="text-[13px] text-[#A1A1AA]">Verbund (s)</span>
                 <input
                   type="number"
                   min={30}
@@ -556,20 +571,20 @@ export function SettingsView({
             <div className="text-[16px] font-semibold text-[#F5F5F7]">
               Pausen & Urlaub
             </div>
-            <div className="text-[13px] text-[#8E8E93] truncate mt-0.5">
+            <div className="text-[13px] text-[#A1A1AA] truncate mt-0.5">
               {pausesSummary}
             </div>
           </div>
           {openSection === 'pauses' ? (
-            <ChevronUp className="w-5 h-5 text-[#8E8E93] shrink-0" />
+            <ChevronUp className="w-5 h-5 text-[#A1A1AA] shrink-0" />
           ) : (
-            <ChevronDown className="w-5 h-5 text-[#71717A] shrink-0" />
+            <ChevronDown className="w-5 h-5 text-[#A1A1AA] shrink-0" />
           )}
         </button>
 
         {openSection === 'pauses' && (
           <div className="pb-5 pt-1 space-y-3 border-t border-[#26262B]">
-            <p className="text-[14px] text-[#8E8E93] pt-2">
+            <p className="text-[14px] text-[#A1A1AA] pt-2">
               Werden neutral aus deiner 28-Tage-Aktivität ausgeklammert.
             </p>
 
@@ -581,13 +596,16 @@ export function SettingsView({
                     className="flex items-center justify-between py-2.5 text-[14px]"
                   >
                     <span className="text-[#F5F5F7] tabular-nums">
-                      <strong>{pr.reason}</strong> · {pr.start} – {pr.end}
+                      <strong>{pr.reason}</strong> ·{' '}
+                      {pr.start === pr.end
+                        ? formatDateKeyDe(pr.start)
+                        : `${formatDateKeyDe(pr.start)} – ${formatDateKeyDe(pr.end)}`}
                     </span>
                     <button
                       type="button"
                       onClick={() => void handleRemovePauseRange(pr.id)}
-                      aria-label="Pause löschen"
-                      className="min-w-[38px] min-h-[38px] -mr-2 flex items-center justify-center text-[#71717A] hover:text-[#F5F5F7]"
+                      aria-label={`${pr.reason} löschen`}
+                      className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -599,40 +617,43 @@ export function SettingsView({
             <form onSubmit={handleAddPauseRange} className="space-y-2.5">
               <div className="grid grid-cols-2 gap-2">
                 <label className="space-y-1.5">
-                  <span className="text-[13px] text-[#8E8E93]">Von</span>
+                  <span className="text-[13px] text-[#A1A1AA]">Von</span>
                   <input
                     type="date"
                     value={pauseStart}
                     onChange={(e) => setPauseStart(e.target.value)}
-                    className="w-full min-h-[44px] px-2.5 rounded-lg bg-[#18181B] border border-transparent focus:border-[#22C55E] focus:outline-none text-[14px] tabular-nums text-[#F5F5F7]"
+                    className="w-full min-h-[44px] px-2.5 rounded-lg bg-[#18181B] border border-transparent focus:border-[#22C55E] focus:outline-none text-[14px] tabular-nums text-[#F5F5F7] [color-scheme:dark]"
                   />
                 </label>
                 <label className="space-y-1.5">
-                  <span className="text-[13px] text-[#8E8E93]">Bis</span>
+                  <span className="text-[13px] text-[#A1A1AA]">Bis</span>
                   <input
                     type="date"
                     value={pauseEnd}
                     onChange={(e) => setPauseEnd(e.target.value)}
-                    className="w-full min-h-[44px] px-2.5 rounded-lg bg-[#18181B] border border-transparent focus:border-[#22C55E] focus:outline-none text-[14px] tabular-nums text-[#F5F5F7]"
+                    className="w-full min-h-[44px] px-2.5 rounded-lg bg-[#18181B] border border-transparent focus:border-[#22C55E] focus:outline-none text-[14px] tabular-nums text-[#F5F5F7] [color-scheme:dark]"
                   />
                 </label>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-end gap-2">
+                <label className="flex-1 space-y-1.5">
+                  <span className="block text-[13px] text-[#A1A1AA]">Grund</span>
                 <select
                   value={pauseReason}
                   onChange={(e) => setPauseReason(e.target.value)}
-                  className="flex-1 min-h-[44px] px-3 rounded-lg bg-[#18181B] text-[14px] text-[#F5F5F7]"
+                  className="w-full min-h-[44px] px-3 rounded-lg bg-[#18181B] text-[14px] text-[#F5F5F7]"
                 >
                   <option value="Pause" className="bg-[#18181B]">Pause</option>
                   <option value="Deload" className="bg-[#18181B]">Deload</option>
                   <option value="Krank" className="bg-[#18181B]">Krank</option>
                   <option value="Urlaub" className="bg-[#18181B]">Urlaub</option>
                 </select>
+                </label>
                 <button
                   type="submit"
-                  className="min-h-[44px] px-4 rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[14px] font-semibold text-[#090D0A] transition-colors"
+                  className="min-h-[44px] px-4 rounded-lg btn-primary text-[14px] transition-colors"
                 >
-                  Eintragen
+                  Speichern
                 </button>
               </div>
             </form>
@@ -652,14 +673,14 @@ export function SettingsView({
             <div className="text-[16px] font-semibold text-[#F5F5F7]">
               Daten & Backup
             </div>
-            <div className="text-[13px] text-[#8E8E93] truncate mt-0.5">
+            <div className="text-[13px] text-[#A1A1AA] truncate mt-0.5">
               FitNotes-Import · Backup · CSV-Export
             </div>
           </div>
           {openSection === 'data' ? (
-            <ChevronUp className="w-5 h-5 text-[#8E8E93] shrink-0" />
+            <ChevronUp className="w-5 h-5 text-[#A1A1AA] shrink-0" />
           ) : (
-            <ChevronDown className="w-5 h-5 text-[#71717A] shrink-0" />
+            <ChevronDown className="w-5 h-5 text-[#A1A1AA] shrink-0" />
           )}
         </button>
 
@@ -668,7 +689,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={() => setShowFitNotes(true)}
-              className="w-full min-h-[48px] px-4 rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] flex items-center justify-between transition-colors"
+              className="w-full min-h-[48px] px-4 rounded-xl btn-secondary text-[15px] font-semibold flex items-center justify-between transition-colors"
             >
               <span>FitNotes-CSV importieren</span>
               <FileUp className="w-4 h-4" />
@@ -681,7 +702,7 @@ export function SettingsView({
                 className="min-h-[46px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[14px] font-medium text-[#F5F5F7] flex items-center justify-between transition-colors"
               >
                 <span>Backup speichern</span>
-                <Download className="w-4 h-4 text-[#8E8E93]" />
+                <Download className="w-4 h-4 text-[#A1A1AA]" />
               </button>
 
               <button
@@ -690,11 +711,11 @@ export function SettingsView({
                 className="min-h-[46px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[14px] font-medium text-[#F5F5F7] flex items-center justify-between transition-colors"
               >
                 <span>CSV-Export</span>
-                <FileSpreadsheet className="w-4 h-4 text-[#8E8E93]" />
+                <FileSpreadsheet className="w-4 h-4 text-[#A1A1AA]" />
               </button>
             </div>
 
-            <label className="w-full min-h-[46px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[14px] font-medium text-[#8E8E93] hover:text-[#F5F5F7] flex items-center justify-between cursor-pointer transition-colors">
+            <label className="w-full min-h-[46px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[14px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] flex items-center justify-between cursor-pointer transition-colors">
               <span>Backup wiederherstellen</span>
               <Upload className="w-4 h-4" />
               <input
@@ -734,15 +755,19 @@ function SwitchButton({
       aria-label={label}
       aria-checked={checked}
       onClick={onToggle}
-      className={`min-w-[50px] min-h-[30px] rounded-full p-1 transition-colors shrink-0 ${
-        checked ? 'bg-[#22C55E]' : 'bg-[#242429]'
-      }`}
+      className="min-w-[52px] min-h-[44px] flex items-center justify-end shrink-0"
     >
       <span
-        className={`block w-5 h-5 rounded-full transition-transform ${
-          checked ? 'translate-x-5 bg-[#090D0A]' : 'translate-x-0 bg-[#8E8E93]'
+        className={`w-[50px] h-[30px] rounded-full p-1 transition-colors ${
+          checked ? 'bg-[#22C55E]' : 'bg-[#3F3F46]'
         }`}
-      />
+      >
+        <span
+          className={`block w-[22px] h-[22px] rounded-full transition-transform ${
+            checked ? 'translate-x-5 bg-[#090D0A]' : 'translate-x-0 bg-[#D4D4D8]'
+          }`}
+        />
+      </span>
     </button>
   );
 }
@@ -757,7 +782,7 @@ function ToggleRow({
   onToggle: () => void;
 }) {
   return (
-    <div className="py-3.5 flex items-center justify-between gap-3">
+    <div className="py-2 min-h-[56px] flex items-center justify-between gap-3">
       <span className="text-[15px] text-[#F5F5F7]">{title}</span>
       <SwitchButton checked={checked} label={title} onToggle={onToggle} />
     </div>

@@ -6,6 +6,18 @@ import { APP_CONFIG } from './src/config/appConfig';
 
 export default defineConfig({
   base: './',
+  build: {
+    rollupOptions: {
+      output: {
+        // Stable vendor chunks (better caching for the offline PWA, no >500 kB bundle)
+        manualChunks: {
+          react: ['react', 'react-dom'],
+          dexie: ['dexie', 'dexie-react-hooks'],
+          icons: ['lucide-react'],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),

@@ -1,5 +1,5 @@
 import type { Exercise, SetLog, WorkoutSession } from '../types/domain';
-import { formatKgDe } from './progression';
+import { formatE1rmDe, formatKgDe } from './progression';
 import { isSecondaryMuscleGroup } from './volume';
 
 export interface ExerciseSessionPoint {
@@ -225,7 +225,7 @@ export function generateSilverLinings(params: {
       if (curBestE1rm > histBestE1rm + 0.4) {
         highlights.push({
           headline: `Neuer Bestwert bei ${ex.name}`,
-          detail: `Geschätztes 1RM: ${formatKgDe(curBestE1rm)} kg (vorher ${formatKgDe(histBestE1rm)} kg).`,
+          detail: `Geschätztes 1RM: ${formatE1rmDe(curBestE1rm)} kg (vorher ${formatE1rmDe(histBestE1rm)} kg).`,
         });
         continue;
       }

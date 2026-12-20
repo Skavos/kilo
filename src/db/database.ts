@@ -29,7 +29,29 @@ export class KiloDatabase extends Dexie {
       setLogs: 'id, sessionId, exerciseId, plannedExerciseId, setType, isDeleted, updatedAt',
       settings: 'id, updatedAt',
     });
+    // v2: unify muscle group names to German (Quads → Oberschenkel vorn, …)
+    this.version(2).upgrade((tx) =>
+      tx
+        .table<Exercise, string>('exercises')
+        .toCollection()
+        .modify((ex) => {
+          ex.primaryMuscle = normalizeMuscleName(ex.primaryMuscle);
+          ex.secondaryMuscles = (ex.secondaryMuscles ?? []).map(normalizeMuscleName);
+        })
+    );
   }
+}
+
+const LEGACY_MUSCLE_NAMES: Record<string, string> = {
+  Quads: 'Oberschenkel vorn',
+  Hamstrings: 'Beinbeuger',
+  Glutes: 'Gesäß',
+  Core: 'Rumpf',
+};
+
+/** Maps legacy English muscle names (old DB rows, backups) to the German canonical names. */
+export function normalizeMuscleName(muscle: string): string {
+  return LEGACY_MUSCLE_NAMES[muscle] ?? muscle;
 }
 
 export const db = new KiloDatabase();

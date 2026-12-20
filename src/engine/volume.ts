@@ -42,6 +42,10 @@ export interface RollingConsistencyStats {
   expected28DaysGym: number;
   activeDaysInWindow: number;
   pausedDaysInWindow: number;
+  /** Calendar days in the window (7..28): starts at the first logged gym session. */
+  windowDays: number;
+  /** "7 Tage" | "Seit Start" | "28 Tage" */
+  windowLabel: string;
   consistencyPct: number;
   last7DaysExternal: number;
   weeklyExternalTarget: number;
@@ -276,19 +280,37 @@ export function computeRollingConsistency(
   const todayKey = toLocalDateKey(now);
   const activePause = findPauseForDate(todayKey, settings.pauseRanges);
 
-  // Count paused days within the rolling 28-day window [today - 27, today]
+  // Fair ramp-up: the window starts on the day of the first logged gym session
+  // (min. 7, max. 28 days), so new users are not judged against 28 empty days.
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let firstGymMs = Infinity;
+  for (const s of sessions) {
+    if (s.isDeleted || s.type !== 'gym' || !s.completedAt) continue;
+    firstGymMs = Math.min(firstGymMs, new Date(s.dateUtc).getTime());
+  }
+  let daysSinceStart = 1; // no gym session yet → first-week window
+  if (Number.isFinite(firstGymMs)) {
+    const first = new Date(firstGymMs);
+    const firstMidnight = new Date(first.getFullYear(), first.getMonth(), first.getDate());
+    daysSinceStart =
+      Math.round((todayMidnight.getTime() - firstMidnight.getTime()) / 86400000) + 1;
+  }
+  const windowDays = Math.min(28, Math.max(7, daysSinceStart));
+  const windowLabel = windowDays >= 28 ? '28 Tage' : windowDays <= 7 ? '7 Tage' : 'Seit Start';
+
   let pausedDays = 0;
-  for (let offset = 0; offset < 28; offset++) {
-    const d = new Date(now);
+  for (let offset = 0; offset < windowDays; offset++) {
+    const d = new Date(todayMidnight);
     d.setDate(d.getDate() - offset);
-    const key = toLocalDateKey(d);
-    if (findPauseForDate(key, settings.pauseRanges)) {
+    if (findPauseForDate(toLocalDateKey(d), settings.pauseRanges)) {
       pausedDays++;
     }
   }
 
-  const activeDaysInWindow = Math.max(0, 28 - pausedDays);
-  const cutoff28Ms = now.getTime() - 28 * 24 * 60 * 60 * 1000;
+  const activeDaysInWindow = Math.max(0, windowDays - pausedDays);
+  const windowStart = new Date(todayMidnight);
+  windowStart.setDate(windowStart.getDate() - (windowDays - 1));
+  const cutoff28Ms = windowStart.getTime();
   const cutoff7Ms = now.getTime() - 7 * 24 * 60 * 60 * 1000;
 
   let last7DaysGym = 0;
@@ -327,6 +349,8 @@ export function computeRollingConsistency(
     expected28DaysGym,
     activeDaysInWindow,
     pausedDaysInWindow: pausedDays,
+    windowDays,
+    windowLabel,
     consistencyPct,
     last7DaysExternal,
     weeklyExternalTarget: settings.weeklyExternalTarget,

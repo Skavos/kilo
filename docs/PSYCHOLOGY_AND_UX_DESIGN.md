@@ -76,7 +76,7 @@ Trainings-Apps scheitern bei erfahrenen Trainierenden selten an fehlender Grundm
 - **SEEV auf „Heute“ & im Active Workout:**
   - *Nach erledigtem Training:* Da zweimaliges Training am selben Tag fast nie vorkommt, gehört der Hero den echten **Workout-Stats** (`Sätze`, `Übungen`, `+Gesteigert`/`Minuten`) samt ehrlichem Motivationssatz — der nächste Tag steht nur noch leise als 1-Zeilen-Ausblick darunter.
   - *Vor einem offenen Training:* Maximal 1 positiver, datenbasierter Nudge (Wochenziel-Endspurt `Noch 1 Einheit bis zum Wochenziel` oder konkrete geplante Gewichtssteigerung), diskrete Wochen-Segmente in `Aktivität` (Goal Gradient) und ruhige Text-Links für seltene Optionen (`Deload`, `Verschieben`).
-  - *Im Active Workout:* Die am häufigsten genutzten Targets (`kg`, `Wdh.`, `✓`) sind am größten (`48–50 px`), der **nächste offene Arbeitssatz** trägt einen feinen grünen Fokus-Rand, abgehakte Sätze treten ruhig zurück (`rgba(34, 197, 94, 0.14)`), der Header zeigt im Endspurt grün `Noch 2 Sätze bis zum Abschluss`, und `Einheit abschließen` leuchtet erst bei 100 % Abschluss satt grün.
+  - *Im Active Workout:* Die am häufigsten genutzten Targets (`kg`, `Wdh.`, `✓`) sind am größten (`48–50 px`), genau EIN Fokus-Satz (chronologisch der erste offene Satz, Warm-ups inklusive) trägt einen `2px`-Streifen links und einen neutralen offenen Check-Button, jeder abgehakte Satz eine ruhig grüne Zeile mit grünem Haken, der Header zeigt im Endspurt grün `Noch 2 Sätze bis zum Abschluss`, und `Einheit abschließen` leuchtet erst bei 100 % Abschluss satt grün.
 - **Flach & ohne Box-in-Box:** Keine äußeren Rahmenkarten um Übungen im Workout, keine verstreuten `(i)`-Buttons (Begründungen stehen ruhig oben im 2×2-`...`-Menü der Übung), voll interaktiver `Mo–So`-Wochenstreifen mit Drag & Drop + BJJ-Nachtragen.
 - **Eigengewicht ohne `0`-kg-Rauschen:** Bei reinen Eigengewichts-Übungen wird die `kg`-Spalte ausgeblendet und nur bei Bedarf über `+ Zusatzgewicht` eingeblendet.
 
@@ -86,8 +86,8 @@ Trainings-Apps scheitern bei erfahrenen Trainierenden selten an fehlender Grundm
    - Subtile Eingabefelder & Sekundärflächen: `#18181B`
    - Aktive Input-Fläche (nächster offener Satz): `#242429`
    - Feine Trennlinien: `#26262B`
-   - Primärtext: `#F5F5F7`, Sekundärtext: `#8E8E93`, inaktive Tabs / Platzhalter: `#71717A`, erledigte Sätze: `#A1A1AA`
-   - **Einziges klares Grün (`#22C55E`, Hover `#16A34A`, Text `#090D0A`, Tint `rgba(34, 197, 94, 0.14)`):** Primär-CTA (`Training starten`), aktiver Bottom-Tab (3 Tabs: `Heute | Pläne | Fortschritt`), aktive Toggles/Segmente/Wochentag, abgehakte Sätze (auf dezentem Tint, SEEV-konform) und Wochenvolumen im Zielkorridor `10–16`.
+   - Primärtext: `#F5F5F7`, Sekundärtext & Labels: `#A1A1AA` (nie dunkler als `#8E8E93` für gedämpfte Icons/Tabs; `#71717A` ist verboten), erledigte Sätze: `#A1A1AA`
+   - **Farb-Budget Grün (`#22C55E`):** pro Screen/Modal maximal EIN vollflächiger Primär-CTA (`btn-primary`: `Training starten`, `Einheit abschließen`, `Speichern`, `Vorschau erzeugen`, `Plan aktivieren`, `Zurück zu Heute`) plus echte Toggle-Switches. Alle ausgewählten Segmente/Tabs/Chips nutzen das zentrale Token `seg-on` (`#26262C`, Text `#F5F5F7`, Kontur `#22C55E` 60 %), neutrale Aktionen `btn-secondary`. Destruktive/Sperr-Aktionen sind nie grün. Grün-Tint nur für abgehakte Sätze, Wochenstreifen-Auswahl und den Zielkorridor `10–16`.
    - **Amber (`#F59E0B`)** ausschließlich für Timer `< 10 s` und dezente Warn-Icons.
 2. **Repetition („Gleiches gleich, Unterschiedliches unterschiedlich“) & null horizontales Abschneiden:**
    - Vollbreiter 7-Spalten-Wochenstreifen (`Mo–So`, `grid-cols-7`), 2×2-Raster im Workout-`...`-Menü (`grid-cols-2`), 3-Tab-Bottom-Navigation plus einheitliches Zahnrad-Icon oben rechts für Einstellungen.
@@ -99,4 +99,4 @@ Trainings-Apps scheitern bei erfahrenen Trainierenden selten an fehlender Grundm
 ### 3.3 Mobile Ergonomie & Screen-Zonierung (Active Workout)
 - **Oberer Bereich:** Ruhiger Kontext (`Tag` + `2 / 21 Sätze` ohne Fortschrittsbalken), Overflow-Menü (`Training verwerfen` ausschließlich hier oben). Darunter rastet der flache **Sticky-Übungskopf** bündig ein.
 - **Bildschirmmitte:** Flache, vollbreite Satzmatrix auf `#0D0D0F` mit `54 px` Zeilenhöhe, SEEV-Salienz auf dem nächsten offenen Satz, schlichtem Text-Footer (`RIR · Notiz` | `+ Satz`) und Auto-Collapse nach Abschluss.
-- **Unterer Bereich (Sticky Daumen-Zone):** Pausen-Timer mit feiner `1px`-Trennlinie (ohne Farbbalken); im Leerlauf `Pause` · `1:00` · `2:30`, im Lauf große ruhige System-Ziffern (`2:59`) mit `-15s`, `+15s` und schlichtem `Weiter`.
+- **Unterer Bereich (Sticky Daumen-Zone):** Pausen-Timer mit feiner `1px`-Trennlinie (ohne Farbbalken); im Leerlauf `Pause` · `1:00` · `2:30`, im Lauf große ruhige System-Ziffern (`2:59`) mit `-15s`, `+15s` und neutralem `Überspringen`; grün erst bei `0:00` (`Nächster Satz`). Bei 100 % Abschluss stoppt/verschwindet der Timer, `Einheit abschließen` ist dann der einzige grüne CTA.

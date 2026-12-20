@@ -1,4 +1,4 @@
-import { createId, db, nowIso } from '../db/database';
+import { createId, db, normalizeMuscleName, nowIso } from '../db/database';
 import type {
   AppSettings,
   Exercise,
@@ -337,8 +337,8 @@ function mapFitNotesCategoryToMuscle(cat: string): string {
   if (c.includes('shoulder') || c.includes('schulter')) return 'Seitliche Schulter';
   if (c.includes('bicep')) return 'Bizeps';
   if (c.includes('tricep')) return 'Trizeps';
-  if (c.includes('leg') || c.includes('quad') || c.includes('bein')) return 'Quads';
-  if (c.includes('abs') || c.includes('core') || c.includes('bauch')) return 'Core';
+  if (c.includes('leg') || c.includes('quad') || c.includes('bein')) return 'Oberschenkel vorn';
+  if (c.includes('abs') || c.includes('core') || c.includes('bauch')) return 'Rumpf';
   return 'Brust';
 }
 
@@ -415,7 +415,14 @@ export async function restoreDatabaseFromJson(jsonText: string): Promise<void> {
         db.settings.clear(),
       ]);
 
-      if (parsed.exercises?.length) await db.exercises.bulkPut(parsed.exercises);
+      if (parsed.exercises?.length)
+        await db.exercises.bulkPut(
+          parsed.exercises.map((ex) => ({
+            ...ex,
+            primaryMuscle: normalizeMuscleName(ex.primaryMuscle),
+            secondaryMuscles: (ex.secondaryMuscles ?? []).map(normalizeMuscleName),
+          }))
+        );
       if (parsed.gymProfiles?.length) await db.gymProfiles.bulkPut(parsed.gymProfiles);
       if (parsed.plans?.length) await db.plans.bulkPut(parsed.plans);
       if (parsed.planDays?.length) await db.planDays.bulkPut(parsed.planDays);

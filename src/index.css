@@ -8,8 +8,8 @@
   --color-active-surface: #242429;
   --color-hairline: #26262B;
   --color-ink-primary: #F5F5F7;
-  --color-ink-secondary: #8E8E93;
-  --color-ink-muted: #71717A;
+  --color-ink-secondary: #A1A1AA;
+  --color-ink-muted: #8E8E93;
   --color-accent: #22C55E;
   --color-accent-hover: #16A34A;
   --color-accent-ink: #090D0A;
@@ -23,14 +23,53 @@
   --bg-active-surface: #242429;
   --border-subtle: #26262B;
   --text-primary: #F5F5F7;
-  --text-secondary: #8E8E93;
-  --text-muted: #71717A;
+  --text-secondary: #A1A1AA;
+  --text-muted: #8E8E93;
   --accent-green: #22C55E;
   --accent-warn: #F59E0B;
 }
 
 * {
   -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * Colour budget (single source of truth):
+ *  - btn-primary: the ONE full-green CTA per screen.
+ *  - seg-on / seg-off: every selected/unselected segment, tab, chip, toggle-button.
+ *    Selected = neutral surface + subtle green outline. Never full green.
+ *  - btn-secondary: neutral dark action (Überspringen, Rückgängig, Sperren …).
+ */
+@utility btn-primary {
+  background-color: #22c55e;
+  color: #090d0a;
+  font-weight: 600;
+  &:hover {
+    background-color: #16a34a;
+  }
+}
+
+@utility btn-secondary {
+  background-color: #242429;
+  color: #f5f5f7;
+  &:hover {
+    background-color: #2e2e35;
+  }
+}
+
+@utility seg-on {
+  background-color: #26262c;
+  color: #f5f5f7;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgb(34 197 94 / 0.6);
+}
+
+@utility seg-off {
+  background-color: #18181b;
+  color: #a1a1aa;
+  &:hover {
+    color: #f5f5f7;
+  }
 }
 
 html,

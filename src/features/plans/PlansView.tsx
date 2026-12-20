@@ -338,7 +338,7 @@ export function PlansView({
               <button
                 type="button"
                 onClick={() => setShowWizard(true)}
-                className="min-h-[40px] px-2 text-[15px] font-medium text-[#22C55E] hover:text-[#16A34A] inline-flex items-center gap-1 transition-colors"
+                className="min-h-[44px] px-2 text-[15px] font-medium text-[#F5F5F7] hover:text-[#FFFFFF] inline-flex items-center gap-1 transition-colors"
               >
                 <Plus className="w-4 h-4" strokeWidth={2.25} />
                 <span>Neuer Plan</span>
@@ -348,7 +348,7 @@ export function PlansView({
               type="button"
               onClick={onOpenSettings}
               aria-label="Einstellungen öffnen"
-              className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-lg text-[#8E8E93] hover:text-[#F5F5F7] active:scale-95 transition-colors"
+              className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] active:scale-95 transition-colors"
             >
               <Settings className="w-5 h-5" />
             </button>
@@ -368,10 +368,9 @@ export function PlansView({
               key={tab.id}
               type="button"
               onClick={() => setSubTab(tab.id)}
-              className={`min-h-[38px] px-3 rounded-lg text-[14px] font-medium transition-colors ${
-                subTab === tab.id
-                  ? 'bg-[#22C55E] text-[#090D0A] font-semibold'
-                  : 'bg-[#18181B] text-[#8E8E93] hover:text-[#F5F5F7]'
+              aria-pressed={subTab === tab.id}
+              className={`min-h-[44px] px-3 rounded-lg text-[14px] font-medium transition-colors ${
+                subTab === tab.id ? 'seg-on' : 'seg-off'
               }`}
             >
               {tab.label}
@@ -396,11 +395,13 @@ export function PlansView({
                 <span className="text-[16px] font-semibold text-[#F5F5F7] truncate">
                   {activePlan.name}
                 </span>
-                <ChevronDown className="w-4 h-4 text-[#8E8E93] shrink-0" />
+                <ChevronDown className="w-4 h-4 text-[#A1A1AA] shrink-0" />
               </button>
-              <span className="text-[13px] text-[#8E8E93] tabular-nums shrink-0">
-                {plans.length === 1 ? '1 Plan' : `${plans.length} Pläne`}
-              </span>
+              {plans.length > 1 && (
+                <span className="text-[13px] text-[#A1A1AA] tabular-nums shrink-0">
+                  {plans.length} Pläne
+                </span>
+              )}
             </div>
           )}
 
@@ -417,16 +418,16 @@ export function PlansView({
                   Wochenvolumen · {mainInTargetCount}/{mainVolumeItems.length} im Ziel
                 </span>
                 {planCheck.sessionWarnings.length > 0 && (
-                  <span className="inline-flex items-center gap-1 text-[13px] text-[#8E8E93] tabular-nums shrink-0">
+                  <span className="inline-flex items-center gap-1 text-[13px] text-[#A1A1AA] tabular-nums shrink-0">
                     <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B]" />
                     {planCheck.sessionWarnings.length}
                   </span>
                 )}
               </div>
               {showPlanCheck ? (
-                <ChevronUp className="w-4 h-4 text-[#6E6E73] shrink-0" />
+                <ChevronUp className="w-4 h-4 text-[#A1A1AA] shrink-0" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-[#6E6E73] shrink-0" />
+                <ChevronDown className="w-4 h-4 text-[#A1A1AA] shrink-0" />
               )}
             </button>
 
@@ -437,7 +438,7 @@ export function PlansView({
                     {planCheck.sessionWarnings.map((w, idx) => (
                       <div
                         key={`${w.planDayId}-${w.muscle}-${idx}`}
-                        className="px-3.5 py-2.5 rounded-lg bg-[#18181B] flex items-start gap-2 text-[13px] text-[#8E8E93]"
+                        className="px-3.5 py-2.5 rounded-lg bg-[#18181B] flex items-start gap-2 text-[13px] text-[#A1A1AA]"
                       >
                         <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
                         <span>{w.message}</span>
@@ -462,86 +463,87 @@ export function PlansView({
 
             return (
               <section key={day.id} className="px-4 py-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setExpandedDayId(isExpanded ? null : day.id);
-                    setExpandedPdeId(null);
-                  }}
-                  className="w-full min-h-[60px] py-3 flex items-center justify-between text-left"
-                >
-                  <div>
+                <div className="w-full min-h-[60px] py-2 flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <h2 className="text-[17px] font-semibold text-[#F5F5F7]">
-                        {day.name}
-                      </h2>
-                      <span className="px-2 py-0.5 rounded-md bg-[#18181B] text-[13px] font-medium text-[#8E8E93]">
-                        {day.defaultWeekday !== undefined && day.defaultWeekday !== null
-                          ? DAY_OF_WEEK_LABELS[day.defaultWeekday]
-                          : 'Flexibel'}
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExpandedDayId(isExpanded ? null : day.id);
+                          setExpandedPdeId(null);
+                        }}
+                        className="min-h-[44px] text-left min-w-0"
+                      >
+                        <h2 className="text-[17px] font-semibold text-[#F5F5F7] truncate">
+                          {day.name}
+                        </h2>
+                      </button>
+                      {/* Weekday badge IS the dropdown (Mo ▾) */}
+                      <label className="relative inline-flex items-center shrink-0">
+                        <span className="sr-only">Wochentag für {day.name}</span>
+                        <select
+                          value={
+                            day.defaultWeekday !== undefined && day.defaultWeekday !== null
+                              ? String(day.defaultWeekday)
+                              : 'flexible'
+                          }
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            void handleUpdatePlanDayWeekday(
+                              day,
+                              v === 'flexible' ? null : Number(v)
+                            );
+                          }}
+                          className="appearance-none min-h-[44px] pl-2.5 pr-7 rounded-lg bg-[#18181B] text-[14px] font-medium text-[#F5F5F7] focus:outline-none focus:ring-1 focus:ring-[#22C55E]"
+                        >
+                          <option value="flexible" className="bg-[#18181B]">
+                            Flexibel
+                          </option>
+                          {WEEKDAYS_MON_TO_SUN.map((wd) => (
+                            <option key={wd} value={String(wd)} className="bg-[#18181B]">
+                              {DAY_OF_WEEK_LABELS[wd]}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-2 w-4 h-4 text-[#A1A1AA]" />
+                      </label>
                     </div>
-                    <p className="text-[13px] text-[#8E8E93] tabular-nums mt-0.5">
+                    <p className="text-[13px] text-[#A1A1AA] tabular-nums">
                       {activeExercisesCount} Übungen · {workSetsSum} Arbeitssätze
                     </p>
                   </div>
-                  {isExpanded ? (
-                    <ChevronUp className="w-5 h-5 text-[#6E6E73]" />
-                  ) : (
-                    <ChevronDown className="w-5 h-5 text-[#6E6E73]" />
-                  )}
-                </button>
+                  <button
+                    type="button"
+                    aria-label={isExpanded ? `${day.name} einklappen` : `${day.name} aufklappen`}
+                    aria-expanded={isExpanded}
+                    onClick={() => {
+                      setExpandedDayId(isExpanded ? null : day.id);
+                      setExpandedPdeId(null);
+                    }}
+                    className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
+                  >
+                    {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+                  </button>
+                </div>
 
                 {isExpanded && (
                   <div className="pb-5 pt-1 space-y-3">
-                    {/* Preferred Weekday Selector (Mo–So or Flexibel) */}
-                    <div className="flex items-center justify-between gap-3 py-1">
-                      <span className="text-[13px] text-[#8E8E93]">
-                        Wochentag im Wochenplan
-                      </span>
-                      <select
-                        aria-label={`Wochentag für ${day.name}`}
-                        value={
-                          day.defaultWeekday !== undefined && day.defaultWeekday !== null
-                            ? String(day.defaultWeekday)
-                            : 'flexible'
-                        }
-                        onChange={(e) => {
-                          const v = e.target.value;
-                          void handleUpdatePlanDayWeekday(
-                            day,
-                            v === 'flexible' ? null : Number(v)
-                          );
-                        }}
-                        className="min-h-[38px] px-3 rounded-lg bg-[#18181B] text-[14px] font-medium text-[#F5F5F7] focus:outline-none focus:ring-1 focus:ring-[#22C55E]"
-                      >
-                        <option value="flexible" className="bg-[#18181B]">
-                          Flexibel
-                        </option>
-                        {WEEKDAYS_MON_TO_SUN.map((wd) => (
-                          <option key={wd} value={String(wd)} className="bg-[#18181B]">
-                            {DAY_OF_WEEK_LABELS[wd]}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setPickerDay(day)}
-                        className="flex-1 min-h-[44px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors"
+                        className="flex-1 min-h-[44px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                       >
-                        <Plus className="w-4 h-4 text-[#22C55E]" strokeWidth={2.25} />
+                        <Plus className="w-4 h-4 text-[#A1A1AA]" strokeWidth={2.25} />
                         <span>Übung hinzufügen</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleOpenOrderPreview(day)}
-                        className="min-h-[44px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#8E8E93] hover:text-[#F5F5F7] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors"
+                        className="min-h-[44px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#A1A1AA] hover:text-[#F5F5F7] text-[14px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                       >
                         <ArrowUpDown className="w-4 h-4" />
-                        <span>Sortieren</span>
+                        <span>Umsortieren</span>
                       </button>
                     </div>
 
@@ -573,19 +575,19 @@ export function PlansView({
                             >
                               <div className="min-w-0">
                                 <div className="text-[15px] font-medium text-[#F5F5F7] truncate">
-                                  <span className="tabular-nums text-[#8E8E93] mr-1.5">
+                                  <span className="tabular-nums text-[#A1A1AA] mr-1.5">
                                     {idx + 1}.
                                   </span>
                                   {ex.name}
                                 </div>
-                                <div className="text-[13px] text-[#8E8E93] tabular-nums mt-0.5 truncate">
+                                <div className="text-[13px] text-[#A1A1AA] tabular-nums mt-0.5 truncate">
                                   {summaryMeta}
                                 </div>
                               </div>
                               {isItemOpen ? (
-                                <ChevronUp className="w-4 h-4 text-[#8E8E93] shrink-0" />
+                                <ChevronUp className="w-4 h-4 text-[#A1A1AA] shrink-0" />
                               ) : (
-                                <ChevronDown className="w-4 h-4 text-[#6E6E73] shrink-0" />
+                                <ChevronDown className="w-4 h-4 text-[#A1A1AA] shrink-0" />
                               )}
                             </button>
 
@@ -593,9 +595,9 @@ export function PlansView({
                               <div className="pb-4 pt-1 space-y-3">
                                 {pe.targetSets > 0 ? (
                                   <>
-                                    <div className="grid grid-cols-[108px_1fr_1fr_60px] gap-2">
+                                    <div className="grid grid-cols-[104px_1fr_1fr_56px] gap-2">
                                       <div className="space-y-1">
-                                        <span className="text-[13px] text-[#8E8E93]">Sätze</span>
+                                        <span className="text-[13px] text-[#A1A1AA]">Sätze</span>
                                         <div className="flex items-center rounded-lg bg-[#1A1A1E] overflow-hidden min-h-[44px]">
                                           <button
                                             type="button"
@@ -605,7 +607,7 @@ export function PlansView({
                                               })
                                             }
                                             aria-label="Satz verringern"
-                                            className="w-9 h-11 flex items-center justify-center text-[#8E8E93] hover:text-[#F5F5F7]"
+                                            className="w-9 h-11 flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
                                           >
                                             <Minus className="w-4 h-4" />
                                           </button>
@@ -628,7 +630,7 @@ export function PlansView({
                                       </div>
 
                                       <label className="space-y-1">
-                                        <span className="text-[13px] text-[#8E8E93]">Min</span>
+                                        <span className="text-[13px] text-[#A1A1AA]">Min Wdh.</span>
                                         <input
                                           type="number"
                                           min={1}
@@ -646,7 +648,7 @@ export function PlansView({
                                         />
                                       </label>
                                       <label className="space-y-1">
-                                        <span className="text-[13px] text-[#8E8E93]">Max</span>
+                                        <span className="text-[13px] text-[#A1A1AA]">Max Wdh.</span>
                                         <input
                                           type="number"
                                           min={1}
@@ -664,7 +666,7 @@ export function PlansView({
                                         />
                                       </label>
                                       <label className="space-y-1">
-                                        <span className="text-[13px] text-[#8E8E93]">RIR</span>
+                                        <span className="text-[13px] text-[#A1A1AA]">RIR</span>
                                         <input
                                           type="number"
                                           min={0}
@@ -705,7 +707,7 @@ export function PlansView({
                                         ))}
                                       </select>
                                       <div className="flex items-center gap-1.5">
-                                        <span className="text-[13px] text-[#8E8E93]">Pause</span>
+                                        <span className="text-[13px] text-[#A1A1AA]">Pause</span>
                                         <input
                                           type="number"
                                           min={30}
@@ -722,13 +724,13 @@ export function PlansView({
                                           }
                                           className="w-full min-h-[44px] px-2.5 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] focus:outline-none text-[15px] tabular-nums text-[#F5F5F7]"
                                         />
-                                        <span className="text-[13px] text-[#8E8E93]">s</span>
+                                        <span className="text-[13px] text-[#A1A1AA]">s</span>
                                       </div>
                                     </div>
                                   </>
                                 ) : (
                                   <div className="flex items-center justify-between gap-2 text-[14px]">
-                                    <span className="text-[#8E8E93]">
+                                    <span className="text-[#A1A1AA]">
                                       Aufwärmübung (0 Arbeitssätze)
                                     </span>
                                     <button
@@ -738,12 +740,48 @@ export function PlansView({
                                           targetSets: 3,
                                         })
                                       }
-                                      className="min-h-[38px] px-3 rounded-lg bg-[#1A1A1E] text-[#F5F5F7] font-medium"
+                                      className="min-h-[44px] px-3 rounded-lg bg-[#1A1A1E] text-[#F5F5F7] font-medium"
                                     >
                                       + Arbeitssätze
                                     </button>
                                   </div>
                                 )}
+
+                                {/* Warm-up sets 0 | 1 | 2 */}
+                                <div className="flex items-center justify-between gap-3">
+                                  <span className="text-[13px] text-[#A1A1AA]">Aufwärmsätze</span>
+                                  <div className="grid grid-cols-3 gap-1.5 w-[156px]">
+                                    {[0, 1, 2].map((n) => {
+                                      const active = pe.warmupSets.length === n;
+                                      return (
+                                        <button
+                                          key={n}
+                                          type="button"
+                                          aria-pressed={active}
+                                          onClick={() =>
+                                            void handleUpdatePlanDayExercise(day, pe.id, {
+                                              warmupSets: Array.from({ length: n }, (_, i) =>
+                                                pe.warmupSets[i] ?? {
+                                                  weightKg:
+                                                    pe.warmupSets[0]?.weightKg ??
+                                                    (ex.isBodyweight
+                                                      ? 0
+                                                      : Math.round((pe.initialWeightKg ?? 20) * 0.5)),
+                                                  reps: i === 0 ? 8 : 5,
+                                                }
+                                              ),
+                                            })
+                                          }
+                                          className={`min-h-[44px] rounded-lg text-[14px] font-medium tabular-nums transition-colors ${
+                                            active ? 'seg-on' : 'seg-off'
+                                          }`}
+                                        >
+                                          {n}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
 
                                 {/* Move & Remove Row */}
                                 <div className="flex items-center justify-between pt-1">
@@ -754,7 +792,7 @@ export function PlansView({
                                       onClick={() =>
                                         void handleMovePlanDayExercise(day, idx, -1)
                                       }
-                                      className="min-h-[38px] px-3 rounded-lg bg-[#1A1A1E] text-[14px] text-[#8E8E93] hover:text-[#F5F5F7] inline-flex items-center gap-1 disabled:opacity-30"
+                                      className="min-h-[44px] px-3 rounded-lg bg-[#1A1A1E] text-[14px] text-[#A1A1AA] hover:text-[#F5F5F7] inline-flex items-center gap-1 disabled:opacity-30"
                                     >
                                       <ArrowUp className="w-4 h-4" />
                                       Hoch
@@ -765,7 +803,7 @@ export function PlansView({
                                       onClick={() =>
                                         void handleMovePlanDayExercise(day, idx, 1)
                                       }
-                                      className="min-h-[38px] px-3 rounded-lg bg-[#1A1A1E] text-[14px] text-[#8E8E93] hover:text-[#F5F5F7] inline-flex items-center gap-1 disabled:opacity-30"
+                                      className="min-h-[44px] px-3 rounded-lg bg-[#1A1A1E] text-[14px] text-[#A1A1AA] hover:text-[#F5F5F7] inline-flex items-center gap-1 disabled:opacity-30"
                                     >
                                       <ArrowDown className="w-4 h-4" />
                                       Runter
@@ -777,7 +815,7 @@ export function PlansView({
                                     onClick={() =>
                                       void handleRemovePlanDayExercise(day, pe.id)
                                     }
-                                    className="min-h-[38px] px-3 rounded-lg text-[14px] text-[#8E8E93] hover:text-[#F5F5F7] inline-flex items-center gap-1"
+                                    className="min-h-[44px] px-3 rounded-lg text-[14px] text-[#A1A1AA] hover:text-[#F5F5F7] inline-flex items-center gap-1"
                                   >
                                     <Trash2 className="w-4 h-4" />
                                     Entfernen
@@ -810,6 +848,7 @@ export function PlansView({
             activeGymProfileId={activeGymProfile?.id}
             exercises={exercises}
             onSelectGymProfile={onSelectGymProfile}
+            onShowUndo={onShowUndo}
           />
         </div>
       )}
@@ -832,7 +871,7 @@ export function PlansView({
                 <h2 className="text-[18px] font-semibold text-[#F5F5F7]">
                   Gespeicherte Pläne
                 </h2>
-                <p className="text-[13px] text-[#8E8E93] mt-0.5">
+                <p className="text-[13px] text-[#A1A1AA] mt-0.5">
                   Bestehende Pläne bleiben erhalten.
                 </p>
               </div>
@@ -840,7 +879,7 @@ export function PlansView({
                 type="button"
                 onClick={() => setShowPlanSheet(false)}
                 aria-label="Schließen"
-                className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#8E8E93] hover:text-[#F5F5F7]"
+                className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -867,18 +906,19 @@ export function PlansView({
                           autoFocus
                           value={renameDraft}
                           onChange={(e) => setRenameDraft(e.target.value)}
-                          className="flex-1 min-h-[42px] px-3 rounded-lg bg-[#242429] border border-[#F5F5F7] text-[15px] text-[#F5F5F7] focus:outline-none"
+                          className="flex-1 min-h-[44px] px-3 rounded-lg bg-[#242429] border border-[#F5F5F7] text-[15px] text-[#F5F5F7] focus:outline-none"
                         />
                         <button
                           type="submit"
-                          className="min-h-[42px] px-3.5 rounded-lg bg-[#F5F5F7] text-[14px] font-semibold text-[#0D0D0F]"
+                          className="min-h-[44px] px-3.5 rounded-lg bg-[#F5F5F7] text-[14px] font-semibold text-[#0D0D0F]"
                         >
                           OK
                         </button>
                         <button
                           type="button"
                           onClick={() => setRenamingPlanId(null)}
-                          className="min-h-[42px] px-2 rounded-lg text-[14px] text-[#8E8E93]"
+                          aria-label="Abbrechen"
+                          className="min-w-[44px] min-h-[44px] px-2 rounded-lg text-[14px] text-[#A1A1AA]"
                         >
                           ×
                         </button>
@@ -908,7 +948,7 @@ export function PlansView({
                               </span>
                             )}
                           </div>
-                          <div className="text-[13px] text-[#8E8E93] tabular-nums mt-0.5">
+                          <div className="text-[13px] text-[#A1A1AA] tabular-nums mt-0.5">
                             {daysCount} {daysCount === 1 ? 'Trainingstag' : 'Trainingstage'}
                           </div>
                         </button>
@@ -919,7 +959,7 @@ export function PlansView({
                             onClick={() => void handleDuplicatePlan(p)}
                             aria-label={`${p.name} duplizieren`}
                             title="Duplizieren"
-                            className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-[#8E8E93] hover:text-[#F5F5F7] hover:bg-[#242429]"
+                            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-[#242429]"
                           >
                             <Copy className="w-4 h-4" />
                           </button>
@@ -931,7 +971,7 @@ export function PlansView({
                             }}
                             aria-label={`${p.name} umbenennen`}
                             title="Umbenennen"
-                            className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-[#8E8E93] hover:text-[#F5F5F7] hover:bg-[#242429]"
+                            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-[#242429]"
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
@@ -945,7 +985,7 @@ export function PlansView({
                                 ? 'Letzter Plan kann nicht gelöscht werden'
                                 : 'Archivieren'
                             }
-                            className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg text-[#8E8E93] hover:text-[#F5F5F7] hover:bg-[#242429] disabled:opacity-25"
+                            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-[#242429] disabled:opacity-25"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -964,7 +1004,7 @@ export function PlansView({
                   setShowPlanSheet(false);
                   setShowWizard(true);
                 }}
-                className="w-full min-h-[48px] px-4 rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] flex items-center justify-between transition-colors"
+                className="w-full min-h-[48px] px-4 rounded-xl btn-primary text-[15px] flex items-center justify-between transition-colors"
               >
                 <span>Neuen Plan erstellen</span>
                 <Plus className="w-4 h-4" strokeWidth={2.5} />
@@ -1000,7 +1040,7 @@ export function PlansView({
               <h3 className="text-[18px] font-semibold text-[#F5F5F7]">
                 Neue Reihenfolge · {orderPreview.dayName}
               </h3>
-              <p className="text-[13px] text-[#8E8E93] mt-1">
+              <p className="text-[13px] text-[#A1A1AA] mt-1">
                 Schwere Grundübungen zuerst, Isolationen danach, Bauch am Ende.
               </p>
             </div>
@@ -1013,14 +1053,14 @@ export function PlansView({
                   <li
                     key={pe.id}
                     className={`px-3 py-2.5 rounded-lg bg-[#242429] text-[14px] flex items-center justify-between ${
-                      moved ? 'text-[#F5F5F7]' : 'text-[#8E8E93]'
+                      moved ? 'text-[#F5F5F7]' : 'text-[#A1A1AA]'
                     }`}
                   >
                     <span className="tabular-nums">
                       {idx + 1}. {ex?.name ?? pe.exerciseId}
                     </span>
                     {moved && (
-                      <span className="text-[13px] text-[#8E8E93] tabular-nums">
+                      <span className="text-[13px] text-[#A1A1AA] tabular-nums">
                         vorher #{oldIdx + 1}
                       </span>
                     )}
@@ -1032,16 +1072,16 @@ export function PlansView({
               <button
                 type="button"
                 onClick={() => setOrderPreview(null)}
-                className="min-h-[46px] px-3 rounded-lg bg-[#242429] text-[14px] font-medium text-[#8E8E93]"
+                className="min-h-[46px] px-3 rounded-lg bg-[#242429] text-[14px] font-medium text-[#F5F5F7]"
               >
                 Abbrechen
               </button>
               <button
                 type="button"
                 onClick={() => void handleApplyOptimizedOrder()}
-                className="min-h-[46px] px-3 rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[14px] font-semibold text-[#090D0A] transition-colors"
+                className="min-h-[46px] px-3 rounded-lg btn-primary text-[14px] transition-colors"
               >
-                Übernehmen
+                Speichern
               </button>
             </div>
           </div>

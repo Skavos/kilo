@@ -28,14 +28,14 @@ export function UndoBanner({ action, aboveTimer = false }: UndoBannerProps) {
         <button
           type="button"
           onClick={action.onUndo}
-          className="shrink-0 inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[#090D0A] text-[14px] font-semibold active:scale-95 transition-all"
+          className="shrink-0 inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg btn-secondary text-[14px] font-semibold active:scale-95 transition-all"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Rückgängig
         </button>
         <div
           aria-hidden="true"
-          className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#22C55E] animate-undo-bar"
+          className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#A1A1AA] animate-undo-bar"
         />
       </div>
     </div>

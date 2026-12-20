@@ -18,7 +18,7 @@ export function Sparkline({
     return (
       <div
         style={{ height }}
-        className="flex items-center justify-center rounded-xl bg-[#1A1A1E] text-[14px] text-[#8E8E93]"
+        className="flex items-center justify-center rounded-xl bg-[#1A1A1E] text-[14px] text-[#A1A1AA]"
       >
         Noch keine Datenpunkte
       </div>
@@ -95,7 +95,7 @@ export function Sparkline({
           />
         ))}
       </svg>
-      <div className="flex items-center justify-between text-[13px] text-[#8E8E93] tabular-nums px-1 pt-1.5">
+      <div className="flex items-center justify-between text-[13px] text-[#A1A1AA] tabular-nums px-1 pt-1.5">
         <span>{points[0].label}</span>
         <span>
           {minVal.toFixed(1).replace('.', ',')} – {maxVal.toFixed(1).replace('.', ',')} kg

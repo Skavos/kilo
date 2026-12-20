@@ -23,9 +23,9 @@ export const MAIN_MUSCLE_GROUPS = [
   'Brust',
   'Rücken (Lat)',
   'Oberer Rücken',
-  'Quads',
-  'Hamstrings',
-  'Glutes',
+  'Oberschenkel vorn',
+  'Beinbeuger',
+  'Gesäß',
   'Vordere Schulter',
   'Seitliche Schulter',
   'Hintere Schulter',
@@ -36,7 +36,7 @@ export const MAIN_MUSCLE_GROUPS = [
 export const SECONDARY_MUSCLE_GROUPS = [
   'Unterarme',
   'Waden',
-  'Core',
+  'Rumpf',
   'Adduktoren',
   'Unterer Rücken',
 ] as const;
@@ -224,6 +224,8 @@ export interface ActiveWorkoutState {
   gymProfileId: string;
   isDeload: boolean;
   startedAt: string;
+  /** Set when a past day is backfilled ("Für Di nachtragen"): the session is dated to that day. */
+  sessionDateUtc?: string;
   exercises: ActiveWorkoutExerciseDraft[];
 }
 

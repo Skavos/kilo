@@ -34,19 +34,19 @@ export function RestTimerBar({
         className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-[#0D0D0F]/95 backdrop-blur-md border-t border-[#26262B] pb-safe"
       >
         <div className="px-4 py-2.5 flex items-center justify-between gap-3">
-          <span className="text-[14px] text-[#8E8E93]">Pause</span>
+          <span className="text-[14px] text-[#A1A1AA]">Pause</span>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => onStart(60, 'Kurzpause')}
-              className="min-h-[42px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums active:scale-95 transition-all"
+              className="min-h-[44px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums active:scale-95 transition-all"
             >
               1:00
             </button>
             <button
               type="button"
               onClick={() => onStart(150, 'Pause')}
-              className="min-h-[42px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums active:scale-95 transition-all"
+              className="min-h-[44px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums active:scale-95 transition-all"
             >
               2:30
             </button>
@@ -66,7 +66,7 @@ export function RestTimerBar({
     >
       <div className="px-4 py-3 flex items-center justify-between gap-2.5">
         <div className="flex flex-col min-w-0 flex-1">
-          <span className="text-[13px] text-[#8E8E93] truncate">
+          <span className="text-[13px] text-[#A1A1AA] truncate">
             {timer.justFinished
               ? 'Pause beendet'
               : isWarning
@@ -104,19 +104,18 @@ export function RestTimerBar({
               <button
                 type="button"
                 onClick={onSkip}
-                aria-label="Pause überspringen"
-                className="min-h-[44px] px-3.5 rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[#090D0A] text-[14px] font-semibold active:scale-95 transition-all"
+                className="min-h-[44px] px-3.5 rounded-lg btn-secondary text-[14px] font-semibold active:scale-95 transition-all"
               >
-                Weiter
+                Überspringen
               </button>
             </>
           ) : (
             <button
               type="button"
               onClick={onSkip}
-              className="min-h-[44px] px-4 rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-[#090D0A] text-[14px] font-semibold active:scale-95 transition-all"
+              className="min-h-[44px] px-4 rounded-lg btn-primary text-[14px] active:scale-95 transition-all"
             >
-              Weiter
+              Nächster Satz
             </button>
           )}
         </div>

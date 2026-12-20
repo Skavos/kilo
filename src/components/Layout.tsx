@@ -63,7 +63,7 @@ export function Layout({
                     onClick={() => onSelectTab(item.id)}
                     aria-current={isActive ? 'page' : undefined}
                     className={`flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#22C55E] ${
-                      isActive ? 'text-[#22C55E]' : 'text-[#71717A] hover:text-[#F5F5F7]'
+                      isActive ? 'text-[#22C55E]' : 'text-[#A1A1AA] hover:text-[#F5F5F7]'
                     }`}
                   >
                     <Icon className="w-[21px] h-[21px]" strokeWidth={isActive ? 2.2 : 1.75} />

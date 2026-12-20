@@ -36,6 +36,12 @@ export function formatKgDe(value: number): string {
   return rounded.toString().replace('.', ',');
 }
 
+/** Estimated 1RM: max. 1 decimal, German comma (e.g. 286,7). */
+export function formatE1rmDe(value: number): string {
+  if (!Number.isFinite(value)) return '0';
+  return (Math.round(value * 10) / 10).toString().replace('.', ',');
+}
+
 export function resolveDeviceWeightSpec(
   exercise: Exercise,
   gymProfile?: GymProfile
@@ -146,7 +152,7 @@ export function wouldExceedTwelvePercentJump(
 
 function formatPrevSet(log?: SetLog, isBodyweight?: boolean): string {
   if (!log) return '—';
-  const rirPart = log.rir !== undefined ? ` @${log.rir}` : '';
+  const rirPart = log.rir !== undefined ? ` · RIR ${log.rir === 3 ? '3+' : log.rir}` : '';
   if (isBodyweight && log.weightKg === 0) {
     return `${log.reps} Wdh.${rirPart}`;
   }

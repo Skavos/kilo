@@ -278,11 +278,12 @@ export function buildWeekSchedule(params: {
       shortLabel = derivePlanDayShortLabel({ name: completedGymSession.planDayName });
     }
 
+    // ✓ is strictly date-exact: a real completed gym session on THIS local day
+    // (or, on non-gym days, the effective external event of this day).
+    // Never inferred from "plan day done somewhere else this week" (ghost checks).
     const isCompleted = planDay
-      ? isGymCompletedOnDate || isPlanDayCompletedThisWeek
-      : externalSlot
-        ? isExternalCompleted || isGymCompletedOnDate
-        : isGymCompletedOnDate || isExternalCompleted;
+      ? isGymCompletedOnDate
+      : isGymCompletedOnDate || isExternalCompleted;
 
     return {
       weekday,
@@ -328,7 +329,7 @@ export function buildWeekSchedule(params: {
 
   // Determine next recommended gym PlanDay
   let nextRecommendedPlanDay: PlanDay | undefined;
-  if (todaySlot.planDay && !todaySlot.isCompleted) {
+  if (todaySlot.planDay && !todaySlot.isCompleted && !todaySlot.isPlanDayCompletedThisWeek) {
     nextRecommendedPlanDay = todaySlot.planDay;
   } else {
     const todayIdx = slots.findIndex((s) => s.isToday);
@@ -337,7 +338,7 @@ export function buildWeekSchedule(params: {
       ...slots.slice(0, Math.max(0, todayIdx)),
     ];
     const upcomingSlot = orderedFromToday.find(
-      (s) => s.planDay && !s.isCompleted
+      (s) => s.planDay && !s.isCompleted && !s.isPlanDayCompletedThisWeek
     );
     if (upcomingSlot?.planDay) {
       nextRecommendedPlanDay = upcomingSlot.planDay;

@@ -96,7 +96,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
             type="button"
             onClick={onClose}
             aria-label="Schließen"
-            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#8E8E93] hover:text-[#F5F5F7]"
+            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
           >
             <X className="w-5 h-5" />
           </button>
@@ -111,18 +111,18 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
             <button
               type="button"
               onClick={onClose}
-              className="w-full min-h-[50px] rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] transition-colors"
+              className="w-full min-h-[50px] rounded-xl btn-primary text-[15px] transition-colors"
             >
               Fertig
             </button>
           </div>
         ) : !parsed ? (
           <div className="space-y-3.5">
-            <p className="text-[14px] leading-relaxed text-[#8E8E93]">
+            <p className="text-[14px] leading-relaxed text-[#A1A1AA]">
               Importiert FitNotes-Exporte, rechnet Pfund (lbs) automatisch in kg um und erkennt Aufwärmsätze.
             </p>
 
-            <label className="w-full min-h-[52px] px-4 rounded-xl bg-[#242429] border border-dashed border-[#6E6E73] hover:border-[#F5F5F7] text-[15px] font-medium text-[#F5F5F7] flex items-center justify-center gap-2 cursor-pointer transition-colors">
+            <label className="w-full min-h-[52px] px-4 rounded-xl bg-[#242429] border border-dashed border-[#8E8E93] hover:border-[#F5F5F7] text-[15px] font-medium text-[#F5F5F7] flex items-center justify-center gap-2 cursor-pointer transition-colors">
               <FileUp className="w-4 h-4" />
               <span>CSV-Datei auswählen</span>
               <input
@@ -134,7 +134,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
             </label>
 
             <div className="space-y-1.5">
-              <label className="text-[13px] text-[#8E8E93]">
+              <label className="text-[13px] text-[#A1A1AA]">
                 Oder Text direkt einfügen:
               </label>
               <textarea
@@ -142,7 +142,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
                 value={csvText}
                 onChange={(e) => setCsvText(e.target.value)}
                 placeholder="Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time,Comment"
-                className="w-full p-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[14px] text-[#F5F5F7] placeholder:text-[#6E6E73] focus:outline-none"
+                className="w-full p-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[14px] text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none"
               />
             </div>
 
@@ -154,14 +154,14 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
               type="button"
               disabled={!csvText.trim()}
               onClick={() => analyzeCsv(csvText)}
-              className="w-full min-h-[50px] rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] disabled:opacity-40 transition-colors"
+              className="w-full min-h-[50px] rounded-xl btn-primary text-[15px] disabled:opacity-40 transition-colors"
             >
               Prüfen
             </button>
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="text-[14px] text-[#8E8E93] tabular-nums">
+            <div className="text-[14px] text-[#A1A1AA] tabular-nums">
               <strong className="text-[#F5F5F7]">{parsed.rows.length}</strong> Sätze erkannt
               {parsed.skippedRows > 0 &&
                 ` (${parsed.skippedRows} ungültige Zeilen übersprungen)`}
@@ -170,7 +170,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
 
             {/* Exercise Mapping */}
             <div className="space-y-2">
-              <h3 className="text-[14px] font-semibold text-[#8E8E93] tabular-nums">
+              <h3 className="text-[14px] font-semibold text-[#A1A1AA] tabular-nums">
                 Übungszuordnung ({parsed.uniqueExerciseNames.length})
               </h3>
               <div className="space-y-2 max-h-48 overflow-y-auto">
@@ -207,7 +207,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
             {/* Warmup Heuristic Confirmation */}
             {suggestedWarmupRows.length > 0 && (
               <div className="space-y-2">
-                <h3 className="text-[14px] font-semibold text-[#8E8E93]">
+                <h3 className="text-[14px] font-semibold text-[#A1A1AA]">
                   Erkannte Aufwärmsätze (&lt; 75 % Tagesgewicht) · bestätigen
                 </h3>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
@@ -227,13 +227,13 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
                           {row.date} · {row.exerciseName}
                         </span>
                       </span>
-                      <span className="tabular-nums text-[#8E8E93] shrink-0">
+                      <span className="tabular-nums text-[#A1A1AA] shrink-0">
                         {formatKgDe(row.weightKg)} kg × {row.reps}
                       </span>
                     </label>
                   ))}
                   {suggestedWarmupRows.length > 30 && (
-                    <p className="text-[13px] text-[#8E8E93] tabular-nums">
+                    <p className="text-[13px] text-[#A1A1AA] tabular-nums">
                       + {suggestedWarmupRows.length - 30} weitere erkannte Aufwärmsätze vorselektiert.
                     </p>
                   )}
@@ -245,14 +245,14 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
               <button
                 type="button"
                 onClick={() => setParsed(null)}
-                className="min-h-[48px] rounded-xl bg-[#242429] text-[15px] font-medium text-[#8E8E93]"
+                className="min-h-[48px] rounded-xl bg-[#242429] text-[15px] font-medium text-[#A1A1AA]"
               >
                 Zurück
               </button>
               <button
                 type="button"
                 onClick={() => void handleCommit()}
-                className="min-h-[48px] rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] transition-colors"
+                className="min-h-[48px] rounded-xl btn-primary text-[15px] transition-colors"
               >
                 Import starten
               </button>

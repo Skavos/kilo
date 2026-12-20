@@ -151,12 +151,12 @@ function getBlueprints(daysPerWeek: number): DayBlueprint[] {
     name: 'Oberkörper A',
     kind: 'upper',
     slots: [
-      { pattern: 'horizontal_push', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 2 },
+      { pattern: 'horizontal_push', isCompound: true, sets: 4, repMin: 8, repMax: 12, rir: 2 },
       { pattern: 'vertical_pull', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 1 },
-      { pattern: 'vertical_push', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 2 },
-      { pattern: 'horizontal_pull', isCompound: true, sets: 3, repMin: 10, repMax: 12, rir: 1 },
-      { pattern: 'isolation_shoulder', isCompound: false, sets: 3, repMin: 12, repMax: 15, rir: 1, muscle: 'Seitliche Schulter' },
-      { pattern: 'isolation_arm', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Bizeps' },
+      { pattern: 'vertical_push', isCompound: true, sets: 4, repMin: 8, repMax: 12, rir: 2 },
+      { pattern: 'horizontal_pull', isCompound: true, sets: 4, repMin: 10, repMax: 12, rir: 1 },
+      { pattern: 'isolation_shoulder', isCompound: false, sets: 4, repMin: 12, repMax: 15, rir: 1, muscle: 'Seitliche Schulter' },
+      { pattern: 'isolation_arm', isCompound: false, sets: 2, repMin: 10, repMax: 12, rir: 1, muscle: 'Bizeps' },
       { pattern: 'isolation_arm', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Trizeps' },
     ],
   };
@@ -165,13 +165,14 @@ function getBlueprints(daysPerWeek: number): DayBlueprint[] {
     name: 'Oberkörper B',
     kind: 'upper',
     slots: [
-      { pattern: 'horizontal_pull', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 1 },
+      { pattern: 'horizontal_pull', isCompound: true, sets: 4, repMin: 8, repMax: 12, rir: 1 },
       { pattern: 'horizontal_push', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 2 },
       { pattern: 'vertical_pull', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 1 },
       { pattern: 'horizontal_push', isCompound: false, sets: 3, repMin: 10, repMax: 15, rir: 1 },
-      { pattern: 'isolation_shoulder', isCompound: false, sets: 3, repMin: 12, repMax: 15, rir: 1, muscle: 'Hintere Schulter' },
+      { pattern: 'isolation_shoulder', isCompound: false, sets: 3, repMin: 12, repMax: 15, rir: 1, muscle: 'Seitliche Schulter' },
+      { pattern: 'isolation_shoulder', isCompound: false, sets: 4, repMin: 12, repMax: 15, rir: 1, muscle: 'Hintere Schulter' },
       { pattern: 'isolation_arm', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Trizeps' },
-      { pattern: 'isolation_arm', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Bizeps' },
+      { pattern: 'isolation_arm', isCompound: false, sets: 2, repMin: 10, repMax: 12, rir: 1, muscle: 'Bizeps' },
     ],
   };
 
@@ -179,10 +180,10 @@ function getBlueprints(daysPerWeek: number): DayBlueprint[] {
     name: 'Unterkörper A',
     kind: 'lower',
     slots: [
-      { pattern: 'squat', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 2 },
-      { pattern: 'hinge', isCompound: true, sets: 3, repMin: 8, repMax: 10, rir: 2, muscle: 'Hamstrings' },
-      { pattern: 'isolation_leg', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Quads' },
-      { pattern: 'isolation_leg', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Hamstrings' },
+      { pattern: 'squat', isCompound: true, sets: 4, repMin: 8, repMax: 12, rir: 2 },
+      { pattern: 'hinge', isCompound: true, sets: 4, repMin: 8, repMax: 10, rir: 2, muscle: 'Beinbeuger' },
+      { pattern: 'isolation_leg', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Oberschenkel vorn' },
+      { pattern: 'isolation_leg', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Beinbeuger' },
       { pattern: 'isolation_leg', isCompound: false, sets: 4, repMin: 10, repMax: 15, rir: 1, muscle: 'Waden' },
       { pattern: 'core', isCompound: false, sets: 3, repMin: 12, repMax: 15, rir: 1 },
     ],
@@ -192,10 +193,10 @@ function getBlueprints(daysPerWeek: number): DayBlueprint[] {
     name: 'Unterkörper B',
     kind: 'lower',
     slots: [
-      { pattern: 'hinge', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 2, muscle: 'Glutes' },
-      { pattern: 'squat', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 2 },
-      { pattern: 'isolation_leg', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Hamstrings' },
-      { pattern: 'isolation_leg', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Quads' },
+      { pattern: 'hinge', isCompound: true, sets: 4, repMin: 8, repMax: 12, rir: 2, muscle: 'Gesäß' },
+      { pattern: 'squat', isCompound: true, sets: 4, repMin: 8, repMax: 12, rir: 2 },
+      { pattern: 'isolation_leg', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Beinbeuger' },
+      { pattern: 'isolation_leg', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Oberschenkel vorn' },
       { pattern: 'isolation_leg', isCompound: false, sets: 4, repMin: 10, repMax: 15, rir: 1, muscle: 'Waden' },
       { pattern: 'core', isCompound: false, sets: 3, repMin: 12, repMax: 15, rir: 1 },
     ],
@@ -208,7 +209,7 @@ function getBlueprints(daysPerWeek: number): DayBlueprint[] {
       { pattern: 'squat', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 2 },
       { pattern: 'horizontal_push', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 2 },
       { pattern: 'vertical_pull', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 1 },
-      { pattern: 'isolation_leg', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Hamstrings' },
+      { pattern: 'isolation_leg', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Beinbeuger' },
       { pattern: 'isolation_shoulder', isCompound: false, sets: 3, repMin: 12, repMax: 15, rir: 1, muscle: 'Seitliche Schulter' },
       { pattern: 'core', isCompound: false, sets: 3, repMin: 12, repMax: 15, rir: 1 },
     ],
@@ -221,7 +222,7 @@ function getBlueprints(daysPerWeek: number): DayBlueprint[] {
       { pattern: 'hinge', isCompound: true, sets: 3, repMin: 8, repMax: 10, rir: 2 },
       { pattern: 'vertical_push', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 2 },
       { pattern: 'horizontal_pull', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 1 },
-      { pattern: 'isolation_leg', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Quads' },
+      { pattern: 'isolation_leg', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Oberschenkel vorn' },
       { pattern: 'isolation_arm', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Bizeps' },
       { pattern: 'isolation_leg', isCompound: false, sets: 3, repMin: 10, repMax: 15, rir: 1, muscle: 'Waden' },
     ],
@@ -273,49 +274,114 @@ function getBlueprints(daysPerWeek: number): DayBlueprint[] {
   }
 }
 
+const HARD = 1000;
+
+/**
+ * Assigns a weekday to every blueprint by exhaustive search (≤ 7 choose n × n! candidates).
+ * Hard constraints: no two lower / two upper (same-kind) days on adjacent calendar days
+ * (incl. So→Mo), no lower day directly before a fixed external slot.
+ * Soft: avoid gym on external days, avoid 3 training days in a row, keep A before B.
+ * Ties resolve to the earliest weekdays in Mon–Sun order and the original blueprint order.
+ */
+export function assignBlueprintWeekdays(
+  kinds: DayBlueprint['kind'][],
+  externalWeekdays: Set<number>
+): { weekdays: number[]; cost: number } {
+  const n = kinds.length;
+  const positions = [0, 1, 2, 3, 4, 5, 6];
+  const weekdayAt = (pos: number) => WEEKDAYS_MON_TO_SUN[(pos + 7) % 7];
+  const isUpperish = (k: DayBlueprint['kind']) => k === 'upper' || k === 'push' || k === 'pull';
+
+  const evaluate = (posByIdx: number[]): number => {
+    const kindAt = new Map<number, DayBlueprint['kind']>();
+    posByIdx.forEach((pos, idx) => kindAt.set(pos, kinds[idx]));
+    let cost = 0;
+    for (const [pos, kind] of kindAt) {
+      const next = kindAt.get((pos + 1) % 7);
+      if (externalWeekdays.has(weekdayAt(pos))) cost += 50;
+      if (kind === 'lower') {
+        if (externalWeekdays.has(weekdayAt(pos + 1))) cost += HARD;
+        if (externalWeekdays.has(weekdayAt(pos - 1))) cost += 5;
+      }
+      if (next !== undefined) {
+        if (next === kind && kind !== 'full') cost += HARD;
+        else if (next === kind) cost += 30;
+        else if (isUpperish(kind) && isUpperish(next)) cost += 20;
+      }
+      if (kindAt.has((pos + 1) % 7) && kindAt.has((pos + 2) % 7)) cost += 3;
+    }
+    return cost;
+  };
+
+  let best: { posByIdx: number[]; cost: number } | null = null;
+
+  const permute = (subset: number[], used: boolean[], acc: number[]) => {
+    if (acc.length === n) {
+      const cost = evaluate(acc);
+      if (!best || cost < best.cost) best = { posByIdx: [...acc], cost };
+      return;
+    }
+    for (let i = 0; i < subset.length; i++) {
+      if (used[i]) continue;
+      used[i] = true;
+      acc.push(subset[i]);
+      permute(subset, used, acc);
+      acc.pop();
+      used[i] = false;
+    }
+  };
+
+  const combine = (start: number, subset: number[]) => {
+    if (subset.length === n) {
+      permute(subset, new Array(n).fill(false), []);
+      return;
+    }
+    for (let i = start; i < positions.length; i++) {
+      subset.push(positions[i]);
+      combine(i + 1, subset);
+      subset.pop();
+    }
+  };
+  combine(0, []);
+
+  const result = best as { posByIdx: number[]; cost: number } | null;
+  if (!result) return { weekdays: kinds.map((_, i) => weekdayAt(i)), cost: 0 };
+  return { weekdays: result.posByIdx.map(weekdayAt), cost: result.cost };
+}
+
 export function buildGuidedPlan(input: PlanWizardInput): GeneratedPlanResult {
   const ts = nowIso();
   const planId = createId();
   const hasExternalSchedule = (input.externalSchedule?.length ?? 0) > 0;
   const blueprints = getBlueprints(Math.max(2, Math.min(6, input.daysPerWeek)));
 
-  // If external load schedule is active (e.g. BJJ on Thu & Sun), arrange OK/UK order so
-  // heavy lower body isn't placed right before the external slot & grip-heavy days are moderated
-  let orderedBlueprints = [...blueprints];
-  let schedulingNote: string | undefined;
+  const externalDays = new Set(
+    (input.externalSchedule ?? []).map((slot) => slot.dayOfWeek)
+  );
+  const { weekdays, cost } = assignBlueprintWeekdays(
+    blueprints.map((bp) => bp.kind),
+    externalDays
+  );
 
-  if (hasExternalSchedule && blueprints.length === 4) {
-    // Pattern: OK -> UK -> UK -> OK keeps lower days clustered early/mid-week away from weekend sparring
-    orderedBlueprints = [blueprints[0], blueprints[1], blueprints[3], blueprints[2]];
+  // Plan order follows the calendar week (Mo → So)
+  const monFirst = (wd: number) => (wd + 6) % 7;
+  const ordered = blueprints
+    .map((bp, idx) => ({ bp, weekday: weekdays[idx] }))
+    .sort((x, y) => monFirst(x.weekday) - monFirst(y.weekday));
+
+  let schedulingNote: string | undefined;
+  if (cost >= HARD) {
     schedulingNote =
-      'Tagesreihenfolge an deine externen Termine angepasst: griffschonende Varianten priorisiert und schwere Beintage von festen Terminen entkoppelt.';
+      'Bei so vielen Trainingstagen liegen einzelne ähnliche Tage direkt hintereinander. Prüfe die Wochentage bei Bedarf.';
   } else if (hasExternalSchedule) {
     schedulingNote =
-      'Bei aktiven externen Terminen wurden bevorzugt griffschonende Übungen gewählt.';
+      'Wochentage an deine festen Termine angepasst: kein Beintag direkt davor, griffschonende Varianten bevorzugt.';
   }
 
   const exercisesById = new Map(input.availableExercises.map((e) => [e.id, e]));
   const globalUsedPerPattern = new Map<string, Set<string>>();
 
-  const externalDays = new Set(
-    (input.externalSchedule ?? []).map((slot) => slot.dayOfWeek)
-  );
-  const defaultWeekdaysByCount: Record<number, number[]> = {
-    2: [1, 4],
-    3: [1, 3, 5],
-    4: [1, 2, 5, 6],
-    5: [1, 2, 3, 5, 6],
-    6: [1, 2, 3, 4, 5, 6],
-  };
-  const preferredWeekdays =
-    defaultWeekdaysByCount[orderedBlueprints.length] ?? [1, 2, 5, 6];
-  const freeWeekdays = WEEKDAYS_MON_TO_SUN.filter((d) => !externalDays.has(d));
-  const assignedWeekdays =
-    externalDays.size > 0 && freeWeekdays.length >= orderedBlueprints.length
-      ? freeWeekdays.slice(0, orderedBlueprints.length)
-      : preferredWeekdays;
-
-  const days: PlanDay[] = orderedBlueprints.map((bp, dayIdx) => {
+  const days: PlanDay[] = ordered.map(({ bp, weekday }, dayIdx) => {
     const usedToday = new Set<string>();
     const rawSlots: PlanDayExercise[] = [];
 
@@ -364,7 +430,7 @@ export function buildGuidedPlan(input: PlanWizardInput): GeneratedPlanResult {
       planId,
       name: bp.name,
       orderIndex: dayIdx,
-      defaultWeekday: assignedWeekdays[dayIdx] ?? null,
+      defaultWeekday: weekday,
       shortLabel: derivePlanDayShortLabel({ name: bp.name }),
       exercises: optimized,
       updatedAt: ts,

@@ -29,6 +29,26 @@ export function toLocalDateKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+/** "Di, 15.12." — short German day label for the week UI. */
+export function formatDayLabelDe(date: Date): string {
+  const d = String(date.getDate()).padStart(2, '0');
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  return `${DAY_OF_WEEK_LABELS[date.getDay()]}, ${d}.${m}.`;
+}
+
+/** "YYYY-MM-DD" → "TT.MM.JJJJ" (never show raw ISO dates in the UI). */
+export function formatDateKeyDe(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-');
+  if (!y || !m || !d) return dateKey;
+  return `${d}.${m}.${y}`;
+}
+
+/** Local Date from "YYYY-MM-DD" (noon, DST-safe). */
+export function dateFromKey(dateKey: string): Date {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0, 0);
+}
+
 export function parseSlotStartTime(timeLabel: string): { hour: number; minute: number } {
   const match = timeLabel.match(/(\d{1,2})(?::(\d{2}))?/);
   if (!match) return { hour: 18, minute: 0 };
