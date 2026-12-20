@@ -224,7 +224,11 @@ export function ProgressView({
                 onChange={(e) => setSelectedExId(e.target.value)}
                 className="w-full min-h-[46px] px-3.5 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] focus:outline-none text-[15px] font-medium text-[#F5F5F7]"
               >
-                {trainedExerciseIds.map((id) => (
+                {[...trainedExerciseIds]
+                  .sort((a, b) =>
+                    (exercisesById.get(a)?.name ?? a).localeCompare(exercisesById.get(b)?.name ?? b, 'de')
+                  )
+                  .map((id) => (
                   <option key={id} value={id} className="bg-[#1A1A1E]">
                     {exercisesById.get(id)?.name ?? id}
                   </option>

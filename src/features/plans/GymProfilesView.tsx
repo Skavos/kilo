@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Building2, Check, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
+import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
+import { Sheet } from '../../components/Sheet';
 import { createId, db, nowIso } from '../../db/database';
 import { formatKgDe } from '../../engine/progression';
 import type { Exercise, GymExerciseOverride, GymProfile } from '../../types/domain';
@@ -55,7 +57,10 @@ export function GymProfilesView({
   const [showAdd, setShowAdd] = useState(false);
   const [newName, setNewName] = useState('');
   const [editingGymId, setEditingGymId] = useState<string | null>(null);
-  const [overrideExId, setOverrideExId] = useState<string>(exercises[0]?.id ?? '');
+  // Gym whose exercise picker is open / gym+exercise whose adjustment sheet is open
+  const [pickerGymId, setPickerGymId] = useState<string | null>(null);
+  const [formGymId, setFormGymId] = useState<string | null>(null);
+  const [overrideExId, setOverrideExId] = useState<string>('');
   const [overrideAvailable, setOverrideAvailable] = useState(true);
   const [overrideMinInc, setOverrideMinInc] = useState('');
   const [overrideSteps, setOverrideSteps] = useState('');
@@ -65,21 +70,19 @@ export function GymProfilesView({
   const selectedExercise = exercisesById.get(overrideExId);
   const isBodyweight = Boolean(selectedExercise?.isBodyweight);
 
-  const resetOverrideForm = (exId = overrideExId) => {
+  /** Opens the adjustment sheet for one exercise in one gym (existing values or empty = defaults). */
+  const openOverrideForm = (gym: GymProfile, exId: string) => {
+    const ov = gym.exerciseOverrides?.[exId];
     setOverrideExId(exId);
-    setOverrideAvailable(true);
-    setOverrideMinInc('');
-    setOverrideSteps('');
-    setOverrideMaxWeight('');
+    setOverrideAvailable(ov?.available ?? true);
+    setOverrideMinInc(ov?.minIncrementKg ? formatKgDe(ov.minIncrementKg) : '');
+    setOverrideSteps(ov?.weightStepsKg?.map(formatKgDe).join('; ') ?? '');
+    setOverrideMaxWeight(ov?.maxWeightKg ? formatKgDe(ov.maxWeightKg) : '');
+    setFormGymId(gym.id);
   };
 
-  const loadOverride = (exId: string, ov: GymExerciseOverride) => {
-    setOverrideExId(exId);
-    setOverrideAvailable(ov.available);
-    setOverrideMinInc(ov.minIncrementKg ? formatKgDe(ov.minIncrementKg) : '');
-    setOverrideSteps(ov.weightStepsKg?.map(formatKgDe).join('; ') ?? '');
-    setOverrideMaxWeight(ov.maxWeightKg ? formatKgDe(ov.maxWeightKg) : '');
-  };
+  const formGym = gymProfiles.find((g) => g.id === formGymId);
+  const pickerGym = gymProfiles.find((g) => g.id === pickerGymId);
 
   const handleCreateGym = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,7 +116,7 @@ export function GymProfilesView({
       },
       updatedAt: nowIso(),
     });
-    resetOverrideForm();
+    setFormGymId(null);
   };
 
   const handleDeleteOverride = async (gym: GymProfile, exId: string) => {
@@ -223,7 +226,6 @@ export function GymProfilesView({
                 onClick={() => {
                   setEditingGymId(isEditing ? null : gym.id);
                   setShowAdd(false);
-                  resetOverrideForm();
                 }}
                 className="min-h-[44px] px-3 rounded-lg bg-[#1A1A1E] hover:bg-[#242429] text-[14px] text-[#A1A1AA] hover:text-[#F5F5F7] inline-flex items-center gap-1.5 tabular-nums transition-colors"
               >
@@ -232,159 +234,173 @@ export function GymProfilesView({
               </button>
 
               {isEditing && (
-                <div className="pt-1 space-y-3">
+                <div className="pt-1 space-y-2">
                   {overrideEntries.length > 0 && (
                     <ul className="space-y-1.5">
-                      {overrideEntries.map(([exId, ov]) => {
-                        const ex = exercisesById.get(exId);
-                        return (
-                          <li key={exId} className="flex items-center gap-1 pl-3 rounded-lg bg-[#1A1A1E]">
-                            <button
-                              type="button"
-                              onClick={() => loadOverride(exId, ov)}
-                              className="flex-1 min-w-0 min-h-[48px] py-1.5 text-left"
-                            >
-                              <div className="text-[14px] text-[#F5F5F7] truncate">{ex?.name ?? exId}</div>
-                              <div className="text-[13px] text-[#A1A1AA] tabular-nums truncate">
-                                {describeOverride(ov, Boolean(ex?.isBodyweight))}
-                              </div>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => loadOverride(exId, ov)}
-                              aria-label={`Anpassung für ${ex?.name ?? exId} bearbeiten`}
-                              className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteOverride(gym, exId)}
-                              aria-label={`Anpassung für ${ex?.name ?? exId} löschen`}
-                              className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </li>
-                        );
-                      })}
+                      {overrideEntries
+                        .sort(([a], [b]) =>
+                          (exercisesById.get(a)?.name ?? a).localeCompare(exercisesById.get(b)?.name ?? b, 'de')
+                        )
+                        .map(([exId, ov]) => {
+                          const ex = exercisesById.get(exId);
+                          return (
+                            <li key={exId} className="flex items-center gap-1 pl-3 rounded-lg bg-[#1A1A1E]">
+                              <button
+                                type="button"
+                                onClick={() => openOverrideForm(gym, exId)}
+                                className="flex-1 min-w-0 min-h-[48px] py-1.5 text-left"
+                              >
+                                <div className="text-[14px] text-[#F5F5F7] truncate">{ex?.name ?? exId}</div>
+                                <div className="text-[13px] text-[#A1A1AA] tabular-nums truncate">
+                                  {describeOverride(ov, Boolean(ex?.isBodyweight))}
+                                </div>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openOverrideForm(gym, exId)}
+                                aria-label={`Anpassung für ${ex?.name ?? exId} bearbeiten`}
+                                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteOverride(gym, exId)}
+                                aria-label={`Anpassung für ${ex?.name ?? exId} löschen`}
+                                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </li>
+                          );
+                        })}
                     </ul>
                   )}
-
-                  <div className="space-y-3 p-3.5 rounded-xl bg-[#1A1A1E]">
-                    <div className="space-y-1.5">
-                      <label htmlFor={`ov-ex-${gym.id}`} className={LABEL}>
-                        Gerät / Übung
-                      </label>
-                      <select
-                        id={`ov-ex-${gym.id}`}
-                        value={overrideExId}
-                        onChange={(e) => {
-                          const existing = gym.exerciseOverrides[e.target.value];
-                          if (existing) loadOverride(e.target.value, existing);
-                          else resetOverrideForm(e.target.value);
-                        }}
-                        className={INPUT}
-                      >
-                        {exercises
-                          .filter((e) => !e.isExcluded)
-                          .map((e) => (
-                            <option key={e.id} value={e.id} className="bg-[#1A1A1E]">
-                              {e.name}
-                            </option>
-                          ))}
-                      </select>
-                    </div>
-                    <label className="flex items-center gap-2.5 min-h-[44px] text-[14px] text-[#F5F5F7] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={overrideAvailable}
-                        onChange={(e) => setOverrideAvailable(e.target.checked)}
-                        className="accent-[#22C55E] w-5 h-5"
-                      />
-                      In diesem Studio verfügbar
-                    </label>
-                    {overrideAvailable && (
-                      <div className="space-y-3">
-                        {!isBodyweight && (
-                          <div className="grid grid-cols-2 gap-2">
-                            <div className="space-y-1.5">
-                              <label htmlFor={`ov-inc-${gym.id}`} className={LABEL}>
-                                Min-Schritt (kg)
-                              </label>
-                              <input
-                                id={`ov-inc-${gym.id}`}
-                                type="text"
-                                inputMode="decimal"
-                                value={overrideMinInc}
-                                onChange={(e) => setOverrideMinInc(e.target.value)}
-                                placeholder="z. B. 2,5"
-                                className={INPUT}
-                              />
-                            </div>
-                            <div className="space-y-1.5">
-                              <label htmlFor={`ov-max-${gym.id}`} className={LABEL}>
-                                Maximalgewicht (kg)
-                              </label>
-                              <input
-                                id={`ov-max-${gym.id}`}
-                                type="text"
-                                inputMode="decimal"
-                                value={overrideMaxWeight}
-                                onChange={(e) => setOverrideMaxWeight(e.target.value)}
-                                placeholder="z. B. 105"
-                                className={INPUT}
-                              />
-                            </div>
-                          </div>
-                        )}
-                        {!isBodyweight ? (
-                          <div className="space-y-1.5">
-                            <label htmlFor={`ov-steps-${gym.id}`} className={LABEL}>
-                              Feste Stufen (kg)
-                            </label>
-                            <input
-                              id={`ov-steps-${gym.id}`}
-                              type="text"
-                              inputMode="decimal"
-                              value={overrideSteps}
-                              onChange={(e) => setOverrideSteps(e.target.value)}
-                              placeholder="z. B. 141; 157; 173"
-                              className={INPUT}
-                            />
-                          </div>
-                        ) : (
-                          <div className="space-y-1.5">
-                            <label htmlFor={`ov-max-${gym.id}`} className={LABEL}>
-                              Max. Zusatzgewicht (kg, optional)
-                            </label>
-                            <input
-                              id={`ov-max-${gym.id}`}
-                              type="text"
-                              inputMode="decimal"
-                              value={overrideMaxWeight}
-                              onChange={(e) => setOverrideMaxWeight(e.target.value)}
-                              placeholder="z. B. 20"
-                              className={INPUT}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => void handleSaveOverride(gym)}
-                      className="w-full min-h-[48px] rounded-lg btn-primary text-[15px] transition-colors"
-                    >
-                      Speichern
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPickerGymId(gym.id)}
+                    className="w-full min-h-[44px] px-3 rounded-lg btn-secondary text-[14px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Gerät anpassen</span>
+                  </button>
                 </div>
               )}
             </div>
           );
         })}
       </div>
+
+      {pickerGym && (
+        <ExercisePickerSheet
+          title="Gerät anpassen"
+          subtitle={pickerGym.name}
+          exercises={exercises}
+          onSelectExercise={(ex) => {
+            setPickerGymId(null);
+            openOverrideForm(pickerGym, ex.id);
+          }}
+          onClose={() => setPickerGymId(null)}
+        />
+      )}
+
+      {formGym && selectedExercise && (
+        <Sheet
+          title={selectedExercise.name}
+          subtitle={`${formGym.name} · Standard: ${
+            selectedExercise.isBodyweight
+              ? 'Eigengewicht'
+              : `±${formatKgDe(selectedExercise.minIncrementKg ?? 2.5)} kg`
+          }${selectedExercise.maxWeightKg ? ` · max. ${formatKgDe(selectedExercise.maxWeightKg)} kg` : ''}`}
+          onClose={() => setFormGymId(null)}
+          footer={
+            <button
+              type="button"
+              onClick={() => void handleSaveOverride(formGym)}
+              className="w-full min-h-[48px] rounded-lg btn-primary text-[15px] transition-colors"
+            >
+              Speichern
+            </button>
+          }
+        >
+          <div className="p-4 space-y-3">
+            <label className="flex items-center gap-2.5 min-h-[44px] text-[14px] text-[#F5F5F7] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={overrideAvailable}
+                onChange={(e) => setOverrideAvailable(e.target.checked)}
+                className="accent-[#22C55E] w-5 h-5"
+              />
+              In diesem Studio verfügbar
+            </label>
+            {overrideAvailable && !isBodyweight && (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1.5">
+                    <label htmlFor="ov-inc" className={LABEL}>
+                      Min-Schritt (kg)
+                    </label>
+                    <input
+                      id="ov-inc"
+                      type="text"
+                      inputMode="decimal"
+                      value={overrideMinInc}
+                      onChange={(e) => setOverrideMinInc(e.target.value)}
+                      placeholder="Standard"
+                      className={INPUT}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="ov-max" className={LABEL}>
+                      Maximalgewicht (kg)
+                    </label>
+                    <input
+                      id="ov-max"
+                      type="text"
+                      inputMode="decimal"
+                      value={overrideMaxWeight}
+                      onChange={(e) => setOverrideMaxWeight(e.target.value)}
+                      placeholder="Standard"
+                      className={INPUT}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="ov-steps" className={LABEL}>
+                    Feste Stufen (kg, optional)
+                  </label>
+                  <input
+                    id="ov-steps"
+                    type="text"
+                    inputMode="decimal"
+                    value={overrideSteps}
+                    onChange={(e) => setOverrideSteps(e.target.value)}
+                    placeholder="z. B. 141; 157; 173"
+                    className={INPUT}
+                  />
+                </div>
+              </>
+            )}
+            {overrideAvailable && isBodyweight && (
+              <div className="space-y-1.5">
+                <label htmlFor="ov-max" className={LABEL}>
+                  Max. Zusatzgewicht (kg, optional)
+                </label>
+                <input
+                  id="ov-max"
+                  type="text"
+                  inputMode="decimal"
+                  value={overrideMaxWeight}
+                  onChange={(e) => setOverrideMaxWeight(e.target.value)}
+                  placeholder="z. B. 20"
+                  className={INPUT}
+                />
+              </div>
+            )}
+            <p className="text-[13px] text-[#A1A1AA]">Leere Felder nutzen den Standard der Übung.</p>
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 }

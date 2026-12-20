@@ -39,7 +39,10 @@ export function useAppData(): AppDataSnapshot {
         db.settings.get('default'),
       ]);
 
-    const activeExercises = exercises.filter((e) => !e.isDeleted);
+    // One alphabetical order (German collation) for every exercise list in the app
+    const activeExercises = exercises
+      .filter((e) => !e.isDeleted)
+      .sort((a, b) => a.name.localeCompare(b.name, 'de'));
     const activeGyms = gymProfiles.filter((g) => !g.isDeleted);
     const activePlans = plans.filter((p) => !p.isDeleted);
     const activePlanDaysAll = planDays

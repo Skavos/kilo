@@ -75,9 +75,8 @@ export function PlansView({
   const [renamingPlanId, setRenamingPlanId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [showPlanCheck, setShowPlanCheck] = useState(false);
-  const [expandedDayId, setExpandedDayId] = useState<string | null>(
-    planDays[0]?.id ?? null
-  );
+  // Calm overview first: all training days collapsed until one is tapped
+  const [expandedDayId, setExpandedDayId] = useState<string | null>(null);
   const [expandedPdeId, setExpandedPdeId] = useState<string | null>(null);
   const [pickerDay, setPickerDay] = useState<PlanDay | null>(null);
   const [orderPreview, setOrderPreview] = useState<{
