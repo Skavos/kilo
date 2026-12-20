@@ -113,3 +113,7 @@ Trainings-Apps scheitern bei erfahrenen Trainierenden selten an fehlender Grundm
 - **Normalfall:** Reihenfolge und Wochentage legst du einmal unter *Pläne* fest (Wenn-dann-Plan: feste Tage erhöhen die Umsetzung).
 - **Abweichen:** nur über den Button „Verschieben“. Er zeigt nur heute und die kommenden Tage dieser Woche, jeweils mit Belegung („UK 2“ / „frei“); ein belegter Tag wird getauscht. Kein Drag & Drop mehr (versteckte Geste, kleine Ziele, doppelter Weg).
 - **Verpasst = offen, nicht weg:** An einem Ruhetag zeigt *Heute* zuerst das älteste verpasste Training dieser Woche („Offen seit Di · Heute nachholen“), sofern es nicht dieselbe Körperregion wie gestern trifft. Mit der neuen Woche verfällt es still – keine Schuld, die sich aufstaut.
+
+## Übungsreihenfolge im Workout
+
+- Umsortieren passiert **an der Übung, die man meint** (Erwartung des Nutzers): offene spätere Übung → „…“ → **Jetzt machen** (rückt vor die aktuelle Übung), aktuelle Übung → **Später machen** (Maschine belegt; tauscht mit der nächsten offenen). Ein Vorermüdungs-Hinweis erscheint ruhig im selben Menü.

@@ -3,6 +3,7 @@ import { CheckCircle2, MoreVertical, Plus, Sun, Trash2 } from 'lucide-react';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
 import { isWakeLockSupported } from '../../services/wakeLock';
 import { formatDayLabelDe } from '../../engine/externalLoad';
+import { evaluatePullForwardOptions } from '../../engine/swap';
 import { ExerciseCard } from './ExerciseCard';
 import { RestTimerBar } from './RestTimerBar';
 import type { RestTimerState } from '../../hooks/useRestTimer';
@@ -263,17 +264,38 @@ export function ActiveWorkoutView({
           const ex = exercisesById.get(draft.exerciseId);
           if (!ex) return null;
 
-          const laterExercises = workout.exercises
-            .slice(idx + 1)
-            .filter((later) => later.sets.some((s) => s.setType === 'work' && !s.completed))
-            .map((later) => ({
-              planDayExerciseId: later.planDayExerciseId,
-              exercise: exercisesById.get(later.exerciseId),
-            }))
-            .filter(
-              (item): item is { planDayExerciseId: string; exercise: Exercise } =>
-                Boolean(item.exercise)
-            );
+          // Reorder on the exercise you mean: open later exercise → "Jetzt machen",
+          // current exercise (machine busy) → "Später machen" (swaps with the next open one).
+          const currentIdx = workout.exercises.findIndex(
+            (e) => e.planDayExerciseId === activeExerciseId
+          );
+          const current = currentIdx >= 0 ? workout.exercises[currentIdx] : undefined;
+          const currentEx = current ? exercisesById.get(current.exerciseId) : undefined;
+          const nextOpenAfterCurrent = workout.exercises
+            .slice(currentIdx + 1)
+            .find(hasOpenWork);
+          let moveAction: { label: string; warning?: string; onMove: () => void } | undefined;
+          if (current && draft.planDayExerciseId === current.planDayExerciseId && nextOpenAfterCurrent) {
+            moveAction = {
+              label: 'Später machen',
+              onMove: () => {
+                onPullForward(nextOpenAfterCurrent.planDayExerciseId, current.planDayExerciseId);
+                setLastInteractedId(nextOpenAfterCurrent.planDayExerciseId);
+              },
+            };
+          } else if (current && currentEx && idx > currentIdx && hasOpenWork(draft)) {
+            moveAction = {
+              label: 'Jetzt machen',
+              warning: evaluatePullForwardOptions({
+                skippedExercise: currentEx,
+                laterExercises: [{ planDayExerciseId: draft.planDayExerciseId, exercise: ex }],
+              })[0]?.preFatigueWarning,
+              onMove: () => {
+                onPullForward(draft.planDayExerciseId, current.planDayExerciseId);
+                setLastInteractedId(draft.planDayExerciseId);
+              },
+            };
+          }
 
           return (
             <ExerciseCard
@@ -282,7 +304,7 @@ export function ActiveWorkoutView({
               exercise={ex}
               isCurrentExercise={activeExerciseId === draft.planDayExerciseId}
               allExercises={exercises}
-              laterExercises={laterExercises}
+              moveAction={moveAction}
               gymProfile={gymProfile}
               historicalExerciseIds={historicalExerciseIds}
               lastPerformanceByExerciseId={lastPerformanceByExerciseId}
@@ -295,7 +317,6 @@ export function ActiveWorkoutView({
               onToggleSetType={onToggleSetType}
               onRemoveExercise={onRemoveWorkoutExercise}
               onSwapExercise={onSwapExercise}
-              onPullForward={onPullForward}
               onSavePinnedNote={onSavePinnedNote}
             />
           );

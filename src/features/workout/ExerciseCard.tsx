@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
-  ArrowUpRight,
+  ArrowUpDown,
   Check,
   ChevronUp,
   MoreHorizontal,
@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { computePassiveRirSuggestion, formatKgDe } from '../../engine/progression';
-import { evaluatePullForwardOptions, findSwapCandidates } from '../../engine/swap';
+import { findSwapCandidates } from '../../engine/swap';
 import type {
   ActiveWorkoutExerciseDraft,
   ActiveWorkoutSetDraft,
@@ -27,7 +27,8 @@ interface ExerciseCardProps {
   exercise: Exercise;
   isCurrentExercise: boolean;
   allExercises: Exercise[];
-  laterExercises: { planDayExerciseId: string; exercise: Exercise }[];
+  /** Reorder within this workout: "Jetzt machen" (open, later exercise) or "Später machen" (current one). */
+  moveAction?: { label: string; warning?: string; onMove: () => void };
   gymProfile?: GymProfile;
   historicalExerciseIds: Set<string>;
   lastPerformanceByExerciseId: Map<string, string>;
@@ -45,7 +46,6 @@ interface ExerciseCardProps {
   onToggleSetType: (planDayExerciseId: string, setId: string) => void;
   onRemoveExercise?: (planDayExerciseId: string) => void;
   onSwapExercise: (planDayExerciseId: string, replacementExerciseId: string) => void;
-  onPullForward: (targetPlanDayExerciseId: string, beforePlanDayExerciseId: string) => void;
   onSavePinnedNote: (exerciseId: string, note: string) => void;
 }
 
@@ -91,7 +91,7 @@ export function ExerciseCard({
   exercise,
   isCurrentExercise,
   allExercises,
-  laterExercises,
+  moveAction,
   gymProfile,
   historicalExerciseIds,
   lastPerformanceByExerciseId,
@@ -104,7 +104,6 @@ export function ExerciseCard({
   onToggleSetType,
   onRemoveExercise,
   onSwapExercise,
-  onPullForward,
   onSavePinnedNote,
 }: ExerciseCardProps) {
   const warmupSets = draft.sets.filter((s) => s.setType === 'warmup');
@@ -118,7 +117,7 @@ export function ExerciseCard({
   const [activePanel, setActivePanel] = useState<'none' | 'rir' | 'note'>('none');
   const [manualSetId, setManualSetId] = useState<string | null>(null);
   const [activeSetMenuId, setActiveSetMenuId] = useState<string | null>(null);
-  const [actionMode, setActionMode] = useState<'closed' | 'bar' | 'swap' | 'pull_forward'>('closed');
+  const [actionMode, setActionMode] = useState<'closed' | 'bar' | 'swap'>('closed');
   const [forceAddedWeight, setForceAddedWeight] = useState(false);
   const [pinnedNoteDraft, setPinnedNoteDraft] = useState(exercise.pinnedNote ?? '');
   const [editingPinnedNote, setEditingPinnedNote] = useState(false);
@@ -252,14 +251,6 @@ export function ExerciseCard({
         })
       : [];
 
-  const pullForwardOptions =
-    actionMode === 'pull_forward'
-      ? evaluatePullForwardOptions({
-          skippedExercise: exercise,
-          laterExercises,
-        })
-      : [];
-
   const isSwapped = draft.exerciseId !== draft.plannedExerciseId;
   const hasNoteIndicator = Boolean(
     exercise.pinnedNote?.trim() || draft.sets.some((s) => Boolean(s.sessionNote?.trim()))
@@ -358,18 +349,15 @@ export function ExerciseCard({
 
             <button
               type="button"
-              disabled={laterExercises.length === 0}
-              onClick={() =>
-                setActionMode((prev) =>
-                  prev === 'pull_forward' ? 'bar' : 'pull_forward'
-                )
-              }
-              className={`min-h-[44px] px-3 rounded-lg text-[14px] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-35 transition-colors ${
-                actionMode === 'pull_forward' ? 'seg-on' : 'btn-secondary'
-              }`}
+              disabled={!moveAction}
+              onClick={() => {
+                moveAction?.onMove();
+                setActionMode('closed');
+              }}
+              className="min-h-[44px] px-3 rounded-lg btn-secondary text-[14px] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-35 transition-colors"
             >
-              <ArrowUpRight className="w-4 h-4 shrink-0" />
-              <span>Vorziehen</span>
+              <ArrowUpDown className="w-4 h-4 shrink-0" />
+              <span>{moveAction?.label ?? 'Jetzt machen'}</span>
             </button>
 
             <button
@@ -421,6 +409,13 @@ export function ExerciseCard({
             )}
           </div>
 
+          {moveAction?.warning && actionMode === 'bar' && (
+            <p className="px-3.5 pb-3 -mt-1 flex items-start gap-1.5 text-[13px] text-[#A1A1AA]">
+              <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+              <span>{moveAction.warning}</span>
+            </p>
+          )}
+
           {actionMode === 'swap' && (
             <div className="px-3 pb-3 pt-2 border-t border-[#26262B] space-y-1.5 max-h-[45vh] overflow-y-auto overscroll-contain scroll-pb-3">
               {swapCandidates.length === 0 ? (
@@ -453,32 +448,6 @@ export function ExerciseCard({
                   </button>
                 ))
               )}
-            </div>
-          )}
-
-          {actionMode === 'pull_forward' && (
-            <div className="px-3 pb-3 pt-2 border-t border-[#26262B] space-y-1.5 max-h-60 overflow-y-auto">
-              {pullForwardOptions.map((opt) => (
-                <button
-                  key={opt.planDayExerciseId}
-                  type="button"
-                  onClick={() => {
-                    onPullForward(opt.planDayExerciseId, draft.planDayExerciseId);
-                    setActionMode('closed');
-                  }}
-                  className="w-full min-h-[48px] px-3 py-2 rounded-lg bg-[#242429] hover:bg-[#2C2C32] text-left space-y-0.5 transition-colors"
-                >
-                  <div className="text-[15px] font-medium text-[#F5F5F7]">
-                    {opt.exercise.name}
-                  </div>
-                  {opt.preFatigueWarning && (
-                    <div className="flex items-start gap-1.5 text-[13px] text-[#A1A1AA]">
-                      <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
-                      <span>{opt.preFatigueWarning}</span>
-                    </div>
-                  )}
-                </button>
-              ))}
             </div>
           )}
         </div>
