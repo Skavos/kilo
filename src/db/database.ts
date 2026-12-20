@@ -8,6 +8,7 @@ import type {
   SetLog,
   WorkoutSession,
 } from '../types/domain';
+import { migrateSeedExerciseName } from './exerciseNames';
 
 export class KiloDatabase extends Dexie {
   exercises!: Table<Exercise, string>;
@@ -39,6 +40,21 @@ export class KiloDatabase extends Dexie {
           ex.secondaryMuscles = (ex.secondaryMuscles ?? []).map(normalizeMuscleName);
         })
     );
+    // v3: German seed exercise names, "Deload" pause reason → "Entlastung"
+    this.version(3).upgrade(async (tx) => {
+      await tx
+        .table<Exercise, string>('exercises')
+        .toCollection()
+        .modify((ex) => {
+          if (!ex.isCustom) ex.name = migrateSeedExerciseName(ex.id, ex.name);
+        });
+      await tx
+        .table<AppSettings, string>('settings')
+        .toCollection()
+        .modify((st) => {
+          st.pauseRanges = (st.pauseRanges ?? []).map(normalizePauseRange);
+        });
+    });
   }
 }
 
@@ -52,6 +68,11 @@ const LEGACY_MUSCLE_NAMES: Record<string, string> = {
 /** Maps legacy English muscle names (old DB rows, backups) to the German canonical names. */
 export function normalizeMuscleName(muscle: string): string {
   return LEGACY_MUSCLE_NAMES[muscle] ?? muscle;
+}
+
+/** Legacy English pause reason → German. */
+export function normalizePauseRange<T extends { reason?: string }>(range: T): T {
+  return range.reason === 'Deload' ? { ...range, reason: 'Entlastung' } : range;
 }
 
 export const db = new KiloDatabase();

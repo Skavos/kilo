@@ -217,14 +217,14 @@ export function buildExerciseProgression(params: {
       targetRir: effectiveTargetRir,
       previousLabel: '—',
       reason: isDeload
-        ? 'Deload: halbe Sätze, −10 % Gewicht, +2 RIR.'
+        ? 'Entlastung: halbe Sätze, −10 % Gewicht, +2 RIR.'
         : `Start nach Plan (${planExercise.repMin}–${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir}).`,
     }));
 
     return {
       sets,
       summaryExplanation: isDeload
-        ? `Deload: ${targetSets} Arbeitssätze, ca. −10 % Gewicht, Ziel-RIR ${effectiveTargetRir}.`
+        ? `Entlastung: ${targetSets} Arbeitssätze, ca. −10 % Gewicht, Ziel-RIR ${effectiveTargetRir}.`
         : `Erste Einheit – Start nach Plan (${exercise.isBodyweight && startWeight === 0 ? 'Eigengewicht' : `${formatKgDe(startWeight)} kg`}, ${planExercise.repMin}–${planExercise.repMax} Wdh.).`,
     };
   }
@@ -247,12 +247,12 @@ export function buildExerciseProgression(params: {
       reps: deloadReps,
       targetRir: effectiveTargetRir,
       previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-      reason: `Deload: −50 % Sätze, −10 % Gewicht (${formatKgDe(deloadWeight)} kg) · RIR ${effectiveTargetRir}.`,
+      reason: `Entlastung: −50 % Sätze, −10 % Gewicht (${formatKgDe(deloadWeight)} kg) · RIR ${effectiveTargetRir}.`,
     }));
 
     return {
       sets,
-      summaryExplanation: `Deload: ${targetSets} von ${rawTargetSets} Sätzen, ca. −10 % Gewicht und +2 RIR.`,
+      summaryExplanation: `Entlastung: ${targetSets} von ${rawTargetSets} Sätzen, ca. −10 % Gewicht und +2 RIR.`,
     };
   }
 

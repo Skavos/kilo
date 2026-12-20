@@ -100,3 +100,10 @@ Trainings-Apps scheitern bei erfahrenen Trainierenden selten an fehlender Grundm
 - **Oberer Bereich:** Ruhiger Kontext (`Tag` + `2 / 21 Sätze` ohne Fortschrittsbalken), Overflow-Menü (`Training verwerfen` ausschließlich hier oben). Darunter rastet der flache **Sticky-Übungskopf** bündig ein.
 - **Bildschirmmitte:** Flache, vollbreite Satzmatrix auf `#0D0D0F` mit `54 px` Zeilenhöhe, SEEV-Salienz auf dem nächsten offenen Satz, schlichtem Text-Footer (`RIR · Notiz` | `+ Satz`) und Auto-Collapse nach Abschluss.
 - **Unterer Bereich (Sticky Daumen-Zone):** Pausen-Timer mit feiner `1px`-Trennlinie (ohne Farbbalken); im Leerlauf `Pause` · `1:00` · `2:30`, im Lauf große ruhige System-Ziffern (`2:59`) mit `-15s`, `+15s` und neutralem `Überspringen`; grün erst bei `0:00` (`Nächster Satz`). Bei 100 % Abschluss stoppt/verschwindet der Timer, `Einheit abschließen` ist dann der einzige grüne CTA.
+
+## Sprache & Vorziehen (Ergänzung)
+
+- **Begriffe:** Deutsch, schlicht, ohne Floskeln. Englisch nur für etablierte Fachkürzel (RIR, 1RM) und Übungen ohne gängigen deutschen Namen (Hip Thrust, Face Pull, Pallof Press). „Deload“ heißt **Entlastung**, „Plateau“ heißt **Stillstand**.
+- **Übungsnamen:** Muster „Übung [Variante] (Gerät)“, z. B. *Rudern sitzend (Kabel)*, *Seitheben (Kurzhantel)*. Zentrale Quelle: `src/db/exerciseNames.ts` (Seed, DB-Migration v3, Backup-Restore, FitNotes-Aliase). Vom Nutzer umbenannte Übungen bleiben unangetastet.
+- **Nächstes Training:** immer der nächste Tag im Plan – ein durchschaubarer Mechanismus, keine versteckte Umsortierung.
+- **Vorziehen:** wird nur angeboten, wenn gestern (oder heute) nicht dieselbe Körperregion trainiert wurde (gleiche Regel wie im Plan-Assistenten). Sonst steht dort ruhig: „Gestern schon Oberkörper trainiert – heute besser Pause.“

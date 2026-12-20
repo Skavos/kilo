@@ -11,7 +11,7 @@ import {
   buildExerciseProgression,
   computePassiveRirSuggestion,
 } from '../progression';
-import { evaluateRecoveryStatus } from '../recovery';
+import { evaluateRecoveryStatus, findSameRegionTrainedRecently } from '../recovery';
 import { findSwapCandidates, optimizeExerciseOrder } from '../swap';
 import {
   computePlanVolumeCheck,
@@ -1100,5 +1100,24 @@ describe('Regression: Wochenstreifen, Plan-Assistent & Anlaufphase', () => {
     );
     expect(veteran.activeDaysInWindow).toBe(28);
     expect(veteran.windowLabel).toBe('28 Tage');
+  });
+
+  it('recovery: "Vorziehen" is not offered when yesterday already trained the same body region', () => {
+    const exercisesById = new Map<string, Exercise>(
+      SEED_EXERCISES.map((e) => [e.id, { ...e, isCustom: false, isExcluded: false, updatedAt: '', isDeleted: false }])
+    );
+    const pe = (exerciseId: string) => ({ exerciseId, targetSets: 3 }) as PlanDay['exercises'][number];
+    const ok1: PlanDay = { id: 'd-ok1', planId: 'p', name: 'Oberkörper 1', orderIndex: 0, exercises: [pe('ex-chest-press-machine'), pe('ex-lat-pulldown'), pe('ex-overhead-press')], updatedAt: '', isDeleted: false };
+    const uk1: PlanDay = { id: 'd-uk1', planId: 'p', name: 'Unterkörper 1', orderIndex: 1, exercises: [pe('ex-leg-press'), pe('ex-romanian-deadlift')], updatedAt: '', isDeleted: false };
+    const sunday = new Date(2026, 11, 20, 10, 0, 0);
+    const sat = gymSession('sat', new Date(2026, 11, 19, 18, 0, 0), { planDayId: 'd-ok2', planDayName: 'Oberkörper 2' });
+    const log = (exerciseId: string) => ({ sessionId: 'sat', exerciseId, setType: 'work', isDeleted: false }) as SetLog;
+    const setLogs = [log('ex-barbell-bench-press'), log('ex-seated-cable-row'), log('ex-db-shoulder-press')];
+
+    const clash = findSameRegionTrainedRecently({ planDay: ok1, sessions: [sat], setLogs, exercisesById, now: sunday });
+    expect(clash).toEqual({ region: 'Oberkörper', wasToday: false });
+    expect(findSameRegionTrainedRecently({ planDay: uk1, sessions: [sat], setLogs, exercisesById, now: sunday })).toBeNull();
+    // two days ago is fine
+    expect(findSameRegionTrainedRecently({ planDay: ok1, sessions: [sat], setLogs, exercisesById, now: new Date(2026, 11, 21, 10) })).toBeNull();
   });
 });

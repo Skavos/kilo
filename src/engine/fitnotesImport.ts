@@ -1,4 +1,5 @@
-import { createId, db, normalizeMuscleName, nowIso } from '../db/database';
+import { createId, db, normalizeMuscleName, normalizePauseRange, nowIso } from '../db/database';
+import { SEED_EXERCISE_NAMES, migrateSeedExerciseName } from '../db/exerciseNames';
 import type {
   AppSettings,
   Exercise,
@@ -99,6 +100,11 @@ const KNOWN_ALIASES: Record<string, string> = {
   'seated machine fly': 'ex-seated-machine-fly',
   'pec deck': 'ex-seated-machine-fly',
 };
+
+// Old (often English) seed names keep matching FitNotes exports after the German rename
+const LEGACY_SEED_ALIASES: Record<string, string> = Object.fromEntries(
+  Object.entries(SEED_EXERCISE_NAMES).map(([id, { legacy }]) => [normalizeName(legacy), id])
+);
 
 export function parseFitNotesCsv(
   csvText: string,
@@ -206,7 +212,7 @@ export function parseFitNotesCsv(
       autoMapping[name] = direct.id;
       continue;
     }
-    const aliasId = KNOWN_ALIASES[norm];
+    const aliasId = KNOWN_ALIASES[norm] ?? LEGACY_SEED_ALIASES[norm];
     if (aliasId && activeExercises.some((e) => e.id === aliasId)) {
       autoMapping[name] = aliasId;
       continue;
@@ -419,6 +425,7 @@ export async function restoreDatabaseFromJson(jsonText: string): Promise<void> {
         await db.exercises.bulkPut(
           parsed.exercises.map((ex) => ({
             ...ex,
+            name: ex.isCustom ? ex.name : migrateSeedExerciseName(ex.id, ex.name),
             primaryMuscle: normalizeMuscleName(ex.primaryMuscle),
             secondaryMuscles: (ex.secondaryMuscles ?? []).map(normalizeMuscleName),
           }))
@@ -428,7 +435,13 @@ export async function restoreDatabaseFromJson(jsonText: string): Promise<void> {
       if (parsed.planDays?.length) await db.planDays.bulkPut(parsed.planDays);
       if (parsed.workoutSessions?.length) await db.workoutSessions.bulkPut(parsed.workoutSessions);
       if (parsed.setLogs?.length) await db.setLogs.bulkPut(parsed.setLogs);
-      if (parsed.settings?.length) await db.settings.bulkPut(parsed.settings);
+      if (parsed.settings?.length)
+        await db.settings.bulkPut(
+          parsed.settings.map((st) => ({
+            ...st,
+            pauseRanges: (st.pauseRanges ?? []).map(normalizePauseRange),
+          }))
+        );
     }
   );
 }

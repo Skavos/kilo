@@ -2,6 +2,7 @@ import type {
   AppSettings,
   Exercise,
   PlanDay,
+  SetLog,
   WorkoutSession,
 } from '../types/domain';
 import { DAY_OF_WEEK_LABELS } from '../types/domain';
@@ -31,6 +32,62 @@ export function isHeavyLowerBodyDay(
     if (!ex) return false;
     return ex.isCompound && (ex.movementPattern === 'squat' || ex.movementPattern === 'hinge');
   });
+}
+
+const LOWER_BODY_MUSCLES = new Set(['Oberschenkel vorn', 'Beinbeuger', 'Gesäß', 'Waden', 'Adduktoren']);
+const REGION_NEUTRAL_MUSCLES = new Set(['Rumpf', 'Unterer Rücken', 'Unterarme']);
+
+export type BodyRegion = 'Oberkörper' | 'Unterkörper';
+
+/** Upper/lower body by share of sets (≥ 70 %); mixed or core-only days have no region. */
+function bodyRegionOf(muscleSets: Array<[string | undefined, number]>): BodyRegion | null {
+  let upper = 0;
+  let lower = 0;
+  for (const [muscle, sets] of muscleSets) {
+    if (!muscle || REGION_NEUTRAL_MUSCLES.has(muscle)) continue;
+    if (LOWER_BODY_MUSCLES.has(muscle)) lower += sets;
+    else upper += sets;
+  }
+  const total = upper + lower;
+  if (total === 0) return null;
+  if (upper / total >= 0.7) return 'Oberkörper';
+  if (lower / total >= 0.7) return 'Unterkörper';
+  return null;
+}
+
+/**
+ * Same rule as the plan builder: never the same body region on two days in a row.
+ * Returns the region if a completed gym session yesterday (or today) trained the
+ * same region as `planDay`; otherwise null (full-body days never clash).
+ */
+export function findSameRegionTrainedRecently(params: {
+  planDay: PlanDay;
+  sessions: WorkoutSession[];
+  setLogs: SetLog[];
+  exercisesById: Map<string, Exercise>;
+  now: Date;
+}): { region: BodyRegion; wasToday: boolean } | null {
+  const { planDay, sessions, setLogs, exercisesById, now } = params;
+  const region = bodyRegionOf(
+    planDay.exercises.map((pe) => [exercisesById.get(pe.exerciseId)?.primaryMuscle, pe.targetSets])
+  );
+  if (!region) return null;
+
+  const todayKey = toLocalDateKey(now);
+  const yesterdayKey = toLocalDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+
+  for (const s of sessions) {
+    if (s.isDeleted || s.type !== 'gym' || !s.completedAt) continue;
+    const sessionKey = toLocalDateKey(new Date(s.dateUtc));
+    if (sessionKey !== todayKey && sessionKey !== yesterdayKey) continue;
+    const trained = bodyRegionOf(
+      setLogs
+        .filter((l) => l.sessionId === s.id && !l.isDeleted && l.setType === 'work')
+        .map((l) => [exercisesById.get(l.exerciseId)?.primaryMuscle, 1])
+    );
+    if (trained === region) return { region, wasToday: sessionKey === todayKey };
+  }
+  return null;
 }
 
 /**
@@ -120,7 +177,7 @@ export function evaluateRecoveryStatus(params: {
       id: `consecutive-${consecutiveHardDays}`,
       title: `${consecutiveHardDays} intensive Trainingstage in Folge`,
       detail:
-        'Ein Ruhetag oder Deload hält die Satzqualität hoch und beugt Ermüdung vor.',
+        'Ein Ruhetag oder eine Entlastungswoche hält die Satzqualität hoch und beugt Ermüdung vor.',
       suggestDeload: consecutiveHardDays >= 4,
     });
   }

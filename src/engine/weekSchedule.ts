@@ -480,18 +480,18 @@ export function computeCompletedDayStats(params: {
 
   let motivationLine: string;
   if (session.isDeload) {
-    motivationLine = 'Sauberer Deload — genau die richtige Erholung für den nächsten Schub.';
+    motivationLine = 'Entlastung erledigt – gut für die Erholung.';
   } else if (bestPrExercise) {
-    motivationLine = `Neuer Bestwert bei ${bestPrExercise} — stark gesteigert.`;
+    motivationLine = `Neuer Bestwert bei ${bestPrExercise}.`;
   } else if (weeklyGymDone >= weeklyGymTarget) {
-    motivationLine = `Wochenziel erreicht (${weeklyGymDone}/${weeklyGymTarget}) — stark durchgezogen.`;
+    motivationLine = `Wochenziel erreicht (${weeklyGymDone}/${weeklyGymTarget}).`;
   } else if (progressedCount > 0) {
     motivationLine =
       progressedCount === 1
-        ? '1 Übung gesteigert — konstant auf Kurs.'
-        : `${progressedCount} Übungen gesteigert — konstant auf Kurs.`;
+        ? '1 Übung gesteigert.'
+        : `${progressedCount} Übungen gesteigert.`;
   } else {
-    motivationLine = `${weeklyGymDone} von ${weeklyGymTarget} Einheiten diese Woche im Sack — Regeneration zählt genauso.`;
+    motivationLine = `${weeklyGymDone} von ${weeklyGymTarget} Einheiten diese Woche.`;
   }
 
   return {

@@ -173,7 +173,7 @@ export function ProgressView({
                   />
                   <span>
                     {ex?.name ?? alert.exerciseId} ·{' '}
-                    {isFatigue ? 'Deload prüfen' : 'Plateau'}
+                    {isFatigue ? 'Entlastung prüfen' : 'Stillstand'}
                   </span>
                 </div>
                 <p className="text-[14px] leading-relaxed text-[#A1A1AA]">
@@ -352,7 +352,7 @@ export function ProgressView({
                               : sess.planDayName || 'Einheit'}
                           </span>
                           {sess.isDeload && (
-                            <span className="text-[13px] text-[#A1A1AA]">Deload</span>
+                            <span className="text-[13px] text-[#A1A1AA]">Entlastung</span>
                           )}
                         </div>
                         <div className="text-[13px] text-[#A1A1AA] tabular-nums mt-0.5">

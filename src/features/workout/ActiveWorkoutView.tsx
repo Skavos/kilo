@@ -155,7 +155,7 @@ export function ActiveWorkoutView({
               </h1>
               {workout.isDeload && (
                 <span className="px-2 py-0.5 rounded-md bg-[#22C55E]/[0.14] text-[13px] font-medium text-[#22C55E]">
-                  Deload
+                  Entlastung
                 </span>
               )}
               {workout.sessionDateUtc && (

@@ -34,7 +34,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   // Excluded seed exercise (Injury protection / Blacklist)
   {
     id: 'ex-barbell-back-squat',
-    name: 'Langhantel-Kniebeuge (Back Squat)',
+    name: 'Kniebeuge (Langhantel)',
     movementPattern: 'squat',
     isCompound: true,
     isBodyweight: false,
@@ -51,7 +51,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   // Exercises from the default 4-Day OK/UK plan
   {
     id: 'ex-chest-press-machine',
-    name: 'Brustpresse Maschine',
+    name: 'Brustpresse (Maschine)',
     movementPattern: 'horizontal_push',
     isCompound: true,
     isBodyweight: false,
@@ -64,7 +64,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-pullup-warmup',
-    name: 'Pull Up (Aufwärmen)',
+    name: 'Klimmzug zum Aufwärmen',
     movementPattern: 'vertical_pull',
     isCompound: true,
     isBodyweight: true,
@@ -77,7 +77,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-one-arm-pullup',
-    name: 'One Arm Pullup',
+    name: 'Klimmzug einarmig',
     movementPattern: 'vertical_pull',
     isCompound: true,
     isBodyweight: true,
@@ -90,7 +90,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-overhead-press',
-    name: 'Overhead Press',
+    name: 'Schulterdrücken stehend (Langhantel)',
     movementPattern: 'vertical_push',
     isCompound: true,
     isBodyweight: false,
@@ -103,7 +103,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-lat-pulldown',
-    name: 'Lat Pulldown',
+    name: 'Latzug',
     movementPattern: 'vertical_pull',
     isCompound: true,
     isBodyweight: false,
@@ -116,7 +116,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-db-hammer-curl',
-    name: 'Dumbbell Hammer Curl',
+    name: 'Hammercurl (Kurzhantel)',
     movementPattern: 'isolation_arm',
     isCompound: false,
     isBodyweight: false,
@@ -129,7 +129,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-lateral-cable-raise',
-    name: 'Lateral Cable Raise',
+    name: 'Seitheben (Kabel)',
     movementPattern: 'isolation_shoulder',
     isCompound: false,
     isBodyweight: false,
@@ -143,7 +143,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-pallof-press',
-    name: 'Pallof Press',
+    name: 'Pallof Press (Kabel)',
     movementPattern: 'core',
     isCompound: false,
     isBodyweight: false,
@@ -157,7 +157,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-crunch-machine',
-    name: 'Crunch Machine',
+    name: 'Crunch (Maschine)',
     movementPattern: 'core',
     isCompound: false,
     isBodyweight: false,
@@ -170,7 +170,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-romanian-deadlift',
-    name: 'Romanian Deadlift',
+    name: 'Rumänisches Kreuzheben (Langhantel)',
     movementPattern: 'hinge',
     isCompound: true,
     isBodyweight: false,
@@ -183,7 +183,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-leg-press',
-    name: 'Leg Press',
+    name: 'Beinpresse',
     movementPattern: 'squat',
     isCompound: true,
     isBodyweight: false,
@@ -196,7 +196,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-seated-leg-curl',
-    name: 'Seated Leg Curl Machine',
+    name: 'Beincurl sitzend',
     movementPattern: 'isolation_leg',
     isCompound: false,
     isBodyweight: false,
@@ -209,7 +209,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-standing-calf-raise',
-    name: 'Standing Calf Raise Machine',
+    name: 'Wadenheben stehend',
     movementPattern: 'isolation_leg',
     isCompound: false,
     isBodyweight: false,
@@ -223,7 +223,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-leg-extension',
-    name: 'Leg Extension Machine',
+    name: 'Beinstrecker',
     movementPattern: 'isolation_leg',
     isCompound: false,
     isBodyweight: false,
@@ -236,7 +236,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-adductors',
-    name: 'Adduktoren',
+    name: 'Adduktoren (Maschine)',
     movementPattern: 'isolation_leg',
     isCompound: false,
     isBodyweight: false,
@@ -250,7 +250,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-abductors',
-    name: 'Abduktoren',
+    name: 'Abduktoren (Maschine)',
     movementPattern: 'isolation_leg',
     isCompound: false,
     isBodyweight: false,
@@ -289,7 +289,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-lying-leg-curl',
-    name: 'Lying Leg Curl Machine',
+    name: 'Beincurl liegend',
     movementPattern: 'isolation_leg',
     isCompound: false,
     isBodyweight: false,
@@ -302,7 +302,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-seated-machine-fly',
-    name: 'Seated Machine Fly',
+    name: 'Butterfly (Maschine)',
     movementPattern: 'horizontal_push',
     isCompound: false,
     isBodyweight: false,
@@ -315,7 +315,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-seated-cable-row',
-    name: 'Seated Cable Row',
+    name: 'Rudern sitzend (Kabel)',
     movementPattern: 'horizontal_pull',
     isCompound: true,
     isBodyweight: false,
@@ -328,7 +328,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-rope-pushdown',
-    name: 'Rope Push Down',
+    name: 'Trizepsdrücken (Seil)',
     movementPattern: 'isolation_arm',
     isCompound: false,
     isBodyweight: false,
@@ -341,7 +341,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-wide-pullup',
-    name: 'Wide pull up',
+    name: 'Klimmzug weit',
     movementPattern: 'vertical_pull',
     isCompound: true,
     isBodyweight: true,
@@ -354,7 +354,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-single-arm-face-pull',
-    name: 'Single-Arm Face Pull',
+    name: 'Face Pull einarmig (Kabel)',
     movementPattern: 'isolation_shoulder',
     isCompound: false,
     isBodyweight: false,
@@ -369,7 +369,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   // Extended German Gym Library (~52 total exercises for 1-Tap Swap & Plan Wizard)
   {
     id: 'ex-incline-chest-press-machine',
-    name: 'Schrägbank-Brustpresse Maschine',
+    name: 'Schrägbank-Brustpresse (Maschine)',
     movementPattern: 'horizontal_push',
     isCompound: true,
     isBodyweight: false,
@@ -382,7 +382,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-barbell-bench-press',
-    name: 'Langhantel-Bankdrücken',
+    name: 'Bankdrücken (Langhantel)',
     movementPattern: 'horizontal_push',
     isCompound: true,
     isBodyweight: false,
@@ -395,7 +395,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-db-incline-press',
-    name: 'Kurzhantel-Schrägbankdrücken',
+    name: 'Schrägbankdrücken (Kurzhantel)',
     movementPattern: 'horizontal_push',
     isCompound: true,
     isBodyweight: false,
@@ -421,7 +421,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-cable-fly',
-    name: 'Kabelzug Flys',
+    name: 'Butterfly (Kabel)',
     movementPattern: 'horizontal_push',
     isCompound: false,
     isBodyweight: false,
@@ -434,7 +434,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-shoulder-press-machine',
-    name: 'Schulterpresse Maschine',
+    name: 'Schulterpresse (Maschine)',
     movementPattern: 'vertical_push',
     isCompound: true,
     isBodyweight: false,
@@ -447,7 +447,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-db-shoulder-press',
-    name: 'Kurzhantel-Schulterdrücken',
+    name: 'Schulterdrücken (Kurzhantel)',
     movementPattern: 'vertical_push',
     isCompound: true,
     isBodyweight: false,
@@ -460,7 +460,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-chest-supported-row',
-    name: 'Brustgestütztes Rudern Maschine',
+    name: 'Rudern brustgestützt (Maschine)',
     movementPattern: 'horizontal_pull',
     isCompound: true,
     isBodyweight: false,
@@ -473,7 +473,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-tbar-row',
-    name: 'T-Bar Rudern (brustgestützt)',
+    name: 'T-Bar-Rudern brustgestützt',
     movementPattern: 'horizontal_pull',
     isCompound: true,
     isBodyweight: false,
@@ -486,7 +486,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-barbell-row',
-    name: 'Langhantel-Rudern vorgebeugt',
+    name: 'Rudern vorgebeugt (Langhantel)',
     movementPattern: 'horizontal_pull',
     isCompound: true,
     isBodyweight: false,
@@ -499,7 +499,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-single-arm-db-row',
-    name: 'Einarmiges Kurzhantel-Rudern',
+    name: 'Rudern einarmig (Kurzhantel)',
     movementPattern: 'horizontal_pull',
     isCompound: true,
     isBodyweight: false,
@@ -512,7 +512,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-neutral-lat-pulldown',
-    name: 'Latzug Eng (Neutralgriff)',
+    name: 'Latzug eng (Neutralgriff)',
     movementPattern: 'vertical_pull',
     isCompound: true,
     isBodyweight: false,
@@ -525,7 +525,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-assisted-pullup',
-    name: 'Klimmzug Maschine (unterstützt)',
+    name: 'Klimmzug unterstützt (Maschine)',
     movementPattern: 'vertical_pull',
     isCompound: true,
     isBodyweight: false,
@@ -538,7 +538,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-high-row-machine',
-    name: 'High Row Maschine',
+    name: 'Rudern von oben (Maschine)',
     movementPattern: 'vertical_pull',
     isCompound: true,
     isBodyweight: false,
@@ -551,7 +551,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-hack-squat',
-    name: 'Hack Squat Maschine',
+    name: 'Hackenschmidt-Kniebeuge (Maschine)',
     movementPattern: 'squat',
     isCompound: true,
     isBodyweight: false,
@@ -564,7 +564,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-pendulum-squat',
-    name: 'Pendulum Squat',
+    name: 'Pendel-Kniebeuge (Maschine)',
     movementPattern: 'squat',
     isCompound: true,
     isBodyweight: false,
@@ -577,7 +577,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-bulgarian-split-squat',
-    name: 'Bulgarian Split Squat',
+    name: 'Bulgarische Kniebeuge',
     movementPattern: 'squat',
     isCompound: true,
     isBodyweight: false,
@@ -590,7 +590,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-goblet-squat',
-    name: 'Goblet Squat',
+    name: 'Goblet-Kniebeuge (Kurzhantel)',
     movementPattern: 'squat',
     isCompound: true,
     isBodyweight: false,
@@ -603,7 +603,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-back-extension-45',
-    name: '45° Back Extension (Glute/Hamstring)',
+    name: 'Rückenstrecken 45°',
     movementPattern: 'hinge',
     isCompound: true,
     isBodyweight: false,
@@ -616,7 +616,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-db-rdl',
-    name: 'Kurzhantel Romanian Deadlift',
+    name: 'Rumänisches Kreuzheben (Kurzhantel)',
     movementPattern: 'hinge',
     isCompound: true,
     isBodyweight: false,
@@ -629,7 +629,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-cable-pull-through',
-    name: 'Kabelzug Pull-Through',
+    name: 'Pull-Through (Kabel)',
     movementPattern: 'hinge',
     isCompound: true,
     isBodyweight: false,
@@ -642,7 +642,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-seated-calf-raise',
-    name: 'Sitzendes Wadenheben',
+    name: 'Wadenheben sitzend',
     movementPattern: 'isolation_leg',
     isCompound: false,
     isBodyweight: false,
@@ -655,7 +655,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-ez-bar-curl',
-    name: 'SZ-Stangen Bizepscurl',
+    name: 'Bizepscurl (SZ-Stange)',
     movementPattern: 'isolation_arm',
     isCompound: false,
     isBodyweight: false,
@@ -668,7 +668,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-preacher-curl-machine',
-    name: 'Preacher Curl Maschine',
+    name: 'Scottcurl (Maschine)',
     movementPattern: 'isolation_arm',
     isCompound: false,
     isBodyweight: false,
@@ -681,7 +681,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-cable-bicep-curl',
-    name: 'Kabelzug Bizepscurl',
+    name: 'Bizepscurl (Kabel)',
     movementPattern: 'isolation_arm',
     isCompound: false,
     isBodyweight: false,
@@ -694,7 +694,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-overhead-cable-triceps',
-    name: 'Überkopf Trizepsstrecken am Kabel',
+    name: 'Trizepsstrecken über Kopf (Kabel)',
     movementPattern: 'isolation_arm',
     isCompound: false,
     isBodyweight: false,
@@ -707,7 +707,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-triceps-dip-machine',
-    name: 'Trizeps-Dip Maschine',
+    name: 'Trizeps-Dips (Maschine)',
     movementPattern: 'isolation_arm',
     isCompound: false,
     isBodyweight: false,
@@ -720,7 +720,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-db-lateral-raise',
-    name: 'Kurzhantel Seitheben',
+    name: 'Seitheben (Kurzhantel)',
     movementPattern: 'isolation_shoulder',
     isCompound: false,
     isBodyweight: false,
@@ -733,7 +733,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-lateral-raise-machine',
-    name: 'Seitheben Maschine',
+    name: 'Seitheben (Maschine)',
     movementPattern: 'isolation_shoulder',
     isCompound: false,
     isBodyweight: false,
@@ -746,7 +746,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-reverse-pec-deck',
-    name: 'Reverse Butterfly (Rear Delt)',
+    name: 'Reverse Butterfly (Maschine)',
     movementPattern: 'isolation_shoulder',
     isCompound: false,
     isBodyweight: false,
@@ -759,7 +759,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-hanging-leg-raise',
-    name: 'Hängendes Beinheben',
+    name: 'Beinheben hängend',
     movementPattern: 'core',
     isCompound: false,
     isBodyweight: true,
@@ -772,7 +772,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-cable-crunch',
-    name: 'Kabelzug Crunches (kniend)',
+    name: 'Crunch kniend (Kabel)',
     movementPattern: 'core',
     isCompound: false,
     isBodyweight: false,
@@ -785,7 +785,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
   {
     id: 'ex-ab-wheel',
-    name: 'Ab-Wheel Rollout',
+    name: 'Bauchroller',
     movementPattern: 'core',
     isCompound: false,
     isBodyweight: true,

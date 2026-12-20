@@ -37,7 +37,7 @@ export function WorkoutSummaryView({
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 text-[14px] font-medium text-[#A1A1AA]">
             <CheckCircle2 className="w-4 h-4 text-[#22C55E]" />
-            <span>{isDeload ? 'Deload gespeichert' : 'Einheit gespeichert'}</span>
+            <span>{isDeload ? 'Entlastung gespeichert' : 'Einheit gespeichert'}</span>
           </div>
           <h1 className="text-[26px] font-bold tracking-[-0.02em] text-[#F5F5F7]">
             {planDayName}

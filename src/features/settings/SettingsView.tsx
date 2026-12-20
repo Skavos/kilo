@@ -644,7 +644,7 @@ export function SettingsView({
                   className="w-full min-h-[44px] px-3 rounded-lg bg-[#18181B] text-[14px] text-[#F5F5F7]"
                 >
                   <option value="Pause" className="bg-[#18181B]">Pause</option>
-                  <option value="Deload" className="bg-[#18181B]">Deload</option>
+                  <option value="Entlastung" className="bg-[#18181B]">Entlastung</option>
                   <option value="Krank" className="bg-[#18181B]">Krank</option>
                   <option value="Urlaub" className="bg-[#18181B]">Urlaub</option>
                 </select>

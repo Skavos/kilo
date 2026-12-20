@@ -133,7 +133,7 @@ export function analyzeExerciseTrend(
         latestE1rm: latest.bestE1rm,
         deltaE1rmPct: deltaPct,
         message:
-          'Leistung sinkt trotz höherer Anstrengung (weniger RIR). Ein Deload kann die Erholung beschleunigen.',
+          'Leistung sinkt trotz höherer Anstrengung (weniger RIR). Eine Entlastungswoche kann die Erholung beschleunigen.',
         suggestDeload: true,
       };
     }
@@ -195,8 +195,8 @@ export function generateSilverLinings(params: {
 
   if (session.isDeload) {
     highlights.push({
-      headline: 'Deload sauber abgeschlossen',
-      detail: `${workLogs.length} kontrollierte Sätze – Technik gefestigt und Ermüdung abgebaut.`,
+      headline: 'Entlastung abgeschlossen',
+      detail: `${workLogs.length} Sätze mit weniger Last – gut für die Erholung.`,
     });
   }
 
@@ -284,7 +284,7 @@ export function generateSilverLinings(params: {
   // Guaranteed honest fallback
   if (highlights.length === 0) {
     highlights.push({
-      headline: 'Einheit sauber durchgezogen',
+      headline: 'Einheit abgeschlossen',
       detail: `${workLogs.length} Arbeitssätze gespeichert.`,
     });
   }

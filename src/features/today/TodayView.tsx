@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -17,7 +17,7 @@ import {
   getRecentScheduledExternalBanner,
   toLocalDateKey,
 } from '../../engine/externalLoad';
-import { evaluateRecoveryStatus } from '../../engine/recovery';
+import { evaluateRecoveryStatus, findSameRegionTrainedRecently } from '../../engine/recovery';
 import { computeRollingConsistency } from '../../engine/volume';
 import {
   buildWeekSchedule,
@@ -199,6 +199,20 @@ export function TodayView({
         exercisesById,
       }),
     [sessions, settings, openPlanDay, nextGymDay, exercisesById]
+  );
+
+  // Pulling forward is only offered when it does not repeat yesterday's muscles
+  const findClash = useCallback(
+    (planDay: PlanDay | undefined) =>
+      planDay
+        ? findSameRegionTrainedRecently({ planDay, sessions, setLogs, exercisesById, now: new Date() })
+        : null,
+    [sessions, setLogs, exercisesById]
+  );
+  const pullForwardClash = useMemo(() => findClash(nextGymDay), [findClash, nextGymDay]);
+  const heroPullForwardClash = useMemo(
+    () => (activeSlot.isFuture && !selectedFlexibleDay ? findClash(openPlanDay) : null),
+    [findClash, activeSlot.isFuture, selectedFlexibleDay, openPlanDay]
   );
 
   const scheduledExternalBanner = useMemo(
@@ -778,13 +792,19 @@ export function TodayView({
                 {isViewingPast
                   ? `Für ${activeSlot.weekdayLabel} nachtragen`
                   : deloadToggle
-                    ? 'Deload starten'
+                    ? 'Entlastung starten'
                     : activeSlot.isToday || selectedFlexibleDay
                       ? 'Training starten'
                       : 'Vorziehen & starten'}
               </span>
               <ArrowRight className="w-5 h-5" strokeWidth={2.25} />
             </button>
+
+            {heroPullForwardClash && (
+              <p className="text-[13px] text-[#A1A1AA]">
+                {clashHint(heroPullForwardClash)}
+              </p>
+            )}
 
             {isViewingPast && (
               <button
@@ -821,10 +841,10 @@ export function TodayView({
                   )}
                   <span>
                     {deloadToggle
-                      ? 'Deload aktiv'
+                      ? 'Entlastung aktiv'
                       : deloadRecommended
-                        ? 'Deload empfohlen'
-                        : 'Deload'}
+                        ? 'Entlastung empfohlen'
+                        : 'Entlastung'}
                   </span>
                 </button>
 
@@ -978,15 +998,22 @@ export function TodayView({
                   <div className="text-[16px] font-semibold text-[#F5F5F7] truncate mt-0.5">
                     {nextGymDay.name}
                   </div>
+                  {pullForwardClash && (
+                    <div className="text-[13px] text-[#A1A1AA] mt-1">
+                      {clashHint(pullForwardClash)}
+                    </div>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onStartWorkout(nextGymDay, false)}
-                  className="min-h-[44px] px-3.5 rounded-lg btn-secondary text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors"
-                >
-                  <span>Vorziehen</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+                {!pullForwardClash && (
+                  <button
+                    type="button"
+                    onClick={() => onStartWorkout(nextGymDay, false)}
+                    className="min-h-[44px] px-3.5 rounded-lg btn-secondary text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                  >
+                    <span>Vorziehen</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -1120,6 +1147,12 @@ export function TodayView({
       </section>
     </div>
   );
+}
+
+function clashHint(clash: { region: string; wasToday: boolean }): string {
+  return clash.wasToday
+    ? `Heute schon ${clash.region} trainiert – besser morgen.`
+    : `Gestern schon ${clash.region} trainiert – heute besser Pause.`;
 }
 
 function DayExternalControl({
