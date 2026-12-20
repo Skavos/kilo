@@ -1,4 +1,4 @@
-# Architektur, Datenmodell & Sportwissenschaftliche Engines (v2.1)
+# Architektur, Datenmodell & Sportwissenschaftliche Engines (v2.2)
 
 Dieses Dokument beschreibt die technische Struktur von `kilo` sowie die exakten Algorithmen der reinen Engine-Module unter `src/engine/`.
 

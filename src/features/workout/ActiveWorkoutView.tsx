@@ -101,6 +101,9 @@ export function ActiveWorkoutView({
   );
   const totalWorkSets = allWorkSets.length;
   const doneWorkSets = allWorkSets.filter((s) => s.completed).length;
+  const remainingWorkSets = Math.max(0, totalWorkSets - doneWorkSets);
+  const allWorkSetsDone = totalWorkSets > 0 && remainingWorkSets === 0;
+  const isEndSpurt = totalWorkSets > 0 && remainingWorkSets > 0 && remainingWorkSets <= 2;
 
   // SEEV focus: determine the single active exercise so its next open working set gets high salience
   const hasOpenWork = (ex: ActiveWorkoutState['exercises'][number]) =>
@@ -118,7 +121,13 @@ export function ActiveWorkoutView({
   const progressText =
     totalWorkSets === 0
       ? 'Aufwärmeinheit'
-      : `${doneWorkSets} / ${totalWorkSets} Sätze`;
+      : allWorkSetsDone
+        ? `Alle ${totalWorkSets} Sätze geschafft`
+        : isEndSpurt
+          ? remainingWorkSets === 1
+            ? 'Noch 1 Satz bis zum Abschluss'
+            : `Noch ${remainingWorkSets} Sätze bis zum Abschluss`
+          : `${doneWorkSets} / ${totalWorkSets} Sätze`;
 
   return (
     <div
@@ -142,7 +151,13 @@ export function ActiveWorkoutView({
                 </span>
               )}
             </div>
-            <p className="text-[14px] text-[#8E8E93] tabular-nums mt-0.5">
+            <p
+              className={`text-[14px] tabular-nums mt-0.5 ${
+                allWorkSetsDone || isEndSpurt
+                  ? 'text-[#22C55E] font-medium'
+                  : 'text-[#8E8E93]'
+              }`}
+            >
               {progressText}
             </p>
           </div>
@@ -291,7 +306,7 @@ export function ActiveWorkoutView({
             type="button"
             onClick={onFinishWorkout}
             className={`w-full min-h-[54px] px-4 rounded-xl font-semibold text-[16px] flex items-center justify-between active:scale-[0.99] transition-all ${
-              doneWorkSets > 0
+              allWorkSetsDone
                 ? 'bg-[#22C55E] hover:bg-[#16A34A] text-[#090D0A]'
                 : 'bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7]'
             }`}

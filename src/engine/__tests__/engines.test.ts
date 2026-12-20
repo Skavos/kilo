@@ -22,6 +22,8 @@ import {
 import { removeSetFromDraft, toggleSetTypeInDraft } from '../workoutDraft';
 import {
   buildWeekSchedule,
+  computeCompletedDayStats,
+  computePreWorkoutNudge,
   derivePlanDayShortLabel,
   movePlanDayForWeek,
 } from '../weekSchedule';
@@ -810,5 +812,85 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
     expect(sunSched.todayStatus.label).toBe('Heute: BJJ');
     expect(sunSched.todayStatus.detail).toBe('12:00–14:00');
     expect(derivePlanDayShortLabel({ name: 'Ganzkörper A' })).toBe('GK A');
+  });
+
+  it('computes honest completed-day stats and goal-gradient/progression pre-workout nudges', () => {
+    const ex = makeExercise({ id: 'ex-bench', name: 'Brustpresse', minIncrementKg: 2.5 });
+    const exercisesById = new Map([[ex.id, ex]]);
+    const priorSess: WorkoutSession = {
+      id: 's-prev',
+      dateUtc: '2026-04-01T17:00:00.000Z',
+      type: 'gym',
+      planDayId: 'd-ok1',
+      planDayName: 'Oberkörper 1',
+      isDeload: false,
+      completedAt: '2026-04-01T17:50:00.000Z',
+      updatedAt: '',
+      isDeleted: false,
+    };
+    const todaySess: WorkoutSession = {
+      id: 's-now',
+      dateUtc: '2026-04-08T17:00:00.000Z',
+      type: 'gym',
+      planDayId: 'd-ok1',
+      planDayName: 'Oberkörper 1',
+      isDeload: false,
+      completedAt: '2026-04-08T17:48:00.000Z',
+      updatedAt: '',
+      isDeleted: false,
+    };
+    const logs: SetLog[] = [
+      makeLog({ id: 'p1', sessionId: 's-prev', exerciseId: 'ex-bench', setIndex: 1, weightKg: 100, reps: 10, rir: 2, e1rmEst: calculateRirAdjustedE1rm(100, 10, 2) }),
+      makeLog({ id: 'n1', sessionId: 's-now', exerciseId: 'ex-bench', setIndex: 1, weightKg: 102.5, reps: 12, rir: 2, e1rmEst: calculateRirAdjustedE1rm(102.5, 12, 2) }),
+      makeLog({ id: 'n2', sessionId: 's-now', exerciseId: 'ex-bench', setIndex: 2, weightKg: 102.5, reps: 12, rir: 2, e1rmEst: calculateRirAdjustedE1rm(102.5, 12, 2) }),
+    ];
+
+    const stats = computeCompletedDayStats({
+      session: todaySess,
+      allSessions: [todaySess, priorSess],
+      setLogs: logs,
+      exercisesById,
+      weeklyGymDone: 3,
+      weeklyGymTarget: 4,
+    });
+    expect(stats.workSetsCount).toBe(2);
+    expect(stats.exercisesCount).toBe(1);
+    expect(stats.durationMinutes).toBe(48);
+    expect(stats.progressedCount).toBe(1);
+    expect(stats.bestPrExercise).toBe('Brustpresse');
+    expect(stats.motivationLine).toContain('Neuer Bestwert bei Brustpresse');
+
+    const day: PlanDay = {
+      id: 'd-ok1',
+      planId: 'p1',
+      name: 'Oberkörper 1',
+      orderIndex: 0,
+      exercises: [
+        makePlanExercise({ exerciseId: 'ex-bench', targetSets: 2, repMin: 8, repMax: 12, targetRir: 2, progressionMode: 'standard_dp' }),
+      ],
+      updatedAt: '',
+      isDeleted: false,
+    };
+    // Goal gradient takes priority at 3/4
+    const goalNudge = computePreWorkoutNudge({
+      planDay: day,
+      exercisesById,
+      sessions: [todaySess, priorSess],
+      setLogs: logs,
+      weeklyGymDone: 3,
+      weeklyGymTarget: 4,
+    });
+    expect(goalNudge).toContain('Noch 1 Einheit bis zum Wochenziel');
+
+    // Progression nudge when earlier in week (1/4)
+    const progNudge = computePreWorkoutNudge({
+      planDay: day,
+      exercisesById,
+      sessions: [todaySess, priorSess],
+      setLogs: logs,
+      weeklyGymDone: 1,
+      weeklyGymTarget: 4,
+    });
+    expect(progNudge).toBe('Steigerung eingeplant: Brustpresse auf 105 kg.');
   });
 });

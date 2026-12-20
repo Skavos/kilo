@@ -238,7 +238,13 @@ export function ProgressView({
                       <span className="text-[13px] text-[#6E6E73] ml-1">1RM</span>
                     </div>
                     {selectedTrend.points.length >= 2 && (
-                      <span className="text-[14px] tabular-nums text-[#8E8E93]">
+                      <span
+                        className={`text-[14px] font-medium tabular-nums ${
+                          selectedTrend.deltaE1rmPct > 0.2
+                            ? 'text-[#22C55E]'
+                            : 'text-[#8E8E93]'
+                        }`}
+                      >
                         {selectedTrend.deltaE1rmPct > 0 ? '+' : ''}
                         {selectedTrend.deltaE1rmPct.toFixed(1).replace('.', ',')} %
                       </span>

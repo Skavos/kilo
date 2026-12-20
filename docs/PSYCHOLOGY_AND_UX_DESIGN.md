@@ -1,4 +1,4 @@
-# Psychologische Architektur & UX-Design von „kilo“ (v2.1)
+# Psychologische Architektur & UX-Design von „kilo“ (v2.2)
 
 Dieses Dokument beschreibt **warum** jede Funktion und jedes visuelle Detail in `kilo` genau so gestaltet ist. Es dient als Evaluationsgrundlage, um Design- und Verhaltensentscheidungen im realen Gym-Alltag kritisch zu prüfen.
 
@@ -70,11 +70,14 @@ Trainings-Apps scheitern bei erfahrenen Trainierenden selten an fehlender Grundm
 
 ## 3. Visuelles Designsystem & UX-Prinzipien
 
-### 3.1 Gestaltungsrichtung: Klassische native Fitness-App (SEEV-Modell & C.R.A.P.)
-`kilo` orientiert sich bewusst an ruhigen, bewährten nativen Trainings-Apps (Stil: Strong / FitNotes / iOS Dark Mode) und vermeidet jegliche Web-Template- oder Terminal-Ästhetik:
-- **Eine einzige native Systemschrift:** `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif` mit `tabular-nums` auf Zahlen — kein Schriftarten-Wechsel innerhalb von Zeilen, kein Monospace-Code-Font, großzügige Lesbarkeit (Seitentitel `24–26 px`, Übungstitel `18–19 px`, Eingaben `17–18 px`, Text/Buttons `15–16 px`, Sekundärtext mind. `13 px`).
-- **SEEV-Aufmerksamkeitsführung (*Salience, Effort, Expectancy, Value*):** Im aktiven Workout erhält ausschließlich der **nächste offene Arbeitssatz** hohe visuelle Salienz (helle Zahlen auf `#242429`, klar sichtbarer Check-Button). **Abgehakte Sätze** (Value = 0) treten ruhig in den Hintergrund (`#34C759`-Haken auf dezent dunklem `#16261B`, Text `#A1A1AA`).
-- **Flach & ohne Box-in-Box:** Keine äußeren Rahmenkarten um Übungen im Workout, keine bunten Akzentlinien oder Fortschrittsbalken im Header/Timer/Aktivität, keine verstreuten `(i)`-Buttons (Begründungen stehen ruhig oben im `...`-Menü der Übung).
+### 3.1 Gestaltungsrichtung: Klassische native Fitness-App (SEEV-Modell, Nudging & C.R.A.P.)
+`kilo` orientiert sich bewusst an ruhigen, bewährten nativen Trainings-Apps (Stil: Strong / FitNotes / iOS Dark Mode) und kalibriert Präsenz & Größe streng nach Alltagshäufigkeit (SEEV: *Salience, Effort, Expectancy, Value*):
+- **Eine einzige native Systemschrift:** `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif` mit `tabular-nums` auf Zahlen und großzügiger Lesbarkeit (Seitentitel `25–26 px`, Übungstitel `19 px`, Eingaben `18 px` bei `48 px` Höhe, Text/Buttons `15–16 px`, Sekundärtext mind. `13 px`).
+- **SEEV auf „Heute“ & im Active Workout:**
+  - *Nach erledigtem Training:* Da zweimaliges Training am selben Tag fast nie vorkommt, gehört der Hero den echten **Workout-Stats** (`Sätze`, `Übungen`, `+Gesteigert`/`Minuten`) samt ehrlichem Motivationssatz — der nächste Tag steht nur noch leise als 1-Zeilen-Ausblick darunter.
+  - *Vor einem offenen Training:* Maximal 1 positiver, datenbasierter Nudge (Wochenziel-Endspurt `Noch 1 Einheit bis zum Wochenziel` oder konkrete geplante Gewichtssteigerung), diskrete Wochen-Segmente in `Aktivität` (Goal Gradient) und ruhige Text-Links für seltene Optionen (`Deload`, `Verschieben`).
+  - *Im Active Workout:* Die am häufigsten genutzten Targets (`kg`, `Wdh.`, `✓`) sind am größten (`48–50 px`), der **nächste offene Arbeitssatz** trägt einen feinen grünen Fokus-Rand, abgehakte Sätze treten ruhig zurück (`rgba(34, 197, 94, 0.14)`), der Header zeigt im Endspurt grün `Noch 2 Sätze bis zum Abschluss`, und `Einheit abschließen` leuchtet erst bei 100 % Abschluss satt grün.
+- **Flach & ohne Box-in-Box:** Keine äußeren Rahmenkarten um Übungen im Workout, keine verstreuten `(i)`-Buttons (Begründungen stehen ruhig oben im 2×2-`...`-Menü der Übung), voll interaktiver `Mo–So`-Wochenstreifen mit Drag & Drop + BJJ-Nachtragen.
 - **Eigengewicht ohne `0`-kg-Rauschen:** Bei reinen Eigengewichts-Übungen wird die `kg`-Spalte ausgeblendet und nur bei Bedarf über `+ Zusatzgewicht` eingeblendet.
 
 ### 3.2 C.R.A.P.-Regeln & Farbpalette (v2.1)

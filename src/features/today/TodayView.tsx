@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -6,23 +6,20 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  Plus,
+  RotateCcw,
   Settings,
   X,
 } from 'lucide-react';
 import { APP_CONFIG } from '../../config/appConfig';
-import {
-  getRecentScheduledExternalBanner,
-  toLocalDateKey,
-} from '../../engine/externalLoad';
+import { getRecentScheduledExternalBanner } from '../../engine/externalLoad';
 import { evaluateRecoveryStatus } from '../../engine/recovery';
-import {
-  computeRollingConsistency,
-  evaluateTodayGymStatus,
-} from '../../engine/volume';
+import { computeRollingConsistency } from '../../engine/volume';
 import {
   buildWeekSchedule,
+  computeCompletedDayStats,
+  computePreWorkoutNudge,
   WEEKDAYS_MON_TO_SUN,
+  type WeekDaySlot,
 } from '../../engine/weekSchedule';
 import {
   DAY_OF_WEEK_LABELS,
@@ -57,6 +54,13 @@ interface TodayViewProps {
   onOpenSettings: () => void;
 }
 
+interface DragState {
+  planDayId: string;
+  sourceWeekday: number;
+  shortLabel: string;
+  hoverWeekday: number | null;
+}
+
 function formatTimeDe(iso?: string): string {
   if (!iso) return '';
   try {
@@ -69,6 +73,12 @@ function formatTimeDe(iso?: string): string {
   }
 }
 
+function formatShortDateDe(dateKey: string): string {
+  const [, m, d] = dateKey.split('-');
+  if (!m || !d) return dateKey;
+  return `${d}.${m}.`;
+}
+
 export function TodayView({
   settings,
   planDays,
@@ -79,35 +89,36 @@ export function TodayView({
   setLogs,
   suggestDeloadFromTrend,
   onStartWorkout,
-  onToggleExternalLoadToday,
   onSetExternalOverrideForDate,
   onMovePlanDayForWeek,
   onSelectGymProfile,
   onOpenSettings,
 }: TodayViewProps) {
   const [dismissedNudgeIds, setDismissedNudgeIds] = useState<string[]>([]);
-  const [selectedDayId, setSelectedDayId] = useState<string | null>(null);
+  const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
+  const [selectedFlexibleDayId, setSelectedFlexibleDayId] = useState<string | null>(null);
   const [deloadToggle, setDeloadToggle] = useState(false);
   const [showExerciseList, setShowExerciseList] = useState(false);
+  const [showCompletedExercises, setShowCompletedExercises] = useState(false);
   const [showMovePicker, setShowMovePicker] = useState(false);
-  const [showAdHocExternal, setShowAdHocExternal] = useState(false);
+
+  // Pointer-based Drag & Drop state for moving workouts inside the Mo–So strip (works on Touch + Mouse)
+  const [dragState, setDragState] = useState<DragState | null>(null);
+  const dragMetaRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    planDayId: string;
+    sourceWeekday: number;
+    shortLabel: string;
+    holdTimer: number | null;
+    isDragging: boolean;
+    justDropped: boolean;
+  } | null>(null);
 
   const weekSchedule = useMemo(
     () => buildWeekSchedule({ planDays, sessions, settings }),
     [planDays, sessions, settings]
-  );
-
-  const recommendedDay = weekSchedule.nextRecommendedPlanDay ?? planDays[0];
-  const currentDay =
-    planDays.find((d) => d.id === selectedDayId) ?? recommendedDay ?? planDays[0];
-
-  const currentDayWeekday = currentDay
-    ? weekSchedule.effectiveWeekdayByPlanDayId.get(currentDay.id)
-    : undefined;
-
-  const todayGymStatus = useMemo(
-    () => evaluateTodayGymStatus(sessions, setLogs),
-    [sessions, setLogs]
   );
 
   const consistency = useMemo(
@@ -115,15 +126,63 @@ export function TodayView({
     [sessions, settings]
   );
 
+  // Currently selected day slot (defaults to Today; all 7 days are freely selectable)
+  const activeSlot: WeekDaySlot =
+    weekSchedule.slots.find((s) => s.dateKey === selectedDateKey) ??
+    weekSchedule.todaySlot;
+
+  const isViewingToday = activeSlot.isToday && !selectedFlexibleDayId;
+
+  const selectedFlexibleDay = selectedFlexibleDayId
+    ? weekSchedule.flexiblePlanDays.find((d) => d.id === selectedFlexibleDayId)
+    : undefined;
+
+  const nextGymDay = weekSchedule.nextRecommendedPlanDay ?? planDays[0];
+  const nextGymWeekday = nextGymDay
+    ? weekSchedule.effectiveWeekdayByPlanDayId.get(nextGymDay.id)
+    : undefined;
+
+  // Completed workout stats for the selected day (if a gym workout was completed on that date)
+  const completedStats = useMemo(() => {
+    if (selectedFlexibleDay || !activeSlot.completedGymSession) return null;
+    return computeCompletedDayStats({
+      session: activeSlot.completedGymSession,
+      allSessions: sessions,
+      setLogs,
+      exercisesById,
+      weeklyGymDone: consistency.last7DaysGym,
+      weeklyGymTarget: consistency.weeklyGymTarget,
+    });
+  }, [
+    selectedFlexibleDay,
+    activeSlot.completedGymSession,
+    sessions,
+    setLogs,
+    exercisesById,
+    consistency.last7DaysGym,
+    consistency.weeklyGymTarget,
+  ]);
+
+  // Open workout on the selected slot (or selected flexible day)
+  const openPlanDay: PlanDay | undefined = selectedFlexibleDay
+    ? selectedFlexibleDay
+    : !completedStats
+      ? activeSlot.planDay
+      : undefined;
+
+  const openPlanDayWeekday = openPlanDay
+    ? weekSchedule.effectiveWeekdayByPlanDayId.get(openPlanDay.id)
+    : undefined;
+
   const recovery = useMemo(
     () =>
       evaluateRecoveryStatus({
         sessions,
         settings,
-        nextPlanDay: currentDay,
+        nextPlanDay: openPlanDay ?? nextGymDay,
         exercisesById,
       }),
-    [sessions, settings, currentDay, exercisesById]
+    [sessions, settings, openPlanDay, nextGymDay, exercisesById]
   );
 
   const scheduledExternalBanner = useMemo(
@@ -131,26 +190,172 @@ export function TodayView({
     [sessions, settings]
   );
 
-  // Strictly show AT MOST ONE calm nudge on Today
   const topNudge = recovery.nudges.find((n) => !dismissedNudgeIds.includes(n.id));
   const deloadRecommended =
     suggestDeloadFromTrend || recovery.nudges.some((n) => n.suggestDeload);
 
-  const todayKey = toLocalDateKey(new Date());
-  const todayAdHocExternalSession = useMemo(
-    () =>
-      sessions.find(
-        (s) =>
-          !s.isDeleted &&
-          s.type === 'external_load' &&
-          s.externalIntensity !== 'skipped' &&
-          toLocalDateKey(new Date(s.dateUtc)) === todayKey
-      ),
-    [sessions, todayKey]
-  );
+  // Honest 1-line pre-workout nudge (Goal Gradient or concrete weight progression)
+  const preWorkoutNudge = useMemo(() => {
+    if (!openPlanDay || deloadToggle) return null;
+    return computePreWorkoutNudge({
+      planDay: openPlanDay,
+      exercisesById,
+      sessions,
+      setLogs,
+      gymProfile: activeGymProfile,
+      weeklyGymDone: consistency.last7DaysGym,
+      weeklyGymTarget: consistency.weeklyGymTarget,
+    });
+  }, [
+    openPlanDay,
+    deloadToggle,
+    exercisesById,
+    sessions,
+    setLogs,
+    activeGymProfile,
+    consistency.last7DaysGym,
+    consistency.weeklyGymTarget,
+  ]);
 
-  const workingExercises = currentDay
-    ? currentDay.exercises.filter((pe) => pe.targetSets > 0)
+  // Pointer Drag & Drop handlers on the 7-column Mo–So strip
+  const clearHoldTimer = () => {
+    if (dragMetaRef.current?.holdTimer !== null && dragMetaRef.current?.holdTimer !== undefined) {
+      window.clearTimeout(dragMetaRef.current.holdTimer);
+      dragMetaRef.current.holdTimer = null;
+    }
+  };
+
+  const handleSlotPointerDown = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    slot: WeekDaySlot
+  ) => {
+    // Only uncompleted scheduled gym days can be dragged to another weekday
+    if (!slot.planDay || slot.isGymCompletedOnDate) return;
+    const planDay = slot.planDay;
+    const isTouch = e.pointerType === 'touch';
+
+    const meta = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      planDayId: planDay.id,
+      sourceWeekday: slot.weekday,
+      shortLabel: slot.shortLabel,
+      holdTimer: null as number | null,
+      isDragging: false,
+      justDropped: false,
+    };
+
+    if (isTouch) {
+      meta.holdTimer = window.setTimeout(() => {
+        if (!dragMetaRef.current || dragMetaRef.current.pointerId !== e.pointerId) return;
+        dragMetaRef.current.isDragging = true;
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          try {
+            navigator.vibrate(15);
+          } catch {
+            // ignore
+          }
+        }
+        setDragState({
+          planDayId: planDay.id,
+          sourceWeekday: slot.weekday,
+          shortLabel: slot.shortLabel,
+          hoverWeekday: slot.weekday,
+        });
+      }, 220);
+    }
+
+    dragMetaRef.current = meta;
+  };
+
+  const handleStripPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const meta = dragMetaRef.current;
+    if (!meta || meta.pointerId !== e.pointerId) return;
+
+    const dx = Math.abs(e.clientX - meta.startX);
+    const dy = Math.abs(e.clientY - meta.startY);
+
+    if (!meta.isDragging) {
+      // Cancel touch hold if user started scrolling
+      if (dy > 12) {
+        clearHoldTimer();
+        dragMetaRef.current = null;
+        return;
+      }
+      // On mouse/pen, initiate drag once moved horizontally > 10px
+      if (e.pointerType !== 'touch' && dx > 10) {
+        meta.isDragging = true;
+        setDragState({
+          planDayId: meta.planDayId,
+          sourceWeekday: meta.sourceWeekday,
+          shortLabel: meta.shortLabel,
+          hoverWeekday: meta.sourceWeekday,
+        });
+      } else {
+        return;
+      }
+    }
+
+    // Identify weekday cell under pointer
+    const targetEl = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = targetEl?.closest<HTMLElement>('[data-weekday]');
+    const wdAttr = cell?.dataset.weekday;
+    const hoverWd = wdAttr !== undefined ? Number(wdAttr) : null;
+
+    setDragState((prev) =>
+      prev && prev.hoverWeekday !== hoverWd
+        ? { ...prev, hoverWeekday: hoverWd }
+        : prev
+    );
+  };
+
+  const finishDrag = (e: React.PointerEvent<HTMLDivElement>, cancelled = false) => {
+    const meta = dragMetaRef.current;
+    if (!meta || meta.pointerId !== e.pointerId) return;
+
+    clearHoldTimer();
+
+    if (!cancelled && meta.isDragging) {
+      const targetEl = document.elementFromPoint(e.clientX, e.clientY);
+      const cell = targetEl?.closest<HTMLElement>('[data-weekday]');
+      const wdAttr = cell?.dataset.weekday;
+      const dropWd = wdAttr !== undefined ? Number(wdAttr) : dragState?.hoverWeekday ?? null;
+
+      if (dropWd !== null && dropWd !== meta.sourceWeekday) {
+        onMovePlanDayForWeek(meta.planDayId, dropWd);
+        const destSlot = weekSchedule.slots.find((s) => s.weekday === dropWd);
+        if (destSlot) {
+          setSelectedDateKey(destSlot.dateKey);
+          setSelectedFlexibleDayId(null);
+        }
+      }
+      meta.justDropped = true;
+      window.setTimeout(() => {
+        if (dragMetaRef.current) dragMetaRef.current.justDropped = false;
+      }, 60);
+    }
+
+    setDragState(null);
+    if (!meta.justDropped) {
+      dragMetaRef.current = null;
+    }
+  };
+
+  const handleSelectSlot = (slot: WeekDaySlot) => {
+    if (dragMetaRef.current?.justDropped) {
+      dragMetaRef.current = null;
+      return;
+    }
+    setSelectedDateKey(slot.dateKey);
+    setSelectedFlexibleDayId(null);
+    setShowMovePicker(false);
+    setShowExerciseList(false);
+    setShowCompletedExercises(false);
+  };
+
+  const workingExercises = openPlanDay
+    ? openPlanDay.exercises.filter((pe) => pe.targetSets > 0)
     : [];
 
   const plannedSetsCount = deloadToggle
@@ -160,37 +365,28 @@ export function TodayView({
       )
     : workingExercises.reduce((s, pe) => s + pe.targetSets, 0);
 
-  const hasTrainedToday = Boolean(todayGymStatus.completedTodaySession);
-  const completedTimeLabel = formatTimeDe(
-    todayGymStatus.completedTodaySession?.completedAt ??
-      todayGymStatus.completedTodaySession?.dateUtc
+  // Show contextual BJJ exception banner on Today only when viewing Today AND not already showing the day's own BJJ controls
+  const showFloatingExternalBanner =
+    Boolean(scheduledExternalBanner) &&
+    isViewingToday &&
+    (Boolean(openPlanDay) || Boolean(completedStats));
+
+  // Weekly goal-gradient segment count
+  const weekSegments = Array.from(
+    { length: Math.max(1, consistency.weeklyGymTarget) },
+    (_, i) => i < consistency.last7DaysGym
   );
-
-  const isRestOrBjjToday =
-    !hasTrainedToday && weekSchedule.todayStatus.kind !== 'gym';
-
-  const contextEyebrow = (() => {
-    if (!currentDay) return '';
-    if (currentDay.id === weekSchedule.todaySlot.planDay?.id && !hasTrainedToday) {
-      return 'Heute geplant';
-    }
-    if (currentDayWeekday !== undefined) {
-      const prefix = currentDay.id === recommendedDay?.id ? 'Als Nächstes' : 'Geplant';
-      return `${prefix} · ${DAY_OF_WEEK_LABELS[currentDayWeekday]}`;
-    }
-    return currentDay.id === recommendedDay?.id ? 'Als Nächstes' : 'Gewählt';
-  })();
 
   return (
     <div className="flex flex-col pb-10 bg-[#0D0D0F]">
-      {/* Top Bar: Clean white wordmark + optional gym switcher + Settings gear top-right */}
+      {/* Top Bar: Clean logo; gym selector ONLY if >1 profile; Settings gear top-right */}
       <header className="px-4 pt-safe py-3.5 border-b border-[#26262B] flex items-center justify-between gap-2">
         <span className="text-[24px] font-bold tracking-[-0.02em] text-[#F5F5F7]">
           {APP_CONFIG.name}
         </span>
 
         <div className="flex items-center gap-1 min-w-0">
-          {gymProfiles.length > 1 ? (
+          {gymProfiles.length > 1 && (
             <select
               aria-label="Gym-Profil wechseln"
               value={activeGymProfile?.id ?? ''}
@@ -203,12 +399,6 @@ export function TodayView({
                 </option>
               ))}
             </select>
-          ) : (
-            activeGymProfile && (
-              <span className="text-[14px] text-[#8E8E93] truncate max-w-[130px] mr-1">
-                {activeGymProfile.name}
-              </span>
-            )
           )}
 
           <button
@@ -222,50 +412,8 @@ export function TodayView({
         </div>
       </header>
 
-      {/* "Heute erledigt" calm confirmation strip */}
-      {todayGymStatus.completedTodaySession && (
-        <div
-          role="status"
-          aria-label="Heutiges Training erledigt"
-          className="px-4 py-3.5 bg-[#18181B] border-b border-[#26262B] flex items-center justify-between gap-3"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-6 h-6 rounded-md bg-[#22C55E]/[0.14] flex items-center justify-center shrink-0">
-              <Check className="w-3.5 h-3.5 text-[#22C55E]" strokeWidth={2.75} />
-            </span>
-            <p className="text-[14px] text-[#F5F5F7] truncate tabular-nums">
-              <span className="font-semibold">Heute erledigt</span>
-              <span className="text-[#8E8E93]">
-                {' '}
-                · {todayGymStatus.completedTodaySession.planDayName || 'Einheit'} ·{' '}
-                {todayGymStatus.completedTodayWorkSets} Sätze
-              </span>
-            </p>
-          </div>
-          {completedTimeLabel && (
-            <span className="text-[13px] text-[#8E8E93] tabular-nums shrink-0">
-              {completedTimeLabel}
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Calm Rest Day / BJJ Day Status when today is not a scheduled gym day */}
-      {isRestOrBjjToday && (
-        <div className="px-4 py-3 bg-[#18181B] border-b border-[#26262B] flex items-center justify-between gap-2 text-[14px]">
-          <span className="font-medium text-[#F5F5F7]">
-            {weekSchedule.todayStatus.label}
-          </span>
-          {weekSchedule.todayStatus.detail && (
-            <span className="text-[13px] text-[#8E8E93] tabular-nums">
-              {weekSchedule.todayStatus.detail}
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* At most ONE calm nudge bar with subtle amber icon */}
-      {topNudge && (
+      {/* At most ONE calm recovery nudge (only when an open workout is queued today) */}
+      {topNudge && isViewingToday && !completedStats && (
         <div
           role="note"
           aria-label="Erholungshinweis"
@@ -289,41 +437,82 @@ export function TodayView({
         </div>
       )}
 
-      {/* Primary Action Block: 7-Column Mo–So Week Strip (zero horizontal overflow) + Start CTA */}
-      <section aria-label="Training starten" className="px-4 py-5 border-b border-[#26262B] space-y-5">
-        {/* Compact 7-column Mo–So week strip */}
+      {/* Interactive 7-Column Mo–So Week Strip + Hero Section */}
+      <section aria-label="Wochenplan und Tagesansicht" className="px-4 py-5 border-b border-[#26262B] space-y-5">
+        {/* Week Strip Header: Drag hint OR quick "Heute" jump-back pill */}
         <div className="space-y-2">
+          {(dragState || !isViewingToday) && (
+            <div className="flex items-center justify-between gap-2 min-h-[28px]">
+              {dragState ? (
+                <span className="text-[13px] text-[#22C55E] font-medium">
+                  {dragState.hoverWeekday !== null &&
+                  dragState.hoverWeekday !== dragState.sourceWeekday
+                    ? `${dragState.shortLabel} auf ${DAY_OF_WEEK_LABELS[dragState.hoverWeekday]} loslassen`
+                    : `${dragState.shortLabel} auf anderen Tag ziehen…`}
+                </span>
+              ) : (
+                <span className="text-[13px] text-[#8E8E93] tabular-nums">
+                  {activeSlot.weekdayLabel}, {formatShortDateDe(activeSlot.dateKey)}
+                </span>
+              )}
+
+              {!isViewingToday && !dragState && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedDateKey(weekSchedule.todaySlot.dateKey);
+                    setSelectedFlexibleDayId(null);
+                    setShowMovePicker(false);
+                  }}
+                  className="min-h-[30px] px-2.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[13px] font-medium text-[#22C55E] inline-flex items-center gap-1 transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Heute</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* 7-Column Mo–So Strip: ALL 7 days tappable; open gym days draggable */}
           <div
             role="list"
             aria-label="Wochenplan Montag bis Sonntag"
-            className="grid grid-cols-7 gap-1"
+            onPointerMove={handleStripPointerMove}
+            onPointerUp={(e) => finishDrag(e, false)}
+            onPointerCancel={(e) => finishDrag(e, true)}
+            className={`grid grid-cols-7 gap-1 select-none ${
+              dragState ? 'touch-none' : ''
+            }`}
           >
             {weekSchedule.slots.map((slot) => {
-              const isSelected = Boolean(
-                slot.planDay && currentDay && slot.planDay.id === currentDay.id
-              );
-              const isClickable = Boolean(slot.planDay);
+              const isSelected = !selectedFlexibleDay && activeSlot.dateKey === slot.dateKey;
+              const isDragSource =
+                dragState?.sourceWeekday === slot.weekday;
+              const isDropTarget =
+                dragState !== null &&
+                dragState.hoverWeekday === slot.weekday &&
+                dragState.sourceWeekday !== slot.weekday;
 
               return (
                 <button
                   key={slot.dateKey}
                   type="button"
-                  disabled={!isClickable}
-                  onClick={() => {
-                    if (slot.planDay) {
-                      setSelectedDayId(slot.planDay.id);
-                      setShowMovePicker(false);
-                    }
-                  }}
+                  data-weekday={slot.weekday}
+                  onPointerDown={(e) => handleSlotPointerDown(e, slot)}
+                  onClick={() => handleSelectSlot(slot)}
                   aria-current={slot.isToday ? 'date' : undefined}
                   aria-pressed={isSelected}
-                  className={`min-h-[60px] py-2 px-0.5 rounded-xl flex flex-col items-center justify-center gap-1 transition-colors ${
-                    isSelected
-                      ? 'bg-[#22C55E]/[0.14] ring-1 ring-[#22C55E]'
-                      : slot.isToday
-                        ? 'bg-[#242429]'
-                        : 'bg-[#18181B]'
-                  } ${isClickable ? 'active:scale-95' : 'cursor-default'}`}
+                  className={`min-h-[66px] py-2 px-0.5 rounded-xl flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 ${
+                    isDropTarget
+                      ? 'bg-[#22C55E]/[0.20] ring-2 ring-[#22C55E] scale-[1.03]'
+                      : isDragSource
+                        ? 'bg-[#18181B] opacity-45'
+                        : isSelected
+                          ? 'bg-[#22C55E]/[0.14] ring-1 ring-[#22C55E]'
+                          : slot.isToday
+                            ? 'bg-[#242429]'
+                            : 'bg-[#18181B]'
+                  }`}
                 >
                   <span className="inline-flex items-center gap-0.5 text-[12px] leading-none">
                     <span
@@ -352,7 +541,7 @@ export function TodayView({
                         ? 'text-[#F5F5F7] font-semibold'
                         : slot.planDay
                           ? 'text-[#F5F5F7] font-medium'
-                          : slot.externalSlot
+                          : slot.externalSlot || slot.isExternalCompleted
                             ? 'text-[#8E8E93] font-medium'
                             : 'text-[#71717A]'
                     }`}
@@ -364,37 +553,26 @@ export function TodayView({
             })}
           </div>
 
-          {/* Flexible plan days (if user set days to "Flexibel" without weekday) */}
+          {/* Flexible plan days (if plan has unassigned days) */}
           {weekSchedule.flexiblePlanDays.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-1">
               {weekSchedule.flexiblePlanDays.map((day) => {
-                const isSelected = currentDay?.id === day.id;
-                const isDoneThisWeek = todayGymStatus.completedPlanDayIdsLast7Days.has(
-                  day.id
-                );
+                const isSelected = selectedFlexibleDayId === day.id;
                 return (
                   <button
                     key={day.id}
                     type="button"
                     onClick={() => {
-                      setSelectedDayId(day.id);
+                      setSelectedFlexibleDayId(day.id);
                       setShowMovePicker(false);
                     }}
-                    className={`min-h-[36px] px-3 rounded-lg text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors ${
+                    className={`min-h-[36px] px-3 rounded-lg text-[13px] font-medium transition-colors ${
                       isSelected
                         ? 'bg-[#22C55E] text-[#090D0A] font-semibold'
                         : 'bg-[#18181B] text-[#8E8E93] hover:text-[#F5F5F7]'
                     }`}
                   >
-                    <span>{day.name}</span>
-                    {isDoneThisWeek && (
-                      <Check
-                        className={`w-3.5 h-3.5 ${
-                          isSelected ? 'text-[#090D0A]' : 'text-[#22C55E]'
-                        }`}
-                        strokeWidth={2.75}
-                      />
-                    )}
+                    {day.name}
                   </button>
                 );
               })}
@@ -402,52 +580,196 @@ export function TodayView({
           )}
         </div>
 
-        {currentDay ? (
+        {/* ============================================================
+            CASE 1: GYM COMPLETED ON SELECTED DAY (SEEV Hero = Stats & Motivation)
+           ============================================================ */}
+        {completedStats ? (
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#22C55E] tabular-nums">
+                <Check className="w-4 h-4" strokeWidth={2.75} />
+                <span>
+                  {activeSlot.isToday
+                    ? 'Heute erledigt'
+                    : `Erledigt · ${activeSlot.weekdayLabel}`}
+                  {formatTimeDe(
+                    completedStats.session.completedAt ??
+                      completedStats.session.dateUtc
+                  )
+                    ? ` · ${formatTimeDe(
+                        completedStats.session.completedAt ??
+                          completedStats.session.dateUtc
+                      )}`
+                    : ''}
+                </span>
+              </div>
+              <h1 className="text-[26px] font-bold tracking-[-0.02em] text-[#F5F5F7] leading-tight">
+                {completedStats.session.planDayName || 'Einheit'}
+              </h1>
+            </div>
+
+            {/* 3-Column Real Workout Stats */}
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl bg-[#18181B] px-3 py-3">
+                <div className="text-[22px] font-bold text-[#F5F5F7] tabular-nums leading-none">
+                  {completedStats.workSetsCount}
+                </div>
+                <div className="text-[13px] text-[#8E8E93] mt-1">Sätze</div>
+              </div>
+              <div className="rounded-xl bg-[#18181B] px-3 py-3">
+                <div className="text-[22px] font-bold text-[#F5F5F7] tabular-nums leading-none">
+                  {completedStats.exercisesCount}
+                </div>
+                <div className="text-[13px] text-[#8E8E93] mt-1">Übungen</div>
+              </div>
+              <div className="rounded-xl bg-[#18181B] px-3 py-3">
+                {completedStats.progressedCount > 0 ? (
+                  <>
+                    <div className="text-[22px] font-bold text-[#22C55E] tabular-nums leading-none">
+                      +{completedStats.progressedCount}
+                    </div>
+                    <div className="text-[13px] text-[#8E8E93] mt-1">Gesteigert</div>
+                  </>
+                ) : completedStats.durationMinutes > 0 ? (
+                  <>
+                    <div className="text-[22px] font-bold text-[#F5F5F7] tabular-nums leading-none">
+                      {completedStats.durationMinutes}
+                    </div>
+                    <div className="text-[13px] text-[#8E8E93] mt-1">Minuten</div>
+                  </>
+                ) : (
+                  <>
+                    <div className="text-[22px] font-bold text-[#22C55E] leading-none">
+                      ✓
+                    </div>
+                    <div className="text-[13px] text-[#8E8E93] mt-1">Geschafft</div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Honest, data-backed motivating line */}
+            <p className="text-[15px] leading-relaxed text-[#F5F5F7]">
+              {completedStats.motivationLine}
+            </p>
+
+            {/* Expandable completed exercises */}
+            {completedStats.exerciseRows.length > 0 && (
+              <div>
+                <button
+                  type="button"
+                  aria-expanded={showCompletedExercises}
+                  onClick={() => setShowCompletedExercises((prev) => !prev)}
+                  className="min-h-[38px] text-[14px] font-medium text-[#8E8E93] hover:text-[#F5F5F7] inline-flex items-center gap-1"
+                >
+                  <span>Absolvierte Übungen</span>
+                  {showCompletedExercises ? (
+                    <ChevronUp className="w-4 h-4" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" />
+                  )}
+                </button>
+
+                {showCompletedExercises && (
+                  <ul className="mt-1 pt-2 border-t border-[#26262B] divide-y divide-[#26262B]">
+                    {completedStats.exerciseRows.map((row) => (
+                      <li
+                        key={row.exerciseId}
+                        className="py-2 flex items-baseline justify-between gap-3 text-[14px]"
+                      >
+                        <span className="text-[#F5F5F7] truncate">{row.name}</span>
+                        <span className="text-[#8E8E93] tabular-nums shrink-0">
+                          {row.setsCount}× · {row.topSetLabel}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            {/* Quiet, low-salience next-up outlook (never screams "train again today") */}
+            {activeSlot.isToday && nextGymDay && (
+              <div className="pt-3 border-t border-[#26262B] flex items-center justify-between gap-3">
+                <div className="text-[14px] text-[#8E8E93] truncate">
+                  Als Nächstes:{' '}
+                  <span className="text-[#F5F5F7] font-medium">{nextGymDay.name}</span>
+                  {nextGymWeekday !== undefined
+                    ? ` (${DAY_OF_WEEK_LABELS[nextGymWeekday]})`
+                    : ''}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onStartWorkout(nextGymDay, false)}
+                  className="min-h-[36px] text-[13px] font-medium text-[#71717A] hover:text-[#F5F5F7] shrink-0 transition-colors"
+                >
+                  Starten
+                </button>
+              </div>
+            )}
+          </div>
+        ) : openPlanDay ? (
+          /* ============================================================
+             CASE 2: OPEN GYM WORKOUT ON SELECTED DAY (High SEEV Salience)
+             ============================================================ */
           <div className="space-y-4">
             <div className="space-y-1">
               <div className="text-[13px] font-medium text-[#8E8E93]">
-                {contextEyebrow}
+                {activeSlot.isToday
+                  ? 'Heute geplant'
+                  : openPlanDayWeekday !== undefined
+                    ? `Geplant · ${DAY_OF_WEEK_LABELS[openPlanDayWeekday]}`
+                    : 'Flexibel'}
               </div>
               <h1 className="text-[26px] font-bold tracking-[-0.02em] text-[#F5F5F7] leading-tight">
-                {currentDay.name}
+                {openPlanDay.name}
               </h1>
               <p className="text-[15px] text-[#8E8E93] tabular-nums">
                 {workingExercises.length} Übungen · {plannedSetsCount} Arbeitssätze
               </p>
             </div>
 
-            {/* Primary CTA: Confident #22C55E green when ready; calm dark secondary when already trained today */}
+            {/* Honest 1-line positive nudge before starting (Goal Gradient / Progression) */}
+            {preWorkoutNudge && (
+              <div className="flex items-center gap-2 text-[14px] text-[#F5F5F7]">
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 rounded-full bg-[#22C55E] shrink-0"
+                />
+                <span>{preWorkoutNudge}</span>
+              </div>
+            )}
+
+            {/* Primary Green CTA */}
             <button
               type="button"
-              onClick={() => onStartWorkout(currentDay, deloadToggle)}
-              className={`w-full min-h-[54px] px-4 rounded-xl font-semibold text-[16px] flex items-center justify-between active:scale-[0.99] transition-all ${
-                hasTrainedToday
-                  ? 'bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7]'
-                  : 'bg-[#22C55E] hover:bg-[#16A34A] text-[#090D0A]'
-              }`}
+              onClick={() => onStartWorkout(openPlanDay, deloadToggle)}
+              className="w-full min-h-[54px] px-4 rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[#090D0A] font-semibold text-[16px] flex items-center justify-between active:scale-[0.99] transition-all"
             >
               <span>
                 {deloadToggle
                   ? 'Deload starten'
-                  : hasTrainedToday
-                    ? 'Weitere Einheit starten'
-                    : 'Training starten'}
+                  : activeSlot.isToday || selectedFlexibleDay
+                    ? 'Training starten'
+                    : 'Vorziehen & starten'}
               </span>
               <ArrowRight className="w-5 h-5" strokeWidth={2.25} />
             </button>
 
-            {/* Secondary inline controls: wrapped cleanly, never clipped on 360px */}
+            {/* Right-sized secondary controls: quiet text actions unless Deload is active/recommended */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-4">
                 <button
                   type="button"
                   role="switch"
                   aria-checked={deloadToggle}
                   onClick={() => setDeloadToggle((prev) => !prev)}
-                  className={`min-h-[38px] px-3 rounded-lg text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors ${
+                  className={`min-h-[38px] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors ${
                     deloadToggle
-                      ? 'bg-[#22C55E] text-[#090D0A] font-semibold'
-                      : 'bg-[#18181B] text-[#8E8E93] hover:text-[#F5F5F7]'
+                      ? 'px-3 rounded-lg bg-[#22C55E] text-[#090D0A] font-semibold'
+                      : deloadRecommended
+                        ? 'px-3 rounded-lg bg-[#18181B] text-[#F5F5F7]'
+                        : 'text-[#8E8E93] hover:text-[#F5F5F7]'
                   }`}
                 >
                   {!deloadToggle && deloadRecommended && (
@@ -465,26 +787,28 @@ export function TodayView({
                   </span>
                 </button>
 
-                <button
-                  type="button"
-                  aria-expanded={showMovePicker}
-                  onClick={() => setShowMovePicker((prev) => !prev)}
-                  className={`min-h-[38px] px-3 rounded-lg text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors ${
-                    showMovePicker
-                      ? 'bg-[#242429] text-[#F5F5F7]'
-                      : 'bg-[#18181B] text-[#8E8E93] hover:text-[#F5F5F7]'
-                  }`}
-                >
-                  <CalendarClock className="w-4 h-4" />
-                  <span>Verschieben</span>
-                </button>
+                {!selectedFlexibleDay && (
+                  <button
+                    type="button"
+                    aria-expanded={showMovePicker}
+                    onClick={() => setShowMovePicker((prev) => !prev)}
+                    className={`min-h-[38px] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors ${
+                      showMovePicker
+                        ? 'text-[#F5F5F7]'
+                        : 'text-[#8E8E93] hover:text-[#F5F5F7]'
+                    }`}
+                  >
+                    <CalendarClock className="w-4 h-4" />
+                    <span>Verschieben</span>
+                  </button>
+                )}
               </div>
 
               <button
                 type="button"
                 onClick={() => setShowExerciseList((prev) => !prev)}
                 aria-expanded={showExerciseList}
-                className="min-h-[38px] px-2 text-[14px] font-medium text-[#8E8E93] hover:text-[#F5F5F7] inline-flex items-center gap-1"
+                className="min-h-[38px] text-[14px] font-medium text-[#8E8E93] hover:text-[#F5F5F7] inline-flex items-center gap-1"
               >
                 <span>Übungen</span>
                 {showExerciseList ? (
@@ -495,21 +819,23 @@ export function TodayView({
               </button>
             </div>
 
-            {/* 1-Tap Weekly Reschedule Picker (current week only, base plan untouched) */}
+            {/* 1-Tap Weekly Reschedule Picker (accessible fallback to Drag & Drop) */}
             {showMovePicker && (
               <div className="p-3 rounded-xl bg-[#18181B] space-y-2.5">
-                <div className="flex items-center justify-between gap-2 text-[13px] text-[#8E8E93]">
-                  <span>{currentDay.name} diese Woche verschieben auf:</span>
+                <div className="text-[13px] text-[#8E8E93]">
+                  {openPlanDay.name} diese Woche verschieben auf (oder oben ziehen):
                 </div>
                 <div className="grid grid-cols-7 gap-1">
                   {WEEKDAYS_MON_TO_SUN.map((wd) => {
-                    const isCurrent = currentDayWeekday === wd;
+                    const isCurrent = openPlanDayWeekday === wd;
                     return (
                       <button
                         key={wd}
                         type="button"
                         onClick={() => {
-                          onMovePlanDayForWeek(currentDay.id, wd);
+                          onMovePlanDayForWeek(openPlanDay.id, wd);
+                          const dest = weekSchedule.slots.find((s) => s.weekday === wd);
+                          if (dest) setSelectedDateKey(dest.dateKey);
                           setShowMovePicker(false);
                         }}
                         className={`min-h-[40px] rounded-lg text-[13px] font-semibold transition-colors ${
@@ -550,14 +876,82 @@ export function TodayView({
             )}
           </div>
         ) : (
-          <p className="text-[15px] text-[#8E8E93]">
-            Kein Trainingsplan aktiv. Erstelle einen im Tab „Pläne“.
-          </p>
+          /* ============================================================
+             CASE 3: REST DAY OR BJJ DAY (Supports 1-Tap BJJ Backfill & Pull-Forward)
+             ============================================================ */
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <div className="text-[13px] font-medium text-[#8E8E93] tabular-nums">
+                {activeSlot.isToday
+                  ? 'Heute'
+                  : `${activeSlot.weekdayLabel}, ${formatShortDateDe(activeSlot.dateKey)}`}
+              </div>
+              <h1 className="text-[26px] font-bold tracking-[-0.02em] text-[#F5F5F7] leading-tight">
+                {activeSlot.externalSlot
+                  ? settings.externalLoadLabel
+                  : activeSlot.isExternalCompleted
+                    ? `${settings.externalLoadLabel} absolviert`
+                    : 'Ruhetag'}
+              </h1>
+              {activeSlot.externalSlot && (
+                <p className="text-[15px] text-[#8E8E93] tabular-nums">
+                  {activeSlot.externalSlot.timeLabel}
+                  {activeSlot.externalOverrideSession?.externalIntensity === 'skipped'
+                    ? ' · Ausgefallen'
+                    : activeSlot.effectiveExternalIntensity === 'light_tech'
+                      ? ' · Technik'
+                      : ' · Sparring'}
+                </p>
+              )}
+              {!activeSlot.externalSlot && !activeSlot.isExternalCompleted && (
+                <p className="text-[15px] text-[#8E8E93]">
+                  Kein Krafttraining geplant — Regeneration gehört zum Fortschritt.
+                </p>
+              )}
+            </div>
+
+            {/* Direct 1-Tap BJJ Log / Backfill / Override for THIS exact date */}
+            {settings.enableExternalLoad && !activeSlot.isFuture && (
+              <DayExternalControl
+                label={settings.externalLoadLabel}
+                slot={activeSlot}
+                defaultIntensity={settings.defaultExternalIntensity ?? 'hard_sparring'}
+                onSetOverride={(intensity) =>
+                  onSetExternalOverrideForDate(activeSlot.dateKey, intensity)
+                }
+              />
+            )}
+
+            {/* Next upcoming Gym session ready to pull forward calmly */}
+            {nextGymDay && (
+              <div className="rounded-xl bg-[#18181B] p-4 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-[13px] text-[#8E8E93]">
+                    Nächstes Training
+                    {nextGymWeekday !== undefined
+                      ? ` · ${DAY_OF_WEEK_LABELS[nextGymWeekday]}`
+                      : ''}
+                  </div>
+                  <div className="text-[16px] font-semibold text-[#F5F5F7] truncate mt-0.5">
+                    {nextGymDay.name}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onStartWorkout(nextGymDay, false)}
+                  className="min-h-[42px] px-3.5 rounded-lg bg-[#242429] hover:bg-[#2E2E35] text-[#F5F5F7] text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                >
+                  <span>Vorziehen</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </section>
 
-      {/* Automatic BJJ Exception Bar: ONLY shown on BJJ day (from start time) or day after */}
-      {scheduledExternalBanner && (() => {
+      {/* Automatic BJJ Exception Bar on Today (only when viewing Today with a Gym hero, e.g. day after BJJ) */}
+      {showFloatingExternalBanner && scheduledExternalBanner && (() => {
         const altIntensity: 'light_tech' | 'hard_sparring' =
           scheduledExternalBanner.defaultIntensity === 'hard_sparring'
             ? 'light_tech'
@@ -624,7 +1018,7 @@ export function TodayView({
         );
       })()}
 
-      {/* Activity Strip — clean numbers only */}
+      {/* Activity Strip — Goal-Gradient Weekly Segments + 28-Day Rolling Rate */}
       <section aria-label="Aktivität" className="px-4 py-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[16px] font-semibold text-[#F5F5F7]">
@@ -638,63 +1032,16 @@ export function TodayView({
               </span>
             )}
             {settings.enableExternalLoad && (
-              <span className="text-[#8E8E93] tabular-nums inline-flex items-center gap-2">
-                <span>
-                  {settings.externalLoadLabel} {consistency.last7DaysExternal}/
-                  {consistency.weeklyExternalTarget}
-                </span>
-                {!scheduledExternalBanner && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAdHocExternal((prev) => !prev)}
-                    className="text-[#F5F5F7] hover:text-[#22C55E] font-medium inline-flex items-center gap-0.5 py-1 transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>{settings.externalLoadLabel}</span>
-                  </button>
-                )}
+              <span className="text-[#8E8E93] tabular-nums">
+                {settings.externalLoadLabel} {consistency.last7DaysExternal}/
+                {consistency.weeklyExternalTarget}
               </span>
             )}
           </div>
         </div>
 
-        {/* Optional ad-hoc external load picker */}
-        {settings.enableExternalLoad && !scheduledExternalBanner && (showAdHocExternal || todayAdHocExternalSession) && (
-          <div className="py-2.5 px-3.5 rounded-xl bg-[#18181B] flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[14px] text-[#8E8E93]">
-              Zusätzliches {settings.externalLoadLabel} heute
-            </span>
-            <div className="inline-flex items-center gap-1.5">
-              {(
-                [
-                  { id: 'light_tech', label: 'Technik' },
-                  { id: 'hard_sparring', label: 'Sparring' },
-                ] as { id: 'light_tech' | 'hard_sparring'; label: string }[]
-              ).map((opt) => {
-                const active = todayAdHocExternalSession?.externalIntensity === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onToggleExternalLoadToday(opt.id)}
-                    className={`min-h-[36px] px-3 rounded-lg text-[13px] font-medium inline-flex items-center gap-1 transition-colors ${
-                      active
-                        ? 'bg-[#22C55E] text-[#090D0A] font-semibold'
-                        : 'bg-[#242429] text-[#8E8E93] hover:text-[#F5F5F7]'
-                    }`}
-                  >
-                    {active && <Check className="w-3.5 h-3.5" strokeWidth={2.75} />}
-                    <span>{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         <div className="grid grid-cols-2 gap-6">
-          <div>
+          <div className="space-y-2">
             <div className="text-[28px] font-bold text-[#F5F5F7] tabular-nums leading-none">
               {consistency.last7DaysGym}
               <span className="text-[17px] font-normal text-[#71717A]">
@@ -702,14 +1049,24 @@ export function TodayView({
                 / {consistency.weeklyGymTarget}
               </span>
             </div>
-            <div className="text-[14px] text-[#8E8E93] mt-1.5">Diese Woche</div>
+            <div className="flex items-center gap-1" aria-hidden="true">
+              {weekSegments.map((filled, idx) => (
+                <span
+                  key={idx}
+                  className={`h-1.5 flex-1 rounded-full transition-colors ${
+                    filled ? 'bg-[#22C55E]' : 'bg-[#242429]'
+                  }`}
+                />
+              ))}
+            </div>
+            <div className="text-[14px] text-[#8E8E93]">Diese Woche</div>
           </div>
 
-          <div>
+          <div className="space-y-2">
             <div className="text-[28px] font-bold text-[#F5F5F7] tabular-nums leading-none">
               {consistency.consistencyPct} %
             </div>
-            <div className="text-[14px] text-[#8E8E93] tabular-nums mt-1.5">
+            <div className="text-[14px] text-[#8E8E93] tabular-nums pt-1">
               28 Tage · {consistency.last28DaysGym}/{consistency.expected28DaysGym}
               {consistency.pausedDaysInWindow > 0 &&
                 ` · ${consistency.pausedDaysInWindow} T. Pause`}
@@ -717,6 +1074,108 @@ export function TodayView({
           </div>
         </div>
       </section>
+    </div>
+  );
+}
+
+function DayExternalControl({
+  label,
+  slot,
+  defaultIntensity,
+  onSetOverride,
+}: {
+  label: string;
+  slot: WeekDaySlot;
+  defaultIntensity: 'light_tech' | 'hard_sparring';
+  onSetOverride: (intensity: ExternalIntensity | null) => void;
+}) {
+  const override = slot.externalOverrideSession?.externalIntensity;
+
+  if (slot.externalSlot) {
+    // Scheduled BJJ day: allow quick exception (alternative intensity or skipped)
+    const altIntensity: 'light_tech' | 'hard_sparring' =
+      defaultIntensity === 'hard_sparring' ? 'light_tech' : 'hard_sparring';
+    const altLabel = altIntensity === 'light_tech' ? 'Leicht' : 'Sparring';
+    const isAlt = override === altIntensity;
+    const isSkipped = override === 'skipped';
+    const isDefault = !override || override === defaultIntensity;
+
+    return (
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onSetOverride(null)}
+          className={`flex-1 min-h-[42px] px-3 rounded-lg text-[14px] font-medium transition-colors ${
+            isDefault
+              ? 'bg-[#22C55E] text-[#090D0A] font-semibold'
+              : 'bg-[#18181B] text-[#8E8E93] hover:text-[#F5F5F7]'
+          }`}
+        >
+          {defaultIntensity === 'hard_sparring' ? 'Sparring' : 'Technik'}
+        </button>
+        <button
+          type="button"
+          onClick={() => onSetOverride(isAlt ? null : altIntensity)}
+          className={`flex-1 min-h-[42px] px-3 rounded-lg text-[14px] font-medium transition-colors ${
+            isAlt
+              ? 'bg-[#22C55E] text-[#090D0A] font-semibold'
+              : 'bg-[#18181B] text-[#8E8E93] hover:text-[#F5F5F7]'
+          }`}
+        >
+          {altLabel}
+        </button>
+        <button
+          type="button"
+          onClick={() => onSetOverride(isSkipped ? null : 'skipped')}
+          className={`flex-1 min-h-[42px] px-3 rounded-lg text-[14px] font-medium transition-colors ${
+            isSkipped
+              ? 'bg-[#242429] text-[#F5F5F7] font-semibold'
+              : 'bg-[#18181B] text-[#8E8E93] hover:text-[#F5F5F7]'
+          }`}
+        >
+          Ausgefallen
+        </button>
+      </div>
+    );
+  }
+
+  // Non-scheduled day (e.g., past Wednesday or today rest day): 1-tap BJJ backfill/toggle
+  const isTech = override === 'light_tech';
+  const isSparring = override === 'hard_sparring';
+
+  return (
+    <div className="rounded-xl bg-[#18181B] p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+      <span className="text-[14px] text-[#8E8E93]">
+        {slot.isPast ? `${label} nachtragen` : `${label} heute`}
+      </span>
+      <div className="inline-flex items-center gap-1.5">
+        <button
+          type="button"
+          aria-pressed={isTech}
+          onClick={() => onSetOverride(isTech ? null : 'light_tech')}
+          className={`min-h-[38px] px-3 rounded-lg text-[14px] font-medium inline-flex items-center gap-1 transition-colors ${
+            isTech
+              ? 'bg-[#22C55E] text-[#090D0A] font-semibold'
+              : 'bg-[#242429] text-[#8E8E93] hover:text-[#F5F5F7]'
+          }`}
+        >
+          {isTech && <Check className="w-3.5 h-3.5" strokeWidth={2.75} />}
+          <span>Technik</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={isSparring}
+          onClick={() => onSetOverride(isSparring ? null : 'hard_sparring')}
+          className={`min-h-[38px] px-3 rounded-lg text-[14px] font-medium inline-flex items-center gap-1 transition-colors ${
+            isSparring
+              ? 'bg-[#22C55E] text-[#090D0A] font-semibold'
+              : 'bg-[#242429] text-[#8E8E93] hover:text-[#F5F5F7]'
+          }`}
+        >
+          {isSparring && <Check className="w-3.5 h-3.5" strokeWidth={2.75} />}
+          <span>Sparring</span>
+        </button>
+      </div>
     </div>
   );
 }

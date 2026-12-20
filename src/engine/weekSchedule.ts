@@ -1,12 +1,17 @@
 import {
   DAY_OF_WEEK_LABELS,
   type AppSettings,
+  type Exercise,
   type ExternalScheduleSlot,
+  type GymProfile,
   type PlanDay,
+  type SetLog,
   type WeekScheduleOverrides,
   type WorkoutSession,
 } from '../types/domain';
 import { resolveEffectiveExternalEvents, toLocalDateKey } from './externalLoad';
+import { calculateRirAdjustedE1rm } from './plateau';
+import { buildExerciseProgression, formatKgDe } from './progression';
 
 export const WEEKDAYS_MON_TO_SUN = [1, 2, 3, 4, 5, 6, 0] as const;
 
@@ -16,8 +21,12 @@ export interface WeekDaySlot {
   dateKey: string; // YYYY-MM-DD (local)
   isToday: boolean;
   isPast: boolean;
+  isFuture: boolean;
   planDay?: PlanDay;
   externalSlot?: ExternalScheduleSlot;
+  completedGymSession?: WorkoutSession;
+  externalOverrideSession?: WorkoutSession;
+  effectiveExternalIntensity?: 'light_tech' | 'hard_sparring';
   isGymCompletedOnDate: boolean;
   isPlanDayCompletedThisWeek: boolean;
   isExternalCompleted: boolean;
@@ -39,6 +48,24 @@ export interface WeekScheduleSummary {
   todayStatus: TodayStatusBanner;
   nextRecommendedPlanDay?: PlanDay;
   effectiveWeekdayByPlanDayId: Map<string, number>;
+}
+
+export interface CompletedDayExerciseRow {
+  exerciseId: string;
+  name: string;
+  setsCount: number;
+  topSetLabel: string;
+}
+
+export interface CompletedDayStats {
+  session: WorkoutSession;
+  workSetsCount: number;
+  exercisesCount: number;
+  durationMinutes: number;
+  progressedCount: number;
+  bestPrExercise?: string;
+  motivationLine: string;
+  exerciseRows: CompletedDayExerciseRow[];
 }
 
 export function getMondayOfWeek(now: Date = new Date()): Date {
@@ -184,24 +211,35 @@ export function buildWeekSchedule(params: {
   const weekDateSet = new Set(weekDates.map((w) => w.dateKey));
 
   // Track completed gym sessions in this week by dateKey and by planDayId
-  const gymCompletedDates = new Set<string>();
+  const gymSessionByDate = new Map<string, WorkoutSession>();
   const gymCompletedPlanDaysThisWeek = new Set<string>();
+  const externalSessionByDate = new Map<string, WorkoutSession>();
+
   for (const s of sessions) {
-    if (s.isDeleted || s.type !== 'gym' || !s.completedAt) continue;
+    if (s.isDeleted) continue;
     const dk = toLocalDateKey(new Date(s.dateUtc));
-    if (weekDateSet.has(dk)) {
-      gymCompletedDates.add(dk);
+    if (!weekDateSet.has(dk)) continue;
+
+    if (s.type === 'gym' && s.completedAt) {
+      if (!gymSessionByDate.has(dk)) {
+        gymSessionByDate.set(dk, s);
+      }
       if (s.planDayId) gymCompletedPlanDaysThisWeek.add(s.planDayId);
+    } else if (s.type === 'external_load') {
+      if (!externalSessionByDate.has(dk)) {
+        externalSessionByDate.set(dk, s);
+      }
     }
   }
 
   // Track effective external load events (including auto-counted scheduled BJJ)
   const effectiveExternal = resolveEffectiveExternalEvents(sessions, settings, now, 7);
-  const externalCompletedDates = new Set(
-    effectiveExternal
-      .filter((e) => weekDateSet.has(e.dateKey))
-      .map((e) => e.dateKey)
-  );
+  const effectiveExternalByDate = new Map<string, 'light_tech' | 'hard_sparring'>();
+  for (const e of effectiveExternal) {
+    if (weekDateSet.has(e.dateKey)) {
+      effectiveExternalByDate.set(e.dateKey, e.intensity);
+    }
+  }
 
   const externalScheduleByWeekday = new Map<number, ExternalScheduleSlot>();
   if (settings.enableExternalLoad) {
@@ -218,19 +256,26 @@ export function buildWeekSchedule(params: {
   const slots: WeekDaySlot[] = weekDates.map(({ weekday, dateKey }) => {
     const planDay = planDayByWeekday.get(weekday);
     const externalSlot = externalScheduleByWeekday.get(weekday);
+    const completedGymSession = gymSessionByDate.get(dateKey);
+    const externalOverrideSession = externalSessionByDate.get(dateKey);
+    const effectiveExternalIntensity = effectiveExternalByDate.get(dateKey);
+
     const isToday = dateKey === todayKey;
     const isPast = dateKey < todayKey;
-    const isGymCompletedOnDate = gymCompletedDates.has(dateKey);
+    const isFuture = dateKey > todayKey;
+    const isGymCompletedOnDate = Boolean(completedGymSession);
     const isPlanDayCompletedThisWeek = Boolean(
       planDay && gymCompletedPlanDaysThisWeek.has(planDay.id)
     );
-    const isExternalCompleted = externalCompletedDates.has(dateKey);
+    const isExternalCompleted = Boolean(effectiveExternalIntensity);
 
     let shortLabel = '—';
     if (planDay) {
       shortLabel = derivePlanDayShortLabel(planDay);
-    } else if (externalSlot) {
+    } else if (externalSlot || isExternalCompleted) {
       shortLabel = externalShortLabel;
+    } else if (completedGymSession?.planDayName) {
+      shortLabel = derivePlanDayShortLabel({ name: completedGymSession.planDayName });
     }
 
     const isCompleted = planDay
@@ -245,8 +290,12 @@ export function buildWeekSchedule(params: {
       dateKey,
       isToday,
       isPast,
+      isFuture,
       planDay,
       externalSlot,
+      completedGymSession,
+      externalOverrideSession,
+      effectiveExternalIntensity,
       isGymCompletedOnDate,
       isPlanDayCompletedThisWeek,
       isExternalCompleted,
@@ -277,11 +326,7 @@ export function buildWeekSchedule(params: {
     };
   }
 
-  // Determine next recommended gym PlanDay:
-  // 1) Today's assigned gym day if not completed yet
-  // 2) Next upcoming uncompleted assigned gym day from today onwards in this week
-  // 3) Any remaining uncompleted gym day in this week (earlier missed day)
-  // 4) Fallback to classic rotation after last completed gym session
+  // Determine next recommended gym PlanDay
   let nextRecommendedPlanDay: PlanDay | undefined;
   if (todaySlot.planDay && !todaySlot.isCompleted) {
     nextRecommendedPlanDay = todaySlot.planDay;
@@ -321,4 +366,216 @@ export function buildWeekSchedule(params: {
     nextRecommendedPlanDay,
     effectiveWeekdayByPlanDayId,
   };
+}
+
+/**
+ * Computes rich, honest stats and a motivating 1-line insight for a completed gym session.
+ * Used as the high-value SEEV hero on "Heute" once today's workout is done (or when reviewing past days).
+ */
+export function computeCompletedDayStats(params: {
+  session: WorkoutSession;
+  allSessions: WorkoutSession[];
+  setLogs: SetLog[];
+  exercisesById: Map<string, Exercise>;
+  weeklyGymDone: number;
+  weeklyGymTarget: number;
+}): CompletedDayStats {
+  const {
+    session,
+    allSessions,
+    setLogs,
+    exercisesById,
+    weeklyGymDone,
+    weeklyGymTarget,
+  } = params;
+
+  const sessionWorkLogs = setLogs.filter(
+    (l) => !l.isDeleted && l.sessionId === session.id && l.setType === 'work'
+  );
+
+  // Group sets by exercise preserving order
+  const byExercise = new Map<string, SetLog[]>();
+  for (const l of sessionWorkLogs) {
+    const arr = byExercise.get(l.exerciseId) ?? [];
+    arr.push(l);
+    byExercise.set(l.exerciseId, arr);
+  }
+
+  const sessionsById = new Map(allSessions.map((s) => [s.id, s]));
+  const sessionDateMs = new Date(session.dateUtc).getTime();
+
+  let progressedCount = 0;
+  let bestPrExercise: string | undefined;
+  const exerciseRows: CompletedDayExerciseRow[] = [];
+
+  for (const [exId, logs] of byExercise.entries()) {
+    const ex = exercisesById.get(exId);
+    const exName = ex?.name ?? exId;
+
+    // Top set in this session
+    let topLog = logs[0];
+    let curBestE1rm = 0;
+    for (const l of logs) {
+      const e1rm = l.e1rmEst > 0 ? l.e1rmEst : calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir);
+      if (e1rm > curBestE1rm) curBestE1rm = e1rm;
+      if (
+        l.weightKg > topLog.weightKg ||
+        (l.weightKg === topLog.weightKg && l.reps > topLog.reps)
+      ) {
+        topLog = l;
+      }
+    }
+
+    const topSetLabel =
+      topLog.weightKg > 0
+        ? `${formatKgDe(topLog.weightKg)} kg × ${topLog.reps}`
+        : `${topLog.reps} Wdh.`;
+
+    exerciseRows.push({
+      exerciseId: exId,
+      name: exName,
+      setsCount: logs.length,
+      topSetLabel,
+    });
+
+    // Compare against prior completed gym logs for this exercise
+    const priorLogs = setLogs.filter((l) => {
+      if (l.isDeleted || l.setType !== 'work' || l.exerciseId !== exId) return false;
+      if (l.sessionId === session.id) return false;
+      const s = sessionsById.get(l.sessionId);
+      if (!s || s.isDeleted || s.type !== 'gym' || !s.completedAt) return false;
+      return new Date(s.dateUtc).getTime() < sessionDateMs;
+    });
+
+    if (priorLogs.length > 0) {
+      const histBestE1rm = Math.max(
+        ...priorLogs.map((l) =>
+          l.e1rmEst > 0 ? l.e1rmEst : calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir)
+        )
+      );
+      if (curBestE1rm > histBestE1rm + 0.25) {
+        progressedCount += 1;
+        if (!bestPrExercise) bestPrExercise = exName;
+      } else {
+        const priorMaxReps = Math.max(...priorLogs.map((l) => l.reps));
+        const priorMaxWeight = Math.max(...priorLogs.map((l) => l.weightKg));
+        const curMaxReps = Math.max(...logs.map((l) => l.reps));
+        const curMaxWeight = Math.max(...logs.map((l) => l.weightKg));
+        if (curMaxWeight > priorMaxWeight || (curMaxWeight === priorMaxWeight && curMaxReps > priorMaxReps)) {
+          progressedCount += 1;
+        }
+      }
+    }
+  }
+
+  let durationMinutes = 0;
+  if (session.completedAt && session.dateUtc) {
+    const diffMin = Math.round(
+      (new Date(session.completedAt).getTime() - new Date(session.dateUtc).getTime()) /
+        60000
+    );
+    if (diffMin > 0 && diffMin < 360) durationMinutes = diffMin;
+  }
+
+  let motivationLine: string;
+  if (session.isDeload) {
+    motivationLine = 'Sauberer Deload — genau die richtige Erholung für den nächsten Schub.';
+  } else if (bestPrExercise) {
+    motivationLine = `Neuer Bestwert bei ${bestPrExercise} — stark gesteigert.`;
+  } else if (weeklyGymDone >= weeklyGymTarget) {
+    motivationLine = `Wochenziel erreicht (${weeklyGymDone}/${weeklyGymTarget}) — stark durchgezogen.`;
+  } else if (progressedCount > 0) {
+    motivationLine =
+      progressedCount === 1
+        ? '1 Übung gesteigert — konstant auf Kurs.'
+        : `${progressedCount} Übungen gesteigert — konstant auf Kurs.`;
+  } else {
+    motivationLine = `${weeklyGymDone} von ${weeklyGymTarget} Einheiten diese Woche im Sack — Regeneration zählt genauso.`;
+  }
+
+  return {
+    session,
+    workSetsCount: sessionWorkLogs.length,
+    exercisesCount: byExercise.size,
+    durationMinutes,
+    progressedCount,
+    bestPrExercise,
+    motivationLine,
+    exerciseRows,
+  };
+}
+
+/**
+ * Generates at most ONE honest, high-value nudge before starting a workout:
+ * 1) Goal-Gradient week milestone (1 workout left for weekly target)
+ * 2) Concrete progression opportunity on today's planned exercises
+ */
+export function computePreWorkoutNudge(params: {
+  planDay?: PlanDay;
+  exercisesById: Map<string, Exercise>;
+  sessions: WorkoutSession[];
+  setLogs: SetLog[];
+  gymProfile?: GymProfile;
+  weeklyGymDone: number;
+  weeklyGymTarget: number;
+}): string | null {
+  const {
+    planDay,
+    exercisesById,
+    sessions,
+    setLogs,
+    gymProfile,
+    weeklyGymDone,
+    weeklyGymTarget,
+  } = params;
+
+  if (!planDay) return null;
+
+  if (weeklyGymTarget > 1 && weeklyGymDone === weeklyGymTarget - 1) {
+    return `Noch 1 Einheit bis zum Wochenziel (${weeklyGymDone}/${weeklyGymTarget}).`;
+  }
+
+  const sessionsById = new Map(sessions.map((s) => [s.id, s]));
+
+  for (const pe of planDay.exercises) {
+    if (pe.targetSets <= 0) continue;
+    const ex = exercisesById.get(pe.exerciseId);
+    if (!ex || ex.isBodyweight) continue;
+
+    // Find latest completed session logs for this exercise
+    const matching = setLogs.filter((l) => {
+      if (l.isDeleted || l.setType !== 'work' || l.exerciseId !== ex.id) return false;
+      const s = sessionsById.get(l.sessionId);
+      return Boolean(s && !s.isDeleted && s.type === 'gym' && s.completedAt);
+    });
+    if (matching.length === 0) continue;
+
+    let latestSessionId = matching[0].sessionId;
+    let latestDate = sessionsById.get(latestSessionId)?.dateUtc ?? '';
+    for (const l of matching) {
+      const d = sessionsById.get(l.sessionId)?.dateUtc ?? '';
+      if (d > latestDate) {
+        latestDate = d;
+        latestSessionId = l.sessionId;
+      }
+    }
+    const lastLogs = matching
+      .filter((l) => l.sessionId === latestSessionId)
+      .sort((a, b) => a.setIndex - b.setIndex);
+
+    const prevMaxWeight = Math.max(...lastLogs.map((l) => l.weightKg));
+    const plan = buildExerciseProgression({
+      planExercise: pe,
+      exercise: ex,
+      lastSessionWorkLogs: lastLogs,
+      gymProfile,
+      isDeload: false,
+    });
+    const nextMaxWeight = Math.max(...plan.sets.map((s) => s.weightKg));
+    if (nextMaxWeight > prevMaxWeight + 1e-6) {
+      return `Steigerung eingeplant: ${ex.name} auf ${formatKgDe(nextMaxWeight)} kg.`;
+    }
+  }
+
+  return null;
 }

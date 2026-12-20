@@ -990,6 +990,8 @@ export default function App() {
   const handleMovePlanDayForWeek = useCallback(
     async (planDayId: string, targetWeekday: number) => {
       if (!appData.settings) return;
+      const previousOverrides = appData.settings.weekScheduleOverrides;
+      const movedDay = appData.activePlanDays.find((d) => d.id === planDayId);
       const overrides = movePlanDayForWeek({
         planDayId,
         targetWeekday,
@@ -1000,8 +1002,17 @@ export default function App() {
         weekScheduleOverrides: overrides,
         updatedAt: nowIso(),
       });
+      if (movedDay) {
+        const wdLabel = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][targetWeekday] ?? '';
+        showUndo(`${movedDay.name} auf ${wdLabel} verschoben`, () => {
+          void db.settings.update('default', {
+            weekScheduleOverrides: previousOverrides,
+            updatedAt: nowIso(),
+          });
+        });
+      }
     },
-    [appData.settings, appData.activePlanDays]
+    [appData.settings, appData.activePlanDays, showUndo]
   );
 
   if (!seeded || !appData.isReady || !appData.settings) {

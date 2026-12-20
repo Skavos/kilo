@@ -1,6 +1,6 @@
-# Änderungsprotokoll & Evaluations-Checkliste (v2.1)
+# Änderungsprotokoll & Evaluations-Checkliste (v2.2)
 
-Dieses Dokument protokolliert alle Ausbaustufen (`v1.0` bis `v2.1`) auf Basis realer Praxistests und bietet eine strukturierte Prüf-Checkliste fürs Gym.
+Dieses Dokument protokolliert alle Ausbaustufen (`v1.0` bis `v2.2`) auf Basis realer Praxistests und bietet eine strukturierte Prüf-Checkliste fürs Gym.
 
 ---
 
@@ -89,6 +89,16 @@ Basierend auf dem ersten echten Praxistest wurden 7 gezielte Verbesserungen umge
 | **2. 3 Bottom-Tabs + Zahnrad oben rechts** | Einstellungen belegten permanent den 4. Bottom-Tab; BJJ-Felder waren dauerhaft aufgeklappt. | Bottom-Nav auf 3 Tabs (`Heute \| Pläne \| Fortschritt`) reduziert; Zahnrad-Icon oben rechts auf allen 3 Tabs öffnet Einstellungen mit `← Zurück`-Header; `Externe Belastung (z. B. BJJ)` als kompakte, eingeklappte Akkordeon-Zeile mit Inline-Switch. | `Layout.tsx`, `App.tsx`, `TodayView.tsx`, `PlansView.tsx`, `ProgressView.tsx`, `SettingsView.tsx` |
 | **3. Flexibler `Mo–So`-Wochenplan** | Horizontaler Pill-Slider wurde rechts abgeschnitten und zeigte nicht, wann Gym & BJJ diese Woche liegen. | Neues Modul `weekSchedule.ts` + `defaultWeekday`/`shortLabel` an `PlanDay` (Seed: `Mo OK 1`, `Di UK 1`, `Fr UK 2`, `Sa OK 2`; im Plan-Editor frei wählbar inkl. `Flexibel`). Vollbreiter `grid-cols-7`-Wochenstreifen auf „Heute“ mit 1-Tap-Auswahl, 1-Tap-`Verschieben` für die laufende Woche und Ruhetag-/BJJ-Status. | `domain.ts`, `seed.ts`, `weekSchedule.ts`, `planBuilder.ts`, `TodayView.tsx`, `PlansView.tsx`, `App.tsx` |
 | **4. Null horizontales Abschneiden** | `Oberkör…` auf „Heute“ und `+ Zusatzgew…` im Workout-`...`-Menü schnitten auf 360 px ab. | Workout-`...`-Menü als sauberes 2×2-Raster (`grid-cols-2`), `grid-cols-7`-Wochenstreifen, 0 `overflow-x-auto`-Leisten in der gesamten App. | `ExerciseCard.tsx`, `TodayView.tsx`, `PlansView.tsx`, `SettingsView.tsx` |
+
+---
+
+### Version 2.2 — SEEV-Präsenz-Feinschliff, Abschluss-Stats-Hero, Drag-&-Drop-Wochenplan & Nudging
+
+| Bereich | Problem in v2.1 | Lösung in v2.2 | Betroffene Dateien |
+| :--- | :--- | :--- | :--- |
+| **1. Abschluss-Hero statt „Nochmal trainieren“** | Nach einem abgeschlossenen Training dominierte noch der nächste Start-Block (`Weitere Einheit starten`), obwohl man fast nie zweimal am selben Tag trainiert. | Erledigte Tage zeigen einen motivierenden **Workout-Stats-Hero** (3 Kacheln: `Sätze`, `Übungen`, `+Gesteigert`/`Minuten`), einen ehrlichen datenbasierten Motivationssatz (Bestwert, Steigerung oder Wochenziel) und aufklappbare Übungen. Die nächste Einheit steht nur noch als ruhige 1-Zeilen-Vorschau darunter. | `weekSchedule.ts`, `TodayView.tsx` |
+| **2. Alle 7 Tage wählbar, Drag & Drop & BJJ nachtragen** | Im `Mo–So`-Streifen waren nur Gym-Tage klickbar; BJJ ließ sich auf vergangenen Tagen nicht direkt nachtragen; Verschieben ging nur über einen Extra-Tap. | Alle 7 Tage (`Mo–So`) sind frei wählbar inkl. `Heute`-Zurücksprung-Pill. Auf Ruhe-/BJJ-Tagen (vergangen & heute) lässt sich **BJJ für exakt dieses Datum mit 1 Tap nachtragen oder ändern**. Offene Gym-Tage lassen sich direkt per **Drag & Drop** (Touch & Maus, inkl. Undo) im Streifen verschieben/tauschen. | `weekSchedule.ts`, `TodayView.tsx`, `App.tsx` |
+| **3. SEEV-Häufigkeits-Kalibrierung & Nudging** | Seltene Optionen (`Deload`, `Stamm-Gym`-Text bei 1 Gym) beanspruchten zu viel visuelle Fläche; häufigste Workout-Targets (`kg`/`Wdh.`/`✓`) konnten noch griffiger sein. | `Stamm-Gym` im Header nur bei >1 Gym; `Deload`/`Verschieben` als ruhige Text-Aktionen (Ausnahme: Deload-Empfehlung); ehrlicher 1-Zeilen-Pre-Workout-Nudge (Wochenziel-Endspurt oder geplante Steigerung) + diskrete Wochen-Segmente in `Aktivität`. Im Workout: `48 px` Inputs (`18 px` Ziffern), `50×48 px` Check-Button mit feinem grünem Fokus auf dem nächsten Satz, Endspurt-Text (`Noch 2 Sätze`) und grüner Abschlussbutton erst bei 100 % Abschluss. Im `Kraftverlauf`: positives `%`-Delta in `#22C55E`. | `TodayView.tsx`, `ActiveWorkoutView.tsx`, `ExerciseCard.tsx`, `ProgressView.tsx` |
 
 ---
 

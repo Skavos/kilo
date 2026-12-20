@@ -261,8 +261,8 @@ export function ExerciseCard({
   );
 
   const gridColsClass = showWeightColumn
-    ? 'grid-cols-[36px_1fr_80px_72px_48px]'
-    : 'grid-cols-[36px_1fr_84px_48px]';
+    ? 'grid-cols-[34px_1fr_76px_68px_50px]'
+    : 'grid-cols-[34px_1fr_80px_50px]';
 
   return (
     <section aria-label={exercise.name} className="py-5 bg-[#0D0D0F]">
@@ -499,7 +499,7 @@ export function ExerciseCard({
 
       {/* Quiet Column Header: Satz | Vorher | [kg] | Wdh. (no checkmark icon in header) */}
       <div
-        className={`grid ${gridColsClass} items-center gap-2.5 px-4 pb-1.5 text-[13px] font-medium text-[#6E6E73]`}
+        className={`grid ${gridColsClass} items-center gap-2 px-4 pb-1.5 text-[13px] font-medium text-[#71717A]`}
       >
         <span>Satz</span>
         <span>Vorher</span>
@@ -848,7 +848,7 @@ function SetMatrixRow({
   const checkStyle = set.completed
     ? 'bg-[#22C55E]/[0.14] text-[#22C55E]'
     : isNextSet
-      ? 'bg-[#242429] text-[#F5F5F7] hover:bg-[#2E2E35]'
+      ? 'bg-[#242429] ring-1 ring-[#22C55E]/50 text-[#22C55E] hover:bg-[#2E2E35]'
       : isWarmup
         ? 'bg-[#18181B] text-[#71717A] hover:text-[#8E8E93]'
         : 'bg-[#18181B] text-[#8E8E93] hover:text-[#F5F5F7]';
@@ -857,8 +857,8 @@ function SetMatrixRow({
     <div>
       <div
         onClick={onFocusRow}
-        className={`grid ${gridColsClass} items-center gap-2.5 px-4 py-1 min-h-[54px] transition-colors ${
-          isSelected || isMenuOpen ? 'bg-[#1A1A1E]/40' : ''
+        className={`grid ${gridColsClass} items-center gap-2 px-4 py-1 min-h-[58px] transition-colors ${
+          isSelected || isMenuOpen ? 'bg-[#18181B]/50' : ''
         }`}
       >
         {/* Borderless native system set digit (tappable for type/delete strip) */}
@@ -915,7 +915,7 @@ function SetMatrixRow({
               e.currentTarget.select();
             }}
             onChange={(e) => onUpdateField('weightKg', e.target.value)}
-            className={`w-full min-h-[44px] px-2 rounded-lg border border-transparent focus:border-[#F5F5F7] focus:outline-none text-center text-[17px] font-semibold tabular-nums transition-colors ${inputSurface}`}
+            className={`w-full min-h-[48px] px-1.5 rounded-lg border border-transparent focus:border-[#22C55E] focus:outline-none text-center text-[18px] font-semibold tabular-nums transition-colors ${inputSurface}`}
           />
         )}
 
@@ -930,7 +930,7 @@ function SetMatrixRow({
             e.currentTarget.select();
           }}
           onChange={(e) => onUpdateField('reps', e.target.value)}
-          className={`w-full min-h-[44px] px-2 rounded-lg border border-transparent focus:border-[#F5F5F7] focus:outline-none text-center text-[17px] font-semibold tabular-nums transition-colors ${inputSurface}`}
+          className={`w-full min-h-[48px] px-1.5 rounded-lg border border-transparent focus:border-[#22C55E] focus:outline-none text-center text-[18px] font-semibold tabular-nums transition-colors ${inputSurface}`}
         />
 
         {/* 1-Tap Checkmark Button (quiet muted green tint when completed, salient on next set) */}
@@ -946,7 +946,7 @@ function SetMatrixRow({
               : `Satz ${set.setIndex} abhaken`
           }
           aria-pressed={set.completed}
-          className={`w-[48px] h-[44px] justify-self-end rounded-lg flex items-center justify-center active:scale-95 transition-all ${checkStyle}`}
+          className={`w-[50px] h-[48px] justify-self-end rounded-lg flex items-center justify-center active:scale-95 transition-all ${checkStyle}`}
         >
           <Check className="w-5 h-5" strokeWidth={set.completed ? 2.5 : 2} />
         </button>
