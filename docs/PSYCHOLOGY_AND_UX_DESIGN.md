@@ -77,7 +77,7 @@ Trainings-Apps scheitern bei erfahrenen Trainierenden selten an fehlender Grundm
   - *Nach erledigtem Training:* Da zweimaliges Training am selben Tag fast nie vorkommt, gehört der Hero den echten **Workout-Stats** (`Sätze`, `Übungen`, `+Gesteigert`/`Minuten`) samt ehrlichem Motivationssatz — der nächste Tag steht nur noch leise als 1-Zeilen-Ausblick darunter.
   - *Vor einem offenen Training:* Maximal 1 positiver, datenbasierter Nudge (Wochenziel-Endspurt `Noch 1 Einheit bis zum Wochenziel` oder konkrete geplante Gewichtssteigerung), diskrete Wochen-Segmente in `Aktivität` (Goal Gradient) und ruhige Text-Links für seltene Optionen (`Deload`, `Verschieben`).
   - *Im Active Workout:* Die am häufigsten genutzten Targets (`kg`, `Wdh.`, `✓`) sind am größten (`48–50 px`), genau EIN Fokus-Satz (chronologisch der erste offene Satz, Warm-ups inklusive) trägt einen `2px`-Streifen links und einen neutralen offenen Check-Button, jeder abgehakte Satz eine ruhig grüne Zeile mit grünem Haken, der Header zeigt im Endspurt grün `Noch 2 Sätze bis zum Abschluss`, und `Einheit abschließen` leuchtet erst bei 100 % Abschluss satt grün.
-- **Flach & ohne Box-in-Box:** Keine äußeren Rahmenkarten um Übungen im Workout, keine verstreuten `(i)`-Buttons (Begründungen stehen ruhig oben im 2×2-`...`-Menü der Übung), voll interaktiver `Mo–So`-Wochenstreifen mit Drag & Drop + BJJ-Nachtragen.
+- **Flach & ohne Box-in-Box:** Keine äußeren Rahmenkarten um Übungen im Workout, keine verstreuten `(i)`-Buttons (Begründungen stehen ruhig oben im 2×2-`...`-Menü der Übung), antippbarer `Mo–So`-Wochenstreifen + BJJ-Nachtragen; Verschieben nur über den Button „Verschieben“ (kein Drag & Drop).
 - **Eigengewicht ohne `0`-kg-Rauschen:** Bei reinen Eigengewichts-Übungen wird die `kg`-Spalte ausgeblendet und nur bei Bedarf über `+ Zusatzgewicht` eingeblendet.
 
 ### 3.2 C.R.A.P.-Regeln & Farbpalette (v2.1)
@@ -107,3 +107,9 @@ Trainings-Apps scheitern bei erfahrenen Trainierenden selten an fehlender Grundm
 - **Übungsnamen:** Muster „Übung [Variante] (Gerät)“, z. B. *Rudern sitzend (Kabel)*, *Seitheben (Kurzhantel)*. Zentrale Quelle: `src/db/exerciseNames.ts` (Seed, DB-Migration v3, Backup-Restore, FitNotes-Aliase). Vom Nutzer umbenannte Übungen bleiben unangetastet.
 - **Nächstes Training:** immer der nächste Tag im Plan – ein durchschaubarer Mechanismus, keine versteckte Umsortierung.
 - **Vorziehen:** wird nur angeboten, wenn gestern (oder heute) nicht dieselbe Körperregion trainiert wurde (gleiche Regel wie im Plan-Assistenten). Sonst steht dort ruhig: „Gestern schon Oberkörper trainiert – heute besser Pause.“
+
+## Wochenplan: einmal festlegen, nur bei Bedarf abweichen
+
+- **Normalfall:** Reihenfolge und Wochentage legst du einmal unter *Pläne* fest (Wenn-dann-Plan: feste Tage erhöhen die Umsetzung).
+- **Abweichen:** nur über den Button „Verschieben“. Er zeigt nur heute und die kommenden Tage dieser Woche, jeweils mit Belegung („UK 2“ / „frei“); ein belegter Tag wird getauscht. Kein Drag & Drop mehr (versteckte Geste, kleine Ziele, doppelter Weg).
+- **Verpasst = offen, nicht weg:** An einem Ruhetag zeigt *Heute* zuerst das älteste verpasste Training dieser Woche („Offen seit Di · Heute nachholen“), sofern es nicht dieselbe Körperregion wie gestern trifft. Mit der neuen Woche verfällt es still – keine Schuld, die sich aufstaut.

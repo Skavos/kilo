@@ -969,6 +969,24 @@ describe('Regression: Wochenstreifen, Plan-Assistent & Anlaufphase', () => {
     ];
     const sched3 = buildWeekSchedule({ planDays: days, sessions: fullWeek, settings: baseSettings(), now: sunday });
     expect(sched3.nextRecommendedPlanDay?.id).toBe('d-ok1');
+
+    // Missed = open, not gone: past plan days of this week without a session, oldest first
+    const wednesday = new Date(2026, 3, 8, 10, 0, 0);
+    const sched4 = buildWeekSchedule({
+      planDays: days,
+      sessions: [gymSession('m1', new Date(2026, 3, 6, 18, 0, 0), { planDayId: 'd-ok1' })],
+      settings: baseSettings(),
+      now: wednesday,
+    });
+    expect(sched4.missedPlanDaySlots.map((x) => `${x.weekdayLabel}:${x.planDay?.id}`)).toEqual(['Di:d-uk1']);
+    // Done on another day → not missed (only Mo's OK 1 is still open)
+    const sched5 = buildWeekSchedule({
+      planDays: days,
+      sessions: [gymSession('m2', new Date(2026, 3, 6, 18, 0, 0), { planDayId: 'd-uk1' })],
+      settings: baseSettings(),
+      now: wednesday,
+    });
+    expect(sched5.missedPlanDaySlots.map((x) => x.planDay?.id)).toEqual(['d-ok1']);
   });
 
   it('planBuilder: never back-to-back lower/upper days and no leg day right before a fixed external slot', () => {

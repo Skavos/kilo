@@ -47,6 +47,8 @@ export interface WeekScheduleSummary {
   flexiblePlanDays: PlanDay[];
   todayStatus: TodayStatusBanner;
   nextRecommendedPlanDay?: PlanDay;
+  /** Past plan days of this week that were not trained anywhere this week (oldest first). */
+  missedPlanDaySlots: WeekDaySlot[];
   effectiveWeekdayByPlanDayId: Map<string, number>;
 }
 
@@ -365,6 +367,9 @@ export function buildWeekSchedule(params: {
     flexiblePlanDays,
     todayStatus,
     nextRecommendedPlanDay,
+    missedPlanDaySlots: slots.filter(
+      (s) => s.isPast && s.planDay && !s.isPlanDayCompletedThisWeek
+    ),
     effectiveWeekdayByPlanDayId,
   };
 }

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -23,7 +23,6 @@ import {
   buildWeekSchedule,
   computeCompletedDayStats,
   computePreWorkoutNudge,
-  WEEKDAYS_MON_TO_SUN,
   type WeekDaySlot,
 } from '../../engine/weekSchedule';
 import {
@@ -57,13 +56,6 @@ interface TodayViewProps {
   onMovePlanDayForWeek: (planDayId: string, targetWeekday: number) => void;
   onSelectGymProfile: (gymProfileId: string) => void;
   onOpenSettings: () => void;
-}
-
-interface DragState {
-  planDayId: string;
-  sourceWeekday: number;
-  shortLabel: string;
-  hoverWeekday: number | null;
 }
 
 function formatTimeDe(iso?: string): string {
@@ -104,20 +96,6 @@ export function TodayView({
   const [showExerciseList, setShowExerciseList] = useState(false);
   const [showCompletedExercises, setShowCompletedExercises] = useState(false);
   const [showMovePicker, setShowMovePicker] = useState(false);
-
-  // Pointer-based Drag & Drop state for moving workouts inside the Mo–So strip (works on Touch + Mouse)
-  const [dragState, setDragState] = useState<DragState | null>(null);
-  const dragMetaRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    planDayId: string;
-    sourceWeekday: number;
-    shortLabel: string;
-    holdTimer: number | null;
-    isDragging: boolean;
-    justDropped: boolean;
-  } | null>(null);
 
   const weekSchedule = useMemo(
     () => buildWeekSchedule({ planDays, sessions, settings }),
@@ -210,6 +188,12 @@ export function TodayView({
     [sessions, setLogs, exercisesById]
   );
   const pullForwardClash = useMemo(() => findClash(nextGymDay), [findClash, nextGymDay]);
+  // Missed = open, not gone: oldest missed plan day of this week that fits today's recovery
+  const missedToday = useMemo(() => {
+    if (!isViewingToday) return undefined;
+    const slot = weekSchedule.missedPlanDaySlots.find((x) => x.planDay && !findClash(x.planDay));
+    return slot?.planDay ? { weekdayLabel: slot.weekdayLabel, planDay: slot.planDay } : undefined;
+  }, [isViewingToday, weekSchedule.missedPlanDaySlots, findClash]);
   const heroPullForwardClash = useMemo(
     () => (activeSlot.isFuture && !selectedFlexibleDay ? findClash(openPlanDay) : null),
     [findClash, activeSlot.isFuture, selectedFlexibleDay, openPlanDay]
@@ -247,139 +231,10 @@ export function TodayView({
     consistency.weeklyGymTarget,
   ]);
 
-  // Pointer Drag & Drop handlers on the 7-column Mo–So strip
-  const clearHoldTimer = () => {
-    if (dragMetaRef.current?.holdTimer !== null && dragMetaRef.current?.holdTimer !== undefined) {
-      window.clearTimeout(dragMetaRef.current.holdTimer);
-      dragMetaRef.current.holdTimer = null;
-    }
-  };
-
-  const handleSlotPointerDown = (
-    e: React.PointerEvent<HTMLButtonElement>,
-    slot: WeekDaySlot
-  ) => {
-    // Only uncompleted scheduled gym days can be dragged to another weekday
-    if (!slot.planDay || slot.isGymCompletedOnDate) return;
-    if (weekSchedule.slots.every((s) => s.isPast)) return;
-    const planDay = slot.planDay;
-    const isTouch = e.pointerType === 'touch';
-
-    const meta = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      planDayId: planDay.id,
-      sourceWeekday: slot.weekday,
-      shortLabel: slot.shortLabel,
-      holdTimer: null as number | null,
-      isDragging: false,
-      justDropped: false,
-    };
-
-    if (isTouch) {
-      meta.holdTimer = window.setTimeout(() => {
-        if (!dragMetaRef.current || dragMetaRef.current.pointerId !== e.pointerId) return;
-        dragMetaRef.current.isDragging = true;
-        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-          try {
-            navigator.vibrate(15);
-          } catch {
-            // ignore
-          }
-        }
-        setDragState({
-          planDayId: planDay.id,
-          sourceWeekday: slot.weekday,
-          shortLabel: slot.shortLabel,
-          hoverWeekday: slot.weekday,
-        });
-      }, 220);
-    }
-
-    dragMetaRef.current = meta;
-  };
-
-  const handleStripPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const meta = dragMetaRef.current;
-    if (!meta || meta.pointerId !== e.pointerId) return;
-
-    const dx = Math.abs(e.clientX - meta.startX);
-    const dy = Math.abs(e.clientY - meta.startY);
-
-    if (!meta.isDragging) {
-      // Cancel touch hold if user started scrolling
-      if (dy > 12) {
-        clearHoldTimer();
-        dragMetaRef.current = null;
-        return;
-      }
-      // On mouse/pen, initiate drag once moved horizontally > 10px
-      if (e.pointerType !== 'touch' && dx > 10) {
-        meta.isDragging = true;
-        setDragState({
-          planDayId: meta.planDayId,
-          sourceWeekday: meta.sourceWeekday,
-          shortLabel: meta.shortLabel,
-          hoverWeekday: meta.sourceWeekday,
-        });
-      } else {
-        return;
-      }
-    }
-
-    // Identify weekday cell under pointer
-    const targetEl = document.elementFromPoint(e.clientX, e.clientY);
-    const cell = targetEl?.closest<HTMLElement>('[data-weekday]');
-    const wdAttr = cell?.dataset.weekday;
-    const hoverWd = wdAttr !== undefined ? Number(wdAttr) : null;
-
-    setDragState((prev) =>
-      prev && prev.hoverWeekday !== hoverWd
-        ? { ...prev, hoverWeekday: hoverWd }
-        : prev
-    );
-  };
-
-  const finishDrag = (e: React.PointerEvent<HTMLDivElement>, cancelled = false) => {
-    const meta = dragMetaRef.current;
-    if (!meta || meta.pointerId !== e.pointerId) return;
-
-    clearHoldTimer();
-
-    if (!cancelled && meta.isDragging) {
-      const targetEl = document.elementFromPoint(e.clientX, e.clientY);
-      const cell = targetEl?.closest<HTMLElement>('[data-weekday]');
-      const wdAttr = cell?.dataset.weekday;
-      const dropWd = wdAttr !== undefined ? Number(wdAttr) : dragState?.hoverWeekday ?? null;
-
-      const destSlot =
-        dropWd !== null ? weekSchedule.slots.find((s) => s.weekday === dropWd) : undefined;
-      // Moving a workout into the past (or between two past days) is meaningless → blocked
-      if (dropWd !== null && dropWd !== meta.sourceWeekday && destSlot && !destSlot.isPast) {
-        onMovePlanDayForWeek(meta.planDayId, dropWd);
-        if (destSlot) {
-          setSelectedDateKey(destSlot.dateKey);
-          setSelectedFlexibleDayId(null);
-        }
-      }
-      meta.justDropped = true;
-      window.setTimeout(() => {
-        if (dragMetaRef.current) dragMetaRef.current.justDropped = false;
-      }, 60);
-    }
-
-    setDragState(null);
-    if (!meta.justDropped) {
-      dragMetaRef.current = null;
-    }
-  };
+  // Moving only makes sense if at least one other day (today or later) is left this week
+  const canMoveWithinWeek = weekSchedule.slots.filter((s) => !s.isPast).length > 1;
 
   const handleSelectSlot = (slot: WeekDaySlot) => {
-    if (dragMetaRef.current?.justDropped) {
-      dragMetaRef.current = null;
-      return;
-    }
     setSelectedDateKey(slot.dateKey);
     setSelectedFlexibleDayId(null);
     setShowMovePicker(false);
@@ -472,80 +327,47 @@ export function TodayView({
 
       {/* Interactive 7-Column Mo–So Week Strip + Hero Section */}
       <section aria-label="Wochenplan und Tagesansicht" className="px-4 py-5 border-b border-[#26262B] space-y-5">
-        {/* Week Strip Header: Drag hint OR quick "Heute" jump-back pill */}
+        {/* Week Strip Header: quick "Heute" jump-back pill */}
         <div className="space-y-2">
-          {(dragState || !isViewingToday) && (
-            <div className="flex items-center justify-between gap-2 min-h-[44px]">
-              {dragState ? (
-                <span className="text-[13px] text-[#F5F5F7] font-medium">
-                  {dragState.hoverWeekday !== null &&
-                  dragState.hoverWeekday !== dragState.sourceWeekday
-                    ? weekSchedule.slots.find((x) => x.weekday === dragState.hoverWeekday)?.isPast
-                      ? 'Nicht in die Vergangenheit verschiebbar'
-                      : `${dragState.shortLabel} auf ${DAY_OF_WEEK_LABELS[dragState.hoverWeekday]} loslassen`
-                    : `${dragState.shortLabel} auf anderen Tag ziehen…`}
-                </span>
-              ) : (
-                <span />
-              )}
-
-              {!isViewingToday && !dragState && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedDateKey(weekSchedule.todaySlot.dateKey);
-                    setSelectedFlexibleDayId(null);
-                    setShowMovePicker(false);
-                  }}
-                  className="min-h-[44px] px-3 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[14px] font-medium text-[#F5F5F7] inline-flex items-center gap-1.5 transition-colors"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Heute</span>
-                </button>
-              )}
+          {!isViewingToday && (
+            <div className="flex items-center justify-end gap-2 min-h-[44px]">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedDateKey(weekSchedule.todaySlot.dateKey);
+                  setSelectedFlexibleDayId(null);
+                  setShowMovePicker(false);
+                }}
+                className="min-h-[44px] px-3 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[14px] font-medium text-[#F5F5F7] inline-flex items-center gap-1.5 transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Heute</span>
+              </button>
             </div>
           )}
 
-          {/* 7-Column Mo–So Strip: ALL 7 days tappable; open gym days draggable */}
+          {/* 7-Column Mo–So Strip: tap a day to see it; moving happens via "Verschieben" */}
           <div
             role="list"
             aria-label="Wochenplan Montag bis Sonntag"
-            onPointerMove={handleStripPointerMove}
-            onPointerUp={(e) => finishDrag(e, false)}
-            onPointerCancel={(e) => finishDrag(e, true)}
-            className={`grid grid-cols-7 gap-1 select-none ${
-              dragState ? 'touch-none' : ''
-            }`}
+            className="grid grid-cols-7 gap-1 select-none"
           >
             {weekSchedule.slots.map((slot) => {
               const isSelected = !selectedFlexibleDay && activeSlot.dateKey === slot.dateKey;
-              const isDragSource =
-                dragState?.sourceWeekday === slot.weekday;
-              const isDropTarget =
-                dragState !== null &&
-                !slot.isPast &&
-                dragState.hoverWeekday === slot.weekday &&
-                dragState.sourceWeekday !== slot.weekday;
 
               return (
                 <button
                   key={slot.dateKey}
                   type="button"
-                  data-weekday={slot.weekday}
-                  onPointerDown={(e) => handleSlotPointerDown(e, slot)}
                   onClick={() => handleSelectSlot(slot)}
                   aria-current={slot.isToday ? 'date' : undefined}
                   aria-pressed={isSelected}
                   className={`min-h-[66px] py-2 px-0.5 rounded-xl flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 ${
-                    isDropTarget
-                      ? 'bg-[#22C55E]/[0.20] ring-2 ring-[#22C55E] scale-[1.03]'
-                      : isDragSource
-                        ? 'bg-[#18181B] opacity-45'
-                        : isSelected
-                          ? 'bg-[#22C55E]/[0.14] ring-1 ring-[#22C55E]'
-                          : slot.isToday
-                            ? 'bg-[#242429]'
-                            : 'bg-[#18181B]'
+                    isSelected
+                      ? 'bg-[#22C55E]/[0.14] ring-1 ring-[#22C55E]'
+                      : slot.isToday
+                        ? 'bg-[#242429]'
+                        : 'bg-[#18181B]'
                   }`}
                 >
                   <span className="inline-flex items-center gap-0.5 text-[12px] leading-none">
@@ -848,7 +670,7 @@ export function TodayView({
                   </span>
                 </button>
 
-                {!selectedFlexibleDay && !isViewingPast && (
+                {!selectedFlexibleDay && !isViewingPast && canMoveWithinWeek && (
                   <button
                     type="button"
                     aria-expanded={showMovePicker}
@@ -880,37 +702,37 @@ export function TodayView({
               </button>
             </div>
 
-            {/* 1-Tap Weekly Reschedule Picker (accessible fallback to Drag & Drop) */}
+            {/* Weekly reschedule picker: the one way to move a workout (today or later only) */}
             {showMovePicker && !isViewingPast && (
               <div className="p-3 rounded-xl bg-[#18181B] space-y-2.5">
                 <div className="text-[13px] text-[#A1A1AA]">
-                  Verschieben auf:
+                  Diese Woche verschieben auf (belegter Tag wird getauscht):
                 </div>
-                <div className="grid grid-cols-7 gap-1">
-                  {WEEKDAYS_MON_TO_SUN.map((wd) => {
-                    const isCurrent = openPlanDayWeekday === wd;
-                    const isPastDay = Boolean(
-                      weekSchedule.slots.find((x) => x.weekday === wd)?.isPast
-                    );
-                    return (
-                      <button
-                        key={wd}
-                        type="button"
-                        disabled={isPastDay}
-                        onClick={() => {
-                          onMovePlanDayForWeek(openPlanDay.id, wd);
-                          const dest = weekSchedule.slots.find((s) => s.weekday === wd);
-                          if (dest) setSelectedDateKey(dest.dateKey);
-                          setShowMovePicker(false);
-                        }}
-                        className={`min-h-[44px] rounded-lg text-[13px] font-semibold transition-colors disabled:opacity-35 ${
-                          isCurrent ? 'seg-on' : 'bg-[#242429] text-[#F5F5F7] hover:bg-[#2E2E35]'
-                        }`}
-                      >
-                        {DAY_OF_WEEK_LABELS[wd]}
-                      </button>
-                    );
-                  })}
+                <div className="flex gap-1">
+                  {weekSchedule.slots
+                    .filter((slot) => !slot.isPast)
+                    .map((slot) => {
+                      const isCurrent = openPlanDayWeekday === slot.weekday;
+                      return (
+                        <button
+                          key={slot.dateKey}
+                          type="button"
+                          onClick={() => {
+                            onMovePlanDayForWeek(openPlanDay.id, slot.weekday);
+                            setSelectedDateKey(slot.dateKey);
+                            setShowMovePicker(false);
+                          }}
+                          className={`flex-1 min-w-0 min-h-[52px] rounded-lg flex flex-col items-center justify-center gap-1 transition-colors ${
+                            isCurrent ? 'seg-on' : 'bg-[#242429] text-[#F5F5F7] hover:bg-[#2E2E35]'
+                          }`}
+                        >
+                          <span className="text-[13px] font-semibold leading-none">{slot.weekdayLabel}</span>
+                          <span className="text-[11px] text-[#A1A1AA] leading-none truncate max-w-full px-0.5">
+                            {slot.planDay ? slot.shortLabel : 'frei'}
+                          </span>
+                        </button>
+                      );
+                    })}
                 </div>
               </div>
             )}
@@ -985,36 +807,57 @@ export function TodayView({
               />
             )}
 
-            {/* Next upcoming Gym session ready to pull forward calmly (never on past days) */}
-            {nextGymDay && !isViewingPast && (
+            {/* Rest-day card: a missed workout of this week comes first ("offen, nicht weg"),
+                otherwise the next plan day. Same body region as yesterday → no button, plain reason. */}
+            {missedToday ? (
               <div className="rounded-xl bg-[#18181B] p-4 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-[13px] text-[#A1A1AA]">
-                    Nächstes Training
-                    {nextGymWeekday !== undefined
-                      ? ` · ${DAY_OF_WEEK_LABELS[nextGymWeekday]}`
-                      : ''}
-                  </div>
+                  <div className="text-[13px] text-[#A1A1AA]">Offen seit {missedToday.weekdayLabel}</div>
                   <div className="text-[16px] font-semibold text-[#F5F5F7] truncate mt-0.5">
-                    {nextGymDay.name}
+                    {missedToday.planDay.name}
                   </div>
-                  {pullForwardClash && (
-                    <div className="text-[13px] text-[#A1A1AA] mt-1">
-                      {clashHint(pullForwardClash)}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onStartWorkout(missedToday.planDay, false)}
+                  className="min-h-[44px] px-3.5 rounded-lg btn-secondary text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                >
+                  <span>Heute nachholen</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              nextGymDay &&
+              !isViewingPast && (
+                <div className="rounded-xl bg-[#18181B] p-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[13px] text-[#A1A1AA]">
+                      Nächstes Training
+                      {nextGymWeekday !== undefined
+                        ? ` · ${DAY_OF_WEEK_LABELS[nextGymWeekday]}`
+                        : ''}
                     </div>
+                    <div className="text-[16px] font-semibold text-[#F5F5F7] truncate mt-0.5">
+                      {nextGymDay.name}
+                    </div>
+                    {pullForwardClash && (
+                      <div className="text-[13px] text-[#A1A1AA] mt-1">
+                        {clashHint(pullForwardClash)}
+                      </div>
+                    )}
+                  </div>
+                  {!pullForwardClash && (
+                    <button
+                      type="button"
+                      onClick={() => onStartWorkout(nextGymDay, false)}
+                      className="min-h-[44px] px-3.5 rounded-lg btn-secondary text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                    >
+                      <span>Vorziehen</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
                   )}
                 </div>
-                {!pullForwardClash && (
-                  <button
-                    type="button"
-                    onClick={() => onStartWorkout(nextGymDay, false)}
-                    className="min-h-[44px] px-3.5 rounded-lg btn-secondary text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors"
-                  >
-                    <span>Vorziehen</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
+              )
             )}
           </div>
         )}
