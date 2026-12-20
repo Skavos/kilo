@@ -133,7 +133,7 @@ export function analyzeExerciseTrend(
         latestE1rm: latest.bestE1rm,
         deltaE1rmPct: deltaPct,
         message:
-          'Ermüdungs-Regression erkannt: e1RM stagniert/fällt bei gleichzeitig sinkender RIR. Ein gezielter 1-Tap-Deload kann die Leistungsfähigkeit wiederherstellen.',
+          'Leistung sinkt trotz höherer Anstrengung (weniger RIR). Ein Deload kann die Erholung beschleunigen.',
         suggestDeload: true,
       };
     }
@@ -156,7 +156,7 @@ export function analyzeExerciseTrend(
         points,
         latestE1rm: latest.bestE1rm,
         deltaE1rmPct: deltaPct,
-        message: `Reiz-Plateau über ${windowSize} Einheiten bei stabiler RIR: Prüfe +2 Wochensätze für diese Muskelgruppe, einen Wdh.-Bereichswechsel oder eine Übungsvariation.`,
+        message: `Seit ${windowSize} Einheiten unverändert bei gleicher RIR. Probiere +2 Wochensätze, einen anderen Wdh.-Bereich oder eine andere Übung.`,
         suggestDeload: false,
       };
     }
@@ -195,8 +195,8 @@ export function generateSilverLinings(params: {
 
   if (session.isDeload) {
     highlights.push({
-      headline: 'Gezielter Deload sauber abgeschlossen',
-      detail: `${workLogs.length} kontrollierte Arbeitssätze – Technik gefestigt und Ermüdung abgebaut.`,
+      headline: 'Deload sauber abgeschlossen',
+      detail: `${workLogs.length} kontrollierte Sätze – Technik gefestigt und Ermüdung abgebaut.`,
     });
   }
 
@@ -224,8 +224,8 @@ export function generateSilverLinings(params: {
       const histBestE1rm = Math.max(...prevLogs.map((l) => l.e1rmEst || calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir)));
       if (curBestE1rm > histBestE1rm + 0.4) {
         highlights.push({
-          headline: `Neuer e1RM-Bestwert bei ${ex.name}`,
-          detail: `${formatKgDe(curBestE1rm)} kg geschätztes 1RM (vorher ${formatKgDe(histBestE1rm)} kg).`,
+          headline: `Neuer Bestwert bei ${ex.name}`,
+          detail: `Geschätztes 1RM: ${formatKgDe(curBestE1rm)} kg (vorher ${formatKgDe(histBestE1rm)} kg).`,
         });
         continue;
       }
@@ -244,7 +244,7 @@ export function generateSilverLinings(params: {
         const diff = Number((curMaxWeight - lastMaxWeight).toFixed(2));
         highlights.push({
           headline: `+${formatKgDe(diff)} kg bei ${ex.name}`,
-          detail: `Arbeitslast auf ${formatKgDe(curMaxWeight)} kg gesteigert.`,
+          detail: `Gewicht auf ${formatKgDe(curMaxWeight)} kg gesteigert.`,
         });
       } else if (curMaxWeight === lastMaxWeight && curTotalReps > lastTotalReps) {
         const repDiff = curTotalReps - lastTotalReps;
@@ -274,8 +274,8 @@ export function generateSilverLinings(params: {
       vol.sets <= 16
     ) {
       highlights.push({
-        headline: `${vol.muscle}-Volumen im Zielkorridor`,
-        detail: `${vol.sets.toFixed(1).replace('.', ',')} fraktionale Sätze in den letzten 7 Tagen (Ziel: 10–16).`,
+        headline: `${vol.muscle}-Volumen im Ziel`,
+        detail: `${vol.sets.toFixed(1).replace('.', ',')} Sätze in den letzten 7 Tagen (Ziel: 10–16).`,
       });
       break;
     }
@@ -285,7 +285,7 @@ export function generateSilverLinings(params: {
   if (highlights.length === 0) {
     highlights.push({
       headline: 'Einheit sauber durchgezogen',
-      detail: `${workLogs.length} Arbeitssätze vollständig dokumentiert und gespeichert.`,
+      detail: `${workLogs.length} Arbeitssätze gespeichert.`,
     });
   }
 

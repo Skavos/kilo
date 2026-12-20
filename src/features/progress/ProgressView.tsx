@@ -225,7 +225,7 @@ export function ProgressView({
               {selectedExercise?.isBodyweight &&
               (!selectedTrend || selectedTrend.points.length === 0) ? (
                 <p className="text-[14px] text-[#8E8E93]">
-                  Eigengewicht-Übung – Fortschritt läuft direkt über mehr Wiederholungen.
+                  Eigengewicht – Fortschritt über mehr Wiederholungen.
                 </p>
               ) : selectedTrend && selectedTrend.points.length > 0 ? (
                 <div className="space-y-4">
@@ -368,7 +368,9 @@ export function ProgressView({
                                     )}
                                   </span>
                                   <span className="text-[#8E8E93] tabular-nums shrink-0">
-                                    {l.weightKg > 0 ? `${formatKgDe(l.weightKg)} kg` : 'BW'} × {l.reps}
+                                    {l.weightKg > 0
+                                      ? `${formatKgDe(l.weightKg)} kg × ${l.reps}`
+                                      : `${l.reps} Wdh.`}
                                     {l.rir !== undefined ? ` · RIR ${l.rir}` : ''}
                                   </span>
                                 </div>

@@ -99,7 +99,7 @@ export function evaluateRecoveryStatus(params: {
         id: `leg-before-ext-${upcomingSlot.dayOfWeek}`,
         title: `Schwerer Beintag vor ${settings.externalLoadLabel} (${dayLabel} ${upcomingSlot.timeLabel})`,
         detail:
-          'Für frische Beine auf der Matte kannst du heute einen Oberkörper-Tag vorziehen oder 1 RIR Puffer lassen.',
+          'Für frische Beine heute lieber Oberkörper vorziehen oder 1 Wdh. Reserve mehr lassen.',
       });
     }
   }
@@ -110,7 +110,7 @@ export function evaluateRecoveryStatus(params: {
       id: 'recent-hard-external',
       title: `Hartes ${settings.externalLoadLabel}-Sparring in den letzten 24 h`,
       detail:
-        'Bei Bedarf schlägt Tauschen heute bevorzugt griffschonende Alternativen vor.',
+        'Unter „Tauschen“ werden heute bevorzugt griffschonende Übungen vorgeschlagen.',
     });
   }
 

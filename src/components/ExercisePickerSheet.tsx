@@ -202,7 +202,7 @@ export function ExercisePickerSheet({
                 autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="z. B. Chest Press Gym80"
+                placeholder="z. B. Brustpresse"
                 className="w-full min-h-[46px] px-3 rounded-lg bg-[#242429] border border-transparent text-[15px] text-[#F5F5F7] placeholder:text-[#6E6E73] focus:outline-none focus:border-[#F5F5F7]"
               />
             </div>

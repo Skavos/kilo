@@ -177,14 +177,14 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="z. B. Chest Press Gym80"
+              placeholder="z. B. Brustpresse"
               className="w-full min-h-[46px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[15px] text-[#F5F5F7] placeholder:text-[#6E6E73] focus:outline-none"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[13px] text-[#8E8E93] tabular-nums">
-              2. Hauptmuskel (1,0) & optionale Hilfsmuskeln (je 0,5)
+            <label className="block text-[13px] text-[#8E8E93]">
+              2. Hauptmuskel & optionale Hilfsmuskeln
             </label>
             <select
               value={primaryMuscle}
@@ -302,7 +302,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                 type="text"
                 value={customStepsInput}
                 onChange={(e) => setCustomStepsInput(e.target.value)}
-                placeholder="Optional explizite Stufen, z. B. 8.75, 13.75, 16.25"
+                placeholder="Feste Gewichtsstufen, z. B. 8,75, 13,75, 16,25"
                 className="w-full min-h-[44px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[14px] text-[#F5F5F7] tabular-nums placeholder:text-[#6E6E73] focus:outline-none"
               />
               <input
@@ -310,7 +310,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                 inputMode="decimal"
                 value={maxWeightInput}
                 onChange={(e) => setMaxWeightInput(e.target.value)}
-                placeholder="Optional Gerätelimit max. kg, z. B. 105"
+                placeholder="Maximalgewicht (optional), z. B. 105 kg"
                 className="w-full min-h-[44px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[14px] text-[#F5F5F7] tabular-nums placeholder:text-[#6E6E73] focus:outline-none"
               />
             </div>

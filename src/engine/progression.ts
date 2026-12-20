@@ -148,7 +148,7 @@ function formatPrevSet(log?: SetLog, isBodyweight?: boolean): string {
   if (!log) return '—';
   const rirPart = log.rir !== undefined ? ` @${log.rir}` : '';
   if (isBodyweight && log.weightKg === 0) {
-    return `BW × ${log.reps}${rirPart}`;
+    return `${log.reps} Wdh.${rirPart}`;
   }
   return `${formatKgDe(log.weightKg)} × ${log.reps}${rirPart}`;
 }
@@ -211,15 +211,15 @@ export function buildExerciseProgression(params: {
       targetRir: effectiveTargetRir,
       previousLabel: '—',
       reason: isDeload
-        ? `Deload-Start: −10 % Last und +2 RIR (Satzumfang halbiert).`
-        : `Erststart nach Planvorgabe (${planExercise.repMin}–${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir}).`,
+        ? 'Deload: halbe Sätze, −10 % Gewicht, +2 RIR.'
+        : `Start nach Plan (${planExercise.repMin}–${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir}).`,
     }));
 
     return {
       sets,
       summaryExplanation: isDeload
-        ? `Deload aktiv: ${targetSets} Arbeitssätze mit ca. −10 % Last und Ziel-RIR ${effectiveTargetRir}.`
-        : `Noch keine Historie für ${exercise.name} – Start mit Planvorgabe (${exercise.isBodyweight && startWeight === 0 ? 'Eigengewicht' : `${formatKgDe(startWeight)} kg`}, ${planExercise.repMin}–${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir}).`,
+        ? `Deload: ${targetSets} Arbeitssätze, ca. −10 % Gewicht, Ziel-RIR ${effectiveTargetRir}.`
+        : `Erste Einheit – Start nach Plan (${exercise.isBodyweight && startWeight === 0 ? 'Eigengewicht' : `${formatKgDe(startWeight)} kg`}, ${planExercise.repMin}–${planExercise.repMax} Wdh.).`,
     };
   }
 
@@ -241,12 +241,12 @@ export function buildExerciseProgression(params: {
       reps: deloadReps,
       targetRir: effectiveTargetRir,
       previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-      reason: `Deload: −50 % Sätze, −10 % Last (${formatKgDe(deloadWeight)} kg) @ ${effectiveTargetRir} RIR.`,
+      reason: `Deload: −50 % Sätze, −10 % Gewicht (${formatKgDe(deloadWeight)} kg) · RIR ${effectiveTargetRir}.`,
     }));
 
     return {
       sets,
-      summaryExplanation: `Deload-Modus: ${targetSets} von ${rawTargetSets} Sätzen, ca. −10 % Last und +2 RIR zur Ermüdungsreduktion.`,
+      summaryExplanation: `Deload: ${targetSets} von ${rawTargetSets} Sätzen, ca. −10 % Gewicht und +2 RIR.`,
     };
   }
 
@@ -282,7 +282,7 @@ export function buildExerciseProgression(params: {
 
     return {
       sets,
-      summaryExplanation: `Reine Eigengewicht-Übung (0 kg): Steuerung über Wiederholungen im Zielkorridor ${planExercise.repMin}–${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir}.`,
+      summaryExplanation: `Eigengewicht: Steigerung über Wiederholungen (${planExercise.repMin}–${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir}).`,
     };
   }
 
@@ -540,7 +540,7 @@ export function buildExerciseProgression(params: {
     summaryExplanation:
       hitRirAutoLimit && maxWeight !== undefined
         ? formatEquipmentLimitMessage(maxWeight)
-        : `RIR-Autoregulation (±3 % pro RIR-Abweichung vom Ziel ${planExercise.targetRir} RIR), gerundet auf reale Geräteschritte.`,
+        : `Gewicht wird nach RIR angepasst (±3 % pro Stufe Abweichung vom Ziel RIR ${planExercise.targetRir}).`,
   };
 }
 

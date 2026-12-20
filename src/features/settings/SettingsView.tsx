@@ -142,7 +142,7 @@ export function SettingsView({
       json,
       'application/json;charset=utf-8'
     );
-    setStatusFeedback('JSON-Backup gespeichert.');
+    setStatusFeedback('Backup gespeichert.');
   };
 
   const handleExportCsv = async () => {
@@ -229,7 +229,7 @@ export function SettingsView({
       {/* Weekly Gym Target (always directly visible at top) */}
       <section className="px-4 py-5 space-y-3">
         <h2 className="text-[16px] font-semibold text-[#F5F5F7]">
-          Wochenziel (Gym)
+          Wochenziel
         </h2>
         <div className="grid grid-cols-5 gap-2">
           {[2, 3, 4, 5, 6].map((target) => (
@@ -260,7 +260,7 @@ export function SettingsView({
           >
             <div className="min-w-0">
               <div className="text-[16px] font-semibold text-[#F5F5F7] truncate">
-                Externe Belastung (z. B. BJJ)
+                Weitere Sportart (z. B. BJJ)
               </div>
               <div className="text-[13px] text-[#8E8E93] truncate mt-0.5">
                 {externalSummary}
@@ -441,7 +441,7 @@ export function SettingsView({
           <div className="pb-5 pt-1 space-y-3">
             <div className="divide-y divide-[#26262B] border-t border-[#26262B]">
               <ToggleRow
-                title="Audio-Ping bei Pausenende"
+                title="Ton bei Pausenende"
                 checked={settings.soundEnabled}
                 onToggle={() => {
                   const next = !settings.soundEnabled;
@@ -653,7 +653,7 @@ export function SettingsView({
               Daten & Backup
             </div>
             <div className="text-[13px] text-[#8E8E93] truncate mt-0.5">
-              FitNotes-CSV · JSON-Backup · CSV-Export
+              FitNotes-Import · Backup · CSV-Export
             </div>
           </div>
           {openSection === 'data' ? (
@@ -680,7 +680,7 @@ export function SettingsView({
                 onClick={() => void handleExportJson()}
                 className="min-h-[46px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[14px] font-medium text-[#F5F5F7] flex items-center justify-between transition-colors"
               >
-                <span>JSON-Backup</span>
+                <span>Backup speichern</span>
                 <Download className="w-4 h-4 text-[#8E8E93]" />
               </button>
 
@@ -695,7 +695,7 @@ export function SettingsView({
             </div>
 
             <label className="w-full min-h-[46px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[14px] font-medium text-[#8E8E93] hover:text-[#F5F5F7] flex items-center justify-between cursor-pointer transition-colors">
-              <span>JSON-Backup wiederherstellen</span>
+              <span>Backup wiederherstellen</span>
               <Upload className="w-4 h-4" />
               <input
                 type="file"

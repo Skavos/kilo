@@ -83,7 +83,7 @@ export function PlanWizardModal({
         {!preview ? (
           <div className="space-y-4">
             <p className="text-[14px] leading-relaxed text-[#8E8E93]">
-              Erzeugt einen neuen, zusätzlichen Dauerplan — dein bestehender Plan bleibt gespeichert.{' '}
+              Erstellt einen neuen Plan. Bestehende Pläne bleiben erhalten.{' '}
               {excludedCount > 0 && (
                 <span className="tabular-nums">
                   Deine {excludedCount} ausgeschlossene
@@ -126,7 +126,7 @@ export function PlanWizardModal({
 
             <div className="space-y-1.5">
               <span className="block text-[13px] text-[#8E8E93]">
-                Geräte-Präferenz
+                Geräte
               </span>
               <div className="grid grid-cols-3 gap-2">
                 {(
@@ -161,7 +161,7 @@ export function PlanWizardModal({
                   className="mt-0.5 accent-[#22C55E] w-4 h-4"
                 />
                 <span className="text-[14px] text-[#F5F5F7] leading-relaxed">
-                  {settings.externalLoadLabel}-Termine berücksichtigen (griffschonende Varianten & kluge OK/UK-Abfolge)
+                  {settings.externalLoadLabel}-Termine berücksichtigen (griffschonende Übungen & passende Tagesfolge)
                 </span>
               </label>
             )}

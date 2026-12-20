@@ -85,7 +85,7 @@ export function findSwapCandidates(params: {
       if (lastPerf) {
         tags.push(lastPerf);
       } else if (hasHistory) {
-        tags.push('Historie vorhanden');
+        tags.push('Schon trainiert');
       } else if (!preferLowGrip && ex.sfrTier === 'high') {
         tags.push('Weniger Ermüdung');
       }

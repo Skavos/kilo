@@ -169,7 +169,7 @@ export function ActiveWorkoutView({
                 setOverflowOpen((prev) => !prev);
                 setConfirmDiscard(false);
               }}
-              aria-label="Workout-Menü"
+              aria-label="Trainingsmenü"
               aria-expanded={overflowOpen}
               className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-lg text-[#8E8E93] hover:text-[#F5F5F7]"
             >
@@ -333,7 +333,7 @@ export function ActiveWorkoutView({
       {showAddExercise && (
         <ExercisePickerSheet
           title="Übung hinzufügen"
-          subtitle="Wird nur dieser laufenden Einheit hinzugefügt (Stammplan bleibt unverändert)."
+          subtitle="Gilt nur für heute – dein Plan bleibt unverändert."
           exercises={exercises}
           onSelectExercise={onAddAdHocExercise}
           onClose={() => setShowAddExercise(false)}

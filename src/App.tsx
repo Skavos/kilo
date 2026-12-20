@@ -196,11 +196,11 @@ export default function App() {
     const labels = new Map<string, string>();
     for (const [exId, { log }] of bestByEx.entries()) {
       const ex = appData.exercisesById.get(exId);
-      const loadLabel =
+      const label =
         ex?.isBodyweight && log.weightKg === 0
-          ? 'BW'
-          : `${formatKgDe(log.weightKg)} kg`;
-      labels.set(exId, `zuletzt ${loadLabel} × ${log.reps}`);
+          ? `zuletzt ${log.reps} Wdh.`
+          : `zuletzt ${formatKgDe(log.weightKg)} kg × ${log.reps}`;
+      labels.set(exId, label);
     }
     return labels;
   }, [appData.setLogs, appData.sessionsById, appData.exercisesById]);
@@ -833,7 +833,7 @@ export default function App() {
       }
     });
 
-    showUndo('Workout verworfen', () => {
+    showUndo('Training verworfen', () => {
       const restoreTs = nowIso();
       setActiveWorkout(prevSnapshot);
       void db.transaction('rw', [db.workoutSessions, db.setLogs], async () => {

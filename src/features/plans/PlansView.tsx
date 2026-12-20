@@ -361,7 +361,7 @@ export function PlansView({
             [
               { id: 'plan', label: 'Plan' },
               { id: 'exercises', label: 'Übungen' },
-              { id: 'gyms', label: 'Gyms' },
+              { id: 'gyms', label: 'Studios' },
             ] as { id: PlansSubTab; label: string }[]
           ).map((tab) => (
             <button
@@ -833,7 +833,7 @@ export function PlansView({
                   Gespeicherte Pläne
                 </h2>
                 <p className="text-[13px] text-[#8E8E93] mt-0.5">
-                  Wechseln überschreibt keinen bestehenden Plan.
+                  Bestehende Pläne bleiben erhalten.
                 </p>
               </div>
               <button
@@ -977,7 +977,7 @@ export function PlansView({
       {pickerDay && (
         <ExercisePickerSheet
           title={`Übung zu ${pickerDay.name}`}
-          subtitle="Aus der Bibliothek wählen oder direkt eine eigene Übung erstellen."
+          subtitle="Übung wählen oder neu erstellen."
           exercises={exercises}
           onSelectExercise={(ex) => void handleAddExerciseToDay(pickerDay, ex)}
           onClose={() => setPickerDay(null)}
@@ -1001,7 +1001,7 @@ export function PlansView({
                 Neue Reihenfolge · {orderPreview.dayName}
               </h3>
               <p className="text-[13px] text-[#8E8E93] mt-1">
-                Schwere Verbundübungen zuerst, Isolationen danach, Core am Ende.
+                Schwere Grundübungen zuerst, Isolationen danach, Bauch am Ende.
               </p>
             </div>
             <ol className="space-y-1.5 max-h-64 overflow-y-auto">

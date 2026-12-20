@@ -823,7 +823,7 @@ export function TodayView({
             {showMovePicker && (
               <div className="p-3 rounded-xl bg-[#18181B] space-y-2.5">
                 <div className="text-[13px] text-[#8E8E93]">
-                  {openPlanDay.name} diese Woche verschieben auf (oder oben ziehen):
+                  Verschieben auf:
                 </div>
                 <div className="grid grid-cols-7 gap-1">
                   {WEEKDAYS_MON_TO_SUN.map((wd) => {
@@ -905,7 +905,7 @@ export function TodayView({
               )}
               {!activeSlot.externalSlot && !activeSlot.isExternalCompleted && (
                 <p className="text-[15px] text-[#8E8E93]">
-                  Kein Krafttraining geplant — Regeneration gehört zum Fortschritt.
+                  Regeneration gehört zum Fortschritt.
                 </p>
               )}
             </div>
@@ -964,7 +964,7 @@ export function TodayView({
           ? 'Ausgefallen'
           : isAltActive
             ? altLabel
-            : 'Standard eingeplant';
+            : 'Eingeplant';
 
         return (
           <section
@@ -1069,7 +1069,7 @@ export function TodayView({
             <div className="text-[14px] text-[#8E8E93] tabular-nums pt-1">
               28 Tage · {consistency.last28DaysGym}/{consistency.expected28DaysGym}
               {consistency.pausedDaysInWindow > 0 &&
-                ` · ${consistency.pausedDaysInWindow} T. Pause`}
+                ` · ${consistency.pausedDaysInWindow} Tage Pause`}
             </div>
           </div>
         </div>

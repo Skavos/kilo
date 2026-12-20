@@ -89,7 +89,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
           <div className="inline-flex items-center gap-2">
             <FileUp className="w-4 h-4 text-[#F5F5F7]" />
             <h2 className="text-[18px] font-semibold text-[#F5F5F7]">
-              FitNotes-CSV-Import
+              FitNotes-Import
             </h2>
           </div>
           <button
@@ -119,11 +119,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
         ) : !parsed ? (
           <div className="space-y-3.5">
             <p className="text-[14px] leading-relaxed text-[#8E8E93]">
-              Importiert FitNotes-Exporte (
-              <span className="text-[#F5F5F7]">
-                Date,Exercise,Category,Weight,Weight Unit,Reps,…
-              </span>
-              ), rechnet lbs automatisch in kg um und erkennt potenzielle Aufwärmsätze (&lt; 75 % des Arbeitsgewichts).
+              Importiert FitNotes-Exporte, rechnet Pfund (lbs) automatisch in kg um und erkennt Aufwärmsätze.
             </p>
 
             <label className="w-full min-h-[52px] px-4 rounded-xl bg-[#242429] border border-dashed border-[#6E6E73] hover:border-[#F5F5F7] text-[15px] font-medium text-[#F5F5F7] flex items-center justify-center gap-2 cursor-pointer transition-colors">
@@ -139,7 +135,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
 
             <div className="space-y-1.5">
               <label className="text-[13px] text-[#8E8E93]">
-                Oder CSV-Text direkt einfügen:
+                Oder Text direkt einfügen:
               </label>
               <textarea
                 rows={4}
@@ -160,7 +156,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
               onClick={() => analyzeCsv(csvText)}
               className="w-full min-h-[50px] rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] disabled:opacity-40 transition-colors"
             >
-              CSV analysieren
+              Prüfen
             </button>
           </div>
         ) : (

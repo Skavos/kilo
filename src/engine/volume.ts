@@ -183,7 +183,7 @@ export function computePlanVolumeCheck(
           muscle,
           fractionalSets: fractional,
           directSets: counts.direct,
-          message: `${day.name}: ${muscle} stapelt ${fractional.toString().replace('.', ',')} fraktionale Sätze (${counts.direct} direkt) in einer Einheit (> 11). Aufteilen kann die Satzqualität verbessern.`,
+          message: `${day.name}: Sehr viele Sätze für ${muscle} (${fractional.toString().replace('.', ',')} in einer Einheit). Aufteilen kann die Qualität verbessern.`,
         });
       }
     }

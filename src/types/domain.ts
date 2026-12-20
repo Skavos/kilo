@@ -229,7 +229,7 @@ export interface ActiveWorkoutState {
 
 export const MOVEMENT_PATTERN_LABELS: Record<MovementPattern, string> = {
   squat: 'Kniebeuge-Muster',
-  hinge: 'Hüftstreckung (Hinge)',
+  hinge: 'Hüftstreckung',
   horizontal_push: 'Horizontal Drücken',
   horizontal_pull: 'Horizontal Ziehen',
   vertical_push: 'Vertikal Drücken',
@@ -237,12 +237,12 @@ export const MOVEMENT_PATTERN_LABELS: Record<MovementPattern, string> = {
   isolation_arm: 'Arm-Isolation',
   isolation_leg: 'Bein-Isolation',
   isolation_shoulder: 'Schulter-Isolation',
-  core: 'Core / Rumpf',
+  core: 'Bauch & Rumpf',
 };
 
 export const PROGRESSION_MODE_LABELS: Record<ProgressionMode, string> = {
   standard_dp: 'Alle Sätze voll → +kg',
-  dynamic_dp: 'Satzweise steigern (DDP)',
+  dynamic_dp: 'Satzweise steigern',
   rir_auto: 'Nach RIR anpassen',
 };
 

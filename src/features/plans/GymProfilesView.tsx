@@ -77,7 +77,7 @@ export function GymProfilesView({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[14px] text-[#8E8E93]">
-          Geräteverfügbarkeit, reale Gewichtsstufen & Gerätelimits je Studio.
+          Geräte, Gewichtsstufen und Limits je Studio.
         </p>
         <button
           type="button"
@@ -85,7 +85,7 @@ export function GymProfilesView({
           className="min-h-[42px] px-3.5 rounded-lg bg-[#242429] hover:bg-[#2C2C32] text-[#F5F5F7] text-[14px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors"
         >
           <Plus className="w-4 h-4" />
-          Neues Gym
+          Neues Studio
         </button>
       </div>
 
@@ -101,7 +101,7 @@ export function GymProfilesView({
               required
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="z. B. Homegym oder Studio Nord"
+              placeholder="z. B. Studio Nord oder Zuhause"
               className="w-full min-h-[46px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[15px] text-[#F5F5F7] placeholder:text-[#6E6E73] focus:outline-none"
             />
           </div>
@@ -109,7 +109,7 @@ export function GymProfilesView({
             type="submit"
             className="w-full min-h-[48px] rounded-xl bg-[#22C55E] hover:bg-[#16A34A] text-[15px] font-semibold text-[#090D0A] transition-colors"
           >
-            Gym-Profil speichern
+            Studio speichern
           </button>
         </form>
       )}
@@ -132,7 +132,7 @@ export function GymProfilesView({
                   </div>
                   <p className="text-[13px] text-[#8E8E93] tabular-nums mt-1">
                     {overrideEntries.length === 0
-                      ? 'Standard-Gerätestufen aktiv'
+                      ? 'Standardwerte aktiv'
                       : `${overrideEntries.length} gerätespezifische Anpassung${
                           overrideEntries.length === 1 ? '' : 'en'
                         }`}
