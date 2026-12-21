@@ -277,11 +277,11 @@ export function ExerciseCard({
 
   const gridColsClass = hasHistory
     ? showWeightColumn
-      ? 'grid-cols-[40px_1fr_76px_64px_50px]'
-      : 'grid-cols-[40px_1fr_80px_50px]'
+      ? 'grid-cols-[44px_1fr_76px_64px_50px]'
+      : 'grid-cols-[44px_1fr_80px_50px]'
     : showWeightColumn
-      ? 'grid-cols-[40px_1fr_1fr_50px]'
-      : 'grid-cols-[40px_1fr_50px]';
+      ? 'grid-cols-[44px_1fr_1fr_50px]'
+      : 'grid-cols-[44px_1fr_50px]';
 
   return (
     <section aria-label={exercise.name} className="py-5 bg-[#0D0D0F]">
@@ -651,7 +651,7 @@ export function ExerciseCard({
                   setActivePanel((prev) => (prev === 'rir' ? 'none' : 'rir'))
                 }
                 aria-expanded={activePanel === 'rir'}
-                className={`min-h-[44px] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors ${
+                className={`min-h-[44px] min-w-[44px] text-[14px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
                   activePanel === 'rir'
                     ? 'text-[#F5F5F7]'
                     : 'text-[#A1A1AA] hover:text-[#F5F5F7]'
@@ -672,7 +672,7 @@ export function ExerciseCard({
                 setActivePanel((prev) => (prev === 'note' ? 'none' : 'note'))
               }
               aria-expanded={activePanel === 'note'}
-              className={`min-h-[44px] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors ${
+              className={`min-h-[44px] min-w-[44px] text-[14px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
                 activePanel === 'note'
                   ? 'text-[#F5F5F7]'
                   : 'text-[#A1A1AA] hover:text-[#F5F5F7]'
@@ -703,6 +703,11 @@ export function ExerciseCard({
 
         {/* Clean single-line RIR pills: 0 | 1 | 2 | 3+ (no (i) button) */}
         {activePanel === 'rir' && targetWorkSet && (
+          <p className="pt-1 text-[13px] text-[#A1A1AA]">
+            Wie viele Wdh. wären noch gegangen? Optional – verfeinert den nächsten Vorschlag.
+          </p>
+        )}
+        {activePanel === 'rir' && targetWorkSet && (
           <div className="pt-2 pb-1 flex items-center gap-2.5">
             <span className="text-[13px] tabular-nums text-[#A1A1AA] shrink-0">
               Satz {targetWorkSet.setIndex}
@@ -714,6 +719,8 @@ export function ExerciseCard({
                   <button
                     key={pill.label}
                     type="button"
+                    aria-pressed={active}
+                    aria-label={`Satz ${targetWorkSet.setIndex}: RIR ${pill.label}`}
                     onClick={() =>
                       onUpdateSetField(
                         draft.planDayExerciseId,
@@ -893,7 +900,7 @@ function SetMatrixRow({
             }}
             aria-expanded={isMenuOpen}
             aria-label={`Optionen für ${setLabel}`}
-            className={`inline-flex items-center justify-center min-w-[40px] h-[44px] px-1 rounded-lg ring-1 ring-inset text-[15px] tabular-nums transition-colors active:scale-95 ${
+            className={`inline-flex items-center justify-center min-w-[44px] h-[44px] px-1 rounded-lg ring-1 ring-inset text-[15px] tabular-nums transition-colors active:scale-95 ${
               isMenuOpen
                 ? 'bg-[#F5F5F7] text-[#0D0D0F] ring-[#F5F5F7] font-semibold'
                 : `ring-[#3F3F46] hover:bg-[#1A1A1E] ${isNextSet ? 'font-semibold' : 'font-medium'} ${numberColor}`

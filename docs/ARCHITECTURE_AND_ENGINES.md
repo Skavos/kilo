@@ -31,7 +31,8 @@ Steuert die Zielwerte beim Start einer Einheit sowie optionale passive Hinweise 
 2. **Drei Progressionsmodi pro Übung (für die nächste Einheit):**
    - **Standard Double Progression (`standard_dp`, Default für Isolationen & Maschinen):** Gewicht bleibt konstant, bis *alle* Arbeitssätze der letzten Einheit `>= repMax` bei `>= targetRir` (ohne RIR-Eingabe wird `targetRir` angenommen) erreicht haben → Gewicht auf nächste reale Stufe anheben, Rep-Ziel auf `repMin` zurücksetzen.
    - **Dynamic Double Progression (`dynamic_dp`, Default für schwere Verbundübungen):** Jeder Arbeitssatz wird individuell gesteuert. Erreicht Satz 1 `repMax @ targetRir`, steigt nur Satz 1. Fällt Satz 3 unter `repMin`, sinkt nur Satz 3 um eine reale Gerätestufe.
-   - **RIR-Autoregulation (`rir_auto`):** Passt die letzte Arbeitslast um `(lastRir - targetRir) × 3 %` an und rundet auf den nächsten realen Geräteschritt.
+   - **RIR-Autoregulation (`rir_auto`):** Satzweise Doppelprogression wie DDP; nur wenn für einen Satz eine RIR eingetragen wurde, die vom Ziel abweicht, wird die Last um `(lastRir - targetRir) × 3 %` angepasst (auf reale Geräteschritte gerundet; bei RIR ≥ 2 unter Ziel mindestens eine Stufe leichter). Ohne RIR-Eingabe oder bei getroffenem Ziel bleibt die normale Steigerung (+1 Wdh. bzw. +kg an der Obergrenze) – der Modus bleibt also nie stehen.
+   - **RIR ist in allen Modi optional:** Ohne Eintrag gilt der Satz als „im Ziel“ (+1 Wdh.). Eine eingetragene RIR ≥ Ziel + 2 („war viel leichter“) gibt +2 Wdh. (gedeckelt bei der Obergrenze), eine RIR unter Ziel hält die Wiederholungen.
 3. **Gerätelimit (`maxWeightKg`):**
    - Würde der nächste Progressionsschritt `maxWeightKg` überschreiten (z. B. `Adduktoren` mit Seed-Wert `105 kg`), bleibt das vorgeschlagene Gewicht für das nächste Training auf `maxWeightKg` und die Engine schaltet automatisch auf **+1 Wiederholung** um — ohne künstliche Obergrenze bei `repMax` und ohne Swap-Zwang.
    - Im `(i)`-Info-Text steht sachlich: *„Gerätelimit (105 kg) erreicht — +1 Wdh. vorgeschlagen.“*
@@ -40,7 +41,7 @@ Steuert die Zielwerte beim Start einer Einheit sowie optionale passive Hinweise 
    - Nur bei deutlicher Überforderung (`loggedRir === 0` bei `targetRir >= 2`) erzeugt die Engine rein abgeleitet einen optionalen Chip: *„Satz war am Limit — nächsten Satz auf X kg reduzieren?“* (`Übernehmen` / `×`).
    - Erst ein bewusster Tap auf `Übernehmen` ändert das Gewicht des nächsten offenen Satzes. Wechselt man RIR wieder weg von `0`, verschwindet der Hinweis sofort und kein Wert wurde verändert.
 5. **Rep-Pivot (> 12-%-Regel):**
-   - Würde der nächste verfügbare Gewichtsschritt am Gerät einen relativen Sprung von **> 12 %** verursachen (z. B. Kurzhantel 8 kg → 10 kg = +25 %), wechselt die Engine automatisch von Gewichtssteigerung auf **+1 Wiederholung**.
+   - Würde der nächste verfügbare Gewichtsschritt am Gerät einen relativen Sprung von **> 12 %** verursachen (z. B. Kurzhantel 8 kg → 10 kg = +25 %), wechselt die Engine automatisch von Gewichtssteigerung auf **+1 Wiederholung** – bis die Wiederholungen 3 über der Obergrenze liegen (`PIVOT_MAX_EXTRA_REPS`); dann trägt das Wiederholungs-Polster den großen Schritt, statt endlos weiter Wiederholungen zu stapeln.
 6. **Bodyweight (`isBodyweight: true` & `weightKg === 0`):**
    - Steuert reine Wiederholungs-Progression (z. B. Klimmzüge, One Arm Pullup) ohne falsche kg-Anhebungen.
 7. **1-Tap-Deload:**
@@ -72,7 +73,7 @@ Steuert die Zielwerte beim Start einer Einheit sowie optionale passive Hinweise 
 - **RIR-adjustiertes e1RM (Epley):**
   $$\text{e1RM} = \text{weightKg} \cdot \left(1 + \frac{\text{reps} + (\text{rir} \ ?? \ 2)}{30}\right)$$
   Primär kalibriert an Arbeitssätzen mit `reps <= 10` und `(rir ?? 2) <= 3` (Fallback auf alle gewichteten Arbeitssätze für Übungen im 12–20-Rep-Bereich).
-- **Ermüdungs-Regression:** Über ≥ 2 Übergänge stagniert/fällt das e1RM bei gleichzeitig *sinkender* RIR → Deload-Vorschlag.
+- **Ermüdungs-Regression:** Über ≥ 2 Übergänge stagniert/fällt das e1RM bei gleichzeitig *sinkender* RIR → Deload-Vorschlag. Verglichen wird nur **tatsächlich eingetragene** RIR (`avgRir` ist leer, wenn keine eingetragen wurde) – ein einzelnes „RIR 0“ nach Einheiten ohne RIR täuscht keine Ermüdung mehr vor. Ohne RIR genügt nur ein klarer Abfall (zweimal in Folge, insgesamt ≥ 3 %).
 - **Reiz-Plateau:** Über 3–4 Einheiten stagniert das e1RM (`< +1 %`) bei konstanter oder steigender RIR → Hinweis auf +2 Wochensätze, Rep-Range-Wechsel oder Variation.
 - **Silver-Lining-Generator:** Priorisiert neue Bestwerte (e1RM) → Last-/Rep-Steigerungen → Hauptmuskelgruppe im 10–16-Korridor → Deload-Bestätigung → ehrlichen Abschluss-Fallback.
 

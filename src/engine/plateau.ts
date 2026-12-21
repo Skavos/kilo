@@ -6,7 +6,8 @@ export interface ExerciseSessionPoint {
   sessionId: string;
   dateUtc: string;
   bestE1rm: number;
-  avgRir: number;
+  /** Mean of the RIR values actually logged; undefined when none was entered (RIR is optional). */
+  avgRir?: number;
   bestWeightKg: number;
   bestReps: number;
   isCalibrated: boolean;
@@ -73,6 +74,7 @@ export function analyzeExerciseTrend(
     let bestWeightKg = 0;
     let bestReps = 0;
     let rirSum = 0;
+    let rirCount = 0;
 
     for (const l of source) {
       const est = l.e1rmEst > 0 ? l.e1rmEst : calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir);
@@ -81,14 +83,17 @@ export function analyzeExerciseTrend(
         bestWeightKg = l.weightKg;
         bestReps = l.reps;
       }
-      rirSum += l.rir ?? 2;
+      if (l.rir !== undefined) {
+        rirSum += l.rir;
+        rirCount += 1;
+      }
     }
 
     points.push({
       sessionId,
       dateUtc: sess.dateUtc,
       bestE1rm: Number(bestE1rm.toFixed(1)),
-      avgRir: Number((rirSum / source.length).toFixed(1)),
+      avgRir: rirCount > 0 ? Number((rirSum / rirCount).toFixed(1)) : undefined,
       bestWeightKg,
       bestReps,
       isCalibrated: calibrated.length > 0,
@@ -115,7 +120,9 @@ export function analyzeExerciseTrend(
       ? Number((((latest.bestE1rm - prev.bestE1rm) / prev.bestE1rm) * 100).toFixed(1))
       : 0;
 
-  // Check Fatigue Regression: >= 2 consecutive sessions with stagnating/falling e1RM AND dropping RIR (higher effort)
+  // Check Fatigue Regression: two sessions in a row stagnating/falling e1RM while effort rises
+  // (less RIR). RIR is compared only when it was really logged in those sessions – an assumed
+  // default must not fake a "rising effort". Without RIR: only a clear drop (two declines, ≥ 3 %).
   if (points.length >= 3) {
     const p3 = points[points.length - 3];
     const p2 = points[points.length - 2];
@@ -123,17 +130,27 @@ export function analyzeExerciseTrend(
 
     const e1rmDecliningOrFlat = p2.bestE1rm <= p3.bestE1rm * 1.005 && p1.bestE1rm <= p2.bestE1rm * 1.005;
     const e1rmDroppedOverall = p1.bestE1rm < p3.bestE1rm * 0.99;
-    const rirDropping = p1.avgRir < p3.avgRir - 0.3 && p1.avgRir <= p2.avgRir;
+    const hasRir = p1.avgRir !== undefined && p3.avgRir !== undefined;
+    const rirDropping =
+      hasRir &&
+      p1.avgRir! < p3.avgRir! - 0.3 &&
+      (p2.avgRir === undefined || p1.avgRir! <= p2.avgRir);
+    const clearDropWithoutRir =
+      !hasRir && p2.bestE1rm < p3.bestE1rm && p1.bestE1rm < p2.bestE1rm && p1.bestE1rm <= p3.bestE1rm * 0.97;
 
-    if (e1rmDecliningOrFlat && rirDropping && (e1rmDroppedOverall || p1.avgRir <= 1)) {
+    if (
+      (e1rmDecliningOrFlat && rirDropping && (e1rmDroppedOverall || p1.avgRir! <= 1)) ||
+      clearDropWithoutRir
+    ) {
       return {
         exerciseId,
         status: 'fatigue_regression',
         points,
         latestE1rm: latest.bestE1rm,
         deltaE1rmPct: deltaPct,
-        message:
-          'Leistung sinkt trotz höherer Anstrengung (weniger RIR). Eine Entlastungswoche kann die Erholung beschleunigen.',
+        message: rirDropping
+          ? 'Leistung sinkt trotz höherer Anstrengung (weniger RIR). Eine Entlastungswoche kann die Erholung beschleunigen.'
+          : 'Leistung sinkt seit zwei Einheiten. Eine Entlastungswoche kann die Erholung beschleunigen.',
         suggestDeload: true,
       };
     }
@@ -147,7 +164,8 @@ export function analyzeExerciseTrend(
     const last = slice[slice.length - 1];
     const windowGainPct =
       first.bestE1rm > 0 ? ((last.bestE1rm - first.bestE1rm) / first.bestE1rm) * 100 : 0;
-    const rirSteadyOrUp = last.avgRir >= first.avgRir - 0.2;
+    const rirSteadyOrUp =
+      last.avgRir === undefined || first.avgRir === undefined || last.avgRir >= first.avgRir - 0.2;
 
     if (windowGainPct < 1.0 && windowGainPct > -2.5 && rirSteadyOrUp) {
       return {
@@ -156,7 +174,7 @@ export function analyzeExerciseTrend(
         points,
         latestE1rm: latest.bestE1rm,
         deltaE1rmPct: deltaPct,
-        message: `Seit ${windowSize} Einheiten unverändert bei gleicher RIR. Probiere +2 Wochensätze, einen anderen Wdh.-Bereich oder eine andere Übung.`,
+        message: `Seit ${windowSize} Einheiten unverändert. Probiere +2 Wochensätze, einen anderen Wdh.-Bereich oder eine andere Übung.`,
         suggestDeload: false,
       };
     }
@@ -187,8 +205,10 @@ export function generateSilverLinings(params: {
   historicalLogs: SetLog[];
   exercisesById: Map<string, Exercise>;
   weeklyMuscleVolumes: { muscle: string; sets: number }[];
+  /** For "vs. last session": ordered by training date, deleted sessions ignored. */
+  sessionsById?: Map<string, WorkoutSession>;
 }): SilverLiningHighlight[] {
-  const { session, sessionLogs, historicalLogs, exercisesById, weeklyMuscleVolumes } = params;
+  const { session, sessionLogs, historicalLogs, exercisesById, weeklyMuscleVolumes, sessionsById } = params;
   const highlights: SilverLiningHighlight[] = [];
 
   const workLogs = sessionLogs.filter((l) => l.setType === 'work' && !l.isDeleted);
@@ -212,9 +232,14 @@ export function generateSilverLinings(params: {
     const ex = exercisesById.get(exerciseId);
     if (!ex) continue;
 
-    const prevLogs = historicalLogs.filter(
-      (l) => !l.isDeleted && l.sessionId !== session.id && l.exerciseId === exerciseId && l.setType === 'work'
-    );
+    const prevLogs = historicalLogs.filter((l) => {
+      if (l.isDeleted || l.sessionId === session.id || l.exerciseId !== exerciseId || l.setType !== 'work') {
+        return false;
+      }
+      if (!sessionsById) return true;
+      const s = sessionsById.get(l.sessionId);
+      return Boolean(s && !s.isDeleted && s.type === 'gym');
+    });
 
     if (prevLogs.length === 0) continue;
 
@@ -232,7 +257,8 @@ export function generateSilverLinings(params: {
     }
 
     // 2. Check rep or weight improvement vs. most recent previous session
-    const latestPrevSessionId = [...prevLogs].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.sessionId;
+    const logDate = (l: SetLog) => sessionsById?.get(l.sessionId)?.dateUtc ?? l.updatedAt;
+    const latestPrevSessionId = [...prevLogs].sort((a, b) => logDate(b).localeCompare(logDate(a)))[0]?.sessionId;
     const lastSessionLogs = prevLogs.filter((l) => l.sessionId === latestPrevSessionId);
     if (lastSessionLogs.length > 0) {
       const curMaxWeight = Math.max(...curLogs.map((l) => l.weightKg));

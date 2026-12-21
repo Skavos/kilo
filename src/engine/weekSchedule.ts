@@ -228,7 +228,9 @@ export function buildWeekSchedule(params: {
       }
       if (s.planDayId) gymCompletedPlanDaysThisWeek.add(s.planDayId);
     } else if (s.type === 'external_load') {
-      if (!externalSessionByDate.has(dk)) {
+      // Latest entry wins (same rule as resolveEffectiveExternalEvents)
+      const prev = externalSessionByDate.get(dk);
+      if (!prev || s.updatedAt > prev.updatedAt) {
         externalSessionByDate.set(dk, s);
       }
     }

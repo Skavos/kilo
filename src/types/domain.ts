@@ -248,6 +248,13 @@ export const PROGRESSION_MODE_LABELS: Record<ProgressionMode, string> = {
   rir_auto: 'Nach RIR anpassen',
 };
 
+/** One line each: what the mode does (shown under the selector in the plan editor). */
+export const PROGRESSION_MODE_HINTS: Record<ProgressionMode, string> = {
+  standard_dp: 'Erst wenn alle Sätze die Obergrenze schaffen, steigt das Gewicht für alle. Gut für Isolation.',
+  dynamic_dp: 'Jeder Satz steigt für sich: oben angekommen +kg, unter der Untergrenze −kg. Gut für Grundübungen.',
+  rir_auto: 'Wie satzweise; eine eingetragene RIR über/unter Ziel passt zusätzlich das Gewicht an.',
+};
+
 export const DAY_OF_WEEK_LABELS: Record<number, string> = {
   1: 'Mo',
   2: 'Di',

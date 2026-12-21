@@ -17,7 +17,7 @@ export function vibrateSetConfirmed(): void {
 export function vibrateRestEnd(): void {
   if (!isVibrationSupported()) return;
   try {
-    navigator.vibrate([120, 70, 160]);
+    navigator.vibrate([220, 90, 220, 90, 420]); // long and rhythmic: felt through a pocket
   } catch {
     // Ignore
   }

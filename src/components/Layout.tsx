@@ -67,7 +67,7 @@ export function Layout({
                     }`}
                   >
                     <Icon className="w-[21px] h-[21px]" strokeWidth={isActive ? 2.2 : 1.75} />
-                    <span className="text-[12px] font-medium whitespace-nowrap">
+                    <span className="text-[13px] font-medium whitespace-nowrap">
                       {item.label}
                     </span>
                   </button>

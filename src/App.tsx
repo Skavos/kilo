@@ -14,7 +14,8 @@ import {
   buildExerciseProgression,
   formatKgDe,
 } from './engine/progression';
-import { toLocalDateKey } from './engine/externalLoad';
+import { latestExternalForDate, toLocalDateKey } from './engine/externalLoad';
+import { setExternalForDate } from './db/externalLoadRepo';
 import { evaluateRecoveryStatus } from './engine/recovery';
 import { detectRepeatedSwaps, type PermanentSwapSuggestion } from './engine/swap';
 import {
@@ -853,6 +854,7 @@ export default function App() {
       historicalLogs: appData.setLogs,
       exercisesById: appData.exercisesById,
       weeklyMuscleVolumes: weeklyVol,
+      sessionsById: sessionsByIdWithCurrent,
     });
 
     // Coming back after a break is the hardest step → acknowledge it first (Milkman et al. 2021)
@@ -973,88 +975,15 @@ export default function App() {
   const handleToggleExternalLoadToday = useCallback(
     async (intensity: 'light_tech' | 'hard_sparring') => {
       const todayKey = toLocalDateKey(new Date());
-      const existingToday = appData.sessions.find(
-        (s) =>
-          !s.isDeleted &&
-          s.type === 'external_load' &&
-          toLocalDateKey(new Date(s.dateUtc)) === todayKey
-      );
-      const ts = nowIso();
-
-      if (existingToday) {
-        if (existingToday.externalIntensity === intensity) {
-          await db.workoutSessions.update(existingToday.id, {
-            isDeleted: true,
-            updatedAt: ts,
-          });
-        } else {
-          await db.workoutSessions.update(existingToday.id, {
-            externalIntensity: intensity,
-            updatedAt: ts,
-          });
-        }
-        return;
-      }
-
-      await db.workoutSessions.put({
-        id: createId(),
-        dateUtc: ts,
-        type: 'external_load',
-        externalIntensity: intensity,
-        isDeload: false,
-        completedAt: ts,
-        updatedAt: ts,
-        isDeleted: false,
-      });
+      const current = latestExternalForDate(appData.sessions, todayKey);
+      await setExternalForDate(todayKey, current?.externalIntensity === intensity ? null : intensity);
     },
     [appData.sessions]
   );
 
   const handleSetExternalOverrideForDate = useCallback(
-    async (dateKey: string, intensity: ExternalIntensity | null) => {
-      const existing = appData.sessions.find(
-        (s) =>
-          !s.isDeleted &&
-          s.type === 'external_load' &&
-          toLocalDateKey(new Date(s.dateUtc)) === dateKey
-      );
-      const ts = nowIso();
-
-      if (intensity === null) {
-        if (existing) {
-          await db.workoutSessions.update(existing.id, {
-            isDeleted: true,
-            updatedAt: ts,
-          });
-        }
-        return;
-      }
-
-      if (existing) {
-        await db.workoutSessions.update(existing.id, {
-          externalIntensity: intensity,
-          updatedAt: ts,
-        });
-        return;
-      }
-
-      const [y, m, d] = dateKey.split('-').map(Number);
-      const localNoon = new Date(y, (m || 1) - 1, d || 1, 18, 0, 0, 0);
-      const dateIso =
-        dateKey === toLocalDateKey(new Date()) ? ts : localNoon.toISOString();
-
-      await db.workoutSessions.put({
-        id: createId(),
-        dateUtc: dateIso,
-        type: 'external_load',
-        externalIntensity: intensity,
-        isDeload: false,
-        completedAt: dateIso,
-        updatedAt: ts,
-        isDeleted: false,
-      });
-    },
-    [appData.sessions]
+    (dateKey: string, intensity: ExternalIntensity | null) => setExternalForDate(dateKey, intensity),
+    []
   );
 
   const handleAcceptPermanentSwap = useCallback(
