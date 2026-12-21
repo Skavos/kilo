@@ -67,6 +67,7 @@ export function RestTimerBar({
   return (
     <div
       role="region"
+      data-bottom-bar=""
       aria-label={isActive ? 'Pausen-Timer und Satz' : 'Satz'}
       className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-[#0D0D0F]/95 backdrop-blur-md border-t border-[#26262B] pb-safe"
     >
@@ -117,9 +118,9 @@ export function RestTimerBar({
 
       {timer.isRunning && rirPrompt && onSetRir && (
         <div className="px-4 pt-2 flex items-center gap-3">
-          <div className="w-[104px] shrink-0 leading-tight">
+          <div className="w-[112px] shrink-0 leading-tight">
             <div className="text-[14px] font-medium text-[#F5F5F7] whitespace-nowrap">
-              RIR · {rirPrompt.setLabel}
+              RIR für {rirPrompt.setLabel}
             </div>
             <div className="text-[13px] text-[#A1A1AA] truncate">{rirPrompt.exerciseName}</div>
           </div>

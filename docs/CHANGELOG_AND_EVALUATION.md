@@ -113,6 +113,8 @@ Basierend auf dem ersten echten Praxistest wurden 7 gezielte Verbesserungen umge
 | **5. Modus-Wahl verständlich** | Die Steigerungslogik war ein unbeschrifteter, abgeschnittener Auswahl-Kasten ohne Erklärung. | Eigene Zeile „Steigerung“ mit Empfehlung je Übungstyp (`(empfohlen)`) und einer Erklärzeile direkt darunter. Standard bleibt vordefiniert: Grundübungen satzweise, Isolation „alle Sätze voll → +kg“. | `PlansView.tsx`, `domain.ts` |
 | **6. Zugänglichkeit (C.R.A.P.)** | `RIR`/`Notiz` 22/35 px breit, Satz-Chips 40 px, Texte mit 11–12 px, Wochentag-Auswahl im Plan im Flattersatz neben dem Namen (zwei Pfeile nebeneinander nach dem Umbau), Pause-Feld ohne Label, „1 Übungen“. | Alle Ziele ≥ 44 px, nichts unter 13 px, Wochentag-Auswahl rechtsbündig in einer Spalte mit Kalender-Symbol, Pause-Feld beschriftet, `Entlastung` mit Symbol wie `Verschieben`, korrekter Singular. axe-core: 0 Verstöße auf allen Screens. | `ExerciseCard.tsx`, `TodayView.tsx`, `PlansView.tsx`, `Layout.tsx`, `RestTimerBar.tsx`, `VolumeCorridorList.tsx`, `WorkoutSummaryView.tsx` |
 
+**Nachtrag 2.3.1:** RIR gab es doppelt (Footer-Button `RIR` + Pause), und beim Footer war unklar, für welchen Satz sie gilt. Jetzt: ein Weg je Situation, immer am Satz – in der Pause `RIR für Satz N`, nachträglich über die Satznummer (Satz-Menü); der Wert steht in der Satznummer (`RIR 2`). Auto-Scroll nach „Satz fertig“ nur noch so weit wie nötig (misst die echte Höhe der unteren Leiste statt fest 170 px und schob den Satz vorher auf 35 % der Bildschirmhöhe hoch).
+
 ---
 
 ## 2. Praxis-Evaluations-Checkliste (v2.1)
