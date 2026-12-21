@@ -120,7 +120,7 @@ export function ExerciseCard({
   const [isCollapsed, setIsCollapsed] = useState<boolean>(allWorkDone);
   const prevAllDoneRef = useRef<boolean>(allWorkDone);
 
-  const [activePanel, setActivePanel] = useState<'none' | 'rir' | 'note'>('none');
+  const [activePanel, setActivePanel] = useState<'none' | 'note'>('none');
   const [manualSetId, setManualSetId] = useState<string | null>(null);
   const [activeSetMenuId, setActiveSetMenuId] = useState<string | null>(null);
   const [actionMode, setActionMode] = useState<'closed' | 'bar' | 'swap'>('closed');
@@ -563,7 +563,7 @@ export function ExerciseCard({
             gridColsClass={gridColsClass}
             showWeightColumn={showWeightColumn}
             isNextSet={focusSetId === set.id}
-            isSelected={activePanel === 'rir' && targetWorkSet?.id === set.id}
+            isSelected={false}
             isMenuOpen={activeSetMenuId === set.id}
             onToggleMenu={() => {
               onInteract();
@@ -595,6 +595,10 @@ export function ExerciseCard({
               onRemoveSet(draft.planDayExerciseId, set.id);
             }}
             onStep={(field, direction) => stepSet(set, field, direction)}
+            onSetRir={(value) => {
+              onInteract();
+              onUpdateSetField(draft.planDayExerciseId, set.id, 'rir', value);
+            }}
           />
         ))}
       </div>
@@ -640,32 +644,10 @@ export function ExerciseCard({
         </div>
       )}
 
-      {/* Calm text-based footer without box chrome: RIR · Notiz (left) + "+ Satz" (right) */}
+      {/* Calm text-based footer without box chrome: Notiz (left) + "+ Satz" (right) */}
       <div className="mt-2 px-4">
         <div className="flex items-center justify-between gap-2 min-h-[44px]">
           <div className="flex items-center gap-4">
-            {workSets.length > 0 && (
-              <button
-                type="button"
-                onClick={() =>
-                  setActivePanel((prev) => (prev === 'rir' ? 'none' : 'rir'))
-                }
-                aria-expanded={activePanel === 'rir'}
-                className={`min-h-[44px] min-w-[44px] text-[14px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
-                  activePanel === 'rir'
-                    ? 'text-[#F5F5F7]'
-                    : 'text-[#A1A1AA] hover:text-[#F5F5F7]'
-                }`}
-              >
-                <span>RIR</span>
-                {targetWorkSet?.rir !== undefined && (
-                  <span className="tabular-nums text-[13px] font-semibold text-[#F5F5F7]">
-                    {targetWorkSet.rir === 3 ? '3+' : targetWorkSet.rir}
-                  </span>
-                )}
-              </button>
-            )}
-
             <button
               type="button"
               onClick={() =>
@@ -702,45 +684,6 @@ export function ExerciseCard({
         </div>
 
         {/* Clean single-line RIR pills: 0 | 1 | 2 | 3+ (no (i) button) */}
-        {activePanel === 'rir' && targetWorkSet && (
-          <p className="pt-1 text-[13px] text-[#A1A1AA]">
-            Wie viele Wdh. wären noch gegangen? Optional – verfeinert den nächsten Vorschlag.
-          </p>
-        )}
-        {activePanel === 'rir' && targetWorkSet && (
-          <div className="pt-2 pb-1 flex items-center gap-2.5">
-            <span className="text-[13px] tabular-nums text-[#A1A1AA] shrink-0">
-              Satz {targetWorkSet.setIndex}
-            </span>
-            <div className="flex-1 grid grid-cols-4 gap-2">
-              {RIR_PILLS.map((pill) => {
-                const active = targetWorkSet.rir === pill.value;
-                return (
-                  <button
-                    key={pill.label}
-                    type="button"
-                    aria-pressed={active}
-                    aria-label={`Satz ${targetWorkSet.setIndex}: RIR ${pill.label}`}
-                    onClick={() =>
-                      onUpdateSetField(
-                        draft.planDayExerciseId,
-                        targetWorkSet.id,
-                        'rir',
-                        active ? undefined : pill.value
-                      )
-                    }
-                    className={`min-h-[44px] rounded-lg text-[15px] font-semibold tabular-nums transition-colors ${
-                      active ? 'seg-on' : 'bg-[#18181B] text-[#F5F5F7] hover:bg-[#242429]'
-                    }`}
-                  >
-                    {pill.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         {/* Compact Notes Panel */}
         {activePanel === 'note' && targetAnySet && (
           <div className="pt-2 pb-1 space-y-3">
@@ -821,6 +764,8 @@ interface SetMatrixRowProps {
   onToggleType: () => void;
   onRemove: () => void;
   onStep: (field: 'weightKg' | 'reps', direction: 1 | -1) => void;
+  /** Work sets only: reps in reserve for exactly this set (optional). */
+  onSetRir?: (value: number | undefined) => void;
 }
 
 /** Centers the focused input once the soft keyboard is open (no auto-select → no Android copy overlay). */
@@ -845,6 +790,7 @@ function SetMatrixRow({
   onToggleType,
   onRemove,
   onStep,
+  onSetRir,
 }: SetMatrixRowProps) {
   const isWarmup = set.setType === 'warmup';
   // Warm-ups are labelled by their block heading, never in the "Vorher" column
@@ -883,6 +829,8 @@ function SetMatrixRow({
       : 'bg-[#18181B] ring-1 ring-inset ring-[#3F3F46] text-[#8E8E93] hover:text-[#F5F5F7]';
 
   const setLabel = isWarmup ? `Aufwärmsatz W${set.setIndex}` : `Satz ${set.setIndex}`;
+  const rirLabel =
+    !isWarmup && set.rir !== undefined ? `RIR ${set.rir === 3 ? '3+' : set.rir}` : null;
 
   return (
     <div className="px-2" data-set-id={set.id}>
@@ -899,14 +847,19 @@ function SetMatrixRow({
               onToggleMenu();
             }}
             aria-expanded={isMenuOpen}
-            aria-label={`Optionen für ${setLabel}`}
-            className={`inline-flex items-center justify-center min-w-[44px] h-[44px] px-1 rounded-lg ring-1 ring-inset text-[15px] tabular-nums transition-colors active:scale-95 ${
+            aria-label={`Optionen für ${setLabel}${rirLabel ? ` (${rirLabel})` : ''}`}
+            className={`inline-flex flex-col items-center justify-center min-w-[44px] h-[44px] px-0 rounded-lg leading-none ring-1 ring-inset text-[15px] tabular-nums transition-colors active:scale-95 ${
               isMenuOpen
                 ? 'bg-[#F5F5F7] text-[#0D0D0F] ring-[#F5F5F7] font-semibold'
                 : `ring-[#3F3F46] hover:bg-[#1A1A1E] ${isNextSet ? 'font-semibold' : 'font-medium'} ${numberColor}`
             }`}
           >
-            {isWarmup ? `W${set.setIndex}` : set.setIndex}
+            <span>{isWarmup ? `W${set.setIndex}` : set.setIndex}</span>
+            {rirLabel && (
+              <span className="mt-1 text-[13px] font-medium whitespace-nowrap tracking-[-0.02em]">
+                {rirLabel}
+              </span>
+            )}
           </button>
         </div>
 
@@ -986,8 +939,34 @@ function SetMatrixRow({
       {isMenuOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="mx-2 my-1 px-3 py-1 rounded-lg bg-[#1A1A1E] flex items-center justify-between gap-2"
+          className="mx-2 my-1 px-3 py-1 rounded-lg bg-[#1A1A1E]"
         >
+          {!isWarmup && onSetRir && (
+            <div className="pt-2 pb-1">
+              <p className="text-[13px] text-[#A1A1AA]">
+                RIR: Wie viele Wdh. wären noch gegangen?
+              </p>
+              <div role="group" aria-label={`RIR für ${setLabel}`} className="mt-1.5 grid grid-cols-4 gap-2">
+                {RIR_PILLS.map((pill) => {
+                  const active = set.rir === pill.value;
+                  return (
+                    <button
+                      key={pill.label}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onSetRir(active ? undefined : pill.value)}
+                      className={`min-h-[44px] rounded-lg text-[15px] font-semibold tabular-nums transition-colors ${
+                        active ? 'seg-on' : 'bg-[#242429] text-[#F5F5F7] hover:bg-[#2E2E35]'
+                      }`}
+                    >
+                      {pill.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onToggleType}
@@ -1005,6 +984,7 @@ function SetMatrixRow({
             <Trash2 className="w-4 h-4" />
             <span>Satz löschen</span>
           </button>
+          </div>
         </div>
       )}
     </div>

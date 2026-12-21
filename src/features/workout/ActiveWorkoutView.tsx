@@ -181,12 +181,16 @@ export function ActiveWorkoutView({
       const el = document.querySelector<HTMLElement>(`[data-set-id="${focusSetId}"]`);
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const topLimit = headerHeight + 90; // workout header + sticky exercise header
-      const bottomLimit = window.innerHeight - 170; // timer + "Satz fertig"
-      if (rect.top < topLimit || rect.bottom > bottomLimit) {
-        const target = window.scrollY + rect.top - Math.max(topLimit, window.innerHeight * 0.35);
-        window.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
-      }
+      // Scroll only as far as needed: just above the real bottom bar (its height changes with
+      // the timer and the RIR row), never past the workout header + sticky exercise header.
+      const bar = document.querySelector<HTMLElement>('[data-bottom-bar]');
+      const bottomLimit = (bar ? bar.getBoundingClientRect().top : window.innerHeight - 170) - 12;
+      const topLimit = headerHeight + 90;
+      let delta = 0;
+      if (rect.bottom > bottomLimit) delta = rect.bottom - bottomLimit;
+      if (rect.top - delta < topLimit) delta = rect.top - topLimit;
+      if (Math.abs(delta) < 4) return;
+      window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: 'smooth' });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [focusSetId, headerHeight]);
