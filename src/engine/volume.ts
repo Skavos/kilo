@@ -44,7 +44,7 @@ export interface RollingConsistencyStats {
   pausedDaysInWindow: number;
   /** Calendar days in the window (7..28): starts at the first logged gym session. */
   windowDays: number;
-  /** "7 Tage" | "Seit Start" | "28 Tage" */
+  /** "7 Tage" | "Seit Start" | "Seit Rückkehr" | "28 Tage" */
   windowLabel: string;
   consistencyPct: number;
   last7DaysExternal: number;
@@ -260,6 +260,48 @@ export function evaluateTodayGymStatus(
   };
 }
 
+/** From this gap on, coming back counts as a fresh start (welcome back, quote restarts). */
+export const RE_ENTRY_GAP_DAYS = 14;
+
+const DAY_MS = 86400000;
+
+function localMidnightMs(d: Date): number {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+/** Whole calendar days since the last completed gym session (undefined: none yet). */
+export function daysSinceLastGym(
+  sessions: WorkoutSession[],
+  now: Date = new Date()
+): number | undefined {
+  let lastMs = -Infinity;
+  for (const s of sessions) {
+    if (s.isDeleted || s.type !== 'gym' || !s.completedAt) continue;
+    lastMs = Math.max(lastMs, new Date(s.dateUtc).getTime());
+  }
+  if (!Number.isFinite(lastMs)) return undefined;
+  return Math.round((localMidnightMs(now) - localMidnightMs(new Date(lastMs))) / DAY_MS);
+}
+
+/** German dative phrase for a gap: "vor 3 Wochen", "nach einem Monat", "nach 2 Monaten". */
+export function formatGapDe(days: number): string {
+  if (days < 28) return `${Math.max(1, Math.round(days / 7))} Wochen`;
+  const months = Math.max(1, Math.round(days / 30));
+  return months === 1 ? 'einem Monat' : `${months} Monaten`;
+}
+
+/** Days after `fromMs` up to (excl.) `toMs` that are not inside a logged pause (Urlaub, Krank …). */
+function countUnpausedDaysBetween(fromMs: number, toMs: number, pauseRanges: PauseRange[]): number {
+  let count = 0;
+  const d = new Date(fromMs);
+  d.setDate(d.getDate() + 1);
+  while (d.getTime() < toMs - 1e3) {
+    if (!findPauseForDate(toLocalDateKey(d), pauseRanges)) count++;
+    d.setDate(d.getDate() + 1);
+  }
+  return count;
+}
+
 export function findPauseForDate(
   dateKey: string,
   pauseRanges: PauseRange[]
@@ -282,21 +324,31 @@ export function computeRollingConsistency(
 
   // Fair ramp-up: the window starts on the day of the first logged gym session
   // (min. 7, max. 28 days), so new users are not judged against 28 empty days.
+  // Fresh start: after a gap of ≥ 14 days (logged pauses not counted) the window restarts on
+  // the day of the return, so an old break does not drag the quote down for weeks.
   const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let firstGymMs = Infinity;
-  for (const s of sessions) {
-    if (s.isDeleted || s.type !== 'gym' || !s.completedAt) continue;
-    firstGymMs = Math.min(firstGymMs, new Date(s.dateUtc).getTime());
+  const gymDays = [
+    ...new Set(
+      sessions
+        .filter((s) => !s.isDeleted && s.type === 'gym' && Boolean(s.completedAt))
+        .map((s) => localMidnightMs(new Date(s.dateUtc)))
+    ),
+  ].sort((a, b) => a - b);
+  let startMs: number | undefined = gymDays[0];
+  let restarted = false;
+  for (let i = 1; i < gymDays.length; i++) {
+    if (countUnpausedDaysBetween(gymDays[i - 1], gymDays[i], settings.pauseRanges) >= RE_ENTRY_GAP_DAYS) {
+      startMs = gymDays[i];
+      restarted = true;
+    }
   }
   let daysSinceStart = 1; // no gym session yet → first-week window
-  if (Number.isFinite(firstGymMs)) {
-    const first = new Date(firstGymMs);
-    const firstMidnight = new Date(first.getFullYear(), first.getMonth(), first.getDate());
-    daysSinceStart =
-      Math.round((todayMidnight.getTime() - firstMidnight.getTime()) / 86400000) + 1;
+  if (startMs !== undefined) {
+    daysSinceStart = Math.round((todayMidnight.getTime() - startMs) / DAY_MS) + 1;
   }
   const windowDays = Math.min(28, Math.max(7, daysSinceStart));
-  const windowLabel = windowDays >= 28 ? '28 Tage' : windowDays <= 7 ? '7 Tage' : 'Seit Start';
+  const windowLabel =
+    windowDays >= 28 ? '28 Tage' : windowDays <= 7 ? '7 Tage' : restarted ? 'Seit Rückkehr' : 'Seit Start';
 
   let pausedDays = 0;
   for (let offset = 0; offset < windowDays; offset++) {

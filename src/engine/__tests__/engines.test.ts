@@ -10,13 +10,16 @@ import { analyzeExerciseTrend, calculateRirAdjustedE1rm } from '../plateau';
 import {
   buildExerciseProgression,
   computePassiveRirSuggestion,
+  stepWeightKg,
 } from '../progression';
 import { evaluateRecoveryStatus, findSameRegionTrainedRecently } from '../recovery';
 import { findSwapCandidates, optimizeExerciseOrder } from '../swap';
 import {
   computePlanVolumeCheck,
   computeRollingConsistency,
+  daysSinceLastGym,
   evaluateTodayGymStatus,
+  formatGapDe,
   isSecondaryMuscleGroup,
 } from '../volume';
 import { removeSetFromDraft, toggleSetTypeInDraft } from '../workoutDraft';
@@ -443,13 +446,14 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
       updatedAt: '2026-05-28T00:00:00Z',
       isDeleted: false,
     }));
-    // Long-time user: a session well before the window keeps the full 28-day window
+    // Long-time user: a session before the window (right before the logged holiday) keeps the
+    // full 28-day window; the holiday itself is no "break" that restarts the quote
     sessions.push({
       id: 's-old',
-      dateUtc: '2026-04-10T12:00:00Z',
+      dateUtc: '2026-04-28T12:00:00Z',
       type: 'gym',
       isDeload: false,
-      completedAt: '2026-04-10T13:00:00Z',
+      completedAt: '2026-04-28T13:00:00Z',
       updatedAt: '',
       isDeleted: false,
     });
@@ -1137,5 +1141,61 @@ describe('Regression: Wochenstreifen, Plan-Assistent & Anlaufphase', () => {
     expect(findSameRegionTrainedRecently({ planDay: uk1, sessions: [sat], setLogs, exercisesById, now: sunday })).toBeNull();
     // two days ago is fine
     expect(findSameRegionTrainedRecently({ planDay: ok1, sessions: [sat], setLogs, exercisesById, now: new Date(2026, 11, 21, 10) })).toBeNull();
+  });
+});
+
+describe('Satz-Eingabe, Wiedereinstieg & Neustart', () => {
+  it('stepper: kg follows the real device steps, respects limits and never goes below 0', () => {
+    const stack = { minIncrementKg: 5, weightStepsKg: [10, 15, 22.5, 30], maxWeightKg: undefined };
+    expect(stepWeightKg(15, 1, stack)).toBe(22.5);
+    expect(stepWeightKg(22.5, -1, stack)).toBe(15);
+    expect(stepWeightKg(10, -1, stack)).toBe(10); // lowest plate on the stack stays
+    expect(stepWeightKg(30, 1, stack)).toBe(35); // past the stack: plus the increment
+
+    const barbell = { minIncrementKg: 2.5, weightStepsKg: undefined, maxWeightKg: 105 };
+    expect(stepWeightKg(100, 1, barbell)).toBe(102.5);
+    expect(stepWeightKg(104, 1, barbell)).toBe(105);
+    expect(stepWeightKg(105, 1, barbell)).toBe(105);
+    expect(stepWeightKg(2.5, -1, barbell)).toBe(0);
+    expect(stepWeightKg(0, -1, barbell)).toBe(0);
+
+    // Bodyweight (no increment): + adds 2,5 kg of added weight
+    const bodyweight = { minIncrementKg: 0, weightStepsKg: undefined, maxWeightKg: undefined };
+    expect(stepWeightKg(0, 1, bodyweight)).toBe(2.5);
+  });
+
+  it('re-entry: days since last gym session and a natural German gap phrase', () => {
+    const now = new Date(2027, 0, 4, 17, 0, 0);
+    expect(daysSinceLastGym([], now)).toBeUndefined();
+    expect(daysSinceLastGym([gymSession('a', new Date(2026, 11, 14, 18))], now)).toBe(21);
+    expect(formatGapDe(14)).toBe('2 Wochen');
+    expect(formatGapDe(21)).toBe('3 Wochen');
+    expect(formatGapDe(31)).toBe('einem Monat');
+    expect(formatGapDe(65)).toBe('2 Monaten');
+  });
+
+  it('fresh start: after a ≥ 14-day break the rolling quote restarts at the return', () => {
+    const settings = baseSettings({ weeklyGymTarget: 4 });
+    // 4 sessions in November, 3 weeks off, then back on 7, 8, 11, 14 Dec
+    const sessions = [
+      ...[2, 3, 6, 7].map((d) => gymSession(`n${d}`, new Date(2026, 10, d, 18))),
+      ...[7, 8, 11, 14].map((d) => gymSession(`d${d}`, new Date(2026, 11, d, 18))),
+    ];
+    const stats = computeRollingConsistency(sessions, settings, new Date(2026, 11, 15, 12));
+    expect(stats.windowLabel).toBe('Seit Rückkehr');
+    expect(stats.windowDays).toBe(9);
+    expect(stats.last28DaysGym).toBe(4); // November is not held against the return
+    expect(stats.consistencyPct).toBe(80); // 4 of 5 since the return (28-day window: 8/16 = 50 %)
+
+    // A logged holiday is not a break: the window does not restart
+    const withHoliday = computeRollingConsistency(
+      sessions,
+      baseSettings({
+        weeklyGymTarget: 4,
+        pauseRanges: [{ id: 'u', start: '2026-11-08', end: '2026-12-06', reason: 'Urlaub' }],
+      }),
+      new Date(2026, 11, 15, 12)
+    );
+    expect(withHoliday.windowLabel).toBe('28 Tage');
   });
 });

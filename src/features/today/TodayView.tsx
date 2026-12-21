@@ -18,7 +18,12 @@ import {
   toLocalDateKey,
 } from '../../engine/externalLoad';
 import { evaluateRecoveryStatus, findSameRegionTrainedRecently } from '../../engine/recovery';
-import { computeRollingConsistency } from '../../engine/volume';
+import {
+  RE_ENTRY_GAP_DAYS,
+  computeRollingConsistency,
+  daysSinceLastGym,
+  formatGapDe,
+} from '../../engine/volume';
 import {
   buildWeekSchedule,
   computeCompletedDayStats,
@@ -208,9 +213,16 @@ export function TodayView({
   const deloadRecommended =
     suggestDeloadFromTrend || recovery.nudges.some((n) => n.suggestDeload);
 
+  // Re-entry after a break: welcome back and offer a light start (fresh start, no guilt)
+  const gapDays = useMemo(() => daysSinceLastGym(sessions), [sessions]);
+  const isBackFromBreak =
+    !consistency.isCurrentlyPaused && gapDays !== undefined && gapDays >= RE_ENTRY_GAP_DAYS;
+  const reEntryGap =
+    isBackFromBreak && isViewingToday && Boolean(openPlanDay) ? gapDays : undefined;
+
   // Honest 1-line pre-workout nudge (Goal Gradient or concrete weight progression)
   const preWorkoutNudge = useMemo(() => {
-    if (!openPlanDay || deloadToggle) return null;
+    if (!openPlanDay || deloadToggle || reEntryGap !== undefined) return null;
     return computePreWorkoutNudge({
       planDay: openPlanDay,
       exercisesById,
@@ -223,6 +235,7 @@ export function TodayView({
   }, [
     openPlanDay,
     deloadToggle,
+    reEntryGap,
     exercisesById,
     sessions,
     setLogs,
@@ -348,7 +361,7 @@ export function TodayView({
 
           {/* 7-Column Mo–So Strip: tap a day to see it; moving happens via "Verschieben" */}
           <div
-            role="list"
+            role="group"
             aria-label="Wochenplan Montag bis Sonntag"
             className="grid grid-cols-7 gap-1 select-none"
           >
@@ -598,6 +611,32 @@ export function TodayView({
               </div>
             )}
 
+            {reEntryGap !== undefined && (
+              <div className="rounded-xl bg-[#18181B] p-4 space-y-3">
+                <div className="space-y-1">
+                  <p className="text-[16px] font-semibold text-[#F5F5F7]">
+                    Schön, dass du wieder da bist.
+                  </p>
+                  <p className="text-[14px] leading-relaxed text-[#A1A1AA]">
+                    Letztes Training vor {formatGapDe(reEntryGap)}. Ein leichter Einstieg schont
+                    Muskeln und Gelenke: weniger Sätze, etwa 10 % weniger Gewicht.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={deloadToggle}
+                  onClick={() => setDeloadToggle((prev) => !prev)}
+                  className={`min-h-[44px] px-3.5 rounded-lg text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors ${
+                    deloadToggle ? 'seg-on' : 'bg-[#242429] text-[#F5F5F7] hover:bg-[#2E2E35]'
+                  }`}
+                >
+                  {deloadToggle && <Check className="w-4 h-4" strokeWidth={2.75} />}
+                  <span>Leichter Einstieg</span>
+                </button>
+              </div>
+            )}
+
             {/* Primary Green CTA (exactly one per screen) */}
             <button
               type="button"
@@ -613,7 +652,9 @@ export function TodayView({
               <span>
                 {isViewingPast
                   ? `Für ${activeSlot.weekdayLabel} nachtragen`
-                  : deloadToggle
+                  : deloadToggle && reEntryGap !== undefined
+                    ? 'Leicht starten'
+                    : deloadToggle
                     ? 'Entlastung starten'
                     : activeSlot.isToday || selectedFlexibleDay
                       ? 'Training starten'
@@ -642,6 +683,7 @@ export function TodayView({
             {/* Right-sized secondary controls: quiet text actions unless Deload is active/recommended */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               <div className="flex items-center gap-4">
+                {reEntryGap === undefined && (
                 <button
                   type="button"
                   role="switch"
@@ -669,6 +711,7 @@ export function TodayView({
                         : 'Entlastung'}
                   </span>
                 </button>
+                )}
 
                 {!selectedFlexibleDay && !isViewingPast && canMoveWithinWeek && (
                   <button
@@ -790,7 +833,9 @@ export function TodayView({
               )}
               {!activeSlot.externalSlot && !activeSlot.isExternalCompleted && (
                 <p className="text-[15px] text-[#A1A1AA]">
-                  Regeneration gehört zum Fortschritt.
+                  {isBackFromBreak && activeSlot.isToday
+                    ? 'Schön, dass du wieder da bist.'
+                    : 'Regeneration gehört zum Fortschritt.'}
                 </p>
               )}
             </div>
@@ -972,7 +1017,8 @@ export function TodayView({
           </div>
 
           {/* In the first week the rolling quote only repeats "Diese Woche" (and opens with 0 %) → hide it */}
-          {consistency.windowLabel !== '7 Tage' && (
+          {/* …and right after a break it would only repeat the break → fresh start, hide it too */}
+          {consistency.windowLabel !== '7 Tage' && !isBackFromBreak && (
           <div className="space-y-2">
             <div className="text-[28px] font-bold text-[#F5F5F7] tabular-nums leading-none">
               {consistency.consistencyPct} %
