@@ -6,6 +6,8 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Feather,
+  Plus,
   RotateCcw,
   Settings,
   X,
@@ -267,10 +269,20 @@ export function TodayView({
     : workingExercises.reduce((s, pe) => s + pe.targetSets, 0);
 
   // Show contextual BJJ exception banner on Today only when viewing Today AND not already showing the day's own BJJ controls
+  // Asked whenever "Heute" is shown – except for today's own slot on a rest/BJJ day, where the
+  // day itself already shows the same three choices.
+  const heroShowsDayControl = !completedStats && !openPlanDay;
   const showFloatingExternalBanner =
     Boolean(scheduledExternalBanner) &&
     isViewingToday &&
-    (Boolean(openPlanDay) || Boolean(completedStats));
+    !(scheduledExternalBanner?.isToday && heroShowsDayControl);
+
+  // Short confirmation after answering the question (Norman: did it work?)
+  const [externalFlash, setExternalFlash] = useState<string | null>(null);
+  const flashExternal = useCallback((text: string) => {
+    setExternalFlash(text);
+    window.setTimeout(() => setExternalFlash((cur) => (cur === text ? null : cur)), 2500);
+  }, []);
 
   // Weekly goal-gradient segment count
   const weekSegments = Array.from(
@@ -383,7 +395,7 @@ export function TodayView({
                         : 'bg-[#18181B]'
                   }`}
                 >
-                  <span className="inline-flex items-center gap-0.5 text-[12px] leading-none">
+                  <span className="inline-flex items-center gap-0.5 text-[13px] leading-none">
                     <span
                       className={
                         slot.isToday
@@ -405,7 +417,7 @@ export function TodayView({
                   </span>
 
                   <span
-                    className={`text-[12px] leading-none truncate max-w-full px-0.5 tabular-nums ${
+                    className={`text-[13px] leading-none truncate max-w-full px-0.5 tabular-nums ${
                       isSelected
                         ? 'text-[#F5F5F7] font-semibold'
                         : slot.planDay
@@ -697,11 +709,13 @@ export function TodayView({
                         : 'text-[#A1A1AA] hover:text-[#F5F5F7]'
                   }`}
                 >
-                  {!deloadToggle && deloadRecommended && (
+                  {!deloadToggle && deloadRecommended ? (
                     <span
                       aria-hidden="true"
                       className="w-2 h-2 rounded-full bg-[#F59E0B]"
                     />
+                  ) : (
+                    <Feather aria-hidden="true" className="w-4 h-4" />
                   )}
                   <span>
                     {deloadToggle
@@ -770,7 +784,7 @@ export function TodayView({
                           }`}
                         >
                           <span className="text-[13px] font-semibold leading-none">{slot.weekdayLabel}</span>
-                          <span className="text-[11px] text-[#A1A1AA] leading-none truncate max-w-full px-0.5">
+                          <span className="text-[13px] text-[#A1A1AA] leading-none truncate max-w-full px-0.5">
                             {slot.planDay ? slot.shortLabel : 'frei'}
                           </span>
                         </button>
@@ -824,11 +838,9 @@ export function TodayView({
                   {activeSlot.externalSlot.timeLabel}
                   {activeSlot.externalOverrideSession?.externalIntensity === 'skipped'
                     ? ' · Ausgefallen'
-                    : activeSlot.isFuture
-                      ? ''
-                      : activeSlot.effectiveExternalIntensity === 'light_tech'
-                        ? ' · Technik'
-                        : ' · Sparring'}
+                    : activeSlot.effectiveExternalIntensity
+                      ? ` · ${intensityLabel(activeSlot.effectiveExternalIntensity)}`
+                      : ''}
                 </p>
               )}
               {!activeSlot.externalSlot && !activeSlot.isExternalCompleted && (
@@ -908,69 +920,52 @@ export function TodayView({
         )}
       </section>
 
-      {/* Automatic BJJ Exception Bar on Today (only when viewing Today with a Gym hero, e.g. day after BJJ) */}
-      {showFloatingExternalBanner && scheduledExternalBanner && (() => {
-        const altIntensity: 'light_tech' | 'hard_sparring' =
-          scheduledExternalBanner.defaultIntensity === 'hard_sparring'
-            ? 'light_tech'
-            : 'hard_sparring';
-        const altLabel = altIntensity === 'light_tech' ? 'Technik' : 'Sparring';
-        const isAltActive = scheduledExternalBanner.overrideIntensity === altIntensity;
-        const isSkipped = scheduledExternalBanner.overrideIntensity === 'skipped';
-
-        const statusLabel = isSkipped
-          ? 'Ausgefallen'
-          : isAltActive
-            ? altLabel
-            : 'Eingeplant';
-
-        return (
-          <section
-            aria-label={`${settings.externalLoadLabel} Status`}
-            className="px-4 py-3.5 border-b border-[#26262B] flex flex-wrap items-center justify-between gap-2.5"
-          >
-            <div className="min-w-0">
-              <div className="text-[14px] font-medium text-[#F5F5F7]">
-                {settings.externalLoadLabel} ({scheduledExternalBanner.dayLabel}) ·{' '}
-                <span className="text-[#A1A1AA] font-normal">{statusLabel}</span>
-              </div>
+      {/* BJJ question on Today: asked once per date (today after the start, or yesterday),
+          gone as soon as it is answered. Until then the default counts automatically. */}
+      {externalFlash && (
+        <section
+          role="status"
+          className="px-4 py-3.5 border-b border-[#26262B] flex items-center gap-2 text-[14px] text-[#F5F5F7]"
+        >
+          <Check className="w-4 h-4 text-[#22C55E] shrink-0" strokeWidth={2.75} />
+          <span>{externalFlash}</span>
+        </section>
+      )}
+      {showFloatingExternalBanner && scheduledExternalBanner && !externalFlash && (
+        <section
+          aria-label={`${settings.externalLoadLabel} eintragen`}
+          className="px-4 py-3.5 border-b border-[#26262B] space-y-2.5"
+        >
+          <div>
+            <div className="text-[14px] font-medium text-[#F5F5F7]">
+              {settings.externalLoadLabel}{' '}
+              {scheduledExternalBanner.isToday ? 'heute' : `gestern (${scheduledExternalBanner.dayLabel})`} – wie
+              war&apos;s?
             </div>
-
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-[#18181B] shrink-0">
-              <button
-                type="button"
-                aria-pressed={isAltActive}
-                onClick={() =>
-                  onSetExternalOverrideForDate(
-                    scheduledExternalBanner.dateKey,
-                    isAltActive ? null : altIntensity
-                  )
-                }
-                className={`min-h-[44px] px-3 rounded-md text-[14px] font-medium transition-colors ${
-                  isAltActive ? 'seg-on' : 'text-[#A1A1AA] hover:text-[#F5F5F7]'
-                }`}
-              >
-                {altLabel}
-              </button>
-              <button
-                type="button"
-                aria-pressed={isSkipped}
-                onClick={() =>
-                  onSetExternalOverrideForDate(
-                    scheduledExternalBanner.dateKey,
-                    isSkipped ? null : 'skipped'
-                  )
-                }
-                className={`min-h-[44px] px-3 rounded-md text-[14px] font-medium transition-colors ${
-                  isSkipped ? 'seg-on' : 'text-[#A1A1AA] hover:text-[#F5F5F7]'
-                }`}
-              >
-                Ausgefallen
-              </button>
+            <div className="text-[13px] text-[#A1A1AA]">
+              Zählt sonst als {intensityLabel(scheduledExternalBanner.defaultIntensity)}.
             </div>
-          </section>
-        );
-      })()}
+          </div>
+          <div className="flex items-center gap-2">
+            {EXTERNAL_CHOICES.map((choice) => (
+              <button
+                key={choice.id}
+                type="button"
+                onClick={() => {
+                  const { dateKey, dayLabel, isToday } = scheduledExternalBanner;
+                  onSetExternalOverrideForDate(dateKey, choice.id);
+                  flashExternal(
+                    `${settings.externalLoadLabel} ${isToday ? 'heute' : dayLabel}: ${choice.label} eingetragen`
+                  );
+                }}
+                className="flex-1 min-h-[44px] px-2 rounded-lg text-[14px] font-medium seg-off transition-colors"
+              >
+                {choice.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Activity Strip — Goal-Gradient Weekly Segments + 28-Day Rolling Rate */}
       <section aria-label="Aktivität" className="px-4 py-6 space-y-4">
@@ -1038,6 +1033,16 @@ export function TodayView({
   );
 }
 
+const EXTERNAL_CHOICES: { id: ExternalIntensity; label: string }[] = [
+  { id: 'hard_sparring', label: 'Sparring' },
+  { id: 'light_tech', label: 'Technik' },
+  { id: 'skipped', label: 'Ausgefallen' },
+];
+
+function intensityLabel(intensity: ExternalIntensity): string {
+  return intensity === 'hard_sparring' ? 'Sparring' : intensity === 'light_tech' ? 'Technik' : 'Ausgefallen';
+}
+
 function clashHint(clash: { region: string; wasToday: boolean }): string {
   return clash.wasToday
     ? `Heute schon ${clash.region} trainiert – besser morgen.`
@@ -1056,47 +1061,58 @@ function DayExternalControl({
   onSetOverride: (intensity: ExternalIntensity | null) => void;
 }) {
   const override = slot.externalOverrideSession?.externalIntensity;
+  const [open, setOpen] = useState(false);
   const segClass = (active: boolean) =>
     `flex-1 min-h-[44px] px-3 rounded-lg text-[14px] font-medium inline-flex items-center justify-center gap-1 transition-colors ${
       active ? 'seg-on' : 'seg-off'
     }`;
 
   if (slot.externalSlot) {
-    // Scheduled day: the automatic default counts unless overridden (Sparring | Technik | Ausgefallen)
-    const effective = override ?? defaultIntensity;
+    // Scheduled day: one of three answers. Until answered, the default counts automatically once
+    // the slot has started (shown, but marked as automatic); before the start nothing is selected.
+    const effective = override ?? slot.effectiveExternalIntensity;
     return (
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          aria-pressed={effective === 'hard_sparring'}
-          onClick={() => onSetOverride(defaultIntensity === 'hard_sparring' ? null : 'hard_sparring')}
-          className={segClass(effective === 'hard_sparring')}
-        >
-          Sparring
-        </button>
-        <button
-          type="button"
-          aria-pressed={effective === 'light_tech'}
-          onClick={() => onSetOverride(defaultIntensity === 'light_tech' ? null : 'light_tech')}
-          className={segClass(effective === 'light_tech')}
-        >
-          Technik
-        </button>
-        <button
-          type="button"
-          aria-pressed={effective === 'skipped'}
-          onClick={() => onSetOverride(effective === 'skipped' ? null : 'skipped')}
-          className={segClass(effective === 'skipped')}
-        >
-          Ausgefallen
-        </button>
+      <div className="space-y-1.5">
+        <div className="flex items-center gap-2">
+          {EXTERNAL_CHOICES.map((choice) => (
+            <button
+              key={choice.id}
+              type="button"
+              aria-pressed={effective === choice.id}
+              onClick={() => onSetOverride(choice.id)}
+              className={segClass(effective === choice.id)}
+            >
+              {override === choice.id && <Check className="w-3.5 h-3.5" strokeWidth={2.75} />}
+              <span>{choice.label}</span>
+            </button>
+          ))}
+        </div>
+        {!override && slot.effectiveExternalIntensity && (
+          <div className="text-[13px] text-[#A1A1AA]">
+            Automatisch als {intensityLabel(defaultIntensity)} gezählt – tippe, wie es war.
+          </div>
+        )}
       </div>
     );
   }
 
-  // Non-scheduled day (past rest day or today): 1-tap backfill/toggle
+  // Non-scheduled day (past rest day or today): unplanned sessions are the exception, so the
+  // choice stays folded behind one quiet text button until used.
   const isTech = override === 'light_tech';
   const isSparring = override === 'hard_sparring';
+
+  if (!isTech && !isSparring && !open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="min-h-[44px] -ml-1 px-1 text-[14px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] inline-flex items-center gap-1"
+      >
+        <Plus className="w-4 h-4" />
+        <span>{slot.isPast ? `${label} nachtragen` : `${label} heute`}</span>
+      </button>
+    );
+  }
 
   return (
     <div className="space-y-2">

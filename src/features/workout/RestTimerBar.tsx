@@ -10,6 +10,21 @@ export interface FocusSetInfo {
   exerciseName: string;
 }
 
+/** The working set just finished: its RIR can be added with one tap during the rest (optional). */
+export interface RirPromptInfo {
+  setLabel: string;
+  exerciseName: string;
+  value?: number;
+  targetRir: number;
+}
+
+const RIR_CHOICES = [
+  { label: '0', value: 0 },
+  { label: '1', value: 1 },
+  { label: '2', value: 2 },
+  { label: '3+', value: 3 },
+];
+
 interface RestTimerBarProps {
   timer: RestTimerState;
   /** Rest of the current exercise, used by the manual "Pause" button */
@@ -19,6 +34,8 @@ interface RestTimerBarProps {
   onStart: (sec: number, label?: string) => void;
   onAdjust: (deltaSec: number) => void;
   onSkip: () => void;
+  rirPrompt?: RirPromptInfo | null;
+  onSetRir?: (value: number | undefined) => void;
 }
 
 function formatTimerDisplay(totalSec: number): string {
@@ -40,6 +57,8 @@ export function RestTimerBar({
   onStart,
   onAdjust,
   onSkip,
+  rirPrompt,
+  onSetRir,
 }: RestTimerBarProps) {
   const isActive = timer.isRunning || timer.justFinished;
   const isWarning = timer.isRunning && timer.remainingSec > 0 && timer.remainingSec <= 10;
@@ -96,6 +115,39 @@ export function RestTimerBar({
         </div>
       )}
 
+      {timer.isRunning && rirPrompt && onSetRir && (
+        <div className="px-4 pt-2 flex items-center gap-3">
+          <div className="w-[104px] shrink-0 leading-tight">
+            <div className="text-[14px] font-medium text-[#F5F5F7] whitespace-nowrap">
+              RIR · {rirPrompt.setLabel}
+            </div>
+            <div className="text-[13px] text-[#A1A1AA] truncate">{rirPrompt.exerciseName}</div>
+          </div>
+          <div
+            role="group"
+            aria-label={`${rirPrompt.exerciseName} ${rirPrompt.setLabel}: Wiederholungen in Reserve (optional, Ziel ${rirPrompt.targetRir})`}
+            className="flex-1 grid grid-cols-4 gap-1.5"
+          >
+            {RIR_CHOICES.map((choice) => {
+              const active = rirPrompt.value === choice.value;
+              return (
+                <button
+                  key={choice.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onSetRir(active ? undefined : choice.value)}
+                  className={`min-h-[44px] rounded-lg text-[15px] font-semibold tabular-nums transition-colors ${
+                    active ? 'seg-on' : 'bg-[#18181B] text-[#F5F5F7] hover:bg-[#242429]'
+                  }`}
+                >
+                  {choice.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="px-4 py-2.5 flex items-stretch gap-2">
         {!isActive && (
           <button
@@ -105,7 +157,7 @@ export function RestTimerBar({
             className="min-w-[60px] min-h-[56px] px-3 rounded-xl bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all"
           >
             <Timer className="w-5 h-5" />
-            <span className="text-[12px] text-[#A1A1AA]">Pause</span>
+            <span className="text-[13px] text-[#A1A1AA]">Pause</span>
           </button>
         )}
 

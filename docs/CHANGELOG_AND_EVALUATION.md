@@ -102,6 +102,19 @@ Basierend auf dem ersten echten Praxistest wurden 7 gezielte Verbesserungen umge
 
 ---
 
+### Version 2.3 — BJJ-Abfrage repariert, hörbarer Pausen-Ton, RIR optional & nützlich, Fortschritts-Logik geprüft, Zugänglichkeit (C.R.A.P.)
+
+| Bereich | Problem in v2.2 | Lösung in v2.3 | Betroffene Dateien |
+| :--- | :--- | :--- | :--- |
+| **1. BJJ-Abfrage** | Die Leiste bot nur die *Alternative* (`Technik`/`Ausgefallen`), nie die Standard-Intensität; ein Tap auf den Standard löschte den Eintrag; nach der Antwort fragte sie weiter; Wochenplan und Erholung lasen bei Doppel-Einträgen verschiedene Einträge; an Ruhetagen ließ sich gestern nicht beantworten; „· Sparring“ stand schon vor Terminbeginn da. | Eine Frage „BJJ heute/gestern – wie war's?“ mit drei gleichwertigen Antworten und Bestätigung; nach der Antwort nie wieder; genau ein Eintrag pro Tag (Schreiben in einer Dexie-Transaktion, Duplikate werden bereinigt); überall gilt der neueste Eintrag; Ruhetage zeigen „+ BJJ“ nur als Text-Button. | `externalLoad.ts`, `externalLoadRepo.ts`, `weekSchedule.ts`, `TodayView.tsx`, `App.tsx` |
+| **2. Pausen-Ton** | Ein leiser Sinus-Ping (Spitze −13 dBFS) ging bei Musik unter und wurde erst nach dem Aufwachen des Timers abgespielt. | 3-2-1-Ticks + 2 × 3 kräftige Rechteck-Pieptöne über Kompressor (≈ 20 dB lauter, Spitze knapp unter 0 dBFS), im Voraus auf der Audio-Uhr geplant; −15s/+15s planen neu, `Beenden` bricht ab. Vibration länger (`220-90-220-90-420`). | `audio.ts`, `useRestTimer.ts`, `haptics.ts` |
+| **3. RIR** | „Nach RIR anpassen“ blieb ohne RIR-Eingabe oder bei getroffenem Ziel komplett stehen; sporadische RIR (fehlend = 2 angenommen) erzeugte falsche „Ermüdung“-Hinweise. | RIR ist überall optional und verfeinert nur: ≥ Ziel + 2 → +2 Wdh., unter Ziel → halten; RIR-Modus = satzweise Steigerung + Lastkorrektur bei eingetragener Abweichung. Plateau-/Ermüdungslogik vergleicht nur echte Einträge. Neu: RIR-Schnellwahl in der Pause (`RIR · Satz N  0 1 2 3+`), Erklärzeile im RIR-Panel. | `progression.ts`, `plateau.ts`, `RestTimerBar.tsx`, `ActiveWorkoutView.tsx`, `ExerciseCard.tsx` |
+| **4. Fortschritts-Logik** | Bei groben Gerätestufen (> 12 % Sprung) wuchsen die Wiederholungen endlos; „vs. letzte Einheit“ im Abschluss sortierte nach Bearbeitungszeit statt Trainingsdatum. | Großer Schritt wird genommen, sobald 3 Wdh. über der Obergrenze erreicht sind; Abschluss-Vergleich nach Trainingsdatum, gelöschte Einheiten ignoriert. Reihenfolge (ermüdende Grundübungen → Maschinen-Verbund → Isolation → Rumpf) und Volumen (Nebenmuskel 0,5, 10–16 Sätze/Woche) geprüft und beibehalten. | `progression.ts`, `plateau.ts`, `App.tsx` |
+| **5. Modus-Wahl verständlich** | Die Steigerungslogik war ein unbeschrifteter, abgeschnittener Auswahl-Kasten ohne Erklärung. | Eigene Zeile „Steigerung“ mit Empfehlung je Übungstyp (`(empfohlen)`) und einer Erklärzeile direkt darunter. Standard bleibt vordefiniert: Grundübungen satzweise, Isolation „alle Sätze voll → +kg“. | `PlansView.tsx`, `domain.ts` |
+| **6. Zugänglichkeit (C.R.A.P.)** | `RIR`/`Notiz` 22/35 px breit, Satz-Chips 40 px, Texte mit 11–12 px, Wochentag-Auswahl im Plan im Flattersatz neben dem Namen (zwei Pfeile nebeneinander nach dem Umbau), Pause-Feld ohne Label, „1 Übungen“. | Alle Ziele ≥ 44 px, nichts unter 13 px, Wochentag-Auswahl rechtsbündig in einer Spalte mit Kalender-Symbol, Pause-Feld beschriftet, `Entlastung` mit Symbol wie `Verschieben`, korrekter Singular. axe-core: 0 Verstöße auf allen Screens. | `ExerciseCard.tsx`, `TodayView.tsx`, `PlansView.tsx`, `Layout.tsx`, `RestTimerBar.tsx`, `VolumeCorridorList.tsx`, `WorkoutSummaryView.tsx` |
+
+---
+
 ## 2. Praxis-Evaluations-Checkliste (v2.1)
 
 - [ ] **Ein Grün (`#22C55E`):** Primär-CTA `Training starten`, aktiver Bottom-Tab, aktive Toggles/Segmente, abgehakte Sätze (auf dunklem Tint) und Volumen `10–16` nutzen konsistent `#22C55E`; SEEV-Fokus liegt weiterhin klar auf dem nächsten offenen Satz.

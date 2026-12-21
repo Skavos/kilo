@@ -6,7 +6,7 @@ import { formatDayLabelDe } from '../../engine/externalLoad';
 import { formatKgDe } from '../../engine/progression';
 import { evaluatePullForwardOptions } from '../../engine/swap';
 import { ExerciseCard } from './ExerciseCard';
-import { RestTimerBar, type FocusSetInfo } from './RestTimerBar';
+import { RestTimerBar, type FocusSetInfo, type RirPromptInfo } from './RestTimerBar';
 import type { RestTimerState } from '../../hooks/useRestTimer';
 import type {
   ActiveWorkoutState,
@@ -78,6 +78,17 @@ export function ActiveWorkoutView({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [showAddExercise, setShowAddExercise] = useState(false);
   const [lastInteractedId, setLastInteractedId] = useState<string | null>(null);
+  // The working set completed last: its RIR can be added during the rest with one tap
+  const [lastDoneSet, setLastDoneSet] = useState<{ exerciseId: string; setId: string } | null>(null);
+  const toggleSetComplete = (planDayExerciseId: string, setId: string) => {
+    const set = workout.exercises
+      .find((e) => e.planDayExerciseId === planDayExerciseId)
+      ?.sets.find((s) => s.id === setId);
+    if (set && !set.completed && set.setType === 'work') {
+      setLastDoneSet({ exerciseId: planDayExerciseId, setId });
+    }
+    onToggleSetComplete(planDayExerciseId, setId);
+  };
   const headerRef = useRef<HTMLElement | null>(null);
   const [headerHeight, setHeaderHeight] = useState<number>(68);
 
@@ -142,6 +153,20 @@ export function ActiveWorkoutView({
       exerciseName: activeMeta.name,
     };
   }
+
+  const lastDoneDraft = lastDoneSet
+    ? workout.exercises.find((e) => e.planDayExerciseId === lastDoneSet.exerciseId)
+    : undefined;
+  const lastDone = lastDoneDraft?.sets.find((s) => s.id === lastDoneSet?.setId);
+  const rirPrompt: RirPromptInfo | null =
+    lastDoneDraft && lastDone && lastDone.completed && lastDone.setType === 'work'
+      ? {
+          setLabel: `Satz ${lastDone.setIndex}`,
+          exerciseName: exercisesById.get(lastDoneDraft.exerciseId)?.name ?? '',
+          value: lastDone.rir,
+          targetRir: lastDone.targetRir,
+        }
+      : null;
 
   // After a set is done, bring the next focus set into view if it hides behind the bars
   const focusSetId = focusSetDraft?.id ?? null;
@@ -360,7 +385,7 @@ export function ActiveWorkoutView({
               preferLowGrip={preferLowGrip}
               onInteract={() => setLastInteractedId(draft.planDayExerciseId)}
               onUpdateSetField={onUpdateSetField}
-              onToggleSetComplete={onToggleSetComplete}
+              onToggleSetComplete={toggleSetComplete}
               onAddSet={onAddSet}
               onRemoveSet={onRemoveSet}
               onToggleSetType={onToggleSetType}
@@ -420,12 +445,18 @@ export function ActiveWorkoutView({
           onCompleteFocusSet={() => {
             if (activeDraft && focusSetDraft) {
               setLastInteractedId(activeDraft.planDayExerciseId);
-              onToggleSetComplete(activeDraft.planDayExerciseId, focusSetDraft.id);
+              toggleSetComplete(activeDraft.planDayExerciseId, focusSetDraft.id);
             }
           }}
           onStart={onStartTimer}
           onAdjust={onAdjustTimer}
           onSkip={onSkipTimer}
+          rirPrompt={rirPrompt}
+          onSetRir={(value) => {
+            if (lastDoneDraft && lastDone) {
+              onUpdateSetField(lastDoneDraft.planDayExerciseId, lastDone.id, 'rir', value);
+            }
+          }}
         />
       )}
 

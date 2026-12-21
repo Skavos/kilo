@@ -58,7 +58,7 @@ export function WorkoutSummaryView({
           <div className="flex items-center gap-2.5 text-[15px] text-[#A1A1AA] tabular-nums">
             <span>{completedWorkSets} Sätze</span>
             <span aria-hidden="true">·</span>
-            <span>{exercisesCount} Übungen</span>
+            <span>{exercisesCount === 1 ? '1 Übung' : `${exercisesCount} Übungen`}</span>
             {durationMinutes > 0 && (
               <>
                 <span aria-hidden="true">·</span>

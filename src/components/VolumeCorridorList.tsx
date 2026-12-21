@@ -28,7 +28,7 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
       {mainItems.length > 0 && (
         <div className="space-y-3.5">
           {/* One-time scale marks above the first bar */}
-          <div aria-hidden="true" className="relative h-4 text-[12px] text-[#A1A1AA] tabular-nums">
+          <div aria-hidden="true" className="relative h-4 text-[13px] text-[#A1A1AA] tabular-nums">
             <span className="absolute -translate-x-1/2" style={{ left: pct(CORRIDOR_MIN) }}>
               {CORRIDOR_MIN}
             </span>

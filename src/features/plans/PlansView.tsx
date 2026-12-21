@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  CalendarDays,
   Check,
   ChevronDown,
   ChevronUp,
@@ -23,6 +24,7 @@ import { computePlanVolumeCheck } from '../../engine/volume';
 import { WEEKDAYS_MON_TO_SUN } from '../../engine/weekSchedule';
 import {
   DAY_OF_WEEK_LABELS,
+  PROGRESSION_MODE_HINTS,
   PROGRESSION_MODE_LABELS,
   type AppSettings,
   type Exercise,
@@ -464,53 +466,54 @@ export function PlansView({
               <section key={day.id} className="px-4 py-1">
                 <div className="w-full min-h-[60px] py-2 flex items-center justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setExpandedDayId(isExpanded ? null : day.id);
-                          setExpandedPdeId(null);
-                        }}
-                        className="min-h-[44px] text-left min-w-0"
-                      >
-                        <h2 className="text-[17px] font-semibold text-[#F5F5F7] truncate">
-                          {day.name}
-                        </h2>
-                      </button>
-                      {/* Weekday badge IS the dropdown (Mo ▾) */}
-                      <label className="relative inline-flex items-center shrink-0">
-                        <span className="sr-only">Wochentag für {day.name}</span>
-                        <select
-                          value={
-                            day.defaultWeekday !== undefined && day.defaultWeekday !== null
-                              ? String(day.defaultWeekday)
-                              : 'flexible'
-                          }
-                          onChange={(e) => {
-                            const v = e.target.value;
-                            void handleUpdatePlanDayWeekday(
-                              day,
-                              v === 'flexible' ? null : Number(v)
-                            );
-                          }}
-                          className="appearance-none min-h-[44px] pl-2.5 pr-7 rounded-lg bg-[#18181B] text-[14px] font-medium text-[#F5F5F7] focus:outline-none focus:ring-1 focus:ring-[#22C55E]"
-                        >
-                          <option value="flexible" className="bg-[#18181B]">
-                            Flexibel
-                          </option>
-                          {WEEKDAYS_MON_TO_SUN.map((wd) => (
-                            <option key={wd} value={String(wd)} className="bg-[#18181B]">
-                              {DAY_OF_WEEK_LABELS[wd]}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-2 w-4 h-4 text-[#A1A1AA]" />
-                      </label>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExpandedDayId(isExpanded ? null : day.id);
+                        setExpandedPdeId(null);
+                      }}
+                      className="min-h-[44px] w-full text-left min-w-0"
+                    >
+                      <h2 className="text-[17px] font-semibold text-[#F5F5F7] truncate">
+                        {day.name}
+                      </h2>
+                    </button>
                     <p className="text-[13px] text-[#A1A1AA] tabular-nums">
                       {activeExercisesCount} Übungen · {workSetsSum} Arbeitssätze
                     </p>
                   </div>
+                  {/* Weekday dropdown: same column for every day (alignment) */}
+                  <label className="relative inline-flex items-center shrink-0">
+                    <span className="sr-only">Wochentag für {day.name}</span>
+                    <select
+                      value={
+                        day.defaultWeekday !== undefined && day.defaultWeekday !== null
+                          ? String(day.defaultWeekday)
+                          : 'flexible'
+                      }
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        void handleUpdatePlanDayWeekday(
+                          day,
+                          v === 'flexible' ? null : Number(v)
+                        );
+                      }}
+                      className="appearance-none w-[100px] min-h-[44px] pl-8 pr-2.5 rounded-lg bg-[#18181B] text-[14px] font-medium text-[#F5F5F7] focus:outline-none focus:ring-1 focus:ring-[#22C55E]"
+                    >
+                      <option value="flexible" className="bg-[#18181B]">
+                        Flexibel
+                      </option>
+                      {WEEKDAYS_MON_TO_SUN.map((wd) => (
+                        <option key={wd} value={String(wd)} className="bg-[#18181B]">
+                          {DAY_OF_WEEK_LABELS[wd]}
+                        </option>
+                      ))}
+                    </select>
+                    <CalendarDays
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-2.5 w-4 h-4 text-[#A1A1AA]"
+                    />
+                  </label>
                   <button
                     type="button"
                     aria-label={isExpanded ? `${day.name} einklappen` : `${day.name} aufklappen`}
@@ -684,16 +687,16 @@ export function PlansView({
                                       </label>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-2">
+                                    <label className="block space-y-1">
+                                      <span className="text-[13px] text-[#A1A1AA]">Steigerung</span>
                                       <select
-                                        aria-label="Steigerungslogik"
                                         value={pe.progressionMode}
                                         onChange={(e) =>
                                           void handleUpdatePlanDayExercise(day, pe.id, {
                                             progressionMode: e.target.value as ProgressionMode,
                                           })
                                         }
-                                        className="min-h-[44px] px-3 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] focus:outline-none text-[14px] text-[#F5F5F7]"
+                                        className="w-full min-h-[44px] px-3 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] focus:outline-none text-[14px] text-[#F5F5F7]"
                                       >
                                         {(
                                           Object.keys(
@@ -702,10 +705,17 @@ export function PlansView({
                                         ).map((mode) => (
                                           <option key={mode} value={mode} className="bg-[#1A1A1E]">
                                             {PROGRESSION_MODE_LABELS[mode]}
+                                            {mode === (ex.isCompound ? 'dynamic_dp' : 'standard_dp')
+                                              ? ' (empfohlen)'
+                                              : ''}
                                           </option>
                                         ))}
                                       </select>
-                                      <div className="flex items-center gap-1.5">
+                                    </label>
+                                    <p className="-mt-1 text-[13px] text-[#A1A1AA]">
+                                      {PROGRESSION_MODE_HINTS[pe.progressionMode]}
+                                    </p>
+                                    <label className="flex items-center gap-1.5">
                                         <span className="text-[13px] text-[#A1A1AA]">Pause</span>
                                         <input
                                           type="number"
@@ -721,11 +731,10 @@ export function PlansView({
                                               ),
                                             })
                                           }
-                                          className="w-full min-h-[44px] px-2.5 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] focus:outline-none text-[15px] tabular-nums text-[#F5F5F7]"
+                                          className="w-[88px] min-h-[44px] px-2.5 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] focus:outline-none text-[15px] tabular-nums text-[#F5F5F7]"
                                         />
                                         <span className="text-[13px] text-[#A1A1AA]">s</span>
-                                      </div>
-                                    </div>
+                                      </label>
                                   </>
                                 ) : (
                                   <div className="flex items-center justify-between gap-2 text-[14px]">
