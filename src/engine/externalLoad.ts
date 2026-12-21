@@ -1,4 +1,4 @@
-import type { AppSettings, ExternalScheduleSlot, WorkoutSession } from '../types/domain';
+import type { AppSettings, ExternalIntensity, ExternalScheduleSlot, WorkoutSession } from '../types/domain';
 import { DAY_OF_WEEK_LABELS } from '../types/domain';
 
 export interface EffectiveExternalEvent {
@@ -16,10 +16,55 @@ export interface ScheduledExternalBannerState {
   dayLabel: string;
   isToday: boolean;
   timeLabel: string;
+  /** What counts automatically until the user says otherwise. */
   defaultIntensity: 'light_tech' | 'hard_sparring';
-  /** undefined = using automatic default; otherwise explicit user override */
-  overrideIntensity?: 'light_tech' | 'hard_sparring' | 'skipped';
-  overrideSessionId?: string;
+}
+
+/**
+ * The entry the user made for a local date: the latest non-deleted external session.
+ * Older duplicates (e.g. from a fast double tap) are ignored everywhere the same way.
+ */
+export function latestExternalForDate(
+  sessions: WorkoutSession[],
+  dateKey: string
+): WorkoutSession | undefined {
+  let best: WorkoutSession | undefined;
+  for (const s of sessions) {
+    if (s.isDeleted || s.type !== 'external_load') continue;
+    if (toLocalDateKey(new Date(s.dateUtc)) !== dateKey) continue;
+    if (!best || s.updatedAt > best.updatedAt) best = s;
+  }
+  return best;
+}
+
+export type ExternalWritePlan =
+  | { kind: 'none' }
+  | { kind: 'create'; deleteIds: string[] }
+  | { kind: 'update'; id: string; deleteIds: string[] }
+  | { kind: 'delete'; deleteIds: string[] };
+
+/**
+ * How to store one answer for a date: keep exactly one entry (the latest), mark all older
+ * duplicates deleted. `null` removes the entry (back to the automatic default / nothing).
+ */
+export function planExternalWrite(
+  sessions: WorkoutSession[],
+  dateKey: string,
+  intensity: ExternalIntensity | null
+): ExternalWritePlan {
+  const same = sessions
+    .filter(
+      (s) =>
+        !s.isDeleted && s.type === 'external_load' && toLocalDateKey(new Date(s.dateUtc)) === dateKey
+    )
+    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
+  const [keep, ...dupes] = same;
+  const deleteIds = dupes.map((s) => s.id);
+  if (intensity === null) {
+    return keep ? { kind: 'delete', deleteIds: [keep.id, ...deleteIds] } : { kind: 'none' };
+  }
+  if (keep) return { kind: 'update', id: keep.id, deleteIds };
+  return { kind: 'create', deleteIds };
 }
 
 export function toLocalDateKey(date: Date): string {
@@ -180,9 +225,10 @@ export function resolveEffectiveExternalEvents(
 }
 
 /**
- * Returns the compact exception-bar context for "Heute" ONLY when:
- * - Today has a scheduled external slot whose start time has been reached (<= now), OR
- * - Yesterday had a scheduled external slot.
+ * The quiet question on "Heute" ("BJJ gestern – wie war's?") ONLY when:
+ * - today's scheduled slot has started (<= now), or yesterday had a scheduled slot, AND
+ * - the user has not answered for that date yet.
+ * Once answered (Sparring, Technik or Ausgefallen) it never asks again for that date.
  * On all other days returns null so "Heute" stays uncluttered.
  */
 export function getRecentScheduledExternalBanner(
@@ -195,16 +241,6 @@ export function getRecentScheduledExternalBanner(
   }
 
   const defaultIntensity = settings.defaultExternalIntensity ?? 'hard_sparring';
-
-  const findManualForDate = (dateKey: string): WorkoutSession | undefined => {
-    let best: WorkoutSession | undefined;
-    for (const s of sessions) {
-      if (s.isDeleted || s.type !== 'external_load') continue;
-      if (toLocalDateKey(new Date(s.dateUtc)) !== dateKey) continue;
-      if (!best || s.updatedAt > best.updatedAt) best = s;
-    }
-    return best;
-  };
 
   // Check offset 0 (today, only if start time <= now) then offset 1 (yesterday)
   for (const offset of [0, 1]) {
@@ -222,7 +258,8 @@ export function getRecentScheduledExternalBanner(
     }
 
     const dateKey = toLocalDateKey(day);
-    const manual = findManualForDate(dateKey);
+    // Already answered for this date → nothing to ask (also not "im Nachhinein").
+    if (latestExternalForDate(sessions, dateKey)) continue;
 
     return {
       dateKey,
@@ -230,8 +267,6 @@ export function getRecentScheduledExternalBanner(
       isToday: offset === 0,
       timeLabel: slot.timeLabel,
       defaultIntensity,
-      overrideIntensity: manual?.externalIntensity,
-      overrideSessionId: manual?.id,
     };
   }
 
