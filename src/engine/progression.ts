@@ -182,6 +182,32 @@ export function wouldExceedTwelvePercentJump(
   return (nextWeightKg - currentWeightKg) / currentWeightKg > 0.12;
 }
 
+/**
+ * A device step bigger than 12 % is first bridged with extra reps at the same weight.
+ * Once this many reps above the range are done, the big step is taken anyway (the extra
+ * reps carry it) – otherwise coarse stacks would let reps grow forever.
+ */
+export const PIVOT_MAX_EXTRA_REPS = 3;
+
+/**
+ * Reps to add next time at the same weight. RIR is optional: without it the classic +1
+ * applies; a logged "much easier than planned" (≥ 2 above target) earns +2; below the
+ * target the reps are held.
+ */
+export function repIncrement(rir: number | undefined, targetRir: number): number {
+  if (rir === undefined) return 1;
+  if (rir >= targetRir + 2) return 2;
+  if (rir >= targetRir) return 1;
+  return 0;
+}
+
+function mustBridgeJump(currentWeightKg: number, nextWeightKg: number, prevReps: number, repMax: number): boolean {
+  return (
+    wouldExceedTwelvePercentJump(currentWeightKg, nextWeightKg) &&
+    prevReps < repMax + PIVOT_MAX_EXTRA_REPS
+  );
+}
+
 function formatPrevSet(log?: SetLog, isBodyweight?: boolean): string {
   if (!log) return '—';
   const rirPart = log.rir !== undefined ? ` · RIR ${log.rir === 3 ? '3+' : log.rir}` : '';
@@ -297,15 +323,14 @@ export function buildExerciseProgression(params: {
       const prev = sortedLastLogs[idx] ?? sortedLastLogs[sortedLastLogs.length - 1];
       const prevRir = prev.rir ?? planExercise.targetRir;
       const hitTop = prev.reps >= planExercise.repMax && prevRir >= planExercise.targetRir;
+      const inc = repIncrement(prev.rir, planExercise.targetRir);
       const nextReps = hitTop
         ? prev.reps + 1
-        : prevRir >= planExercise.targetRir
-          ? Math.min(planExercise.repMax, prev.reps + 1)
-          : prev.reps;
+        : Math.min(planExercise.repMax, prev.reps + inc);
       const reason = hitTop
         ? `Eigengewicht-Steigerung: Obergrenze (${planExercise.repMax} Wdh. · RIR ${prevRir}) erreicht → +1 Wdh. (oder Zusatzlast optional).`
-        : prevRir >= planExercise.targetRir
-          ? `Eigengewicht-Steigerung: +1 Wdh. gegenüber letzter Einheit (${prev.reps} Wdh.).`
+        : nextReps > prev.reps
+          ? `Eigengewicht-Steigerung: +${nextReps - prev.reps} Wdh. gegenüber letzter Einheit (${prev.reps} Wdh.${prev.rir !== undefined ? ` · RIR ${prev.rir}` : ''}).`
           : `Wiederholungen stabil halten (${prev.reps} Wdh.), bis Ziel-RIR ${planExercise.targetRir} erreicht ist.`;
 
       return {
@@ -363,7 +388,10 @@ export function buildExerciseProgression(params: {
       const nextUp =
         maxWeight !== undefined ? Math.min(rawNextUp, maxWeight) : rawNextUp;
 
-      if (wouldExceedTwelvePercentJump(refWeight, nextUp)) {
+      const minTopReps = Math.min(
+        ...sortedLastLogs.slice(0, targetSets).map((l) => l.reps)
+      );
+      if (mustBridgeJump(refWeight, nextUp, minTopReps, planExercise.repMax)) {
         const jumpPct = Math.round(((nextUp - refWeight) / refWeight) * 100);
         const pivotReps = sortedLastLogs[0].reps + 1;
         const sets = Array.from({ length: targetSets }, (_, idx) => ({
@@ -402,10 +430,10 @@ export function buildExerciseProgression(params: {
 
     const sets = Array.from({ length: targetSets }, (_, idx) => {
       const prev = sortedLastLogs[idx] ?? sortedLastLogs[sortedLastLogs.length - 1];
-      const prevRir = prev.rir ?? planExercise.targetRir;
+      const inc = repIncrement(prev.rir, planExercise.targetRir);
       const targetReps =
-        prev.reps < planExercise.repMax && prevRir >= planExercise.targetRir
-          ? prev.reps + 1
+        prev.reps < planExercise.repMax && inc > 0
+          ? Math.min(planExercise.repMax, prev.reps + inc)
           : atLimit
             ? Math.max(prev.reps, planExercise.repMin)
             : Math.min(Math.max(prev.reps, planExercise.repMin), planExercise.repMax);
@@ -426,159 +454,155 @@ export function buildExerciseProgression(params: {
     };
   }
 
-  // MODE 2: Dynamic Double Progression (DDP) — each set independently regulated
-  if (planExercise.progressionMode === 'dynamic_dp') {
-    const reasons: string[] = [];
-    let hitEquipmentLimit = false;
+  // MODE 2 + 3: each set regulated on its own (DDP). RIR mode adds a weight correction
+  // whenever a RIR was logged that missed the target; without RIR it is plain DDP.
+  let hitEquipmentLimit = false;
+  const shortReasons: string[] = [];
 
-    const sets: SetTargetSuggestion[] = Array.from({ length: targetSets }, (_, idx) => {
-      const prev = sortedLastLogs[idx] ?? sortedLastLogs[sortedLastLogs.length - 1];
-      const prevRir = prev.rir ?? planExercise.targetRir;
+  const ddpSet = (prev: SetLog, idx: number): SetTargetSuggestion => {
+    const previousLabel = formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight);
+    const inc = repIncrement(prev.rir, planExercise.targetRir);
 
-      if (prev.reps >= planExercise.repMax && prevRir >= planExercise.targetRir) {
-        const rawNextUp = getNextWeightUp(prev.weightKg, spec);
+    if (prev.reps >= planExercise.repMax && inc > 0) {
+      const rawNextUp = getNextWeightUp(prev.weightKg, spec);
 
-        if (maxWeight !== undefined && rawNextUp > maxWeight + 1e-6 && prev.weightKg >= maxWeight - 1e-6) {
-          hitEquipmentLimit = true;
-          const limitMsg = formatEquipmentLimitMessage(maxWeight);
-          reasons.push(`Satz ${idx + 1}: ${limitMsg}`);
-          return {
-            setIndex: idx + 1,
-            weightKg: maxWeight,
-            reps: prev.reps + 1,
-            targetRir: planExercise.targetRir,
-            previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-            reason: limitMsg,
-          };
-        }
-
-        const nextUp =
-          maxWeight !== undefined ? Math.min(rawNextUp, maxWeight) : rawNextUp;
-
-        if (wouldExceedTwelvePercentJump(prev.weightKg, nextUp)) {
-          const jumpPct = Math.round(((nextUp - prev.weightKg) / prev.weightKg) * 100);
-          const pivotReps = prev.reps + 1;
-          reasons.push(`Satz ${idx + 1}: +${jumpPct} % > 12 % → +1 Wdh.`);
-          return {
-            setIndex: idx + 1,
-            weightKg: prev.weightKg,
-            reps: pivotReps,
-            targetRir: planExercise.targetRir,
-            previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-            reason: `Satz ${idx + 1}: Nächster Schritt (${formatKgDe(nextUp)} kg, +${jumpPct} %) > 12 % → ${pivotReps} Wdh.`,
-          };
-        }
-        reasons.push(`Satz ${idx + 1}: +Last auf ${formatKgDe(nextUp)} kg`);
+      if (maxWeight !== undefined && rawNextUp > maxWeight + 1e-6 && prev.weightKg >= maxWeight - 1e-6) {
+        hitEquipmentLimit = true;
+        const limitMsg = formatEquipmentLimitMessage(maxWeight);
+        shortReasons.push(`Satz ${idx + 1}: Gerätelimit → +1 Wdh.`);
         return {
           setIndex: idx + 1,
-          weightKg: nextUp,
-          reps: planExercise.repMin,
+          weightKg: maxWeight,
+          reps: prev.reps + 1,
           targetRir: planExercise.targetRir,
-          previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-          reason: `Satz ${idx + 1}: ${formatKgDe(nextUp)} kg vorgeschlagen, weil letztes Mal ${prev.reps} Wdh. · RIR ${prevRir} erreicht wurden.`,
+          previousLabel,
+          reason: limitMsg,
         };
       }
 
-      if (prev.reps < planExercise.repMin) {
-        const nextDown = getNextWeightDown(prev.weightKg, spec);
-        reasons.push(`Satz ${idx + 1}: −1 Stufe auf ${formatKgDe(nextDown)} kg (unter ${planExercise.repMin} Wdh.)`);
+      const nextUp = maxWeight !== undefined ? Math.min(rawNextUp, maxWeight) : rawNextUp;
+
+      if (mustBridgeJump(prev.weightKg, nextUp, prev.reps, planExercise.repMax)) {
+        const jumpPct = Math.round(((nextUp - prev.weightKg) / prev.weightKg) * 100);
+        const pivotReps = prev.reps + 1;
+        shortReasons.push(`Satz ${idx + 1}: +${jumpPct} % > 12 % → +1 Wdh.`);
         return {
           setIndex: idx + 1,
-          weightKg: nextDown,
-          reps: planExercise.repMin,
+          weightKg: prev.weightKg,
+          reps: pivotReps,
           targetRir: planExercise.targetRir,
-          previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-          reason: `Satz ${idx + 1}: Unter ${planExercise.repMin} Wdh. gefallen (${prev.reps}) → um eine Gerätestufe auf ${formatKgDe(nextDown)} kg reduziert.`,
+          previousLabel,
+          reason: `Satz ${idx + 1}: Nächster Schritt (${formatKgDe(nextUp)} kg, +${jumpPct} %) > 12 % → ${pivotReps} Wdh.`,
         };
       }
-
-      const atLimit = maxWeight !== undefined && prev.weightKg >= maxWeight - 1e-6;
-      const holdWeight = atLimit ? maxWeight! : prev.weightKg;
-      const nextReps =
-        prevRir >= planExercise.targetRir
-          ? atLimit
-            ? prev.reps + 1
-            : Math.min(planExercise.repMax, prev.reps + 1)
-          : prev.reps;
-
+      shortReasons.push(`Satz ${idx + 1}: +Last auf ${formatKgDe(nextUp)} kg`);
       return {
         setIndex: idx + 1,
-        weightKg: holdWeight,
-        reps: nextReps,
+        weightKg: nextUp,
+        reps: planExercise.repMin,
         targetRir: planExercise.targetRir,
-        previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-        reason: `Satz ${idx + 1}: Gewicht halten (${formatKgDe(holdWeight)} kg), Ziel ${nextReps} Wdh. · RIR ${planExercise.targetRir}.`,
-      };
-    });
-
-    const summary =
-      hitEquipmentLimit && maxWeight !== undefined
-        ? formatEquipmentLimitMessage(maxWeight)
-        : reasons.length > 0
-          ? `Satzweise Steigerung: ${reasons.join(' · ')}.`
-          : `Satzweise Steigerung: Jeder Satz arbeitet sich eigenständig Richtung ${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir} hoch.`;
-
-    return {
-      sets,
-      summaryExplanation: summary,
-    };
-  }
-
-  // MODE 3: RIR Autoregulation
-  let hitRirAutoLimit = false;
-  const sets: SetTargetSuggestion[] = Array.from({ length: targetSets }, (_, idx) => {
-    const prev = sortedLastLogs[idx] ?? sortedLastLogs[sortedLastLogs.length - 1];
-    const prevRir = prev.rir ?? planExercise.targetRir;
-    const rirDelta = prevRir - planExercise.targetRir;
-    const rawAdjusted = prev.weightKg * (1 + rirDelta * 0.03);
-
-    if (
-      rirDelta > 0 &&
-      maxWeight !== undefined &&
-      rawAdjusted > maxWeight + 1e-6 &&
-      prev.weightKg >= maxWeight - 1e-6
-    ) {
-      hitRirAutoLimit = true;
-      const limitMsg = formatEquipmentLimitMessage(maxWeight);
-      return {
-        setIndex: idx + 1,
-        weightKg: maxWeight,
-        reps: prev.reps + 1,
-        targetRir: planExercise.targetRir,
-        previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-        reason: limitMsg,
+        previousLabel,
+        reason: `Satz ${idx + 1}: ${formatKgDe(nextUp)} kg vorgeschlagen, weil letztes Mal ${prev.reps} Wdh.${prev.rir !== undefined ? ` · RIR ${prev.rir}` : ''} erreicht wurden.`,
       };
     }
 
-    const snapped = snapToDeviceWeight(rawAdjusted, spec);
-    const finalWeight =
-      rirDelta > 0 && wouldExceedTwelvePercentJump(prev.weightKg, snapped)
-        ? prev.weightKg
-        : snapped;
-    const finalReps =
-      rirDelta > 0 && finalWeight === prev.weightKg
-        ? prev.reps + 1
-        : Math.min(Math.max(prev.reps, planExercise.repMin), planExercise.repMax);
+    if (prev.reps < planExercise.repMin) {
+      const nextDown = getNextWeightDown(prev.weightKg, spec);
+      shortReasons.push(`Satz ${idx + 1}: −1 Stufe auf ${formatKgDe(nextDown)} kg (unter ${planExercise.repMin} Wdh.)`);
+      return {
+        setIndex: idx + 1,
+        weightKg: nextDown,
+        reps: planExercise.repMin,
+        targetRir: planExercise.targetRir,
+        previousLabel,
+        reason: `Satz ${idx + 1}: Unter ${planExercise.repMin} Wdh. gefallen (${prev.reps}) → um eine Gerätestufe auf ${formatKgDe(nextDown)} kg reduziert.`,
+      };
+    }
+
+    const atLimit = maxWeight !== undefined && prev.weightKg >= maxWeight - 1e-6;
+    const holdWeight = atLimit ? maxWeight! : prev.weightKg;
+    const nextReps = atLimit
+      ? prev.reps + inc
+      : Math.max(prev.reps, Math.min(planExercise.repMax, prev.reps + inc));
 
     return {
       setIndex: idx + 1,
-      weightKg: finalWeight,
-      reps: finalReps,
+      weightKg: holdWeight,
+      reps: nextReps,
       targetRir: planExercise.targetRir,
-      previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-      reason:
-        rirDelta !== 0
-          ? `RIR-Autoregulation: Letztes Mal ${prevRir} RIR (Ziel ${planExercise.targetRir}) → ${rirDelta > 0 ? '+' : ''}${rirDelta * 3} % auf ${formatKgDe(finalWeight)} kg.`
-          : `RIR-Autoregulation: Ziel-RIR ${planExercise.targetRir} getroffen → ${formatKgDe(finalWeight)} kg halten.`,
+      previousLabel,
+      reason: `Satz ${idx + 1}: Gewicht halten (${formatKgDe(holdWeight)} kg), Ziel ${nextReps} Wdh. · RIR ${planExercise.targetRir}.`,
     };
+  };
+
+  const rirSet = (prev: SetLog, idx: number): SetTargetSuggestion => {
+    if (prev.rir === undefined) return ddpSet(prev, idx);
+    const rirDelta = prev.rir - planExercise.targetRir;
+    if (rirDelta === 0) return ddpSet(prev, idx);
+
+    const snapped = snapToDeviceWeight(prev.weightKg * (1 + rirDelta * 0.03), spec);
+    const previousLabel = formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight);
+
+    if (rirDelta > 0) {
+      // Easier than planned: heavier, if the device allows a sensible step; else more reps
+      if (snapped > prev.weightKg + 1e-6 && !wouldExceedTwelvePercentJump(prev.weightKg, snapped)) {
+        shortReasons.push(`Satz ${idx + 1}: RIR ${prev.rir} → ${formatKgDe(snapped)} kg`);
+        return {
+          setIndex: idx + 1,
+          weightKg: snapped,
+          reps: Math.min(Math.max(prev.reps, planExercise.repMin), planExercise.repMax),
+          targetRir: planExercise.targetRir,
+          previousLabel,
+          reason: `Satz ${idx + 1}: Letztes Mal RIR ${prev.rir} (Ziel ${planExercise.targetRir}) → ${formatKgDe(snapped)} kg.`,
+        };
+      }
+      return ddpSet(prev, idx);
+    }
+
+    // Harder than planned: lighter, at least one device step when the snap stays put
+    let lighter = snapped;
+    if (lighter >= prev.weightKg - 1e-6 && rirDelta <= -2) lighter = getNextWeightDown(prev.weightKg, spec);
+    if (lighter < prev.weightKg - 1e-6 && lighter > 0) {
+      shortReasons.push(`Satz ${idx + 1}: RIR ${prev.rir} → ${formatKgDe(lighter)} kg`);
+      return {
+        setIndex: idx + 1,
+        weightKg: lighter,
+        reps: Math.min(Math.max(prev.reps, planExercise.repMin), planExercise.repMax),
+        targetRir: planExercise.targetRir,
+        previousLabel,
+        reason: `Satz ${idx + 1}: Letztes Mal RIR ${prev.rir} (Ziel ${planExercise.targetRir}) → leichter auf ${formatKgDe(lighter)} kg.`,
+      };
+    }
+    // One RIR below target and no smaller step: hold weight and reps
+    return {
+      setIndex: idx + 1,
+      weightKg: prev.weightKg,
+      reps: Math.min(Math.max(prev.reps, planExercise.repMin), planExercise.repMax),
+      targetRir: planExercise.targetRir,
+      previousLabel,
+      reason: `Satz ${idx + 1}: Letztes Mal RIR ${prev.rir} (Ziel ${planExercise.targetRir}) → Gewicht und Wdh. halten.`,
+    };
+  };
+
+  const isRirMode = planExercise.progressionMode === 'rir_auto';
+  const sets: SetTargetSuggestion[] = Array.from({ length: targetSets }, (_, idx) => {
+    const prev = sortedLastLogs[idx] ?? sortedLastLogs[sortedLastLogs.length - 1];
+    return isRirMode ? rirSet(prev, idx) : ddpSet(prev, idx);
   });
+
+  const label = isRirMode ? 'Nach RIR' : 'Satzweise Steigerung';
+  const summary =
+    hitEquipmentLimit && maxWeight !== undefined
+      ? formatEquipmentLimitMessage(maxWeight)
+      : shortReasons.length > 0
+        ? `${label}: ${shortReasons.join(' · ')}.`
+        : isRirMode
+          ? `Nach RIR: Ohne RIR-Angabe +1 Wdh. pro Satz bis ${planExercise.repMax}; eine eingetragene RIR passt das Gewicht an (±3 % pro Stufe vom Ziel RIR ${planExercise.targetRir}).`
+          : `Satzweise Steigerung: Jeder Satz arbeitet sich eigenständig Richtung ${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir} hoch.`;
 
   return {
     sets,
-    summaryExplanation:
-      hitRirAutoLimit && maxWeight !== undefined
-        ? formatEquipmentLimitMessage(maxWeight)
-        : `Gewicht wird nach RIR angepasst (±3 % pro Stufe Abweichung vom Ziel RIR ${planExercise.targetRir}).`,
+    summaryExplanation: summary,
   };
 }
 
