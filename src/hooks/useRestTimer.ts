@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { playRestEndPing, unlockAudio } from '../services/audio';
+import {
+  hasSounded,
+  playRestEndPing,
+  scheduleRestSignal,
+  unlockAudio,
+  type ScheduledSignal,
+} from '../services/audio';
 import { vibrateRestEnd } from '../services/haptics';
 import { notifyRestEndedInBackground } from '../services/notifications';
 
@@ -35,10 +41,31 @@ export function useRestTimer(options: UseRestTimerOptions) {
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
+  /** Countdown + end signal, planned ahead on the audio clock (see services/audio). */
+  const signalRef = useRef<ScheduledSignal | null>(null);
+  const clearSignal = useCallback(() => {
+    signalRef.current?.cancel();
+    signalRef.current = null;
+  }, []);
+  const planSignal = useCallback(
+    (secondsUntilEnd: number) => {
+      clearSignal();
+      if (optionsRef.current.soundEnabled) signalRef.current = scheduleRestSignal(secondsUntilEnd);
+    },
+    [clearSignal]
+  );
+
   const triggerCompletionEffects = useCallback((exerciseLabel?: string) => {
     if (optionsRef.current.soundEnabled) {
-      playRestEndPing();
+      // Already sounded from the plan? Then nothing more – otherwise (audio was not running,
+      // or the plan was delayed by the system) play it now and drop the stale plan.
+      const planned = signalRef.current;
+      if (!planned || !hasSounded(planned)) {
+        planned?.cancel();
+        playRestEndPing();
+      }
     }
+    signalRef.current = null;
     if (optionsRef.current.hapticsEnabled) {
       vibrateRestEnd();
     }
@@ -98,15 +125,22 @@ export function useRestTimer(options: UseRestTimerOptions) {
     };
   }, [triggerCompletionEffects]);
 
+  // Sound switched off during a rest: drop what is planned.
+  useEffect(() => {
+    if (!options.soundEnabled) clearSignal();
+  }, [options.soundEnabled, clearSignal]);
+
   useEffect(() => {
     return () => {
       if (pulseTimeoutRef.current) window.clearTimeout(pulseTimeoutRef.current);
+      signalRef.current?.cancel();
     };
   }, []);
 
   const start = useCallback((seconds: number, label?: string) => {
     unlockAudio();
     if (seconds <= 0) return;
+    planSignal(seconds);
     firedCompletionRef.current = false;
     totalSecRef.current = seconds;
     labelRef.current = label;
@@ -118,7 +152,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
       label,
       justFinished: false,
     });
-  }, []);
+  }, [planSignal]);
 
   const adjust = useCallback((deltaSec: number) => {
     unlockAudio();
@@ -133,6 +167,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
     if (rem <= 0) {
       endTimeRef.current = null;
       firedCompletionRef.current = true;
+      clearSignal();
       setState((prev) => ({
         ...prev,
         isRunning: false,
@@ -142,6 +177,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
       return;
     }
     endTimeRef.current = newEnd;
+    planSignal((newEnd - Date.now()) / 1000);
     if (rem > totalSecRef.current) {
       totalSecRef.current = rem;
     }
@@ -152,9 +188,10 @@ export function useRestTimer(options: UseRestTimerOptions) {
       totalSec: totalSecRef.current,
       justFinished: false,
     }));
-  }, [start]);
+  }, [start, planSignal, clearSignal]);
 
   const skip = useCallback(() => {
+    clearSignal();
     endTimeRef.current = null;
     firedCompletionRef.current = true;
     setState({
@@ -164,7 +201,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
       label: undefined,
       justFinished: false,
     });
-  }, []);
+  }, [clearSignal]);
 
   return {
     timer: state,
