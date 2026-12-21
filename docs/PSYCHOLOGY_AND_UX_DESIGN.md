@@ -99,7 +99,7 @@ Trainings-Apps scheitern bei erfahrenen Trainierenden selten an fehlender Grundm
 ### 3.3 Mobile Ergonomie & Screen-Zonierung (Active Workout)
 - **Oberer Bereich:** Ruhiger Kontext (`Tag` + `2 / 21 Sätze` ohne Fortschrittsbalken), Overflow-Menü (`Training verwerfen` ausschließlich hier oben). Darunter rastet der flache **Sticky-Übungskopf** bündig ein.
 - **Bildschirmmitte:** Flache, vollbreite Satzmatrix auf `#0D0D0F` mit `54 px` Zeilenhöhe, SEEV-Salienz auf dem nächsten offenen Satz, schlichtem Text-Footer (`RIR · Notiz` | `+ Satz`) und Auto-Collapse nach Abschluss.
-- **Unterer Bereich (Sticky Daumen-Zone):** Pausen-Timer mit feiner `1px`-Trennlinie (ohne Farbbalken); im Leerlauf `Pause` · `1:00` · `2:30`, im Lauf große ruhige System-Ziffern (`2:59`) mit `-15s`, `+15s` und neutralem `Überspringen`; grün erst bei `0:00` (`Nächster Satz`). Bei 100 % Abschluss stoppt/verschwindet der Timer, `Einheit abschließen` ist dann der einzige grüne CTA.
+- **Unterer Bereich (Sticky Daumen-Zone):** Großer grüner Knopf `✓ Satz 2 fertig · 140 kg × 11` (56 px, immer an derselben Stelle) für den aktuellen Satz; darüber bei laufender Pause ruhige Ziffern (`2:30`) mit `−15s`, `+15s` und `Beenden`. Ohne Pause links daneben `Pause` (startet die Pause der aktuellen Übung). Bei 100 % Abschluss verschwindet die Leiste, `Einheit abschließen` ist dann der einzige grüne CTA; vorher nennt der Knopf die offenen Sätze (`5 Sätze offen`) statt eines Bestätigungsdialogs.
 
 ## Sprache & Vorziehen (Ergänzung)
 
@@ -117,3 +117,9 @@ Trainings-Apps scheitern bei erfahrenen Trainierenden selten an fehlender Grundm
 ## Übungsreihenfolge im Workout
 
 - Umsortieren passiert **an der Übung, die man meint** (Erwartung des Nutzers): offene spätere Übung → „…“ → **Jetzt machen** (rückt vor die aktuelle Übung), aktuelle Übung → **Später machen** (Maschine belegt; tauscht mit der nächsten offenen). Ein Vorermüdungs-Hinweis erscheint ruhig im selben Menü.
+
+## Evaluation Dezember 2026
+
+Die Prüfung gegen die UX- und Verhaltenskriterien steht in [UX_EVALUATION.md](UX_EVALUATION.md). Daraus umgesetzt:
+große `−`/`+` am aktuellen Satz, „Satz fertig“ unten in der Daumen-Zone, Wiedereinstieg nach ≥ 14 Tagen Pause,
+Neustart der Aktivitätsquote ab der Rückkehr, „Nächstes Mal“ auf dem Abschluss-Screen, „noch N Übungen“ im Workout-Kopf.
