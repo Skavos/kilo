@@ -5,6 +5,7 @@ import {
   ArrowUpDown,
   Check,
   ChevronUp,
+  Minus,
   MoreHorizontal,
   Pin,
   Plus,
@@ -13,7 +14,12 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { computePassiveRirSuggestion, formatKgDe } from '../../engine/progression';
+import {
+  computePassiveRirSuggestion,
+  formatKgDe,
+  resolveDeviceWeightSpec,
+  stepWeightKg,
+} from '../../engine/progression';
 import { findSwapCandidates } from '../../engine/swap';
 import type {
   ActiveWorkoutExerciseDraft,
@@ -131,6 +137,19 @@ export function ExerciseCard({
   const focusSetId = isCurrentExercise
     ? draft.sets.find((s) => !s.completed)?.id ?? null
     : null;
+
+  // − / + steppers on the focus set: real device steps for kg, ±1 for reps
+  const weightSpec = resolveDeviceWeightSpec(exercise, gymProfile);
+  const stepSet = (set: ActiveWorkoutSetDraft, field: 'weightKg' | 'reps', direction: 1 | -1) => {
+    onInteract();
+    if (field === 'weightKg') {
+      const next = stepWeightKg(parseWeight(set.weightKg), direction, weightSpec);
+      onUpdateSetField(draft.planDayExerciseId, set.id, 'weightKg', formatInputKg(next));
+    } else {
+      const cur = parseInt(set.reps, 10) || 0;
+      onUpdateSetField(draft.planDayExerciseId, set.id, 'reps', String(Math.max(0, cur + direction)));
+    }
+  };
 
   // Hide the "Vorher" column entirely when there is no history yet (no empty gap)
   const hasHistory = workSets.some(
@@ -524,6 +543,7 @@ export function ExerciseCard({
                 setActiveSetMenuId(null);
                 onRemoveSet(draft.planDayExerciseId, set.id);
               }}
+              onStep={(field, direction) => stepSet(set, field, direction)}
             />
           ))}
         </div>
@@ -574,6 +594,7 @@ export function ExerciseCard({
               setActiveSetMenuId(null);
               onRemoveSet(draft.planDayExerciseId, set.id);
             }}
+            onStep={(field, direction) => stepSet(set, field, direction)}
           />
         ))}
       </div>
@@ -792,6 +813,7 @@ interface SetMatrixRowProps {
   onToggleComplete: () => void;
   onToggleType: () => void;
   onRemove: () => void;
+  onStep: (field: 'weightKg' | 'reps', direction: 1 | -1) => void;
 }
 
 /** Centers the focused input once the soft keyboard is open (no auto-select → no Android copy overlay). */
@@ -815,6 +837,7 @@ function SetMatrixRow({
   onToggleComplete,
   onToggleType,
   onRemove,
+  onStep,
 }: SetMatrixRowProps) {
   const isWarmup = set.setType === 'warmup';
   // Warm-ups are labelled by their block heading, never in the "Vorher" column
@@ -855,7 +878,7 @@ function SetMatrixRow({
   const setLabel = isWarmup ? `Aufwärmsatz W${set.setIndex}` : `Satz ${set.setIndex}`;
 
   return (
-    <div className="px-2">
+    <div className="px-2" data-set-id={set.id}>
       <div
         onClick={onFocusRow}
         className={`grid ${gridColsClass} items-center gap-2 px-2 py-1 min-h-[58px] rounded-lg transition-colors ${rowSurface}`}
@@ -931,6 +954,28 @@ function SetMatrixRow({
         </button>
       </div>
 
+      {/* Big − / + for the ONE focus set: adjust with a sweaty thumb, no keyboard needed */}
+      {isNextSet && !set.completed && (
+        <div className="mx-2 mt-1.5 mb-1 grid grid-cols-2 gap-3">
+          {showWeightColumn ? (
+            <Stepper
+              unit="kg"
+              setLabel={setLabel}
+              onMinus={() => onStep('weightKg', -1)}
+              onPlus={() => onStep('weightKg', 1)}
+            />
+          ) : (
+            <span aria-hidden="true" />
+          )}
+          <Stepper
+            unit="Wdh."
+            setLabel={setLabel}
+            onMinus={() => onStep('reps', -1)}
+            onPlus={() => onStep('reps', 1)}
+          />
+        </div>
+      )}
+
       {isMenuOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
@@ -955,6 +1000,33 @@ function SetMatrixRow({
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+function Stepper({
+  unit,
+  setLabel,
+  onMinus,
+  onPlus,
+}: {
+  unit: 'kg' | 'Wdh.';
+  setLabel: string;
+  onMinus: () => void;
+  onPlus: () => void;
+}) {
+  const what = unit === 'kg' ? 'Gewicht' : 'Wiederholungen';
+  const btn =
+    'w-14 h-[52px] rounded-xl bg-[#242429] hover:bg-[#2E2E35] text-[#F5F5F7] flex items-center justify-center active:scale-95 transition-all';
+  return (
+    <div className="flex items-center justify-between gap-1">
+      <button type="button" onClick={onMinus} aria-label={`${setLabel}: ${what} weniger`} className={btn}>
+        <Minus className="w-5 h-5" strokeWidth={2.5} />
+      </button>
+      <span className="text-[14px] font-medium text-[#A1A1AA]">{unit}</span>
+      <button type="button" onClick={onPlus} aria-label={`${setLabel}: ${what} mehr`} className={btn}>
+        <Plus className="w-5 h-5" strokeWidth={2.5} />
+      </button>
     </div>
   );
 }

@@ -142,6 +142,38 @@ export function getNextWeightDown(
   return Number(Math.max(0, currentWeightKg - spec.minIncrementKg).toFixed(2));
 }
 
+/**
+ * One tap on the − / + stepper of a set: the next real weight on this device
+ * (stack steps or min increment), never below 0 and never past the device limit.
+ * Bodyweight exercises without a stack step in 2,5 kg (added weight, e.g. a belt).
+ */
+export function stepWeightKg(
+  currentWeightKg: number,
+  direction: 1 | -1,
+  spec: DeviceWeightSpec
+): number {
+  const cur = Number.isFinite(currentWeightKg) && currentWeightKg > 0 ? currentWeightKg : 0;
+  const fallbackInc = spec.minIncrementKg > 0 ? spec.minIncrementKg : 2.5;
+  const hasSteps = Boolean(spec.weightStepsKg && spec.weightStepsKg.length > 0);
+
+  if (direction > 0) {
+    if (spec.maxWeightKg !== undefined && cur >= spec.maxWeightKg - 1e-6) return cur;
+    let next = getNextWeightUp(cur, spec);
+    if (next <= cur + 1e-6) next = cur + fallbackInc;
+    if (spec.maxWeightKg !== undefined) next = Math.min(next, spec.maxWeightKg);
+    return Number(next.toFixed(2));
+  }
+
+  if (cur <= 0) return 0;
+  let next = getNextWeightDown(cur, spec);
+  if (next >= cur - 1e-6) {
+    // Lowest stack step reached: stay there instead of inventing a weight the machine lacks
+    if (hasSteps) return cur;
+    next = cur - fallbackInc;
+  }
+  return Math.max(0, Number(next.toFixed(2)));
+}
+
 export function wouldExceedTwelvePercentJump(
   currentWeightKg: number,
   nextWeightKg: number

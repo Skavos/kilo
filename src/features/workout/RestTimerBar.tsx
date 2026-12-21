@@ -1,9 +1,21 @@
-import { Minus, Plus } from 'lucide-react';
+import { Check, Minus, Plus, Timer } from 'lucide-react';
 import type { RestTimerState } from '../../hooks/useRestTimer';
+
+/** The set the big bottom button will complete (the one focus set of the workout). */
+export interface FocusSetInfo {
+  /** e.g. "Satz 2" or "Aufwärmsatz" */
+  label: string;
+  /** e.g. "140 kg × 11" – exactly what will be saved */
+  valueLabel: string;
+  exerciseName: string;
+}
 
 interface RestTimerBarProps {
   timer: RestTimerState;
-  defaultRestSec: number;
+  /** Rest of the current exercise, used by the manual "Pause" button */
+  restSec: number;
+  focusSet: FocusSetInfo | null;
+  onCompleteFocusSet: () => void;
   onStart: (sec: number, label?: string) => void;
   onAdjust: (deltaSec: number) => void;
   onSkip: () => void;
@@ -16,78 +28,49 @@ function formatTimerDisplay(totalSec: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+/**
+ * Bottom thumb zone of the active workout: the rest timer (when running) and one big,
+ * always-same-place "Satz fertig" button for the focus set (Fitts: large + near the thumb).
+ */
 export function RestTimerBar({
   timer,
+  restSec,
+  focusSet,
+  onCompleteFocusSet,
   onStart,
   onAdjust,
   onSkip,
 }: RestTimerBarProps) {
   const isActive = timer.isRunning || timer.justFinished;
   const isWarning = timer.isRunning && timer.remainingSec > 0 && timer.remainingSec <= 10;
-
-  // Flat, unobtrusive idle bar when no timer is running
-  if (!isActive) {
-    return (
-      <div
-        role="region"
-        aria-label="Pause"
-        className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-[#0D0D0F]/95 backdrop-blur-md border-t border-[#26262B] pb-safe"
-      >
-        <div className="px-4 py-2.5 flex items-center justify-between gap-3">
-          <span className="text-[14px] text-[#A1A1AA]">Pause</span>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => onStart(60, 'Kurzpause')}
-              className="min-h-[44px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums active:scale-95 transition-all"
-            >
-              1:00
-            </button>
-            <button
-              type="button"
-              onClick={() => onStart(150, 'Pause')}
-              className="min-h-[44px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums active:scale-95 transition-all"
-            >
-              2:30
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const digitColor = isWarning ? 'text-[#F59E0B]' : 'text-[#F5F5F7]';
 
   return (
     <div
       role="region"
-      aria-label="Pausen-Timer"
+      aria-label={isActive ? 'Pausen-Timer und Satz' : 'Satz'}
       className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-[#0D0D0F]/95 backdrop-blur-md border-t border-[#26262B] pb-safe"
     >
-      <div className="px-4 py-3 flex items-center justify-between gap-2.5">
-        <div className="flex flex-col min-w-0 flex-1">
-          <span className="text-[13px] text-[#A1A1AA] truncate">
-            {timer.justFinished
-              ? 'Pause beendet'
-              : isWarning
-                ? 'Gleich bereit'
-                : timer.label || 'Pause'}
-          </span>
-          <div
-            className={`text-[32px] leading-none font-semibold tracking-[-0.02em] tabular-nums mt-1 ${digitColor}`}
-          >
-            {formatTimerDisplay(timer.remainingSec)}
+      {isActive && (
+        <div className="px-4 pt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-baseline gap-2.5 min-w-0">
+            <span
+              className={`text-[30px] leading-none font-semibold tracking-[-0.02em] tabular-nums ${digitColor}`}
+            >
+              {formatTimerDisplay(timer.remainingSec)}
+            </span>
+            <span className="text-[13px] text-[#A1A1AA] truncate">
+              {timer.justFinished ? 'Pause vorbei' : isWarning ? 'Gleich bereit' : 'Pause'}
+            </span>
           </div>
-        </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {timer.isRunning ? (
-            <>
+          {timer.isRunning && (
+            <div className="flex items-center gap-1.5 ml-auto">
               <button
                 type="button"
                 onClick={() => onAdjust(-15)}
                 aria-label="15 Sekunden weniger"
-                className="min-w-[50px] min-h-[44px] px-2 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums inline-flex items-center justify-center gap-0.5 active:scale-95 transition-all"
+                className="min-w-[52px] min-h-[44px] px-2 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums inline-flex items-center justify-center gap-0.5 active:scale-95 transition-all"
               >
                 <Minus className="w-3.5 h-3.5" />
                 15s
@@ -96,7 +79,7 @@ export function RestTimerBar({
                 type="button"
                 onClick={() => onAdjust(15)}
                 aria-label="15 Sekunden mehr"
-                className="min-w-[50px] min-h-[44px] px-2 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums inline-flex items-center justify-center gap-0.5 active:scale-95 transition-all"
+                className="min-w-[52px] min-h-[44px] px-2 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums inline-flex items-center justify-center gap-0.5 active:scale-95 transition-all"
               >
                 <Plus className="w-3.5 h-3.5" />
                 15s
@@ -104,21 +87,44 @@ export function RestTimerBar({
               <button
                 type="button"
                 onClick={onSkip}
-                className="min-h-[44px] px-3.5 rounded-lg btn-secondary text-[14px] font-semibold active:scale-95 transition-all"
+                className="min-h-[44px] px-3 rounded-lg btn-secondary text-[14px] font-medium active:scale-95 transition-all"
               >
-                Überspringen
+                Beenden
               </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={onSkip}
-              className="min-h-[44px] px-4 rounded-lg btn-primary text-[14px] active:scale-95 transition-all"
-            >
-              Nächster Satz
-            </button>
+            </div>
           )}
         </div>
+      )}
+
+      <div className="px-4 py-2.5 flex items-stretch gap-2">
+        {!isActive && (
+          <button
+            type="button"
+            onClick={() => onStart(restSec, focusSet?.exerciseName)}
+            aria-label="Pause starten"
+            className="min-w-[60px] min-h-[56px] px-3 rounded-xl bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all"
+          >
+            <Timer className="w-5 h-5" />
+            <span className="text-[12px] text-[#A1A1AA]">Pause</span>
+          </button>
+        )}
+
+        {focusSet && (
+          <button
+            type="button"
+            onClick={onCompleteFocusSet}
+            aria-label={`${focusSet.label} fertig: ${focusSet.valueLabel}`}
+            className="flex-1 min-w-0 min-h-[56px] px-4 py-2 rounded-xl btn-primary flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-left active:scale-[0.99] transition-all"
+          >
+            <span className="inline-flex items-center gap-2 text-[17px] font-semibold">
+              <Check className="w-5 h-5" strokeWidth={2.75} />
+              {focusSet.label} fertig
+            </span>
+            <span className="text-[16px] font-semibold tabular-nums whitespace-nowrap">
+              {focusSet.valueLabel}
+            </span>
+          </button>
+        )}
       </div>
     </div>
   );

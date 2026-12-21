@@ -3,9 +3,10 @@ import { CheckCircle2, MoreVertical, Plus, Sun, Trash2 } from 'lucide-react';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
 import { isWakeLockSupported } from '../../services/wakeLock';
 import { formatDayLabelDe } from '../../engine/externalLoad';
+import { formatKgDe } from '../../engine/progression';
 import { evaluatePullForwardOptions } from '../../engine/swap';
 import { ExerciseCard } from './ExerciseCard';
-import { RestTimerBar } from './RestTimerBar';
+import { RestTimerBar, type FocusSetInfo } from './RestTimerBar';
 import type { RestTimerState } from '../../hooks/useRestTimer';
 import type {
   ActiveWorkoutState,
@@ -23,7 +24,6 @@ interface ActiveWorkoutViewProps {
   preferLowGrip: boolean;
   wakeLockEnabled: boolean;
   timer: RestTimerState;
-  defaultRestSec: number;
   onStartTimer: (sec: number, label?: string) => void;
   onAdjustTimer: (deltaSec: number) => void;
   onSkipTimer: () => void;
@@ -57,7 +57,6 @@ export function ActiveWorkoutView({
   preferLowGrip,
   wakeLockEnabled,
   timer,
-  defaultRestSec,
   onStartTimer,
   onAdjustTimer,
   onSkipTimer,
@@ -107,10 +106,14 @@ export function ActiveWorkoutView({
   const allWorkSetsDone = totalWorkSets > 0 && remainingWorkSets === 0;
   const isEndSpurt = totalWorkSets > 0 && remainingWorkSets > 0 && remainingWorkSets <= 2;
 
-  // SEEV focus: determine the single active exercise so its next open working set gets high salience
-  // Any open set counts (open warm-ups are never skipped)
-  const hasOpenWork = (ex: ActiveWorkoutState['exercises'][number]) =>
-    ex.sets.some((s) => !s.completed);
+  // SEEV focus: determine the single active exercise so its next open working set gets high salience.
+  // Open warm-ups count (never skipped) – until all working sets are done: then the exercise is
+  // finished (and collapsed), a forgotten warm-up must not hold the focus in a hidden row.
+  const hasOpenWork = (ex: ActiveWorkoutState['exercises'][number]) => {
+    const work = ex.sets.filter((s) => s.setType === 'work');
+    if (work.length > 0 && work.every((s) => s.completed)) return false;
+    return ex.sets.some((s) => !s.completed);
+  };
 
   const interactedOpen = lastInteractedId
     ? workout.exercises.find(
@@ -121,6 +124,50 @@ export function ActiveWorkoutView({
   const activeExerciseId =
     interactedOpen?.planDayExerciseId ?? firstOpen?.planDayExerciseId ?? null;
 
+  // The one set the big bottom button completes (same as the highlighted row)
+  const activeDraft = workout.exercises.find((e) => e.planDayExerciseId === activeExerciseId);
+  const activeMeta = activeDraft ? exercisesById.get(activeDraft.exerciseId) : undefined;
+  const focusSetDraft = activeDraft?.sets.find((s) => !s.completed);
+  let focusSet: FocusSetInfo | null = null;
+  if (activeDraft && activeMeta && focusSetDraft) {
+    const kg = parseFloat(focusSetDraft.weightKg.replace(',', '.')) || 0;
+    const reps = parseInt(focusSetDraft.reps, 10) || 0;
+    focusSet = {
+      label:
+        focusSetDraft.setType === 'warmup' ? 'Aufwärmsatz' : `Satz ${focusSetDraft.setIndex}`,
+      valueLabel:
+        activeMeta.isBodyweight && kg === 0
+          ? `${reps} Wdh.`
+          : `${formatKgDe(kg)} kg × ${reps}`,
+      exerciseName: activeMeta.name,
+    };
+  }
+
+  // After a set is done, bring the next focus set into view if it hides behind the bars
+  const focusSetId = focusSetDraft?.id ?? null;
+  const prevFocusSetIdRef = useRef<string | null>(focusSetId);
+  useEffect(() => {
+    if (prevFocusSetIdRef.current === focusSetId) return;
+    prevFocusSetIdRef.current = focusSetId;
+    if (!focusSetId) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLInputElement) return; // never yank the page while typing
+    const frame = window.requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`[data-set-id="${focusSetId}"]`);
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const topLimit = headerHeight + 90; // workout header + sticky exercise header
+      const bottomLimit = window.innerHeight - 170; // timer + "Satz fertig"
+      if (rect.top < topLimit || rect.bottom > bottomLimit) {
+        const target = window.scrollY + rect.top - Math.max(topLimit, window.innerHeight * 0.35);
+        window.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [focusSetId, headerHeight]);
+
+  const openExercises = workout.exercises.filter(hasOpenWork).length;
+
   const progressText =
     totalWorkSets === 0
       ? 'Aufwärmeinheit'
@@ -130,7 +177,9 @@ export function ActiveWorkoutView({
           ? remainingWorkSets === 1
             ? 'Noch 1 Satz bis zum Abschluss'
             : `Noch ${remainingWorkSets} Sätze bis zum Abschluss`
-          : `${doneWorkSets} / ${totalWorkSets} Sätze`;
+          : `${doneWorkSets} / ${totalWorkSets} Sätze${
+              openExercises > 1 ? ` · noch ${openExercises} Übungen` : ''
+            }`;
 
   // At 100 % the rest timer is pointless: stop it so "Einheit abschließen" is the only CTA
   const timerActive = timer.isRunning || timer.justFinished;
@@ -350,7 +399,14 @@ export function ActiveWorkoutView({
                 ? 'Einheit abschließen'
                 : 'Ohne Arbeitssätze beenden'}
             </span>
-            <CheckCircle2 className="w-5 h-5" />
+            {allWorkSetsDone || doneWorkSets === 0 ? (
+              <CheckCircle2 className="w-5 h-5" />
+            ) : (
+              // Gulf of evaluation: say what finishing now means, instead of a confirm dialog
+              <span className="text-[14px] font-medium text-[#A1A1AA] tabular-nums">
+                {remainingWorkSets === 1 ? '1 Satz offen' : `${remainingWorkSets} Sätze offen`}
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -359,7 +415,14 @@ export function ActiveWorkoutView({
       {!allWorkSetsDone && (
         <RestTimerBar
           timer={timer}
-          defaultRestSec={defaultRestSec}
+          restSec={activeDraft?.restSec ?? 90}
+          focusSet={focusSet}
+          onCompleteFocusSet={() => {
+            if (activeDraft && focusSetDraft) {
+              setLastInteractedId(activeDraft.planDayExerciseId);
+              onToggleSetComplete(activeDraft.planDayExerciseId, focusSetDraft.id);
+            }
+          }}
           onStart={onStartTimer}
           onAdjust={onAdjustTimer}
           onSkip={onSkipTimer}

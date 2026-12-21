@@ -20,7 +20,7 @@ export function UndoBanner({ action, aboveTimer = false }: UndoBannerProps) {
       role="status"
       aria-live="polite"
       className={`fixed left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[448px] z-40 ${
-        aboveTimer ? 'bottom-[136px]' : 'bottom-20'
+        aboveTimer ? 'bottom-[168px]' : 'bottom-20'
       }`}
     >
       <div className="relative overflow-hidden rounded-xl bg-[#18181B] border border-[#26262B] px-4 py-3 flex items-center justify-between gap-3">
