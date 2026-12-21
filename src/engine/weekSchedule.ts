@@ -541,6 +541,25 @@ export function computePreWorkoutNudge(params: {
     return `Noch 1 Einheit bis zum Wochenziel (${weeklyGymDone}/${weeklyGymTarget}).`;
   }
 
+  const increase = findPlannedIncrease({ planDay, exercisesById, sessions, setLogs, gymProfile });
+  return increase
+    ? `Steigerung eingeplant: ${increase.exerciseName} auf ${formatKgDe(increase.weightKg)} kg.`
+    : null;
+}
+
+/**
+ * First exercise of a plan day whose next progression step raises the weight
+ * (compared with the latest completed session). Used before a workout ("Steigerung
+ * eingeplant") and on the summary ("Nächstes Mal …").
+ */
+export function findPlannedIncrease(params: {
+  planDay: PlanDay;
+  exercisesById: Map<string, Exercise>;
+  sessions: WorkoutSession[];
+  setLogs: SetLog[];
+  gymProfile?: GymProfile;
+}): { exerciseName: string; weightKg: number } | null {
+  const { planDay, exercisesById, sessions, setLogs, gymProfile } = params;
   const sessionsById = new Map(sessions.map((s) => [s.id, s]));
 
   for (const pe of planDay.exercises) {
@@ -579,7 +598,7 @@ export function computePreWorkoutNudge(params: {
     });
     const nextMaxWeight = Math.max(...plan.sets.map((s) => s.weightKg));
     if (nextMaxWeight > prevMaxWeight + 1e-6) {
-      return `Steigerung eingeplant: ${ex.name} auf ${formatKgDe(nextMaxWeight)} kg.`;
+      return { exerciseName: ex.name, weightKg: nextMaxWeight };
     }
   }
 

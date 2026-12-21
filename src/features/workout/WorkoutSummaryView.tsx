@@ -1,7 +1,16 @@
 import { ArrowLeftRight, CheckCircle2 } from 'lucide-react';
 import type { SilverLiningHighlight } from '../../engine/plateau';
 import type { PermanentSwapSuggestion } from '../../engine/swap';
+import { formatKgDe } from '../../engine/progression';
 import type { Exercise } from '../../types/domain';
+
+const WEEKDAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+
+function formatNextDay(weekday: number | undefined): string {
+  if (weekday === undefined) return '';
+  const tomorrow = (new Date().getDay() + 1) % 7;
+  return weekday === tomorrow ? 'morgen' : WEEKDAY_NAMES[weekday] ?? '';
+}
 
 interface WorkoutSummaryViewProps {
   planDayName: string;
@@ -10,6 +19,8 @@ interface WorkoutSummaryViewProps {
   exercisesCount: number;
   durationMinutes: number;
   highlights: SilverLiningHighlight[];
+  nextUp?: { planDayName: string; weekday?: number };
+  nextIncrease?: { planDayName: string; exerciseName: string; weightKg: number };
   permanentSwapSuggestions: PermanentSwapSuggestion[];
   exercisesById: Map<string, Exercise>;
   onAcceptPermanentSwap: (plannedExerciseId: string, replacementExerciseId: string) => void;
@@ -24,6 +35,8 @@ export function WorkoutSummaryView({
   exercisesCount,
   durationMinutes,
   highlights,
+  nextUp,
+  nextIncrease,
   permanentSwapSuggestions,
   exercisesById,
   onAcceptPermanentSwap,
@@ -71,6 +84,35 @@ export function WorkoutSummaryView({
             </div>
           ))}
         </section>
+
+        {/* Next time: a concrete if-then plan instead of an open end */}
+        {(nextUp || nextIncrease) && (
+          <section aria-label="Nächstes Mal" className="space-y-2">
+            <h2 className="text-[14px] font-medium text-[#A1A1AA]">Nächstes Mal</h2>
+            <div className="rounded-xl border border-[#26262B] divide-y divide-[#26262B]">
+              {nextUp && (
+                <div className="px-4 py-3 flex items-baseline justify-between gap-3">
+                  <span className="text-[15px] font-medium text-[#F5F5F7] truncate">
+                    {nextUp.planDayName}
+                  </span>
+                  <span className="text-[14px] text-[#A1A1AA] shrink-0">
+                    {formatNextDay(nextUp.weekday)}
+                  </span>
+                </div>
+              )}
+              {nextIncrease && (
+                <div className="px-4 py-3 space-y-0.5">
+                  <div className="text-[15px] font-medium text-[#F5F5F7]">
+                    {nextIncrease.exerciseName}: {formatKgDe(nextIncrease.weightKg)} kg
+                  </div>
+                  <div className="text-[13px] text-[#A1A1AA]">
+                    Steigerung für {nextIncrease.planDayName} eingeplant
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* 3-Consecutive-Swaps Plan Update Prompt */}
         {permanentSwapSuggestions.length > 0 && (

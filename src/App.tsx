@@ -17,9 +17,16 @@ import {
 import { toLocalDateKey } from './engine/externalLoad';
 import { evaluateRecoveryStatus } from './engine/recovery';
 import { detectRepeatedSwaps, type PermanentSwapSuggestion } from './engine/swap';
-import { computeTrailing7DayVolume } from './engine/volume';
 import {
+  RE_ENTRY_GAP_DAYS,
+  computeTrailing7DayVolume,
+  daysSinceLastGym,
+  formatGapDe,
+} from './engine/volume';
+import {
+  buildWeekSchedule,
   derivePlanDayShortLabel,
+  findPlannedIncrease,
   getWeekStartKey,
   movePlanDayForWeek,
   resolveEffectivePlanDayWeekdays,
@@ -59,6 +66,9 @@ interface SummaryPayload {
   durationMinutes: number;
   highlights: SilverLiningHighlight[];
   permanentSwapSuggestions: PermanentSwapSuggestion[];
+  /** Peak-End + if-then plan: what comes next and one concrete planned increase */
+  nextUp?: { planDayName: string; weekday?: number };
+  nextIncrease?: { planDayName: string; exerciseName: string; weightKg: number };
 }
 
 function getLatestSessionWorkLogsForExercise(
@@ -90,6 +100,10 @@ function getLatestSessionWorkLogsForExercise(
   return matching
     .filter((l) => l.sessionId === latestSessionId)
     .sort((a, b) => a.setIndex - b.setIndex);
+}
+
+function workSetsCountFor(logs: SetLog[]): number {
+  return logs.filter((l) => l.setType === 'work').length;
 }
 
 function formatNumberInput(value: number): string {
@@ -833,13 +847,50 @@ export default function App() {
       appData.exercisesById
     );
 
-    const highlights = generateSilverLinings({
+    let highlights = generateSilverLinings({
       session: finishedSession,
       sessionLogs: completedLogs,
       historicalLogs: appData.setLogs,
       exercisesById: appData.exercisesById,
       weeklyMuscleVolumes: weeklyVol,
     });
+
+    // Coming back after a break is the hardest step → acknowledge it first (Milkman et al. 2021)
+    const gapBefore = daysSinceLastGym(
+      appData.sessions.filter((s) => s.id !== finishedSession.id),
+      new Date(sessionDateUtc)
+    );
+    const isReEntry = gapBefore !== undefined && gapBefore >= RE_ENTRY_GAP_DAYS;
+    if (isReEntry && workSetsCountFor(completedLogs) > 0) {
+      highlights = [
+        {
+          headline: 'Zurück im Training',
+          detail: `Erste Einheit nach ${formatGapDe(gapBefore)}.`,
+        },
+        ...highlights.filter((h) => h.headline !== 'Entlastung abgeschlossen'),
+      ].slice(0, 3);
+    }
+
+    // "Nächstes Mal": the next plan day and one concrete increase for this plan day
+    const week = appData.settings
+      ? buildWeekSchedule({
+          planDays: appData.activePlanDays,
+          sessions: allSessionsWithCurrent,
+          settings: appData.settings,
+        })
+      : undefined;
+    const nextPlanDay = week?.nextRecommendedPlanDay;
+    const finishedPlanDay = appData.planDays.find((d) => d.id === activeWorkout.planDayId);
+    const increase =
+      finishedPlanDay && !activeWorkout.isDeload
+        ? findPlannedIncrease({
+            planDay: finishedPlanDay,
+            exercisesById: appData.exercisesById,
+            sessions: allSessionsWithCurrent,
+            setLogs: allLogsWithCurrent,
+            gymProfile: appData.activeGymProfile,
+          })
+        : null;
 
     const swapSuggestions = detectRepeatedSwaps({
       currentSessionLogs: completedLogs,
@@ -864,8 +915,28 @@ export default function App() {
       durationMinutes,
       highlights,
       permanentSwapSuggestions: swapSuggestions,
+      nextUp: nextPlanDay
+        ? {
+            planDayName: nextPlanDay.name,
+            weekday: week?.effectiveWeekdayByPlanDayId.get(nextPlanDay.id),
+          }
+        : undefined,
+      nextIncrease:
+        increase && finishedPlanDay
+          ? { planDayName: finishedPlanDay.name, ...increase }
+          : undefined,
     });
-  }, [activeWorkout, appData.sessions, appData.setLogs, appData.exercisesById, skipTimer]);
+  }, [
+    activeWorkout,
+    appData.sessions,
+    appData.setLogs,
+    appData.exercisesById,
+    appData.activePlanDays,
+    appData.planDays,
+    appData.settings,
+    appData.activeGymProfile,
+    skipTimer,
+  ]);
 
   const handleDiscardWorkout = useCallback(async () => {
     if (!activeWorkout) return;
@@ -1108,7 +1179,6 @@ export default function App() {
           preferLowGrip={recoveryOverview.recentHardExternalLoad}
           wakeLockEnabled={appData.settings.wakeLockEnabled}
           timer={timer}
-          defaultRestSec={appData.settings.defaultCompoundRestSec}
           onStartTimer={startTimer}
           onAdjustTimer={adjustTimer}
           onSkipTimer={skipTimer}
@@ -1134,6 +1204,8 @@ export default function App() {
           exercisesCount={summary.exercisesCount}
           durationMinutes={summary.durationMinutes}
           highlights={summary.highlights}
+          nextUp={summary.nextUp}
+          nextIncrease={summary.nextIncrease}
           permanentSwapSuggestions={summary.permanentSwapSuggestions}
           exercisesById={appData.exercisesById}
           onAcceptPermanentSwap={handleAcceptPermanentSwap}
