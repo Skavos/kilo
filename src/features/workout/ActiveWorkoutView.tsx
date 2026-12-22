@@ -205,7 +205,7 @@ export function ActiveWorkoutView({
     ...workout.exercises.map((e) => e.sets.filter((x) => x.setType === 'work').length)
   );
 
-  // At 100 % the rest timer is pointless: stop it so "Einheit abschließen" is the only CTA
+  // At 100 % the rest timer is pointless: stop it so "Training abschließen" is the only CTA
   const timerActive = timer.isRunning || timer.justFinished;
   useEffect(() => {
     if (allWorkSetsDone && timerActive) onSkipTimer();
@@ -237,7 +237,7 @@ export function ActiveWorkoutView({
                 setOverflowOpen((prev) => !prev);
                 setConfirmDiscard(false);
               }}
-              aria-label="Menü der Einheit"
+              aria-label="Menü des Trainings"
               aria-expanded={overflowOpen}
               className="w-12 h-12 flex items-center justify-center text-ink-2"
             >
@@ -406,7 +406,7 @@ export function ActiveWorkoutView({
               allWorkSetsDone ? 'btn-primary text-[1.1875rem]' : 'btn-secondary font-semibold'
             }`}
           >
-            <span>{doneWorkSets > 0 ? 'Einheit abschließen' : 'Ohne Sätze beenden'}</span>
+            <span>{doneWorkSets > 0 ? 'Training abschließen' : 'Ohne Sätze beenden'}</span>
             {/* Say what finishing now means instead of asking again afterwards */}
             {!allWorkSetsDone && doneWorkSets > 0 && (
               <span className="text-[0.9375rem] font-medium text-ink-2 tabular-nums">

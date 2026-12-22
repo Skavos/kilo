@@ -163,8 +163,8 @@ export function analyzeExerciseTrend(
         latestE1rm: latest.bestE1rm,
         deltaE1rmPct: deltaPct,
         message: rirDropping
-          ? 'Leistung sinkt trotz höherer Anstrengung (weniger Reserve). Eine Entlastungswoche kann die Erholung beschleunigen.'
-          : 'Leistung sinkt seit zwei Einheiten. Eine Entlastungswoche kann die Erholung beschleunigen.',
+          ? 'Du schaffst weniger, obwohl du dich mehr anstrengst. Eine Woche mit Entlastung hilft beim Erholen.'
+          : 'Du schaffst seit zwei Trainings weniger. Eine Woche mit Entlastung hilft beim Erholen.',
         suggestDeload: true,
       };
     }
@@ -188,7 +188,7 @@ export function analyzeExerciseTrend(
         points,
         latestE1rm: latest.bestE1rm,
         deltaE1rmPct: deltaPct,
-        message: `Seit ${windowSize} Einheiten gleich. Zwei Sätze mehr pro Woche oder eine andere Übung können helfen.`,
+        message: `Seit ${windowSize} Trainings gleich. Zwei Sätze mehr pro Woche oder eine andere Übung können helfen.`,
         suggestDeload: false,
       };
     }

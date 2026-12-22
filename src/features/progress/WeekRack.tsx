@@ -45,8 +45,8 @@ export function WeekRack({ sessions, setLogs, dayOrder, weeklyTarget, externalLa
             row.gymCount === 0
               ? 'kein Krafttraining'
               : row.isCurrent
-                ? `${row.gymCount} von ${weeklyTarget} Einheiten`
-                : `${row.gymCount} ${row.gymCount === 1 ? 'Einheit' : 'Einheiten'}`;
+                ? `${row.gymCount} von ${weeklyTarget} Trainings`
+                : `${row.gymCount} ${row.gymCount === 1 ? 'Training' : 'Trainings'}`;
           return (
             <li key={row.weekStartKey}>
               <button
@@ -114,7 +114,7 @@ export function WeekRack({ sessions, setLogs, dayOrder, weeklyTarget, externalLa
                           }
                         />
                         <span className="flex-1 min-w-0 leading-snug">
-                          {e.session.type === 'gym' ? e.session.planDayName ?? 'Einheit' : externalLabel}
+                          {e.session.type === 'gym' ? e.session.planDayName ?? 'Training' : externalLabel}
                         </span>
                         <span className="text-[0.9375rem] text-ink-2 tabular-nums shrink-0">
                           {formatDayLabelDe(new Date(e.session.dateUtc))}

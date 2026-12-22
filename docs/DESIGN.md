@@ -76,7 +76,7 @@ Alle alten Daten und Sicherungen bleiben gültig, entfernte Felder werden weiter
 
 ## Wörter
 
-„in Reserve“ statt RIR, „geschätztes Maximum“ statt 1RM, „Entlastung“ statt Deload, „Sätze pro Muskel“ statt Volumen.
+„Training“ statt Einheit, „in Reserve“ statt RIR, „geschätztes Maximum“ statt 1RM, „Entlastung“ statt Deload, „Sätze pro Muskel“ statt Volumen.
 Keine Pfeile, Punkte oder Haken als Satzzeichen. Hinweise höchstens ein, zwei Zeilen.
 
 ## Geprüft
@@ -88,5 +88,5 @@ Nicht geprüft: TalkBack und Vorlesen am echten Gerät, andere Menschen als Test
 
 ## Hinweis auf die Sicherung
 
-Höchstens einmal im Monat, nur unter einem erledigten Training, nie davor. „Später“ gibt 30 Tage Ruhe. „Alles sichern“ öffnet Tresor,
+Höchstens einmal im Monat, nur unter einem erledigten Training, nie davor. „Hinweis ausblenden“ gibt 30 Tage Ruhe. „Alles sichern“ öffnet Tresor,
 das alle eigenen Apps in einer Datei sichert und das Datum in Kilo einträgt (`src/engine/backupHint.ts`).

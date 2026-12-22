@@ -422,8 +422,7 @@ export function SettingsView({
           {openSection === 'data' && (
             <div className="pb-6 space-y-2">
               <p className="mb-3 leading-snug text-ink-2">
-                Alles liegt nur auf diesem Gerät. Eine Sicherung ab und zu schützt dich, falls das Handy
-                kaputtgeht.
+                Alles liegt nur auf diesem Handy.
               </p>
               <button type="button" onClick={() => void handleExportJson()} className={DATA_BTN}>
                 Sicherung speichern

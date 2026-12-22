@@ -177,7 +177,7 @@ export function evaluateRecoveryStatus(params: {
       id: `consecutive-${consecutiveHardDays}`,
       title: `${consecutiveHardDays} harte Trainingstage in Folge`,
       detail:
-        'Ein Ruhetag oder eine Entlastung bringt jetzt mehr als noch eine schwere Einheit.',
+        'Ein Ruhetag oder eine Entlastung bringt jetzt mehr als noch ein schweres Training.',
       suggestDeload: consecutiveHardDays >= 4,
     });
   }

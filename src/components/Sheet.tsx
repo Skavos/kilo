@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useBack } from '../hooks/useBack';
 
 interface SheetProps {
   title: string;
@@ -9,11 +10,12 @@ interface SheetProps {
   footer?: ReactNode;
 }
 
-/** Shared bottom sheet: the page underneath stays put, Escape and a tap outside close it. */
+/** Shared bottom sheet: the page underneath stays put, Escape, back and a tap outside close it. */
 export function Sheet({ title, subtitle, onClose, children, footer }: SheetProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  useBack(true, onClose);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;

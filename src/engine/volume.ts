@@ -160,7 +160,7 @@ export function computePlanVolumeCheck(
           muscle,
           fractionalSets: fractional,
           directSets: counts.direct,
-          message: `${day.name}: ${fractional.toString().replace('.', ',')} Sätze für ${muscle} in einer Einheit. Auf zwei Tage verteilt bringen sie mehr.`,
+          message: `${day.name}: ${fractional.toString().replace('.', ',')} Sätze für ${muscle} in einem Training. Auf zwei Tage verteilt bringen sie mehr.`,
         });
       }
     }

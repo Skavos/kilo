@@ -21,7 +21,7 @@ export function BackupHint({ completedSessions }: { completedSessions: number })
   return (
     <div className="mt-5 pl-3 border-l-[3px] border-ink">
       <p className="text-[0.9375rem] leading-snug text-ink-2">
-        {settings.lastBackupAt ? 'Die letzte Sicherung ist über einen Monat her.' : 'Deine Trainings liegen nur auf diesem Handy.'}
+        {settings.lastBackupAt ? 'Letzte Sicherung vor über einem Monat.' : 'Deine Trainings liegen nur auf diesem Handy.'}
       </p>
       <div className="flex flex-wrap gap-x-6 text-[0.9375rem]">
         <a href="/Tresor/" target="_blank" rel="noopener" className="btn-text min-h-[48px] inline-flex items-center">
@@ -32,7 +32,7 @@ export function BackupHint({ completedSessions }: { completedSessions: number })
           onClick={() => void db.settings.update('default', { backupSnoozedAt: new Date().toISOString() })}
           className="btn-text min-h-[48px]"
         >
-          Später
+          Hinweis ausblenden
         </button>
       </div>
     </div>

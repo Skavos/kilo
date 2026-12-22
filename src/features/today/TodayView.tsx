@@ -305,7 +305,7 @@ export function TodayView({
             ]}
           />
           <h1 className="cast mt-4 text-[min(1.875rem,8.6vw)] leading-[1.1] break-words hyphens-auto">
-            {done.session.planDayName || 'Einheit'}
+            {done.session.planDayName || 'Training'}
           </h1>
           <p className="mt-2 text-[1.0625rem]">{done.motivationLine}</p>
 

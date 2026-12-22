@@ -565,14 +565,14 @@ export function computeCompletedDayStats(params: {
   } else if (bestPrExercise) {
     motivationLine = `Neuer Bestwert bei ${bestPrExercise}.`;
   } else if (weeklyGymDone >= weeklyGymTarget) {
-    motivationLine = `Wochenziel erreicht: ${weeklyGymDone} von ${weeklyGymTarget} Einheiten.`;
+    motivationLine = `Wochenziel erreicht: ${weeklyGymDone} von ${weeklyGymTarget} Trainings.`;
   } else if (progressedCount > 0) {
     motivationLine =
       progressedCount === 1
         ? '1 Übung gesteigert.'
         : `${progressedCount} Übungen gesteigert.`;
   } else {
-    motivationLine = `${weeklyGymDone} von ${weeklyGymTarget} Einheiten diese Woche.`;
+    motivationLine = `${weeklyGymDone} von ${weeklyGymTarget} Trainings diese Woche.`;
   }
 
   return {

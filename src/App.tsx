@@ -39,6 +39,7 @@ import { TodayView } from './features/today/TodayView';
 import { ActiveWorkoutView } from './features/workout/ActiveWorkoutView';
 import { WorkoutSummaryView } from './features/workout/WorkoutSummaryView';
 import { tagStyle } from './design/tags';
+import { useBack } from './hooks/useBack';
 import { useAppData } from './hooks/useAppData';
 import { useRestTimer } from './hooks/useRestTimer';
 import { unlockAudio } from './services/audio';
@@ -130,6 +131,14 @@ export default function App() {
     }
   });
   const [summary, setSummary] = useState<SummaryPayload | null>(null);
+  // A running workout is left like any app: it is saved and open again on return.
+  useBack(!activeWorkout && (Boolean(summary) || settingsOpen || activeTab !== 'today'), () => {
+    if (summary) {
+      setSummary(null);
+      setActiveTab('today');
+    } else if (settingsOpen) setSettingsOpen(false);
+    else setActiveTab('today');
+  });
   const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
   const undoTimerRef = useRef<number | null>(null);
 
@@ -816,7 +825,7 @@ export default function App() {
       highlights = [
         {
           headline: 'Zurück im Training',
-          detail: `Erste Einheit nach ${formatGapDe(gapBefore)}.`,
+          detail: `Erstes Training nach ${formatGapDe(gapBefore)}.`,
         },
         ...highlights.filter((h) => h.headline !== 'Entlastung geschafft'),
       ].slice(0, 3);

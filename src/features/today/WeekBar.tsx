@@ -25,7 +25,7 @@ function plannedSets(slot: WeekDaySlot): number {
 
 function describe(slot: WeekDaySlot, externalLabel: string): string {
   if (slot.completedGymSession) {
-    return `${slot.completedGymSession.planDayName ?? 'Einheit'}, erledigt`;
+    return `${slot.completedGymSession.planDayName ?? 'Training'}, erledigt`;
   }
   if (slot.planDay) {
     return `${slot.planDay.name}, ${slot.isPast ? 'offen' : 'geplant'}`;
@@ -57,7 +57,7 @@ export function WeekBar({
         <span className="text-ink-2">Diese Woche</span>
         <span className="tabular-nums">
           <strong className="font-bold">{weekGymDone}</strong>
-          <span className="text-ink-2"> von {weeklyTarget} Einheiten</span>
+          <span className="text-ink-2"> von {weeklyTarget} Trainings</span>
         </span>
       </div>
 

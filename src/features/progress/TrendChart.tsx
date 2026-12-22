@@ -46,7 +46,7 @@ export function TrendChart({ points, unit, label }: { points: TrendPoint[]; unit
         viewBox={`0 0 ${W} ${H}`}
         className="w-full h-auto block select-none"
         role="img"
-        aria-label={`${label}: ${formatE1rmDe(points[0].value)} auf ${formatE1rmDe(last.value)} ${unit} in ${points.length} Einheiten`}
+        aria-label={`${label}: ${formatE1rmDe(points[0].value)} auf ${formatE1rmDe(last.value)} ${unit} in ${points.length} Trainings`}
       >
         {ticks.map((t) => (
           <g key={t}>

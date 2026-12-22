@@ -48,7 +48,7 @@ export function StrengthMapChart({ map, target, targetReps }: StrengthMapChartPr
         viewBox={`0 0 ${W} ${H}`}
         className="w-full h-auto block select-none"
         role="img"
-        aria-label={`Kraftlinien: ${points.length} Einheiten, geschätztes Maximum von ${formatE1rmDe(first.max)} auf ${formatE1rmDe(latest.max)} kg`}
+        aria-label={`Kraftlinien: ${points.length} Trainings, geschätztes Maximum von ${formatE1rmDe(first.max)} auf ${formatE1rmDe(latest.max)} kg`}
       >
         <defs>
           <clipPath id="map-clip">

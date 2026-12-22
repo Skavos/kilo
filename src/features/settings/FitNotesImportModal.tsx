@@ -66,7 +66,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
       confirmedWarmupRowIndices: confirmedWarmups,
     });
     setResultSummary(
-      `${res.sessionsCreated} Einheiten, ${res.setsCreated} Sätze und ${res.exercisesCreated} neue Übungen übernommen.`
+      `${res.sessionsCreated} Trainings, ${res.setsCreated} Sätze und ${res.exercisesCreated} neue Übungen übernommen.`
     );
   };
 

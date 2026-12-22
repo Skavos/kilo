@@ -27,7 +27,7 @@ export function SessionSheet({ session, logs, exercisesById, externalLabel, onDe
 
   return (
     <Sheet
-      title={isGym ? session.planDayName ?? 'Einheit' : externalLabel}
+      title={isGym ? session.planDayName ?? 'Training' : externalLabel}
       subtitle={`${new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date)}${
         isGym && minutes > 0 && minutes < 300 ? `, ${minutes} Minuten` : ''
       }${session.isDeload ? ', Entlastung' : ''}`}
@@ -71,7 +71,7 @@ export function SessionSheet({ session, logs, exercisesById, externalLabel, onDe
           onClick={onDelete}
           className="btn-text min-h-[48px] mt-2 text-[0.9375rem]"
         >
-          {isGym ? 'Einheit löschen' : 'Eintrag löschen'}
+          {isGym ? 'Training löschen' : 'Eintrag löschen'}
         </button>
       </div>
     </Sheet>
