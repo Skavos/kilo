@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, FileUp, X } from 'lucide-react';
+import { Sheet } from '../../components/Sheet';
 import {
   commitFitNotesImport,
   parseFitNotesCsv,
@@ -34,7 +34,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
     const res = parseFitNotesCsv(text, exercises);
     if (res.rows.length === 0) {
       setErrorMsg(
-        'Keine gültigen FitNotes-Zeilen gefunden. Erwartetes Header-Format: Date,Exercise,Category,Weight,Weight Unit,Reps,...'
+        'In dieser Datei sind keine Sätze aus FitNotes. Bitte in FitNotes „Export“ als CSV wählen.'
       );
       return;
     }
@@ -66,7 +66,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
       confirmedWarmupRowIndices: confirmedWarmups,
     });
     setResultSummary(
-      `${res.sessionsCreated} Einheiten, ${res.setsCreated} Sätze und ${res.exercisesCreated} neue Übungen importiert.`
+      `${res.sessionsCreated} Einheiten, ${res.setsCreated} Sätze und ${res.exercisesCreated} neue Übungen übernommen.`
     );
   };
 
@@ -74,56 +74,28 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
     parsed?.rows.filter((r) => r.isSuggestedWarmup) ?? [];
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="FitNotes CSV Import"
-      className="fixed inset-0 z-50 bg-[#0D0D0F]/85 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-[464px] max-h-[88dvh] overflow-y-auto rounded-xl bg-[#1A1A1E] border border-[#26262B] p-4 space-y-4"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
-          <div className="inline-flex items-center gap-2">
-            <FileUp className="w-4 h-4 text-[#F5F5F7]" />
-            <h2 className="text-[18px] font-semibold text-[#F5F5F7]">
-              FitNotes-Import
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Schließen"
-            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+    <Sheet title="Aus FitNotes übernehmen" onClose={onClose}>
+      <div className="p-4 space-y-5">
         {resultSummary ? (
           <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-[#0D0D0F] flex items-start gap-2.5 text-[15px] text-[#F5F5F7]">
-              <CheckCircle2 className="w-5 h-5 text-[#22C55E] shrink-0 mt-0.5" />
+            <div className="text-[1.0625rem] leading-snug">
               <span>{resultSummary}</span>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="w-full min-h-[50px] rounded-xl btn-primary text-[15px] transition-colors"
+              className="w-full min-h-[50px] rounded-[3px] btn-primary text-[1rem]"
             >
               Fertig
             </button>
           </div>
         ) : !parsed ? (
           <div className="space-y-3.5">
-            <p className="text-[14px] leading-relaxed text-[#A1A1AA]">
-              Importiert FitNotes-Exporte, rechnet Pfund (lbs) automatisch in kg um und erkennt Aufwärmsätze.
+            <p className="text-[0.9375rem] leading-relaxed text-ink-2">
+              Wähle die CSV-Datei, die FitNotes exportiert hat. Pfund rechnet Kilo in Kilogramm um.
             </p>
 
-            <label className="w-full min-h-[52px] px-4 rounded-xl bg-[#242429] border border-dashed border-[#8E8E93] hover:border-[#F5F5F7] text-[15px] font-medium text-[#F5F5F7] flex items-center justify-center gap-2 cursor-pointer transition-colors">
-              <FileUp className="w-4 h-4" />
+            <label className="w-full min-h-[52px] px-4 rounded-[3px] btn-secondary font-semibold focus-within:outline-3 focus-within:outline-ink flex items-center justify-center gap-2 cursor-pointer">
               <span>CSV-Datei auswählen</span>
               <input
                 type="file"
@@ -134,68 +106,70 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
             </label>
 
             <div className="space-y-1.5">
-              <label className="text-[13px] text-[#A1A1AA]">
-                Oder Text direkt einfügen:
+              <label htmlFor="fitnotes-text" className="text-[0.9375rem] text-ink-2">
+                Oder den Text einfügen
               </label>
               <textarea
+                id="fitnotes-text"
                 rows={4}
                 value={csvText}
                 onChange={(e) => setCsvText(e.target.value)}
                 placeholder="Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time,Comment"
-                className="w-full p-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[14px] text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none"
+                className="field placeholder:text-ink-3"
               />
             </div>
 
             {errorMsg && (
-              <p className="text-[13px] text-[#F59E0B]">{errorMsg}</p>
+              <p role="alert" className="pl-3 border-l-[3px] border-ink leading-snug">{errorMsg}</p>
             )}
 
             <button
               type="button"
               disabled={!csvText.trim()}
               onClick={() => analyzeCsv(csvText)}
-              className="w-full min-h-[50px] rounded-xl btn-primary text-[15px] disabled:opacity-40 transition-colors"
+              className="w-full min-h-[50px] rounded-[3px] btn-primary text-[1rem] disabled:opacity-40"
             >
               Prüfen
             </button>
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="text-[14px] text-[#A1A1AA] tabular-nums">
-              <strong className="text-[#F5F5F7]">{parsed.rows.length}</strong> Sätze erkannt
+            <div className="text-[0.9375rem] text-ink-2 tabular-nums">
+              <strong className="text-ink">{parsed.rows.length}</strong> Sätze erkannt
               {parsed.skippedRows > 0 &&
-                ` (${parsed.skippedRows} ungültige Zeilen übersprungen)`}
+                ` (${parsed.skippedRows} Zeilen waren unlesbar)`}
               .
             </div>
 
             {/* Exercise Mapping */}
             <div className="space-y-2">
-              <h3 className="text-[14px] font-semibold text-[#A1A1AA] tabular-nums">
-                Übungszuordnung ({parsed.uniqueExerciseNames.length})
+              <h3 className="text-[0.9375rem] font-semibold text-ink-2 tabular-nums">
+                Welche Übung ist welche?
               </h3>
               <div className="space-y-2 max-h-48 overflow-y-auto">
                 {parsed.uniqueExerciseNames.map((csvName) => (
                   <div
                     key={csvName}
-                    className="p-3 rounded-lg bg-[#0D0D0F] space-y-1.5"
+                    className="space-y-1.5"
                   >
-                    <div className="text-[14px] font-medium text-[#F5F5F7]">{csvName}</div>
+                    <div className="text-[0.9375rem] font-medium text-ink">{csvName}</div>
                     <select
+                      aria-label={`Übung für ${csvName}`}
                       value={mapping[csvName] ?? 'CREATE_CUSTOM'}
                       onChange={(e) =>
                         setMapping((prev) => ({ ...prev, [csvName]: e.target.value }))
                       }
-                      className="w-full min-h-[42px] px-2.5 rounded-lg bg-[#242429] text-[14px] text-[#F5F5F7]"
+                      className="field"
                     >
-                      <option value="CREATE_CUSTOM" className="bg-[#1A1A1E]">
-                        + Als neue eigene Übung anlegen
+                      <option value="CREATE_CUSTOM" className="bg-surface">
+                        Als neue eigene Übung anlegen
                       </option>
                       {exercises
                         .slice()
                         .sort((a, b) => a.name.localeCompare(b.name, 'de'))
                         .map((ex) => (
-                          <option key={ex.id} value={ex.id} className="bg-[#1A1A1E]">
-                            → {ex.name}
+                          <option key={ex.id} value={ex.id} className="bg-surface">
+                            {ex.name}
                           </option>
                         ))}
                     </select>
@@ -207,34 +181,34 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
             {/* Warmup Heuristic Confirmation */}
             {suggestedWarmupRows.length > 0 && (
               <div className="space-y-2">
-                <h3 className="text-[14px] font-semibold text-[#A1A1AA]">
-                  Erkannte Aufwärmsätze (&lt; 75 % Tagesgewicht) · bestätigen
+                <h3 className="text-[0.9375rem] font-semibold text-ink-2">
+                  Wahrscheinlich Aufwärmsätze
                 </h3>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
                   {suggestedWarmupRows.slice(0, 30).map((row) => (
                     <label
                       key={row.rowIndex}
-                      className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#0D0D0F] text-[14px] cursor-pointer"
+                      className="flex items-center justify-between gap-2 min-h-[48px] text-[0.9375rem] cursor-pointer"
                     >
                       <span className="inline-flex items-center gap-2 min-w-0">
                         <input
                           type="checkbox"
                           checked={confirmedWarmups.has(row.rowIndex)}
                           onChange={() => toggleWarmup(row.rowIndex)}
-                          className="accent-[#22C55E] w-4 h-4"
+                          className="accent-ink w-5 h-5"
                         />
-                        <span className="truncate text-[#F5F5F7] tabular-nums">
-                          {row.date} · {row.exerciseName}
+                        <span className="truncate text-ink tabular-nums">
+                          {row.exerciseName}, {row.date}
                         </span>
                       </span>
-                      <span className="tabular-nums text-[#A1A1AA] shrink-0">
+                      <span className="tabular-nums text-ink-2 shrink-0">
                         {formatKgDe(row.weightKg)} kg × {row.reps}
                       </span>
                     </label>
                   ))}
                   {suggestedWarmupRows.length > 30 && (
-                    <p className="text-[13px] text-[#A1A1AA] tabular-nums">
-                      + {suggestedWarmupRows.length - 30} weitere erkannte Aufwärmsätze vorselektiert.
+                    <p className="text-[0.875rem] text-ink-2 tabular-nums">
+                      und {suggestedWarmupRows.length - 30} weitere
                     </p>
                   )}
                 </div>
@@ -245,21 +219,21 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
               <button
                 type="button"
                 onClick={() => setParsed(null)}
-                className="min-h-[48px] rounded-xl bg-[#242429] text-[15px] font-medium text-[#A1A1AA]"
+                className="min-h-[48px] rounded-[3px] btn-secondary text-[1rem] font-semibold"
               >
                 Zurück
               </button>
               <button
                 type="button"
                 onClick={() => void handleCommit()}
-                className="min-h-[48px] rounded-xl btn-primary text-[15px] transition-colors"
+                className="min-h-[48px] rounded-[3px] btn-primary text-[1rem]"
               >
-                Import starten
+                Übernehmen
               </button>
             </div>
           </div>
         )}
       </div>
-    </div>
+    </Sheet>
   );
 }

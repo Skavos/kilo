@@ -93,7 +93,7 @@ export function findSwapCandidates(params: {
       return {
         exercise: ex,
         hasHistory,
-        reasonTag: tags.length > 0 ? tags.join(' · ') : undefined,
+        reasonTag: tags.length > 0 ? tags.join(', ') : undefined,
       };
     });
 }
@@ -117,13 +117,13 @@ export function evaluatePullForwardOptions(params: {
 
     if (skippedExercise.isCompound) {
       if (skippedMuscles.has(exercise.primaryMuscle)) {
-        preFatigueWarning = `Ermüdet ${exercise.primaryMuscle} vor – ${skippedExercise.name} danach ggf. schwerer.`;
+        preFatigueWarning = `Macht ${exercise.primaryMuscle} schon müde. ${skippedExercise.name} fällt danach schwerer.`;
       } else {
         const overlappingSecondary = exercise.secondaryMuscles.find((m) =>
           skippedMuscles.has(m)
         );
         if (overlappingSecondary) {
-          preFatigueWarning = `Belastet ${overlappingSecondary} mit vor (${skippedExercise.name}).`;
+          preFatigueWarning = `Beansprucht auch ${overlappingSecondary}. ${skippedExercise.name} fällt danach etwas schwerer.`;
         }
       }
     }

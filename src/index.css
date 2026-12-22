@@ -1,93 +1,139 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+/*
+ * Design system "Hantelscheibe" (see docs/DESIGN.md)
+ *  - One typeface in two widths: Archivo expanded = cast lettering (numbers, names),
+ *    Archivo normal = everything you read.
+ *  - One ink on iron. Colour only ever means "this training day" (--tag), set per area.
+ *  - Planned = iron with a coloured rim. Done = full colour.
+ */
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2') format('woff2-variations');
+}
 
-  --color-canvas: #0D0D0F;
-  --color-surface: #18181B;
-  --color-active-surface: #242429;
-  --color-hairline: #26262B;
-  --color-ink-primary: #F5F5F7;
-  --color-ink-secondary: #A1A1AA;
-  --color-ink-muted: #8E8E93;
-  --color-accent: #22C55E;
-  --color-accent-hover: #16A34A;
-  --color-accent-ink: #090D0A;
-  --color-status-amber: #F59E0B;
+@theme {
+  --font-sans: 'Archivo Variable', Roboto, Arial, sans-serif;
+
+  --color-ground: #191816;
+  --color-surface: #24231f;
+  --color-raised: #312f2a;
+  --color-raised-2: #3d3a34;
+  --color-line: #3d3a34;
+  --color-line-strong: #8e897d;
+  --color-steel: #8e897d;
+  --color-ink: #f2eee4;
+  --color-ink-2: #bdb8ab;
+  --color-ink-3: #aaa598;
+
+  /* Cut iron, not soft plastic: one small radius everywhere */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+}
+
+/* inline: resolved where it is used, so an area can set its own --tag */
+@theme inline {
+  --color-tag: var(--tag);
+  --color-on-tag: var(--on-tag);
 }
 
 :root {
   color-scheme: dark;
-  --bg-canvas: #0D0D0F;
-  --bg-surface: #18181B;
-  --bg-active-surface: #242429;
-  --border-subtle: #26262B;
-  --text-primary: #F5F5F7;
-  --text-secondary: #A1A1AA;
-  --text-muted: #8E8E93;
-  --accent-green: #22C55E;
-  --accent-warn: #F59E0B;
+  /* Outside a training day the accent is simply the ink */
+  --tag: #f2eee4;
+  --on-tag: #191816;
 }
 
 * {
   -webkit-tap-highlight-color: transparent;
 }
 
-/*
- * Colour budget (single source of truth):
- *  - btn-primary: the ONE full-green CTA per screen.
- *  - seg-on / seg-off: every selected/unselected segment, tab, chip, toggle-button.
- *    Selected = neutral surface + subtle green outline. Never full green.
- *  - btn-secondary: neutral dark action (Überspringen, Rückgängig, Sperren …).
- */
+/* Cast lettering */
+@utility cast {
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The one main action of a screen, in the colour of the training day */
 @utility btn-primary {
-  background-color: #22c55e;
-  color: #090d0a;
-  font-weight: 600;
-  &:hover {
-    background-color: #16a34a;
-  }
+  background-color: var(--tag);
+  color: var(--on-tag);
+  font-weight: 700;
 }
 
+/* Equal alternatives: outlined */
 @utility btn-secondary {
-  background-color: #242429;
-  color: #f5f5f7;
-  &:hover {
-    background-color: #2e2e35;
+  background-color: transparent;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1.5px var(--color-line-strong);
+}
+
+/* Quiet way out / rare action: underlined text */
+@utility btn-text {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-steel);
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+}
+
+/* Text fields and selects */
+@utility field {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding-inline: 12px;
+  border-radius: 3px;
+  border: 2px solid var(--color-steel);
+  background-color: var(--color-ground);
+  color: var(--color-ink);
+  &:focus {
+    outline: none;
+    border-color: var(--color-ink);
   }
 }
 
+/* Choosing a value: selected = ink, unselected = outline */
 @utility seg-on {
-  background-color: #26262c;
-  color: #f5f5f7;
-  font-weight: 600;
-  box-shadow: inset 0 0 0 1px rgb(34 197 94 / 0.6);
+  background-color: var(--color-ink);
+  color: var(--color-ground);
+  font-weight: 700;
 }
 
 @utility seg-off {
-  background-color: #18181b;
-  color: #a1a1aa;
-  &:hover {
-    color: #f5f5f7;
-  }
+  background-color: transparent;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-steel);
 }
 
 html,
 body {
-  background-color: #0D0D0F;
-  color: #F5F5F7;
+  background-color: var(--color-ground);
+  color: var(--color-ink);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 1rem;
   overscroll-behavior-y: none;
   margin: 0;
   padding: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Remove default spinner arrows on number inputs */
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
@@ -96,44 +142,50 @@ input[type='number']::-webkit-outer-spin-button {
 input[type='number'] {
   -moz-appearance: textfield;
 }
-
-@keyframes ambient-border-pulse {
-  0% {
-    box-shadow: inset 0 0 0 0px rgba(34, 197, 94, 0);
-  }
-  18% {
-    box-shadow: inset 0 0 0 3px rgba(34, 197, 94, 0.65);
-  }
-  45% {
-    box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.16);
-  }
-  70% {
-    box-shadow: inset 0 0 0 3px rgba(34, 197, 94, 0.65);
-  }
-  100% {
-    box-shadow: inset 0 0 0 0px rgba(34, 197, 94, 0);
-  }
+input[type='search']::-webkit-search-cancel-button {
+  filter: invert(1);
 }
 
-.animate-ambient-pulse {
-  animation: ambient-border-pulse 1.8s ease-out 2;
+/* Rest is over: the frame lights up twice in the colour of the day */
+@keyframes rest-over {
+  0%, 45%, 100% { box-shadow: inset 0 0 0 0 var(--tag); }
+  18%, 70% { box-shadow: inset 0 0 0 6px var(--tag); }
+}
+.animate-rest-over {
+  animation: rest-over 1.8s ease-out 2;
 }
 
 @keyframes undo-countdown {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }
-
 .animate-undo-bar {
   transform-origin: left center;
   animation: undo-countdown 4s linear forwards;
 }
 
-/* Safe area padding helpers */
+/* A finished workout is pushed onto the bar of the week, from the outside in */
+@keyframes load-plate {
+  from { transform: translateX(var(--from, 60px)); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.animate-load-plate {
+  animation: load-plate 520ms cubic-bezier(0.2, 0.9, 0.3, 1) 180ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* The countdown of "Rückgängig" is information, not decoration */
+  .animate-undo-bar {
+    animation-duration: 4s !important;
+  }
+}
+
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }

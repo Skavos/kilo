@@ -25,11 +25,6 @@ export interface ExerciseProgressionPlan {
   summaryExplanation: string;
 }
 
-export interface PassiveRirSuggestion {
-  suggestedWeightKg: number;
-  message: string;
-}
-
 export function formatKgDe(value: number): string {
   if (!Number.isFinite(value)) return '0';
   const rounded = Math.round(value * 100) / 100;
@@ -208,9 +203,13 @@ function mustBridgeJump(currentWeightKg: number, nextWeightKg: number, prevReps:
   );
 }
 
+export function minutesLabel(minutes: number): string {
+  return minutes === 1 ? 'eine Minute' : `${minutes} Minuten`;
+}
+
 function formatPrevSet(log?: SetLog, isBodyweight?: boolean): string {
   if (!log) return '—';
-  const rirPart = log.rir !== undefined ? ` · RIR ${log.rir === 3 ? '3+' : log.rir}` : '';
+  const rirPart = log.rir !== undefined ? ` · noch ${log.rir === 3 ? '3+' : log.rir}` : '';
   if (isBodyweight && log.weightKg === 0) {
     return `${log.reps} Wdh.${rirPart}`;
   }
@@ -218,7 +217,7 @@ function formatPrevSet(log?: SetLog, isBodyweight?: boolean): string {
 }
 
 function formatEquipmentLimitMessage(maxWeightKg: number): string {
-  return `Gerätelimit (${formatKgDe(maxWeightKg)} kg) erreicht — +1 Wdh. vorgeschlagen.`;
+  return `Mehr als ${formatKgDe(maxWeightKg)} kg gibt das Gerät nicht her. Deshalb eine Wiederholung mehr.`;
 }
 
 /**
@@ -282,8 +281,8 @@ export function buildExerciseProgression(params: {
     return {
       sets,
       summaryExplanation: isDeload
-        ? `Entlastung: ${targetSets} Arbeitssätze, ca. −10 % Gewicht, Ziel-RIR ${effectiveTargetRir}.`
-        : `Erste Einheit – Start nach Plan (${exercise.isBodyweight && startWeight === 0 ? 'Eigengewicht' : `${formatKgDe(startWeight)} kg`}, ${planExercise.repMin}–${planExercise.repMax} Wdh.).`,
+        ? `Entlastung: ${targetSets} Sätze mit etwa 10 % weniger Gewicht. Hör auf, solange noch ${effectiveTargetRir} Wiederholungen gingen.`
+        : `Zum ersten Mal: Start mit ${exercise.isBodyweight && startWeight === 0 ? 'Eigengewicht' : `${formatKgDe(startWeight)} kg`} aus deinem Plan.`,
     };
   }
 
@@ -310,7 +309,7 @@ export function buildExerciseProgression(params: {
 
     return {
       sets,
-      summaryExplanation: `Entlastung: ${targetSets} von ${rawTargetSets} Sätzen, ca. −10 % Gewicht und +2 RIR.`,
+      summaryExplanation: `Entlastung: ${targetSets} statt ${rawTargetSets} Sätze mit etwa 10 % weniger Gewicht. Hör auf, solange noch ${effectiveTargetRir} Wiederholungen gingen.`,
     };
   }
 
@@ -345,7 +344,7 @@ export function buildExerciseProgression(params: {
 
     return {
       sets,
-      summaryExplanation: `Eigengewicht: Steigerung über Wiederholungen (${planExercise.repMin}–${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir}).`,
+      summaryExplanation: `Mit Eigengewicht steigerst du dich über mehr Wiederholungen, von ${planExercise.repMin} bis ${planExercise.repMax}.`,
     };
   }
 
@@ -405,7 +404,7 @@ export function buildExerciseProgression(params: {
 
         return {
           sets,
-          summaryExplanation: `${formatKgDe(refWeight)} kg × ${pivotReps} vorgeschlagen: Der nächste Geräteschritt (${formatKgDe(nextUp)} kg) wäre ein Sprung von +${jumpPct} % (> 12 %), daher automatischer Wechsel auf +1 Wiederholung.`,
+          summaryExplanation: `Der nächste Schritt am Gerät (${formatKgDe(nextUp)} kg) wären ${jumpPct} % mehr. Über 12 % ist das viel auf einmal, deshalb erst ${pivotReps} Wiederholungen mit ${formatKgDe(refWeight)} kg.`,
         };
       }
 
@@ -420,7 +419,7 @@ export function buildExerciseProgression(params: {
 
       return {
         sets,
-        summaryExplanation: `${formatKgDe(nextUp)} kg vorgeschlagen, weil alle ${targetSets} Sätze letzte Einheit mit ${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir} geschafft wurden. Ziel wieder bei ${planExercise.repMin} Wdh.`,
+        summaryExplanation: `Letztes Mal hast du alle ${targetSets} Sätze mit ${planExercise.repMax} Wiederholungen geschafft. Heute ${formatKgDe(nextUp)} kg, dafür wieder ab ${planExercise.repMin} Wiederholungen.`,
       };
     }
 
@@ -450,7 +449,7 @@ export function buildExerciseProgression(params: {
 
     return {
       sets,
-      summaryExplanation: `Gewicht konstant bei ${formatKgDe(holdWeight)} kg, bis alle ${targetSets} Sätze ${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir} erreichen.`,
+      summaryExplanation: `Bleib bei ${formatKgDe(holdWeight)} kg, bis alle ${targetSets} Sätze ${planExercise.repMax} Wiederholungen haben. Dann steigt das Gewicht.`,
     };
   }
 
@@ -469,7 +468,7 @@ export function buildExerciseProgression(params: {
       if (maxWeight !== undefined && rawNextUp > maxWeight + 1e-6 && prev.weightKg >= maxWeight - 1e-6) {
         hitEquipmentLimit = true;
         const limitMsg = formatEquipmentLimitMessage(maxWeight);
-        shortReasons.push(`Satz ${idx + 1}: Gerätelimit → +1 Wdh.`);
+        shortReasons.push(`Satz ${idx + 1}: eine Wiederholung mehr`);
         return {
           setIndex: idx + 1,
           weightKg: maxWeight,
@@ -485,7 +484,7 @@ export function buildExerciseProgression(params: {
       if (mustBridgeJump(prev.weightKg, nextUp, prev.reps, planExercise.repMax)) {
         const jumpPct = Math.round(((nextUp - prev.weightKg) / prev.weightKg) * 100);
         const pivotReps = prev.reps + 1;
-        shortReasons.push(`Satz ${idx + 1}: +${jumpPct} % > 12 % → +1 Wdh.`);
+        shortReasons.push(`Satz ${idx + 1}: ${pivotReps} Wiederholungen, denn der nächste Schritt wären ${jumpPct} % mehr Gewicht`);
         return {
           setIndex: idx + 1,
           weightKg: prev.weightKg,
@@ -495,7 +494,7 @@ export function buildExerciseProgression(params: {
           reason: `Satz ${idx + 1}: Nächster Schritt (${formatKgDe(nextUp)} kg, +${jumpPct} %) > 12 % → ${pivotReps} Wdh.`,
         };
       }
-      shortReasons.push(`Satz ${idx + 1}: +Last auf ${formatKgDe(nextUp)} kg`);
+      shortReasons.push(`Satz ${idx + 1}: ${formatKgDe(nextUp)} kg statt ${formatKgDe(prev.weightKg)} kg, weil ${prev.reps} Wiederholungen geklappt haben`);
       return {
         setIndex: idx + 1,
         weightKg: nextUp,
@@ -508,7 +507,7 @@ export function buildExerciseProgression(params: {
 
     if (prev.reps < planExercise.repMin) {
       const nextDown = getNextWeightDown(prev.weightKg, spec);
-      shortReasons.push(`Satz ${idx + 1}: −1 Stufe auf ${formatKgDe(nextDown)} kg (unter ${planExercise.repMin} Wdh.)`);
+      shortReasons.push(`Satz ${idx + 1}: ${formatKgDe(nextDown)} kg, weil es zuletzt unter ${planExercise.repMin} Wiederholungen waren`);
       return {
         setIndex: idx + 1,
         weightKg: nextDown,
@@ -546,7 +545,7 @@ export function buildExerciseProgression(params: {
     if (rirDelta > 0) {
       // Easier than planned: heavier, if the device allows a sensible step; else more reps
       if (snapped > prev.weightKg + 1e-6 && !wouldExceedTwelvePercentJump(prev.weightKg, snapped)) {
-        shortReasons.push(`Satz ${idx + 1}: RIR ${prev.rir} → ${formatKgDe(snapped)} kg`);
+        shortReasons.push(`Satz ${idx + 1}: ${formatKgDe(snapped)} kg, weil letztes Mal noch ${prev.rir} Wiederholungen gegangen wären`);
         return {
           setIndex: idx + 1,
           weightKg: snapped,
@@ -563,7 +562,7 @@ export function buildExerciseProgression(params: {
     let lighter = snapped;
     if (lighter >= prev.weightKg - 1e-6 && rirDelta <= -2) lighter = getNextWeightDown(prev.weightKg, spec);
     if (lighter < prev.weightKg - 1e-6 && lighter > 0) {
-      shortReasons.push(`Satz ${idx + 1}: RIR ${prev.rir} → ${formatKgDe(lighter)} kg`);
+      shortReasons.push(`Satz ${idx + 1}: ${formatKgDe(lighter)} kg, weil letztes Mal nur ${prev.rir} in Reserve waren`);
       return {
         setIndex: idx + 1,
         weightKg: lighter,
@@ -590,53 +589,17 @@ export function buildExerciseProgression(params: {
     return isRirMode ? rirSet(prev, idx) : ddpSet(prev, idx);
   });
 
-  const label = isRirMode ? 'Nach RIR' : 'Satzweise Steigerung';
   const summary =
     hitEquipmentLimit && maxWeight !== undefined
       ? formatEquipmentLimitMessage(maxWeight)
       : shortReasons.length > 0
-        ? `${label}: ${shortReasons.join(' · ')}.`
+        ? `${shortReasons.join('. ')}.`
         : isRirMode
-          ? `Nach RIR: Ohne RIR-Angabe +1 Wdh. pro Satz bis ${planExercise.repMax}; eine eingetragene RIR passt das Gewicht an (±3 % pro Stufe vom Ziel RIR ${planExercise.targetRir}).`
-          : `Satzweise Steigerung: Jeder Satz arbeitet sich eigenständig Richtung ${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir} hoch.`;
+          ? `Eine Wiederholung mehr als letztes Mal, bis ${planExercise.repMax}. Trägst du deine Reserve ein, passt sich das Gewicht an.`
+          : `Jeder Satz steigert sich für sich bis ${planExercise.repMax} Wiederholungen. Danach steigt sein Gewicht.`;
 
   return {
     sets,
     summaryExplanation: summary,
-  };
-}
-
-/**
- * Purely passive live suggestion during an active workout (never auto-mutates set inputs).
- * Only triggers on strong overexertion: loggedRir === 0 when targetRir >= 2.
- */
-export function computePassiveRirSuggestion(params: {
-  loggedWeightKg: number;
-  loggedRir?: number;
-  targetRir: number;
-  exercise: Exercise;
-  gymProfile?: GymProfile;
-}): PassiveRirSuggestion | null {
-  const { loggedWeightKg, loggedRir, targetRir, exercise, gymProfile } = params;
-
-  if (loggedRir !== 0 || targetRir < 2 || !Number.isFinite(loggedWeightKg) || loggedWeightKg <= 0) {
-    return null;
-  }
-
-  const spec = resolveDeviceWeightSpec(exercise, gymProfile);
-  const pctChange = (loggedRir - targetRir) * 0.03; // e.g. -6% for targetRir=2
-  let suggested = snapToDeviceWeight(loggedWeightKg * (1 + pctChange), spec);
-
-  if (suggested >= loggedWeightKg) {
-    suggested = getNextWeightDown(loggedWeightKg, spec);
-  }
-
-  if (suggested >= loggedWeightKg || suggested <= 0) {
-    return null;
-  }
-
-  return {
-    suggestedWeightKg: suggested,
-    message: `Satz war am Limit — nächsten Satz auf ${formatKgDe(suggested)} kg reduzieren?`,
   };
 }

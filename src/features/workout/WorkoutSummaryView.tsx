@@ -1,18 +1,30 @@
-import { ArrowLeftRight, CheckCircle2 } from 'lucide-react';
+import { useMemo } from 'react';
+import { ArrowRight } from 'lucide-react';
+import { Plate } from '../../design/Plate';
+import { tagStyle } from '../../design/tags';
+import { toLocalDateKey } from '../../engine/externalLoad';
 import type { SilverLiningHighlight } from '../../engine/plateau';
+import { formatKgDe, minutesLabel } from '../../engine/progression';
 import type { PermanentSwapSuggestion } from '../../engine/swap';
-import { formatKgDe } from '../../engine/progression';
-import type { Exercise } from '../../types/domain';
+import { buildWeekSchedule } from '../../engine/weekSchedule';
+import type { AppSettings, Exercise, PlanDay, WorkoutSession } from '../../types/domain';
+import { WeekBar } from '../today/WeekBar';
 
 const WEEKDAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
-function formatNextDay(weekday: number | undefined): string {
+function nextDayLabel(weekday: number | undefined): string {
   if (weekday === undefined) return '';
-  const tomorrow = (new Date().getDay() + 1) % 7;
-  return weekday === tomorrow ? 'morgen' : WEEKDAY_NAMES[weekday] ?? '';
+  return weekday === (new Date().getDay() + 1) % 7 ? ' morgen' : ` am ${WEEKDAY_NAMES[weekday]}`;
 }
 
 interface WorkoutSummaryViewProps {
+  sessionId: string;
+  planDayId: string;
+  planDays: PlanDay[];
+  sessions: WorkoutSession[];
+  settings: AppSettings;
+  dayOrder: Map<string, number>;
+  setsBySession: Map<string, number>;
   planDayName: string;
   isDeload: boolean;
   completedWorkSets: number;
@@ -20,7 +32,7 @@ interface WorkoutSummaryViewProps {
   durationMinutes: number;
   highlights: SilverLiningHighlight[];
   nextUp?: { planDayName: string; weekday?: number };
-  nextIncrease?: { planDayName: string; exerciseName: string; weightKg: number };
+  nextIncrease?: { exerciseName: string; weightKg: number; previousKg: number };
   permanentSwapSuggestions: PermanentSwapSuggestion[];
   exercisesById: Map<string, Exercise>;
   onAcceptPermanentSwap: (plannedExerciseId: string, replacementExerciseId: string) => void;
@@ -29,6 +41,13 @@ interface WorkoutSummaryViewProps {
 }
 
 export function WorkoutSummaryView({
+  sessionId,
+  planDayId,
+  planDays,
+  sessions,
+  settings,
+  dayOrder,
+  setsBySession,
   planDayName,
   isDeload,
   completedWorkSets,
@@ -43,131 +62,124 @@ export function WorkoutSummaryView({
   onDismissPermanentSwap,
   onDone,
 }: WorkoutSummaryViewProps) {
-  return (
-    <div className="px-4 pt-safe py-8 flex flex-col flex-1 justify-between gap-6 bg-[#0D0D0F]">
-      <div className="space-y-6">
-        {/* Calm Header */}
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 text-[14px] font-medium text-[#A1A1AA]">
-            <CheckCircle2 className="w-4 h-4 text-[#22C55E]" />
-            <span>{isDeload ? 'Entlastung gespeichert' : 'Einheit gespeichert'}</span>
-          </div>
-          <h1 className="text-[26px] font-bold tracking-[-0.02em] text-[#F5F5F7]">
-            {planDayName}
-          </h1>
-          <div className="flex items-center gap-2.5 text-[15px] text-[#A1A1AA] tabular-nums">
-            <span>{completedWorkSets} Sätze</span>
-            <span aria-hidden="true">·</span>
-            <span>{exercisesCount === 1 ? '1 Übung' : `${exercisesCount} Übungen`}</span>
-            {durationMinutes > 0 && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{durationMinutes} Min</span>
-              </>
-            )}
-          </div>
-        </div>
+  const week = useMemo(
+    () => buildWeekSchedule({ planDays, sessions, settings }),
+    [planDays, sessions, settings]
+  );
+  const weekKeys = new Set(week.slots.map((s) => s.dateKey));
+  const weekGymDone = sessions.filter(
+    (s) => s.type === 'gym' && s.completedAt && weekKeys.has(toLocalDateKey(new Date(s.dateUtc)))
+  ).length;
 
-        {/* Highlights */}
-        <section aria-label="Highlights dieser Einheit" className="space-y-2.5">
+  return (
+    <div className="flex flex-col flex-1" style={tagStyle(dayOrder.get(planDayId))}>
+      <div className="px-4 pt-safe flex-1 pb-28">
+        <div className="mt-2 flex items-end justify-between gap-3 border-b-[3px] border-line">
+          <div className="pb-4 min-w-0">
+            <p className="font-bold text-[1.0625rem]">{isDeload ? 'Entlastung geschafft' : 'Geschafft'}</p>
+            <p className="mt-1 text-ink-2 tabular-nums">{minutesLabel(durationMinutes)}</p>
+            <p className="sr-only">
+              {completedWorkSets} {completedWorkSets === 1 ? 'Satz' : 'Sätze'}, {exercisesCount}{' '}
+              {exercisesCount === 1 ? 'Übung' : 'Übungen'}
+            </p>
+          </div>
+          <Plate
+            size={196}
+            sets={completedWorkSets}
+            done
+            arc={`${exercisesCount} ${exercisesCount === 1 ? 'Übung' : 'Übungen'}`}
+            className="shrink-0 max-w-[58%] h-auto"
+          />
+        </div>
+        <h1 className="cast mt-4 text-[min(1.875rem,8.6vw)] leading-[1.1] break-words hyphens-auto">{planDayName}</h1>
+
+        {/* What stood out today. Always true, never invented */}
+        <section aria-label="Das war gut" className="mt-4 divide-y divide-line border-y border-line">
           {highlights.map((item, idx) => (
-            <div
-              key={`${item.headline}-${idx}`}
-              className="rounded-xl bg-[#1A1A1E] p-4 space-y-1"
-            >
-              <div className="text-[16px] font-semibold text-[#F5F5F7]">
-                {item.headline}
-              </div>
-              <p className="text-[14px] leading-relaxed text-[#A1A1AA]">
-                {item.detail}
-              </p>
+            <div key={`${item.headline}-${idx}`} className="py-3">
+              <p className="text-[1.0625rem] font-bold leading-snug">{item.headline}</p>
+              <p className="mt-0.5 text-[0.9375rem] leading-snug text-ink-2">{item.detail}</p>
             </div>
           ))}
         </section>
 
-        {/* Next time: a concrete if-then plan instead of an open end */}
+        {/* Today's plate slides onto the bar of the week */}
+        <section aria-label="Deine Woche" className="mt-6">
+          <WeekBar
+            slots={week.slots}
+            selectedDateKey={null}
+            dayOrder={dayOrder}
+            setsBySession={setsBySession}
+            externalLabel={settings.externalLoadLabel}
+            weekGymDone={weekGymDone}
+            weeklyTarget={settings.weeklyGymTarget}
+            freshSessionId={sessionId}
+          />
+        </section>
+
         {(nextUp || nextIncrease) && (
-          <section aria-label="Nächstes Mal" className="space-y-2">
-            <h2 className="text-[14px] font-medium text-[#A1A1AA]">Nächstes Mal</h2>
-            <div className="rounded-xl border border-[#26262B] divide-y divide-[#26262B]">
-              {nextUp && (
-                <div className="px-4 py-3 flex items-baseline justify-between gap-3">
-                  <span className="text-[15px] font-medium text-[#F5F5F7] truncate">
-                    {nextUp.planDayName}
-                  </span>
-                  <span className="text-[14px] text-[#A1A1AA] shrink-0">
-                    {formatNextDay(nextUp.weekday)}
-                  </span>
-                </div>
-              )}
-              {nextIncrease && (
-                <div className="px-4 py-3 space-y-0.5">
-                  <div className="text-[15px] font-medium text-[#F5F5F7]">
-                    {nextIncrease.exerciseName}: {formatKgDe(nextIncrease.weightKg)} kg
-                  </div>
-                  <div className="text-[13px] text-[#A1A1AA]">
-                    Steigerung für {nextIncrease.planDayName} eingeplant
-                  </div>
-                </div>
-              )}
-            </div>
+          <section aria-label="Nächstes Mal" className="mt-5 pt-4 border-t border-line space-y-2 leading-snug">
+            {nextUp && (
+              <p>
+                <span className="text-ink-2">Weiter geht es{nextDayLabel(nextUp.weekday)} mit </span>
+                <strong className="font-bold">{nextUp.planDayName}</strong>.
+              </p>
+            )}
+            {nextIncrease && (
+              <p>
+                <span className="text-ink-2">Beim nächsten Mal {nextIncrease.exerciseName} mit </span>
+                <strong className="font-bold tabular-nums">{formatKgDe(nextIncrease.weightKg)} kg</strong>
+                <span className="text-ink-2 tabular-nums"> statt {formatKgDe(nextIncrease.previousKg)}.</span>
+              </p>
+            )}
           </section>
         )}
 
-        {/* 3-Consecutive-Swaps Plan Update Prompt */}
-        {permanentSwapSuggestions.length > 0 && (
-          <section aria-label="Plan-Anpassung" className="space-y-2.5">
-            <h2 className="text-[14px] font-medium text-[#A1A1AA]">
-              Plan dauerhaft aktualisieren?
-            </h2>
-            {permanentSwapSuggestions.map((sug) => {
-              const orig = exercisesById.get(sug.plannedExerciseId);
-              const repl = exercisesById.get(sug.replacementExerciseId);
-              if (!orig || !repl) return null;
-              return (
-                <div
-                  key={sug.plannedExerciseId}
-                  className="rounded-xl bg-[#1A1A1E] p-4 space-y-3"
+        {permanentSwapSuggestions.map((sug) => {
+          const orig = exercisesById.get(sug.plannedExerciseId);
+          const repl = exercisesById.get(sug.replacementExerciseId);
+          if (!orig || !repl) return null;
+          return (
+            <section
+              key={sug.plannedExerciseId}
+              aria-label="Plan anpassen"
+              className="mt-5 pt-4 border-t border-line"
+            >
+              <p className="leading-snug">
+                Du hast {orig.name} jetzt {sug.consecutiveCount} Mal hintereinander gegen {repl.name}{' '}
+                getauscht. Soll {repl.name} fest in den Plan?
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => onAcceptPermanentSwap(sug.plannedExerciseId, sug.replacementExerciseId)}
+                  className="min-h-[52px] rounded-[3px] btn-secondary font-semibold"
                 >
-                  <div className="flex items-start gap-2.5">
-                    <ArrowLeftRight className="w-4 h-4 text-[#F5F5F7] shrink-0 mt-0.5" />
-                    <p className="text-[14px] leading-relaxed text-[#F5F5F7]">
-                      Du hast <strong>{orig.name}</strong> {sug.consecutiveCount}× in Folge durch{' '}
-                      <strong>{repl.name}</strong> ersetzt. Soll diese Übung dauerhaft im Plan stehen?
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onDismissPermanentSwap(sug.plannedExerciseId)}
-                      className="min-h-[44px] rounded-lg bg-[#18181B] text-[14px] font-medium text-[#F5F5F7]"
-                    >
-                      So belassen
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onAcceptPermanentSwap(sug.plannedExerciseId, sug.replacementExerciseId)
-                      }
-                      className="min-h-[44px] rounded-lg btn-secondary text-[14px] font-semibold transition-colors"
-                    >
-                      Übernehmen
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </section>
-        )}
+                  Ja, ändern
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDismissPermanentSwap(sug.plannedExerciseId)}
+                  className="min-h-[52px] rounded-[3px] btn-secondary font-semibold"
+                >
+                  Nein, so lassen
+                </button>
+              </div>
+            </section>
+          );
+        })}
       </div>
 
-      <button
-        type="button"
-        onClick={onDone}
-        className="w-full min-h-[54px] px-4 rounded-xl btn-primary text-[16px] text-left active:scale-[0.99] transition-all"
-      >
-        Zurück zu Heute
-      </button>
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-ground border-t border-line px-4 pt-3 pb-safe z-20">
+        <button
+          type="button"
+          onClick={onDone}
+          className="w-full min-h-[60px] px-4 rounded-[3px] btn-primary text-[1.1875rem] text-left flex items-center justify-between"
+        >
+          Fertig
+          <ArrowRight aria-hidden="true" className="w-6 h-6" />
+        </button>
+      </div>
     </div>
   );
 }

@@ -1,25 +1,10 @@
 import { useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  CalendarDays,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  Minus,
-  Pencil,
-  Plus,
-  Settings,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { ChevronDown, ChevronUp, Copy, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
+import { Sheet } from '../../components/Sheet';
 import { VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { createId, db, nowIso } from '../../db/database';
-import { optimizeExerciseOrder } from '../../engine/swap';
+import { tagStyle } from '../../design/tags';
 import { computePlanVolumeCheck } from '../../engine/volume';
 import { WEEKDAYS_MON_TO_SUN } from '../../engine/weekSchedule';
 import {
@@ -28,14 +13,13 @@ import {
   PROGRESSION_MODE_LABELS,
   type AppSettings,
   type Exercise,
-  type GymProfile,
   type Plan,
   type PlanDay,
   type PlanDayExercise,
   type ProgressionMode,
 } from '../../types/domain';
+import { NumberField } from '../../components/NumberField';
 import { ExerciseLibraryView } from './ExerciseLibraryView';
-import { GymProfilesView } from './GymProfilesView';
 import { PlanWizardModal } from './PlanWizardModal';
 
 interface PlansViewProps {
@@ -45,16 +29,13 @@ interface PlansViewProps {
   allPlanDays: PlanDay[];
   exercises: Exercise[];
   exercisesById: Map<string, Exercise>;
-  gymProfiles: GymProfile[];
-  activeGymProfile?: GymProfile;
   settings: AppSettings;
+  dayOrder: Map<string, number>;
   onSelectPlan: (planId: string) => void;
-  onSelectGymProfile: (gymProfileId: string) => void;
-  onOpenSettings: () => void;
   onShowUndo: (message: string, onUndo: () => void) => void;
 }
 
-type PlansSubTab = 'plan' | 'exercises' | 'gyms';
+type PlansSubTab = 'plan' | 'exercises';
 
 export function PlansView({
   plans,
@@ -63,12 +44,9 @@ export function PlansView({
   allPlanDays,
   exercises,
   exercisesById,
-  gymProfiles,
-  activeGymProfile,
   settings,
+  dayOrder,
   onSelectPlan,
-  onSelectGymProfile,
-  onOpenSettings,
   onShowUndo,
 }: PlansViewProps) {
   const [subTab, setSubTab] = useState<PlansSubTab>('plan');
@@ -81,12 +59,6 @@ export function PlansView({
   const [expandedDayId, setExpandedDayId] = useState<string | null>(null);
   const [expandedPdeId, setExpandedPdeId] = useState<string | null>(null);
   const [pickerDay, setPickerDay] = useState<PlanDay | null>(null);
-  const [orderPreview, setOrderPreview] = useState<{
-    dayId: string;
-    dayName: string;
-    before: PlanDayExercise[];
-    after: PlanDayExercise[];
-  } | null>(null);
 
   const planCheck = useMemo(
     () => computePlanVolumeCheck(planDays, exercisesById),
@@ -206,7 +178,7 @@ export function PlansView({
       }
     });
 
-    onShowUndo(`Plan „${targetPlan.name}“ archiviert`, () => {
+    onShowUndo(`Plan „${targetPlan.name}“ gelöscht`, () => {
       const restoreTs = nowIso();
       void db.transaction('rw', [db.plans, db.planDays, db.settings], async () => {
         await db.plans.update(targetPlan.id, {
@@ -308,61 +280,18 @@ export function PlansView({
     await db.planDays.update(day.id, { defaultWeekday, updatedAt: nowIso() });
   };
 
-  const handleOpenOrderPreview = (day: PlanDay) => {
-    const optimized = optimizeExerciseOrder(day.exercises, exercisesById);
-    setOrderPreview({
-      dayId: day.id,
-      dayName: day.name,
-      before: day.exercises,
-      after: optimized,
-    });
-  };
-
-  const handleApplyOptimizedOrder = async () => {
-    if (!orderPreview) return;
-    await db.planDays.update(orderPreview.dayId, {
-      exercises: orderPreview.after,
-      updatedAt: nowIso(),
-    });
-    setOrderPreview(null);
-  };
+  const editField = (day: PlanDay, pe: PlanDayExercise, patch: Partial<PlanDayExercise>) =>
+    void handleUpdatePlanDayExercise(day, pe.id, patch);
 
   return (
-    <div className="flex flex-col pb-8 bg-[#0D0D0F]">
-      <header className="px-4 pt-safe pt-4 border-b border-[#26262B] space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-[25px] font-bold tracking-[-0.02em] text-[#F5F5F7]">
-            Pläne
-          </h1>
-          <div className="flex items-center gap-1">
-            {subTab === 'plan' && (
-              <button
-                type="button"
-                onClick={() => setShowWizard(true)}
-                className="min-h-[44px] px-2 text-[15px] font-medium text-[#F5F5F7] hover:text-[#FFFFFF] inline-flex items-center gap-1 transition-colors"
-              >
-                <Plus className="w-4 h-4" strokeWidth={2.25} />
-                <span>Neuer Plan</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              aria-label="Einstellungen öffnen"
-              className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] active:scale-95 transition-colors"
-            >
-              <Settings className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Clean segmented sub-tabs */}
-        <div className="grid grid-cols-3 gap-2 pb-3">
+    <div className="flex flex-col pb-8">
+      <header className="px-4 pt-safe">
+        <h1 className="cast text-[min(1.625rem,8.6vw)] leading-none min-h-[48px] flex items-center">Pläne</h1>
+        <div role="group" aria-label="Bereich" className="mt-1 grid grid-cols-2 gap-1.5">
           {(
             [
-              { id: 'plan', label: 'Plan' },
-              { id: 'exercises', label: 'Übungen' },
-              { id: 'gyms', label: 'Studios' },
+              { id: 'plan', label: 'Mein Plan' },
+              { id: 'exercises', label: 'Alle Übungen' },
             ] as { id: PlansSubTab; label: string }[]
           ).map((tab) => (
             <button
@@ -370,9 +299,7 @@ export function PlansView({
               type="button"
               onClick={() => setSubTab(tab.id)}
               aria-pressed={subTab === tab.id}
-              className={`min-h-[44px] px-3 rounded-lg text-[14px] font-medium transition-colors ${
-                subTab === tab.id ? 'seg-on' : 'seg-off'
-              }`}
+              className={`min-h-[48px] rounded-[3px] text-[min(1rem,5.4vw)] font-medium ${subTab === tab.id ? 'seg-on' : 'seg-off'}`}
             >
               {tab.label}
             </button>
@@ -381,719 +308,282 @@ export function PlansView({
       </header>
 
       {subTab === 'plan' && (
-        <div className="divide-y divide-[#26262B]">
-          {/* Active Plan Compact Switcher Row */}
+        <div className="pt-4">
           {activePlan && (
-            <div className="px-4 py-2.5 flex items-center justify-between gap-2">
+            <div className="px-4 pb-3 flex items-center justify-between gap-4">
+              <h2 className="text-[1.25rem] font-bold leading-tight min-w-0 break-words">{activePlan.name}</h2>
               <button
                 type="button"
                 onClick={() => {
                   setRenamingPlanId(null);
                   setShowPlanSheet(true);
                 }}
-                className="min-h-[44px] -ml-1.5 px-1.5 rounded-lg flex items-center gap-2 text-left min-w-0 hover:bg-[#1A1A1E] transition-colors"
+                className="btn-text min-h-[48px] text-[0.9375rem] shrink-0"
               >
-                <span className="text-[16px] font-semibold text-[#F5F5F7] truncate">
-                  {activePlan.name}
-                </span>
-                <ChevronDown className="w-4 h-4 text-[#A1A1AA] shrink-0" />
+                Plan wechseln
               </button>
-              {plans.length > 1 && (
-                <span className="text-[13px] text-[#A1A1AA] tabular-nums shrink-0">
-                  {plans.length} Pläne
-                </span>
-              )}
             </div>
           )}
 
-          {/* Plan Volume Check: Simplified 1-line summary (no (i) button) */}
-          <section className="px-4 py-1.5">
-            <button
-              type="button"
-              onClick={() => setShowPlanCheck((prev) => !prev)}
-              aria-expanded={showPlanCheck}
-              className="w-full min-h-[48px] flex items-center justify-between gap-2 text-left min-w-0"
-            >
-              <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                <span className="text-[15px] font-medium text-[#F5F5F7] tabular-nums truncate">
-                  Wochenvolumen · {mainInTargetCount}/{mainVolumeItems.length} im Ziel
-                </span>
-                {planCheck.sessionWarnings.length > 0 && (
-                  <span className="inline-flex items-center gap-1 text-[13px] text-[#A1A1AA] tabular-nums shrink-0">
-                    <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B]" />
-                    {planCheck.sessionWarnings.length}
-                  </span>
-                )}
-              </div>
-              {showPlanCheck ? (
-                <ChevronUp className="w-4 h-4 text-[#A1A1AA] shrink-0" />
-              ) : (
-                <ChevronDown className="w-4 h-4 text-[#A1A1AA] shrink-0" />
-              )}
-            </button>
-
-            {showPlanCheck && (
-              <div className="pb-4 pt-2 space-y-4">
-                {planCheck.sessionWarnings.length > 0 && (
-                  <div className="space-y-2">
-                    {planCheck.sessionWarnings.map((w, idx) => (
-                      <div
-                        key={`${w.planDayId}-${w.muscle}-${idx}`}
-                        className="px-3.5 py-2.5 rounded-lg bg-[#18181B] flex items-start gap-2 text-[13px] text-[#A1A1AA]"
-                      >
-                        <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
-                        <span>{w.message}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <VolumeCorridorList
-                  items={planCheck.weeklyVolume}
-                  emptyText="Keine Arbeitssätze im Plan."
-                />
-              </div>
-            )}
-          </section>
-
-          {/* Plan Days Accordion */}
-          {planDays.map((day) => {
-            const isExpanded = expandedDayId === day.id;
-            const workSetsSum = day.exercises.reduce((s, e) => s + e.targetSets, 0);
-            const activeExercisesCount = day.exercises.filter((e) => e.targetSets > 0).length;
-
-            return (
-              <section key={day.id} className="px-4 py-1">
-                <div className="w-full min-h-[60px] py-2 flex items-center justify-between gap-2">
-                  <div className="min-w-0 flex-1">
+          {/* Training days: each one keeps its plate colour everywhere in the app */}
+          <div className="border-t border-line divide-y divide-line">
+            {planDays.map((day) => {
+              const isExpanded = expandedDayId === day.id;
+              const sets = day.exercises.reduce((n, e) => n + e.targetSets, 0);
+              const count = day.exercises.filter((e) => e.targetSets > 0).length;
+              return (
+                <section key={day.id} style={tagStyle(dayOrder.get(day.id))} className="relative">
+                  <span aria-hidden="true" className="absolute left-0 inset-y-0 w-[7px] bg-tag" />
+                  <div className="pl-5 pr-4 flex items-center justify-between gap-3">
                     <button
                       type="button"
+                      aria-expanded={isExpanded}
                       onClick={() => {
                         setExpandedDayId(isExpanded ? null : day.id);
                         setExpandedPdeId(null);
                       }}
-                      className="min-h-[44px] w-full text-left min-w-0"
+                      className="flex-1 min-w-0 min-h-[72px] py-3 text-left"
                     >
-                      <h2 className="text-[17px] font-semibold text-[#F5F5F7] truncate">
-                        {day.name}
-                      </h2>
+                      <h3 className="text-[1.125rem] font-bold leading-tight break-words">{day.name}</h3>
+                      <p className="mt-1 text-[0.9375rem] text-ink-2 tabular-nums">
+                        {sets === 1 ? '1 Satz' : `${sets} Sätze`}, {count} {count === 1 ? 'Übung' : 'Übungen'}
+                      </p>
                     </button>
-                    <p className="text-[13px] text-[#A1A1AA] tabular-nums">
-                      {activeExercisesCount} Übungen · {workSetsSum} Arbeitssätze
-                    </p>
+                    <label className="shrink-0">
+                      <span className="sr-only">Wochentag für {day.name}</span>
+                      <select
+                        value={
+                          day.defaultWeekday !== undefined && day.defaultWeekday !== null
+                            ? String(day.defaultWeekday)
+                            : 'flexible'
+                        }
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          void handleUpdatePlanDayWeekday(day, v === 'flexible' ? null : Number(v));
+                        }}
+                        className="field w-auto pr-2 font-semibold"
+                      >
+                        <option value="flexible">offen</option>
+                        {WEEKDAYS_MON_TO_SUN.map((wd) => (
+                          <option key={wd} value={String(wd)}>
+                            {DAY_OF_WEEK_LABELS[wd]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   </div>
-                  {/* Weekday dropdown: same column for every day (alignment) */}
-                  <label className="relative inline-flex items-center shrink-0">
-                    <span className="sr-only">Wochentag für {day.name}</span>
-                    <select
-                      value={
-                        day.defaultWeekday !== undefined && day.defaultWeekday !== null
-                          ? String(day.defaultWeekday)
-                          : 'flexible'
-                      }
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        void handleUpdatePlanDayWeekday(
-                          day,
-                          v === 'flexible' ? null : Number(v)
-                        );
-                      }}
-                      className="appearance-none w-[100px] min-h-[44px] pl-8 pr-2.5 rounded-lg bg-[#18181B] text-[14px] font-medium text-[#F5F5F7] focus:outline-none focus:ring-1 focus:ring-[#22C55E]"
-                    >
-                      <option value="flexible" className="bg-[#18181B]">
-                        Flexibel
-                      </option>
-                      {WEEKDAYS_MON_TO_SUN.map((wd) => (
-                        <option key={wd} value={String(wd)} className="bg-[#18181B]">
-                          {DAY_OF_WEEK_LABELS[wd]}
-                        </option>
-                      ))}
-                    </select>
-                    <CalendarDays
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-2.5 w-4 h-4 text-[#A1A1AA]"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    aria-label={isExpanded ? `${day.name} einklappen` : `${day.name} aufklappen`}
-                    aria-expanded={isExpanded}
-                    onClick={() => {
-                      setExpandedDayId(isExpanded ? null : day.id);
-                      setExpandedPdeId(null);
-                    }}
-                    className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
-                  >
-                    {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-                  </button>
-                </div>
 
-                {isExpanded && (
-                  <div className="pb-5 pt-1 space-y-3">
-                    <div className="flex items-center gap-2">
+                  {isExpanded && (
+                    <div className="pl-5 pr-4 pb-4">
+                      <ul className="border-t border-line divide-y divide-line">
+                        {day.exercises.map((pe, idx) => {
+                          const ex = exercisesById.get(pe.exerciseId);
+                          if (!ex) return null;
+                          const open = expandedPdeId === pe.id;
+                          return (
+                            <li key={pe.id}>
+                              <button
+                                type="button"
+                                aria-expanded={open}
+                                onClick={() => setExpandedPdeId(open ? null : pe.id)}
+                                className="w-full min-h-[60px] py-3 flex items-center justify-between gap-3 text-left"
+                              >
+                                <span className="min-w-0">
+                                  <span className="block font-medium leading-snug">{ex.name}</span>
+                                  <span className="block mt-0.5 text-[0.9375rem] text-ink-2 tabular-nums">
+                                    {pe.targetSets === 0
+                                      ? 'Aufwärmen'
+                                      : `${pe.targetSets} × ${pe.repMin}–${pe.repMax}`}
+                                    {pe.targetSets > 0 && pe.warmupSets.length > 0 && ', mit Aufwärmen'}
+                                  </span>
+                                </span>
+                                {open ? (
+                                  <ChevronUp aria-hidden="true" className="w-5 h-5 text-ink-2 shrink-0" />
+                                ) : (
+                                  <ChevronDown aria-hidden="true" className="w-5 h-5 text-ink-2 shrink-0" />
+                                )}
+                              </button>
+                              {open && (
+                                <ExerciseSettings
+                                  pe={pe}
+                                  exercise={ex}
+                                  isFirst={idx === 0}
+                                  isLast={idx === day.exercises.length - 1}
+                                  onChange={(patch) => editField(day, pe, patch)}
+                                  onMove={(dir) => void handleMovePlanDayExercise(day, idx, dir)}
+                                  onRemove={() => void handleRemovePlanDayExercise(day, pe.id)}
+                                />
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
                       <button
                         type="button"
                         onClick={() => setPickerDay(day)}
-                        className="flex-1 min-h-[44px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                        className="btn-secondary mt-3 w-full min-h-[52px] px-4 rounded-[3px] font-semibold text-left"
                       >
-                        <Plus className="w-4 h-4 text-[#A1A1AA]" strokeWidth={2.25} />
-                        <span>Übung hinzufügen</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenOrderPreview(day)}
-                        className="min-h-[44px] px-3.5 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#A1A1AA] hover:text-[#F5F5F7] text-[14px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
-                      >
-                        <ArrowUpDown className="w-4 h-4" />
-                        <span>Umsortieren</span>
+                        Übung hinzufügen
                       </button>
                     </div>
+                  )}
+                </section>
+              );
+            })}
+          </div>
 
-                    {/* Compact Accordion Exercise List (max 1 open at a time) */}
-                    <div className="divide-y divide-[#26262B] border-t border-[#26262B]">
-                      {day.exercises.map((pe, idx) => {
-                        const ex = exercisesById.get(pe.exerciseId);
-                        if (!ex) return null;
-                        const isItemOpen = expandedPdeId === pe.id;
-                        const restSec = pe.defaultRestSec ?? ex.defaultRestSec;
-                        const summaryMeta =
-                          pe.targetSets === 0
-                            ? `Aufwärmen${pe.warmupSets.length > 0 ? ` · ${pe.warmupSets.length} Aufwärmsatz` : ''}`
-                            : `${pe.targetSets} × ${pe.repMin}–${pe.repMax} Wdh. · RIR ${pe.targetRir} · ${restSec}s${
-                                pe.warmupSets.length > 0
-                                  ? ` · +${pe.warmupSets.length} Aufwärmen`
-                                  : ''
-                              }`;
-
-                        return (
-                          <div key={pe.id}>
-                            <button
-                              type="button"
-                              aria-expanded={isItemOpen}
-                              onClick={() =>
-                                setExpandedPdeId(isItemOpen ? null : pe.id)
-                              }
-                              className="w-full min-h-[58px] py-3 flex items-center justify-between gap-3 text-left"
-                            >
-                              <div className="min-w-0">
-                                <div className="text-[15px] font-medium text-[#F5F5F7] truncate">
-                                  <span className="tabular-nums text-[#A1A1AA] mr-1.5">
-                                    {idx + 1}.
-                                  </span>
-                                  {ex.name}
-                                </div>
-                                <div className="text-[13px] text-[#A1A1AA] tabular-nums mt-0.5 truncate">
-                                  {summaryMeta}
-                                </div>
-                              </div>
-                              {isItemOpen ? (
-                                <ChevronUp className="w-4 h-4 text-[#A1A1AA] shrink-0" />
-                              ) : (
-                                <ChevronDown className="w-4 h-4 text-[#A1A1AA] shrink-0" />
-                              )}
-                            </button>
-
-                            {isItemOpen && (
-                              <div className="pb-4 pt-1 space-y-3">
-                                {pe.targetSets > 0 ? (
-                                  <>
-                                    <div className="grid grid-cols-[104px_1fr_1fr_56px] gap-2">
-                                      <div className="space-y-1">
-                                        <span className="text-[13px] text-[#A1A1AA]">Sätze</span>
-                                        <div className="flex items-center rounded-lg bg-[#1A1A1E] overflow-hidden min-h-[44px]">
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              void handleUpdatePlanDayExercise(day, pe.id, {
-                                                targetSets: Math.max(0, pe.targetSets - 1),
-                                              })
-                                            }
-                                            aria-label="Satz verringern"
-                                            className="w-9 h-11 flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
-                                          >
-                                            <Minus className="w-4 h-4" />
-                                          </button>
-                                          <span className="flex-1 text-center text-[15px] font-semibold tabular-nums text-[#F5F5F7]">
-                                            {pe.targetSets}
-                                          </span>
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              void handleUpdatePlanDayExercise(day, pe.id, {
-                                                targetSets: Math.min(12, pe.targetSets + 1),
-                                              })
-                                            }
-                                            aria-label="Satz erhöhen"
-                                            className="w-9 h-11 flex items-center justify-center text-[#F5F5F7]"
-                                          >
-                                            <Plus className="w-4 h-4" />
-                                          </button>
-                                        </div>
-                                      </div>
-
-                                      <label className="space-y-1">
-                                        <span className="text-[13px] text-[#A1A1AA]">Min Wdh.</span>
-                                        <input
-                                          type="number"
-                                          min={1}
-                                          max={40}
-                                          value={pe.repMin}
-                                          onChange={(e) =>
-                                            void handleUpdatePlanDayExercise(day, pe.id, {
-                                              repMin: Math.max(
-                                                1,
-                                                parseInt(e.target.value, 10) || 1
-                                              ),
-                                            })
-                                          }
-                                          className="w-full min-h-[44px] px-2 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] focus:outline-none text-[15px] font-medium tabular-nums text-[#F5F5F7] text-center"
-                                        />
-                                      </label>
-                                      <label className="space-y-1">
-                                        <span className="text-[13px] text-[#A1A1AA]">Max Wdh.</span>
-                                        <input
-                                          type="number"
-                                          min={1}
-                                          max={50}
-                                          value={pe.repMax}
-                                          onChange={(e) =>
-                                            void handleUpdatePlanDayExercise(day, pe.id, {
-                                              repMax: Math.max(
-                                                1,
-                                                parseInt(e.target.value, 10) || 1
-                                              ),
-                                            })
-                                          }
-                                          className="w-full min-h-[44px] px-2 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] focus:outline-none text-[15px] font-medium tabular-nums text-[#F5F5F7] text-center"
-                                        />
-                                      </label>
-                                      <label className="space-y-1">
-                                        <span className="text-[13px] text-[#A1A1AA]">RIR</span>
-                                        <input
-                                          type="number"
-                                          min={0}
-                                          max={5}
-                                          value={pe.targetRir}
-                                          onChange={(e) =>
-                                            void handleUpdatePlanDayExercise(day, pe.id, {
-                                              targetRir: Math.max(
-                                                0,
-                                                parseInt(e.target.value, 10) || 0
-                                              ),
-                                            })
-                                          }
-                                          className="w-full min-h-[44px] px-2 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] focus:outline-none text-[15px] font-medium tabular-nums text-[#F5F5F7] text-center"
-                                        />
-                                      </label>
-                                    </div>
-
-                                    <label className="block space-y-1">
-                                      <span className="text-[13px] text-[#A1A1AA]">Steigerung</span>
-                                      <select
-                                        value={pe.progressionMode}
-                                        onChange={(e) =>
-                                          void handleUpdatePlanDayExercise(day, pe.id, {
-                                            progressionMode: e.target.value as ProgressionMode,
-                                          })
-                                        }
-                                        className="w-full min-h-[44px] px-3 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] focus:outline-none text-[14px] text-[#F5F5F7]"
-                                      >
-                                        {(
-                                          Object.keys(
-                                            PROGRESSION_MODE_LABELS
-                                          ) as ProgressionMode[]
-                                        ).map((mode) => (
-                                          <option key={mode} value={mode} className="bg-[#1A1A1E]">
-                                            {PROGRESSION_MODE_LABELS[mode]}
-                                            {mode === (ex.isCompound ? 'dynamic_dp' : 'standard_dp')
-                                              ? ' (empfohlen)'
-                                              : ''}
-                                          </option>
-                                        ))}
-                                      </select>
-                                    </label>
-                                    <p className="-mt-1 text-[13px] text-[#A1A1AA]">
-                                      {PROGRESSION_MODE_HINTS[pe.progressionMode]}
-                                    </p>
-                                    <label className="flex items-center gap-1.5">
-                                        <span className="text-[13px] text-[#A1A1AA]">Pause</span>
-                                        <input
-                                          type="number"
-                                          min={30}
-                                          max={360}
-                                          step={15}
-                                          value={restSec}
-                                          onChange={(e) =>
-                                            void handleUpdatePlanDayExercise(day, pe.id, {
-                                              defaultRestSec: Math.max(
-                                                15,
-                                                parseInt(e.target.value, 10) || ex.defaultRestSec
-                                              ),
-                                            })
-                                          }
-                                          className="w-[88px] min-h-[44px] px-2.5 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] focus:outline-none text-[15px] tabular-nums text-[#F5F5F7]"
-                                        />
-                                        <span className="text-[13px] text-[#A1A1AA]">s</span>
-                                      </label>
-                                  </>
-                                ) : (
-                                  <div className="flex items-center justify-between gap-2 text-[14px]">
-                                    <span className="text-[#A1A1AA]">
-                                      Aufwärmübung (0 Arbeitssätze)
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        void handleUpdatePlanDayExercise(day, pe.id, {
-                                          targetSets: 3,
-                                        })
-                                      }
-                                      className="min-h-[44px] px-3 rounded-lg bg-[#1A1A1E] text-[#F5F5F7] font-medium"
-                                    >
-                                      + Arbeitssätze
-                                    </button>
-                                  </div>
-                                )}
-
-                                {/* Warm-up sets 0 | 1 | 2 */}
-                                <div className="flex items-center justify-between gap-3">
-                                  <span className="text-[13px] text-[#A1A1AA]">Aufwärmsätze</span>
-                                  <div className="grid grid-cols-3 gap-1.5 w-[156px]">
-                                    {[0, 1, 2].map((n) => {
-                                      const active = pe.warmupSets.length === n;
-                                      return (
-                                        <button
-                                          key={n}
-                                          type="button"
-                                          aria-pressed={active}
-                                          onClick={() =>
-                                            void handleUpdatePlanDayExercise(day, pe.id, {
-                                              warmupSets: Array.from({ length: n }, (_, i) =>
-                                                pe.warmupSets[i] ?? {
-                                                  weightKg:
-                                                    pe.warmupSets[0]?.weightKg ??
-                                                    (ex.isBodyweight
-                                                      ? 0
-                                                      : Math.round((pe.initialWeightKg ?? 20) * 0.5)),
-                                                  reps: i === 0 ? 8 : 5,
-                                                }
-                                              ),
-                                            })
-                                          }
-                                          className={`min-h-[44px] rounded-lg text-[14px] font-medium tabular-nums transition-colors ${
-                                            active ? 'seg-on' : 'seg-off'
-                                          }`}
-                                        >
-                                          {n}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-
-                                {/* Move & Remove Row */}
-                                <div className="flex items-center justify-between pt-1">
-                                  <div className="flex items-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      disabled={idx === 0}
-                                      onClick={() =>
-                                        void handleMovePlanDayExercise(day, idx, -1)
-                                      }
-                                      className="min-h-[44px] px-3 rounded-lg bg-[#1A1A1E] text-[14px] text-[#A1A1AA] hover:text-[#F5F5F7] inline-flex items-center gap-1 disabled:opacity-30"
-                                    >
-                                      <ArrowUp className="w-4 h-4" />
-                                      Hoch
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={idx === day.exercises.length - 1}
-                                      onClick={() =>
-                                        void handleMovePlanDayExercise(day, idx, 1)
-                                      }
-                                      className="min-h-[44px] px-3 rounded-lg bg-[#1A1A1E] text-[14px] text-[#A1A1AA] hover:text-[#F5F5F7] inline-flex items-center gap-1 disabled:opacity-30"
-                                    >
-                                      <ArrowDown className="w-4 h-4" />
-                                      Runter
-                                    </button>
-                                  </div>
-
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      void handleRemovePlanDayExercise(day, pe.id)
-                                    }
-                                    className="min-h-[44px] px-3 rounded-lg text-[14px] text-[#A1A1AA] hover:text-[#F5F5F7] inline-flex items-center gap-1"
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                    Entfernen
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+          {/* Does the plan give every muscle enough? */}
+          {mainVolumeItems.length > 0 && (
+            <section aria-label="Sätze pro Muskel" className="px-4 border-t border-line">
+              <button
+                type="button"
+                onClick={() => setShowPlanCheck((prev) => !prev)}
+                aria-expanded={showPlanCheck}
+                className="w-full min-h-[72px] py-3 flex items-center justify-between gap-3 text-left"
+              >
+                <span>
+                  <span className="block font-bold text-[1.0625rem]">Reicht das für jeden Muskel?</span>
+                  <span className="block mt-1 text-[0.9375rem] text-ink-2 tabular-nums">
+                    {mainInTargetCount} von {mainVolumeItems.length} großen Muskeln bekommen 10 bis 16 Sätze
+                  </span>
+                </span>
+                {showPlanCheck ? (
+                  <ChevronUp aria-hidden="true" className="w-5 h-5 text-ink-2 shrink-0" />
+                ) : (
+                  <ChevronDown aria-hidden="true" className="w-5 h-5 text-ink-2 shrink-0" />
                 )}
-              </section>
-            );
-          })}
+              </button>
+              {showPlanCheck && (
+                <div className="pb-5">
+                  {planCheck.sessionWarnings.map((w, idx) => (
+                    <p
+                      key={`${w.planDayId}-${w.muscle}-${idx}`}
+                      className="mb-4 pl-3 border-l-[3px] border-ink leading-snug"
+                    >
+                      {w.message}
+                    </p>
+                  ))}
+                  <VolumeCorridorList items={planCheck.weeklyVolume} emptyText="Noch keine Sätze im Plan." />
+                </div>
+              )}
+            </section>
+          )}
         </div>
       )}
 
       {subTab === 'exercises' && (
-        <div className="px-4 py-4">
+        <div className="px-4 pt-4">
           <ExerciseLibraryView exercises={exercises} />
         </div>
       )}
 
-      {subTab === 'gyms' && (
-        <div className="px-4 py-4">
-          <GymProfilesView
-            gymProfiles={gymProfiles}
-            activeGymProfileId={activeGymProfile?.id}
-            exercises={exercises}
-            onSelectGymProfile={onSelectGymProfile}
-            onShowUndo={onShowUndo}
-          />
-        </div>
-      )}
-
-      {/* Multi-Plan Switcher / Manager Sheet */}
       {showPlanSheet && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Trainingspläne verwalten"
-          className="fixed inset-0 z-50 bg-[#0D0D0F]/85 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
-          onClick={() => setShowPlanSheet(false)}
+        <Sheet
+          title="Deine Pläne"
+          onClose={() => setShowPlanSheet(false)}
+          footer={
+            <button
+              type="button"
+              onClick={() => {
+                setShowPlanSheet(false);
+                setShowWizard(true);
+              }}
+              className="w-full min-h-[56px] px-4 rounded-[3px] btn-primary text-[1.0625rem] text-left"
+            >
+              Neuen Plan erstellen
+            </button>
+          }
         >
-          <div
-            className="w-full max-w-[464px] max-h-[84dvh] flex flex-col rounded-xl bg-[#1A1A1E] border border-[#26262B] overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-4 py-3.5 border-b border-[#26262B] flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-[18px] font-semibold text-[#F5F5F7]">
-                  Gespeicherte Pläne
-                </h2>
-                <p className="text-[13px] text-[#A1A1AA] mt-0.5">
-                  Bestehende Pläne bleiben erhalten.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPlanSheet(false)}
-                aria-label="Schließen"
-                className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto divide-y divide-[#26262B] px-4 py-1">
-              {plans.map((p) => {
-                const isActive = p.id === activePlan?.id;
-                const isRenaming = renamingPlanId === p.id;
-                const daysCount = dayCountByPlanId.get(p.id) ?? 0;
-
+          <ul className="px-4 divide-y divide-line">
+            {plans.map((p) => {
+              const isActive = p.id === activePlan?.id;
+              const days = dayCountByPlanId.get(p.id) ?? 0;
+              if (renamingPlanId === p.id) {
                 return (
-                  <div key={p.id} className="py-3 space-y-2">
-                    {isRenaming ? (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void handleRenamePlan(p.id);
-                        }}
-                        className="flex items-center gap-2"
-                      >
-                        <input
-                          type="text"
-                          autoFocus
-                          value={renameDraft}
-                          onChange={(e) => setRenameDraft(e.target.value)}
-                          className="flex-1 min-h-[44px] px-3 rounded-lg bg-[#242429] border border-[#F5F5F7] text-[15px] text-[#F5F5F7] focus:outline-none"
-                        />
-                        <button
-                          type="submit"
-                          className="min-h-[44px] px-3.5 rounded-lg bg-[#F5F5F7] text-[14px] font-semibold text-[#0D0D0F]"
-                        >
-                          OK
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setRenamingPlanId(null)}
-                          aria-label="Abbrechen"
-                          className="min-w-[44px] min-h-[44px] px-2 rounded-lg text-[14px] text-[#A1A1AA]"
-                        >
-                          ×
-                        </button>
-                      </form>
-                    ) : (
-                      <div className="flex items-center justify-between gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!isActive) {
-                              onSelectPlan(p.id);
-                              setExpandedDayId(null);
-                              setExpandedPdeId(null);
-                            }
-                            setShowPlanSheet(false);
-                          }}
-                          className="flex-1 text-left min-w-0 py-0.5"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="text-[15px] font-semibold text-[#F5F5F7] truncate">
-                              {p.name}
-                            </span>
-                            {isActive && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#22C55E]/[0.14] text-[13px] font-medium text-[#22C55E] shrink-0">
-                                <Check className="w-3 h-3 text-[#22C55E]" strokeWidth={2.75} />
-                                Aktiv
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[13px] text-[#A1A1AA] tabular-nums mt-0.5">
-                            {daysCount} {daysCount === 1 ? 'Trainingstag' : 'Trainingstage'}
-                          </div>
-                        </button>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => void handleDuplicatePlan(p)}
-                            aria-label={`${p.name} duplizieren`}
-                            title="Duplizieren"
-                            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-[#242429]"
-                          >
-                            <Copy className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setRenamingPlanId(p.id);
-                              setRenameDraft(p.name);
-                            }}
-                            aria-label={`${p.name} umbenennen`}
-                            title="Umbenennen"
-                            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-[#242429]"
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={plans.length <= 1}
-                            onClick={() => void handleArchivePlan(p)}
-                            aria-label={`${p.name} archivieren`}
-                            title={
-                              plans.length <= 1
-                                ? 'Letzter Plan kann nicht gelöscht werden'
-                                : 'Archivieren'
-                            }
-                            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-[#242429] disabled:opacity-25"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  <li key={p.id} className="py-3">
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleRenamePlan(p.id);
+                      }}
+                      className="flex gap-2"
+                    >
+                      <input
+                        type="text"
+                        autoFocus
+                        aria-label="Name des Plans"
+                        value={renameDraft}
+                        onChange={(e) => setRenameDraft(e.target.value)}
+                        className="field"
+                      />
+                      <button type="submit" className="btn-secondary min-h-[48px] px-4 rounded-[3px] font-semibold">
+                        Speichern
+                      </button>
+                    </form>
+                  </li>
                 );
-              })}
-            </div>
-
-            <div className="p-3.5 border-t border-[#26262B]">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowPlanSheet(false);
-                  setShowWizard(true);
-                }}
-                className="w-full min-h-[48px] px-4 rounded-xl btn-primary text-[15px] flex items-center justify-between transition-colors"
-              >
-                <span>Neuen Plan erstellen</span>
-                <Plus className="w-4 h-4" strokeWidth={2.5} />
-              </button>
-            </div>
-          </div>
-        </div>
+              }
+              return (
+                <li key={p.id} className="py-3">
+                  <button
+                    type="button"
+                    aria-current={isActive ? 'true' : undefined}
+                    onClick={() => {
+                      if (!isActive) {
+                        onSelectPlan(p.id);
+                        setExpandedDayId(null);
+                        setExpandedPdeId(null);
+                      }
+                      setShowPlanSheet(false);
+                    }}
+                    className="w-full min-h-[48px] text-left"
+                  >
+                    <span className="block font-bold text-[1.0625rem] leading-snug break-words">{p.name}</span>
+                    <span className="block text-[0.9375rem] text-ink-2 tabular-nums">
+                      {days} {days === 1 ? 'Trainingstag' : 'Trainingstage'}
+                      {isActive && ', gerade aktiv'}
+                    </span>
+                  </button>
+                  <div className="-ml-3 flex items-center">
+                    {[
+                      {
+                        icon: Pencil,
+                        label: 'umbenennen',
+                        run: () => {
+                          setRenamingPlanId(p.id);
+                          setRenameDraft(p.name);
+                        },
+                      },
+                      { icon: Copy, label: 'kopieren', run: () => void handleDuplicatePlan(p) },
+                      ...(plans.length > 1
+                        ? [{ icon: Trash2, label: 'löschen', run: () => void handleArchivePlan(p) }]
+                        : []),
+                    ].map(({ icon: Icon, label, run }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={run}
+                        aria-label={`${p.name} ${label}`}
+                        className="w-12 h-12 flex items-center justify-center text-ink-2"
+                      >
+                        <Icon className="w-5 h-5" />
+                      </button>
+                    ))}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Sheet>
       )}
 
       {pickerDay && (
         <ExercisePickerSheet
-          title={`Übung zu ${pickerDay.name}`}
-          subtitle="Übung wählen oder neu erstellen."
+          title={`Übung für ${pickerDay.name}`}
           exercises={exercises}
           onSelectExercise={(ex) => void handleAddExerciseToDay(pickerDay, ex)}
           onClose={() => setPickerDay(null)}
         />
-      )}
-
-      {orderPreview && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Vorschau Reihenfolge"
-          className="fixed inset-0 z-50 bg-[#0D0D0F]/85 flex items-end sm:items-center justify-center p-4"
-          onClick={() => setOrderPreview(null)}
-        >
-          <div
-            className="w-full max-w-[448px] rounded-xl bg-[#1A1A1E] border border-[#26262B] p-4 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div>
-              <h3 className="text-[18px] font-semibold text-[#F5F5F7]">
-                Neue Reihenfolge · {orderPreview.dayName}
-              </h3>
-              <p className="text-[13px] text-[#A1A1AA] mt-1">
-                Schwere Grundübungen zuerst, Isolationen danach, Bauch am Ende.
-              </p>
-            </div>
-            <ol className="space-y-1.5 max-h-64 overflow-y-auto">
-              {orderPreview.after.map((pe, idx) => {
-                const ex = exercisesById.get(pe.exerciseId);
-                const oldIdx = orderPreview.before.findIndex((b) => b.id === pe.id);
-                const moved = oldIdx !== idx;
-                return (
-                  <li
-                    key={pe.id}
-                    className={`px-3 py-2.5 rounded-lg bg-[#242429] text-[14px] flex items-center justify-between ${
-                      moved ? 'text-[#F5F5F7]' : 'text-[#A1A1AA]'
-                    }`}
-                  >
-                    <span className="tabular-nums">
-                      {idx + 1}. {ex?.name ?? pe.exerciseId}
-                    </span>
-                    {moved && (
-                      <span className="text-[13px] text-[#A1A1AA] tabular-nums">
-                        vorher #{oldIdx + 1}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setOrderPreview(null)}
-                className="min-h-[46px] px-3 rounded-lg bg-[#242429] text-[14px] font-medium text-[#F5F5F7]"
-              >
-                Abbrechen
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleApplyOptimizedOrder()}
-                className="min-h-[46px] px-3 rounded-lg btn-primary text-[14px] transition-colors"
-              >
-                Speichern
-              </button>
-            </div>
-          </div>
-        </div>
       )}
 
       {showWizard && (
@@ -1104,6 +594,160 @@ export function PlansView({
           onClose={() => setShowWizard(false)}
         />
       )}
+    </div>
+  );
+}
+
+const LABEL = 'block text-[0.9375rem] text-ink-2 leading-snug';
+
+/** All values of one exercise in the plan. Every change is saved at once. */
+function ExerciseSettings({
+  pe,
+  exercise,
+  isFirst,
+  isLast,
+  onChange,
+  onMove,
+  onRemove,
+}: {
+  pe: PlanDayExercise;
+  exercise: Exercise;
+  isFirst: boolean;
+  isLast: boolean;
+  onChange: (patch: Partial<PlanDayExercise>) => void;
+  onMove: (direction: -1 | 1) => void;
+  onRemove: () => void;
+}) {
+  const recommended: ProgressionMode = exercise.isCompound ? 'dynamic_dp' : 'standard_dp';
+  const restSec = pe.defaultRestSec ?? exercise.defaultRestSec;
+  const step = 'w-12 h-12 shrink-0 rounded-[3px] btn-secondary flex items-center justify-center disabled:opacity-40';
+
+  return (
+    <div className="pb-5 space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <span>Sätze</span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={pe.targetSets === 0}
+            onClick={() => onChange({ targetSets: Math.max(0, pe.targetSets - 1) })}
+            aria-label="Ein Satz weniger"
+            className={step}
+          >
+            <Minus className="w-5 h-5" />
+          </button>
+          <output className="w-10 text-center text-[1.1875rem] font-bold tabular-nums">{pe.targetSets}</output>
+          <button
+            type="button"
+            onClick={() => onChange({ targetSets: Math.min(12, pe.targetSets + 1) })}
+            aria-label="Ein Satz mehr"
+            className={step}
+          >
+            <Plus className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
+      {pe.targetSets === 0 ? (
+        <p className="text-ink-2">Ohne Sätze dient die Übung nur zum Aufwärmen.</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-3 gap-3 items-end">
+            {(
+              [
+                { key: 'repMin', label: 'Wdh. von', min: 1, max: 40 },
+                { key: 'repMax', label: 'bis', min: 1, max: 50 },
+                { key: 'targetRir', label: 'in Reserve', min: 0, max: 5 },
+              ] as { key: 'repMin' | 'repMax' | 'targetRir'; label: string; min: number; max: number }[]
+            ).map((f) => (
+              <label key={f.key} className="space-y-1">
+                <span className={LABEL}>{f.label}</span>
+                <NumberField value={pe[f.key]} min={f.min} max={f.max} onCommit={(n) => onChange({ [f.key]: n })} />
+              </label>
+            ))}
+          </div>
+          <p className="!mt-2 text-[0.9375rem] leading-snug text-ink-2">
+            Reserve heißt: so viele Wiederholungen wären am Ende des Satzes noch gegangen.
+          </p>
+
+          <div>
+            <label className="block space-y-1">
+              <span className={LABEL}>Wann das Gewicht steigt</span>
+              <select
+                value={pe.progressionMode}
+                onChange={(e) => onChange({ progressionMode: e.target.value as ProgressionMode })}
+                className="field"
+              >
+                {(Object.keys(PROGRESSION_MODE_LABELS) as ProgressionMode[]).map((mode) => (
+                  <option key={mode} value={mode}>
+                    {PROGRESSION_MODE_LABELS[mode]}
+                    {mode === recommended ? ' (empfohlen)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="mt-2 text-[0.9375rem] leading-snug text-ink-2">
+              {PROGRESSION_MODE_HINTS[pe.progressionMode]}
+            </p>
+          </div>
+
+          <label className="flex items-center justify-between gap-3">
+            <span>Pause in Sekunden</span>
+            <span className="w-24">
+              <NumberField value={restSec} min={15} max={600} step={15} onCommit={(n) => onChange({ defaultRestSec: n })} />
+            </span>
+          </label>
+        </>
+      )}
+
+      <div className="flex items-center justify-between gap-3">
+        <span id={`warm-${pe.id}`}>Aufwärmsätze</span>
+        <div role="group" aria-labelledby={`warm-${pe.id}`} className="grid grid-cols-3 gap-1.5 w-[156px]">
+          {[0, 1, 2].map((n) => {
+            const active = pe.warmupSets.length === n;
+            return (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={active}
+                onClick={() =>
+                  onChange({
+                    warmupSets: Array.from(
+                      { length: n },
+                      (_, i) =>
+                        pe.warmupSets[i] ?? {
+                          weightKg:
+                            pe.warmupSets[0]?.weightKg ??
+                            (exercise.isBodyweight ? 0 : Math.round((pe.initialWeightKg ?? 20) * 0.5)),
+                          reps: i === 0 ? 8 : 5,
+                        }
+                    ),
+                  })
+                }
+                className={`min-h-[48px] rounded-[3px] font-semibold tabular-nums ${active ? 'seg-on' : 'seg-off'}`}
+              >
+                {n}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-6 text-[0.9375rem]">
+        {!isFirst && (
+          <button type="button" onClick={() => onMove(-1)} className="btn-text min-h-[48px]">
+            Nach oben
+          </button>
+        )}
+        {!isLast && (
+          <button type="button" onClick={() => onMove(1)} className="btn-text min-h-[48px]">
+            Nach unten
+          </button>
+        )}
+        <button type="button" onClick={onRemove} className="btn-text min-h-[48px]">
+          Entfernen
+        </button>
+      </div>
     </div>
   );
 }

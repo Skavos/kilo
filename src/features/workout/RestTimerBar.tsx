@@ -1,24 +1,24 @@
-import { Check, Minus, Plus, Timer } from 'lucide-react';
+import { useLayoutEffect, useRef } from 'react';
+import { Check } from 'lucide-react';
 import type { RestTimerState } from '../../hooks/useRestTimer';
 
 /** The set the big bottom button will complete (the one focus set of the workout). */
 export interface FocusSetInfo {
   /** e.g. "Satz 2" or "Aufwärmsatz" */
   label: string;
-  /** e.g. "140 kg × 11" – exactly what will be saved */
+  /** e.g. "140 kg × 11": exactly what will be saved */
   valueLabel: string;
   exerciseName: string;
 }
 
-/** The working set just finished: its RIR can be added with one tap during the rest (optional). */
-export interface RirPromptInfo {
+/** The working set just finished: its reserve can be added with one tap during the rest (optional). */
+export interface ReservePromptInfo {
   setLabel: string;
   exerciseName: string;
   value?: number;
-  targetRir: number;
 }
 
-const RIR_CHOICES = [
+export const RESERVE_CHOICES = [
   { label: '0', value: 0 },
   { label: '1', value: 1 },
   { label: '2', value: 2 },
@@ -34,20 +34,21 @@ interface RestTimerBarProps {
   onStart: (sec: number, label?: string) => void;
   onAdjust: (deltaSec: number) => void;
   onSkip: () => void;
-  rirPrompt?: RirPromptInfo | null;
-  onSetRir?: (value: number | undefined) => void;
+  reservePrompt?: ReservePromptInfo | null;
+  onSetReserve?: (value: number | undefined) => void;
 }
 
 function formatTimerDisplay(totalSec: number): string {
   const safe = Math.max(0, Math.floor(totalSec));
-  const m = Math.floor(safe / 60);
-  const s = safe % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
+  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
 }
 
+const quiet =
+  'min-h-[48px] px-3 rounded-[3px] btn-secondary text-[min(0.9375rem,4.6vw)] font-semibold tabular-nums';
+
 /**
- * Bottom thumb zone of the active workout: the rest timer (when running) and one big,
- * always-same-place "Satz fertig" button for the focus set (Fitts: large + near the thumb).
+ * Bottom thumb zone of the active workout: the rest (when running) and one big "Satz fertig"
+ * button that never changes its place (Fitts: large and close to the thumb).
  */
 export function RestTimerBar({
   timer,
@@ -57,89 +58,88 @@ export function RestTimerBar({
   onStart,
   onAdjust,
   onSkip,
-  rirPrompt,
-  onSetRir,
+  reservePrompt,
+  onSetReserve,
 }: RestTimerBarProps) {
   const isActive = timer.isRunning || timer.justFinished;
-  const isWarning = timer.isRunning && timer.remainingSec > 0 && timer.remainingSec <= 10;
-  const digitColor = isWarning ? 'text-[#F59E0B]' : 'text-[#F5F5F7]';
+  const left = timer.totalSec > 0 ? Math.max(0, Math.min(1, timer.remainingSec / timer.totalSec)) : 0;
+
+  // Page padding and the undo banner follow the real height of this bar
+  const barRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const update = () => root.style.setProperty('--bottom-bar-h', `${Math.round(el.offsetHeight)}px`);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty('--bottom-bar-h');
+    };
+  }, []);
 
   return (
     <div
+      ref={barRef}
       role="region"
       data-bottom-bar=""
-      aria-label={isActive ? 'Pausen-Timer und Satz' : 'Satz'}
-      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-[#0D0D0F]/95 backdrop-blur-md border-t border-[#26262B] pb-safe"
+      aria-label={isActive ? 'Pause und nächster Satz' : 'Nächster Satz'}
+      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-ground border-t border-line pb-safe"
     >
       {isActive && (
-        <div className="px-4 pt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-baseline gap-2.5 min-w-0">
-            <span
-              className={`text-[30px] leading-none font-semibold tracking-[-0.02em] tabular-nums ${digitColor}`}
-            >
-              {formatTimerDisplay(timer.remainingSec)}
-            </span>
-            <span className="text-[13px] text-[#A1A1AA] truncate">
-              {timer.justFinished ? 'Pause vorbei' : isWarning ? 'Gleich bereit' : 'Pause'}
-            </span>
+        <>
+          {/* The rest as a steel bar that gets shorter */}
+          <div aria-hidden="true" className="-mt-px h-[5px] bg-line">
+            <div
+              className="h-full bg-ink origin-left transition-transform duration-1000 ease-linear"
+              style={{ transform: `scaleX(${left})` }}
+            />
           </div>
-
-          {timer.isRunning && (
-            <div className="flex items-center gap-1.5 ml-auto">
-              <button
-                type="button"
-                onClick={() => onAdjust(-15)}
-                aria-label="15 Sekunden weniger"
-                className="min-w-[52px] min-h-[44px] px-2 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums inline-flex items-center justify-center gap-0.5 active:scale-95 transition-all"
-              >
-                <Minus className="w-3.5 h-3.5" />
-                15s
-              </button>
-              <button
-                type="button"
-                onClick={() => onAdjust(15)}
-                aria-label="15 Sekunden mehr"
-                className="min-w-[52px] min-h-[44px] px-2 rounded-lg bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] text-[14px] font-medium tabular-nums inline-flex items-center justify-center gap-0.5 active:scale-95 transition-all"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                15s
-              </button>
-              <button
-                type="button"
-                onClick={onSkip}
-                className="min-h-[44px] px-3 rounded-lg btn-secondary text-[14px] font-medium active:scale-95 transition-all"
-              >
-                Beenden
-              </button>
+          <div className="px-4 pt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span role="timer" className="cast text-[2.25rem] leading-none">
+                {formatTimerDisplay(timer.remainingSec)}
+              </span>
+              {timer.justFinished && <span className="font-semibold">Pause vorbei</span>}
             </div>
-          )}
-        </div>
+            {timer.isRunning && (
+              <div className="flex items-center gap-1.5 ml-auto">
+                <button type="button" onClick={() => onAdjust(-15)} aria-label="−15 Sekunden" className={quiet}>
+                  −15
+                </button>
+                <button type="button" onClick={() => onAdjust(15)} aria-label="+15 Sekunden" className={quiet}>
+                  +15
+                </button>
+                <button type="button" onClick={onSkip} aria-label="Weiter, Pause beenden" className={quiet}>
+                  Weiter
+                </button>
+              </div>
+            )}
+          </div>
+        </>
       )}
 
-      {timer.isRunning && rirPrompt && onSetRir && (
-        <div className="px-4 pt-2 flex items-center gap-3">
-          <div className="w-[112px] shrink-0 leading-tight">
-            <div className="text-[14px] font-medium text-[#F5F5F7] whitespace-nowrap">
-              RIR für {rirPrompt.setLabel}
-            </div>
-            <div className="text-[13px] text-[#A1A1AA] truncate">{rirPrompt.exerciseName}</div>
-          </div>
+      {timer.isRunning && reservePrompt && onSetReserve && (
+        <div className="px-4 pt-3">
+          <p className="text-[0.9375rem] text-ink-2 leading-snug">
+            {reservePrompt.setLabel}: Wie viele wären noch gegangen?
+          </p>
           <div
             role="group"
-            aria-label={`${rirPrompt.exerciseName} ${rirPrompt.setLabel}: Wiederholungen in Reserve (optional, Ziel ${rirPrompt.targetRir})`}
-            className="flex-1 grid grid-cols-4 gap-1.5"
+            aria-label={`${reservePrompt.exerciseName}, ${reservePrompt.setLabel}: Wiederholungen in Reserve, freiwillig`}
+            className="mt-1.5 grid grid-cols-4 gap-1.5"
           >
-            {RIR_CHOICES.map((choice) => {
-              const active = rirPrompt.value === choice.value;
+            {RESERVE_CHOICES.map((choice) => {
+              const active = reservePrompt.value === choice.value;
               return (
                 <button
                   key={choice.label}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => onSetRir(active ? undefined : choice.value)}
-                  className={`min-h-[44px] rounded-lg text-[15px] font-semibold tabular-nums transition-colors ${
-                    active ? 'seg-on' : 'bg-[#18181B] text-[#F5F5F7] hover:bg-[#242429]'
-                  }`}
+                  onClick={() => onSetReserve(active ? undefined : choice.value)}
+                  className={`min-h-[48px] rounded-[3px] font-bold tabular-nums ${active ? 'seg-on' : 'seg-off'}`}
                 >
                   {choice.label}
                 </button>
@@ -149,33 +149,29 @@ export function RestTimerBar({
         </div>
       )}
 
-      <div className="px-4 py-2.5 flex items-stretch gap-2">
+      <div className="px-4 pt-3 flex items-stretch gap-2">
         {!isActive && (
           <button
             type="button"
             onClick={() => onStart(restSec, focusSet?.exerciseName)}
             aria-label="Pause starten"
-            className="min-w-[60px] min-h-[56px] px-3 rounded-xl bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7] flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all"
+            className="min-h-[60px] px-3 rounded-[3px] btn-secondary text-[0.9375rem] font-semibold"
           >
-            <Timer className="w-5 h-5" />
-            <span className="text-[13px] text-[#A1A1AA]">Pause</span>
+            Pause
           </button>
         )}
-
         {focusSet && (
           <button
             type="button"
             onClick={onCompleteFocusSet}
             aria-label={`${focusSet.label} fertig: ${focusSet.valueLabel}`}
-            className="flex-1 min-w-0 min-h-[56px] px-4 py-2 rounded-xl btn-primary flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-left active:scale-[0.99] transition-all"
+            className="flex-1 min-w-0 min-h-[60px] px-3.5 py-2 rounded-[3px] btn-primary flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-left"
           >
-            <span className="inline-flex items-center gap-2 text-[17px] font-semibold">
-              <Check className="w-5 h-5" strokeWidth={2.75} />
+            <span className="inline-flex items-center gap-2 text-[1.0625rem]">
+              <Check aria-hidden="true" className="w-5 h-5 shrink-0" strokeWidth={3} />
               {focusSet.label} fertig
             </span>
-            <span className="text-[16px] font-semibold tabular-nums whitespace-nowrap">
-              {focusSet.valueLabel}
-            </span>
+            <span className="text-[1.0625rem] tabular-nums whitespace-nowrap">{focusSet.valueLabel}</span>
           </button>
         )}
       </div>

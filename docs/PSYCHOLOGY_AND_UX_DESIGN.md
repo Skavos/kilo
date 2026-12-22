@@ -1,5 +1,7 @@
 # Psychologische Architektur & UX-Design von „kilo“ (v2.2)
 
+> Stand vor v3.0. Für Aussehen, Wörter und Funktionsumfang gilt [DESIGN.md](DESIGN.md).
+
 Dieses Dokument beschreibt **warum** jede Funktion und jedes visuelle Detail in `kilo` genau so gestaltet ist. Es dient als Evaluationsgrundlage, um Design- und Verhaltensentscheidungen im realen Gym-Alltag kritisch zu prüfen.
 
 ---

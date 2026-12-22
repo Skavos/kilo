@@ -1,0 +1,79 @@
+# Design „Hantelscheibe“ und Funktionsprüfung (v3.0, Dezember 2026)
+
+Dieses Dokument gilt für Aussehen, Wörter und Funktionsumfang. Wo ältere Dokumente etwas anderes sagen
+(Grün als Akzent, Systemschrift, `#0D0D0F`, „RIR“, 28-Tage-Quote), gilt dieses hier.
+
+## Die Idee
+
+Jeder Trainingstag ist eine Hantelscheibe, die Woche ist die Stange.
+
+- **Geplant** = Eisen mit farbigem Rand. **Erledigt** = volle Farbe. **Offen** = dünner Stahlrand, nie rot markiert.
+- Der Rand der großen Scheibe hat so viele Kerben wie der Tag Sätze.
+- Nach dem Training schiebt sich die Scheibe auf die Stange der Woche.
+- Dieselbe Farbe begleitet den Tag überall: Woche, Training, Plan, Fortschritt.
+
+Vorbild sind Wettkampfscheiben, deren Farben die IWF festlegt. Trainingsscheiben dürfen schwarz sein und nur einen
+farbigen Rand tragen. In Kilo steht die Farbe für den Tag, nicht für ein Gewicht. Deshalb steht immer ein Name dabei.
+
+## Bausteine
+
+| Baustein | Regel |
+| :--- | :--- |
+| Schrift | Archivo, eine Datei, lokal. Breit und fett (`cast`) nur für Namen, große Zahlen und die Uhr, wie gegossene Schrift auf Eisen. Alles andere normal breit. |
+| Farben | Eisen `#191816`, Kreide `#f2eee4`, Stahl `#8e897d`. Tagesfarben Blau, Gelb, Rot, Grün, Weiß, Stahl (`src/design/tags.ts`). Kontraste prüft `design.test.ts`. |
+| Hauptaktion | gefüllt in der Tagesfarbe, eine pro Bildschirm |
+| Weitere Aktion | Umriss; Nebensachen als unterstrichener Text |
+| Auswahl | Kreide gefüllt = gewählt, Umriss = nicht gewählt. Schalter folgen derselben Regel. |
+| Ecken, Flächen | 3 px, keine Schatten, keine Karten, Trennung durch Linien und Abstand |
+| Größen | Text mindestens 13 px, Ziele mindestens 44 px, meist 48 px und mehr |
+
+## Kraftlinien (Fortschritt, Kraft)
+
+Gewicht nach oben, Wiederholungen nach rechts. Jede Linie verbindet Sätze, für die man etwa gleich stark sein muss.
+So sieht man, dass 140 kg × 12 mehr ist als 145 kg × 9, was eine reine Gewichtskurve nicht zeigt.
+Die Fläche zwischen erster und heutiger Linie ist der Zuwachs, der gestrichelte Kreis der nächste geplante Satz.
+Berechnung: `src/engine/strengthMap.ts`. Die Linien sind Schätzungen, der Zusammenhang schwankt von Mensch zu Mensch
+und von Übung zu Übung ([Nuzzo u. a. 2024](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10933212/)).
+
+## Weniger Funktionen
+
+Mehr Funktionen wirken beim Aussuchen gut und stören beim Benutzen
+([Thompson, Hamilton und Rust 2005](https://acawiki.org/Feature_Fatigue:_When_Product_Capabilities_Become_Too_Much_of_a_Good_Thing)).
+
+| Entfernt | Grund |
+| :--- | :--- |
+| 28-Tage-Quote und Kennzahl-Kacheln | sagte dasselbe wie die Woche, nur abstrakter |
+| „Pausen und Urlaub“ eintragen | wirkte nur auf diese Quote |
+| Wochenziel für BJJ | hatte keine Wirkung mehr |
+| Notiz für einen einzelnen Tag | die dauerhafte Notiz pro Übung reicht; alte Tagesnotizen bleiben lesbar |
+| Satz zwischen Aufwärm- und Arbeitssatz umschalten | Aufwärmsätze werden direkt hinzugefügt |
+| Hinweis „Gewicht senken?“ mitten im Satz | dieselbe Information steuert schon das nächste Training |
+| Reihenfolge-Vorschlag im Plan | der Plan-Assistent sortiert bereits, einzelne Übungen lassen sich schieben |
+| Reserve vom letzten Mal in der Spalte „Vorher“ | zählt in der Berechnung weiter, stört aber beim Training |
+
+Verschoben: „Studios“ steht in den Einstellungen. Bildschirm anlassen auch.
+Alle alten Daten und Sicherungen bleiben gültig, entfernte Felder werden weiter gespeichert.
+
+## Warum das Übrige bleibt
+
+- **Eintragen und Fortschritt sehen:** Wer Fortschritt festhält, erreicht Ziele eher (138 Studien, d = 0,40,
+  [Harkin u. a. 2016](https://eprints.whiterose.ac.uk/id/eprint/87431/)).
+- **Reserve ist freiwillig:** Menschen unterschätzen im Schnitt um etwa eine Wiederholung, was noch ginge
+  ([Halperin u. a. 2022](https://pubmed.ncbi.nlm.nih.gov/34542869/)). Gut genug zum Feinjustieren, nicht als Pflicht.
+- **Sätze pro Muskel, mittrainierte halb gezählt:** angelehnt an
+  [Pelland u. a. 2024](https://sportrxiv.org/index.php/server/preprint/view/460) (Vorabdruck). 10 bis 16 ist eine Orientierung, keine Grenze.
+- **Kraft wächst anfangs schnell, dann langsamer** ([Latella u. a. 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7448836/)).
+  „Gleich geblieben“ ist deshalb kein Fehler und wird ruhig gezeigt.
+- Keine Serien, Punkte, Abzeichen oder Ranglisten.
+
+## Wörter
+
+„in Reserve“ statt RIR, „geschätztes Maximum“ statt 1RM, „Entlastung“ statt Deload, „Sätze pro Muskel“ statt Volumen.
+Keine Pfeile, Punkte oder Haken als Satzzeichen. Hinweise höchstens ein, zwei Zeilen.
+
+## Geprüft
+
+Mit Beispieldaten (11 Wochen, 879 Sätze) in Chromium: Training von Anfang bis Ende, tauschen, verschieben, nachtragen,
+Plan ändern, Sicherung in leere App laden, angefangenes Training aus der alten Version. Dazu 320, 360 und 384 px,
+Schrift auf 200 %, axe, offline, etwa zwei Jahre Daten bei vierfach gebremstem Prozessor.
+Nicht geprüft: TalkBack und Vorlesen am echten Gerät, andere Menschen als Testpersonen.

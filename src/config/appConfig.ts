@@ -1,8 +1,8 @@
 export const APP_CONFIG = {
     name: 'Kilo',
     shortName: 'Kilo',
-    description: 'Krafttrainingstracker',
-    themeColor: '#0D0D0F',
-    backgroundColor: '#0D0D0F',
+    description: 'Krafttraining planen und festhalten',
+    themeColor: '#191816',
+    backgroundColor: '#191816',
     locale: 'de-DE',
 } as const;

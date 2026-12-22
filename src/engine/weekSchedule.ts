@@ -487,11 +487,11 @@ export function computeCompletedDayStats(params: {
 
   let motivationLine: string;
   if (session.isDeload) {
-    motivationLine = 'Entlastung erledigt – gut für die Erholung.';
+    motivationLine = 'Entlastung geschafft. Gut für die Erholung.';
   } else if (bestPrExercise) {
     motivationLine = `Neuer Bestwert bei ${bestPrExercise}.`;
   } else if (weeklyGymDone >= weeklyGymTarget) {
-    motivationLine = `Wochenziel erreicht (${weeklyGymDone}/${weeklyGymTarget}).`;
+    motivationLine = `Wochenziel erreicht: ${weeklyGymDone} von ${weeklyGymTarget} Einheiten.`;
   } else if (progressedCount > 0) {
     motivationLine =
       progressedCount === 1
@@ -514,42 +514,6 @@ export function computeCompletedDayStats(params: {
 }
 
 /**
- * Generates at most ONE honest, high-value nudge before starting a workout:
- * 1) Goal-Gradient week milestone (1 workout left for weekly target)
- * 2) Concrete progression opportunity on today's planned exercises
- */
-export function computePreWorkoutNudge(params: {
-  planDay?: PlanDay;
-  exercisesById: Map<string, Exercise>;
-  sessions: WorkoutSession[];
-  setLogs: SetLog[];
-  gymProfile?: GymProfile;
-  weeklyGymDone: number;
-  weeklyGymTarget: number;
-}): string | null {
-  const {
-    planDay,
-    exercisesById,
-    sessions,
-    setLogs,
-    gymProfile,
-    weeklyGymDone,
-    weeklyGymTarget,
-  } = params;
-
-  if (!planDay) return null;
-
-  if (weeklyGymTarget > 1 && weeklyGymDone === weeklyGymTarget - 1) {
-    return `Noch 1 Einheit bis zum Wochenziel (${weeklyGymDone}/${weeklyGymTarget}).`;
-  }
-
-  const increase = findPlannedIncrease({ planDay, exercisesById, sessions, setLogs, gymProfile });
-  return increase
-    ? `Steigerung eingeplant: ${increase.exerciseName} auf ${formatKgDe(increase.weightKg)} kg.`
-    : null;
-}
-
-/**
  * First exercise of a plan day whose next progression step raises the weight
  * (compared with the latest completed session). Used before a workout ("Steigerung
  * eingeplant") and on the summary ("Nächstes Mal …").
@@ -560,7 +524,7 @@ export function findPlannedIncrease(params: {
   sessions: WorkoutSession[];
   setLogs: SetLog[];
   gymProfile?: GymProfile;
-}): { exerciseName: string; weightKg: number } | null {
+}): { exerciseId: string; exerciseName: string; weightKg: number; previousKg: number } | null {
   const { planDay, exercisesById, sessions, setLogs, gymProfile } = params;
   const sessionsById = new Map(sessions.map((s) => [s.id, s]));
 
@@ -600,7 +564,12 @@ export function findPlannedIncrease(params: {
     });
     const nextMaxWeight = Math.max(...plan.sets.map((s) => s.weightKg));
     if (nextMaxWeight > prevMaxWeight + 1e-6) {
-      return { exerciseName: ex.name, weightKg: nextMaxWeight };
+      return {
+        exerciseId: ex.id,
+        exerciseName: ex.name,
+        weightKg: nextMaxWeight,
+        previousKg: prevMaxWeight,
+      };
     }
   }
 

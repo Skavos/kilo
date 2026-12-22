@@ -1,19 +1,10 @@
 import {
   SECONDARY_MUSCLE_GROUPS,
-  type AppSettings,
   type Exercise,
-  type PauseRange,
   type PlanDay,
   type SetLog,
   type WorkoutSession,
 } from '../types/domain';
-import { resolveEffectiveExternalEvents, toLocalDateKey } from './externalLoad';
-
-export interface TodayGymStatus {
-  completedTodaySession?: WorkoutSession;
-  completedTodayWorkSets: number;
-  completedPlanDayIdsLast7Days: Set<string>;
-}
 
 export type MuscleVolumeTier = 'main' | 'secondary';
 
@@ -33,24 +24,6 @@ export interface SessionVolumeWarning {
   fractionalSets: number;
   directSets: number;
   message: string;
-}
-
-export interface RollingConsistencyStats {
-  last7DaysGym: number;
-  weeklyGymTarget: number;
-  last28DaysGym: number;
-  expected28DaysGym: number;
-  activeDaysInWindow: number;
-  pausedDaysInWindow: number;
-  /** Calendar days in the window (7..28): starts at the first logged gym session. */
-  windowDays: number;
-  /** "7 Tage" | "Seit Start" | "Seit Rückkehr" | "28 Tage" */
-  windowLabel: string;
-  consistencyPct: number;
-  last7DaysExternal: number;
-  weeklyExternalTarget: number;
-  isCurrentlyPaused: boolean;
-  activePauseReason?: string;
 }
 
 const TARGET_MIN = 10;
@@ -187,7 +160,7 @@ export function computePlanVolumeCheck(
           muscle,
           fractionalSets: fractional,
           directSets: counts.direct,
-          message: `${day.name}: Sehr viele Sätze für ${muscle} (${fractional.toString().replace('.', ',')} in einer Einheit). Aufteilen kann die Qualität verbessern.`,
+          message: `${day.name}: ${fractional.toString().replace('.', ',')} Sätze für ${muscle} in einer Einheit. Auf zwei Tage verteilt bringen sie mehr.`,
         });
       }
     }
@@ -211,56 +184,7 @@ export function computePlanVolumeCheck(
   return { weeklyVolume, sessionWarnings };
 }
 
-export function evaluateTodayGymStatus(
-  sessions: WorkoutSession[],
-  setLogs: SetLog[],
-  now: Date = new Date()
-): TodayGymStatus {
-  const todayKey = toLocalDateKey(now);
-  const cutoff7Ms = now.getTime() - 7 * 24 * 60 * 60 * 1000;
-
-  let completedTodaySession: WorkoutSession | undefined;
-  const completedPlanDayIdsLast7Days = new Set<string>();
-
-  for (const s of sessions) {
-    if (s.isDeleted || s.type !== 'gym' || !s.completedAt) continue;
-    const completedDate = new Date(s.completedAt);
-    const sessionDate = new Date(s.dateUtc);
-
-    if (
-      toLocalDateKey(completedDate) === todayKey ||
-      toLocalDateKey(sessionDate) === todayKey
-    ) {
-      if (
-        !completedTodaySession ||
-        (s.completedAt ?? '') > (completedTodaySession.completedAt ?? '')
-      ) {
-        completedTodaySession = s;
-      }
-    }
-
-    if (sessionDate.getTime() >= cutoff7Ms && s.planDayId) {
-      completedPlanDayIdsLast7Days.add(s.planDayId);
-    }
-  }
-
-  const completedTodayWorkSets = completedTodaySession
-    ? setLogs.filter(
-        (l) =>
-          !l.isDeleted &&
-          l.sessionId === completedTodaySession!.id &&
-          l.setType === 'work'
-      ).length
-    : 0;
-
-  return {
-    completedTodaySession,
-    completedTodayWorkSets,
-    completedPlanDayIdsLast7Days,
-  };
-}
-
-/** From this gap on, coming back counts as a fresh start (welcome back, quote restarts). */
+/** From this gap on, coming back counts as a fresh start (welcome back). */
 export const RE_ENTRY_GAP_DAYS = 14;
 
 const DAY_MS = 86400000;
@@ -288,126 +212,4 @@ export function formatGapDe(days: number): string {
   if (days < 28) return `${Math.max(1, Math.round(days / 7))} Wochen`;
   const months = Math.max(1, Math.round(days / 30));
   return months === 1 ? 'einem Monat' : `${months} Monaten`;
-}
-
-/** Days after `fromMs` up to (excl.) `toMs` that are not inside a logged pause (Urlaub, Krank …). */
-function countUnpausedDaysBetween(fromMs: number, toMs: number, pauseRanges: PauseRange[]): number {
-  let count = 0;
-  const d = new Date(fromMs);
-  d.setDate(d.getDate() + 1);
-  while (d.getTime() < toMs - 1e3) {
-    if (!findPauseForDate(toLocalDateKey(d), pauseRanges)) count++;
-    d.setDate(d.getDate() + 1);
-  }
-  return count;
-}
-
-export function findPauseForDate(
-  dateKey: string,
-  pauseRanges: PauseRange[]
-): PauseRange | undefined {
-  return pauseRanges.find((r) => dateKey >= r.start && dateKey <= r.end);
-}
-
-/**
- * Flexible weekly & rolling 28-day consistency (Anti-Streak).
- * Cleanly excludes Pause/Deload/Krank/Urlaub ranges from the expected denominator.
- * Counts automatic scheduled external load slots unless opted out (`skipped`).
- */
-export function computeRollingConsistency(
-  sessions: WorkoutSession[],
-  settings: AppSettings,
-  now: Date = new Date()
-): RollingConsistencyStats {
-  const todayKey = toLocalDateKey(now);
-  const activePause = findPauseForDate(todayKey, settings.pauseRanges);
-
-  // Fair ramp-up: the window starts on the day of the first logged gym session
-  // (min. 7, max. 28 days), so new users are not judged against 28 empty days.
-  // Fresh start: after a gap of ≥ 14 days (logged pauses not counted) the window restarts on
-  // the day of the return, so an old break does not drag the quote down for weeks.
-  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const gymDays = [
-    ...new Set(
-      sessions
-        .filter((s) => !s.isDeleted && s.type === 'gym' && Boolean(s.completedAt))
-        .map((s) => localMidnightMs(new Date(s.dateUtc)))
-    ),
-  ].sort((a, b) => a - b);
-  let startMs: number | undefined = gymDays[0];
-  let restarted = false;
-  for (let i = 1; i < gymDays.length; i++) {
-    if (countUnpausedDaysBetween(gymDays[i - 1], gymDays[i], settings.pauseRanges) >= RE_ENTRY_GAP_DAYS) {
-      startMs = gymDays[i];
-      restarted = true;
-    }
-  }
-  let daysSinceStart = 1; // no gym session yet → first-week window
-  if (startMs !== undefined) {
-    daysSinceStart = Math.round((todayMidnight.getTime() - startMs) / DAY_MS) + 1;
-  }
-  const windowDays = Math.min(28, Math.max(7, daysSinceStart));
-  const windowLabel =
-    windowDays >= 28 ? '28 Tage' : windowDays <= 7 ? '7 Tage' : restarted ? 'Seit Rückkehr' : 'Seit Start';
-
-  let pausedDays = 0;
-  for (let offset = 0; offset < windowDays; offset++) {
-    const d = new Date(todayMidnight);
-    d.setDate(d.getDate() - offset);
-    if (findPauseForDate(toLocalDateKey(d), settings.pauseRanges)) {
-      pausedDays++;
-    }
-  }
-
-  const activeDaysInWindow = Math.max(0, windowDays - pausedDays);
-  const windowStart = new Date(todayMidnight);
-  windowStart.setDate(windowStart.getDate() - (windowDays - 1));
-  const cutoff28Ms = windowStart.getTime();
-  const cutoff7Ms = now.getTime() - 7 * 24 * 60 * 60 * 1000;
-
-  let last7DaysGym = 0;
-  let last28DaysGym = 0;
-
-  for (const s of sessions) {
-    if (s.isDeleted) continue;
-    const t = new Date(s.dateUtc).getTime();
-    if (t < cutoff28Ms) continue;
-
-    if (s.type === 'gym' && s.completedAt) {
-      last28DaysGym++;
-      if (t >= cutoff7Ms) last7DaysGym++;
-    }
-  }
-
-  const effectiveExternal7d = resolveEffectiveExternalEvents(sessions, settings, now, 7);
-  const last7DaysExternal = effectiveExternal7d.filter(
-    (ev) => ev.occurredAt.getTime() >= cutoff7Ms
-  ).length;
-
-  const expected28DaysGym =
-    activeDaysInWindow === 0
-      ? 0
-      : // floor: only fully elapsed share of the target is expected (no "behind" before you could act)
-        Math.max(1, Math.floor((settings.weeklyGymTarget / 7) * activeDaysInWindow + 1e-9));
-
-  const consistencyPct =
-    expected28DaysGym === 0
-      ? 100
-      : Math.min(100, Math.round((last28DaysGym / expected28DaysGym) * 100));
-
-  return {
-    last7DaysGym,
-    weeklyGymTarget: settings.weeklyGymTarget,
-    last28DaysGym,
-    expected28DaysGym,
-    activeDaysInWindow,
-    pausedDaysInWindow: pausedDays,
-    windowDays,
-    windowLabel,
-    consistencyPct,
-    last7DaysExternal,
-    weeklyExternalTarget: settings.weeklyExternalTarget,
-    isCurrentlyPaused: Boolean(activePause),
-    activePauseReason: activePause?.reason,
-  };
 }

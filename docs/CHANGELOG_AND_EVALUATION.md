@@ -6,6 +6,14 @@ Dieses Dokument protokolliert alle Ausbaustufen (`v1.0` bis `v2.2`) auf Basis re
 
 ## 1. Änderungsprotokoll (Changelog)
 
+### Version 3.0: Design „Hantelscheibe“, weniger Funktionen
+- Neues Aussehen, neue Schrift, neue Wörter, Kraftlinien, Wochen im Rückblick. Entferntes und Gründe: [DESIGN.md](DESIGN.md).
+- Behoben: Übungen nur mit Eigengewicht hatten gar keinen Verlauf. Sie zählen jetzt nach Wiederholungen.
+- Behoben: Eine Entlastung sah im Kraftverlauf wie ein Rückschritt aus. Sie zählt dort nicht mehr mit.
+- Behoben: Jeder Bildschirm beginnt oben, Aufgeklapptes verschwindet nicht mehr hinter der unteren Leiste.
+
+---
+
 ### Version 1.0 — Erstaufbau (Core-PWA, Datenbasis & Engines)
 - **Setup & Deployment:** React 19, TypeScript (`strict: true`), Tailwind CSS v4, Vite 6 (`base: './'`), `vite-plugin-pwa` (Workbox Pre-Caching + Icons), GitHub-Actions-Workflow.
 - **IndexedDB & Seed:** Dexie-Schema v1 (7 Tabellen, UUIDs, ISO-UTC, Soft-Deletes), ~50+ deutsche Übungen, 4-Tage-OK/UK-Seed-Plan und Standard-Gym-Profil.
