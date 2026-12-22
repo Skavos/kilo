@@ -429,7 +429,7 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
     expect(res.rows[1].weightKg).toBeCloseTo(99.75, 1);
   });
 
-  it('orders recovery nudges by priority (leg before BJJ > sparring <24h > 3+ days) without High-SFR jargon', () => {
+  it('orders recovery nudges by priority (leg before BJJ > 3+ days > several weaker exercises)', () => {
     const now = new Date('2026-05-21T10:00:00Z'); // Thursday (dayOfWeek = 4)
     const rdl = makeExercise({
       id: 'ex-rdl',
@@ -475,13 +475,35 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
       settings,
       nextPlanDay: lowerDay,
       exercisesById: new Map([[rdl.id, rdl]]),
+      weakerExercises: ['Beinpresse', 'Latzug'],
       now,
     });
 
+    expect(res.recentHardExternalLoad).toBe(true);
     expect(res.nudges).toHaveLength(3);
     expect(res.nudges[0].id).toContain('leg-before-ext');
-    expect(res.nudges[1].id).toBe('recent-hard-external');
-    expect(res.nudges[2].id).toContain('consecutive');
+    expect(res.nudges[0].title).toBe('BJJ ist heute um 17:00');
+    expect(res.nudges[1].id).toBe('consecutive');
+    expect(res.nudges[2].offersDeloadWeek).toBe(true);
+
+    // After the class has begun it is no longer ahead; one weaker exercise alone is no pattern
+    const evening = evaluateRecoveryStatus({
+      sessions: [],
+      settings,
+      nextPlanDay: lowerDay,
+      exercisesById: new Map([[rdl.id, rdl]]),
+      weakerExercises: ['Beinpresse'],
+      now: new Date(2026, 4, 21, 21, 30),
+    });
+    expect(evening.nudges).toEqual([]);
+    const dayBefore = evaluateRecoveryStatus({
+      sessions: [],
+      settings,
+      nextPlanDay: lowerDay,
+      exercisesById: new Map([[rdl.id, rdl]]),
+      now: new Date(2026, 4, 20, 21, 30),
+    });
+    expect(dayBefore.nudges[0].title).toBe('BJJ ist morgen um 17:00');
     for (const n of res.nudges) {
       expect(n.title).not.toMatch(/High-SFR/i);
       expect(n.detail).not.toMatch(/High-SFR/i);
@@ -736,7 +758,7 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
     expect(stats.durationMinutes).toBe(48);
     expect(stats.progressedCount).toBe(1);
     expect(stats.bestPrExercise).toBe('Brustpresse');
-    expect(stats.motivationLine).toContain('Neuer Bestwert bei Brustpresse');
+    expect(stats.motivationLine).toContain('Neuer Bestwert: Brustpresse');
 
     const day: PlanDay = {
       id: 'd-ok1',

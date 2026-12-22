@@ -227,6 +227,12 @@ export function ExerciseCard({
     />
   );
 
+  // Why the weight is another one than last time stands right there, otherwise in the menu
+  const changed = workSets.some(
+    (s) => s.previousWeightKg !== undefined && Math.abs(s.targetWeightKg - s.previousWeightKg) > 1e-6
+  );
+  const showWhy = isCurrentExercise && changed && Boolean(draft.progressionExplanation);
+
   const action = 'w-full min-h-[52px] py-2 text-left font-medium leading-snug';
 
   return (
@@ -270,7 +276,7 @@ export function ExerciseCard({
 
       {menu !== 'closed' && (
         <div className="mx-4 mb-4 px-4 py-1 bg-surface divide-y divide-line">
-          {draft.progressionExplanation && (
+          {draft.progressionExplanation && !showWhy && (
             <p className="py-3 text-[0.9375rem] leading-snug text-ink-2">{draft.progressionExplanation}</p>
           )}
           {/* Nothing left to swap once every set is done */}
@@ -401,6 +407,10 @@ export function ExerciseCard({
             {exercise.pinnedNote}
           </button>
         )
+      )}
+
+      {showWhy && (
+        <p className="mx-4 mb-3 text-[0.9375rem] leading-snug">{draft.progressionExplanation}</p>
       )}
 
       {draft.gripWarning && menu !== 'swap' && (

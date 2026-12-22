@@ -82,15 +82,16 @@ Steuert die Zielwerte beim Start einer Einheit sowie optionale passive Hinweise 
   Primär kalibriert an Arbeitssätzen mit `reps <= 10` und `(rir ?? 2) <= 3` (Fallback auf alle gewichteten Arbeitssätze für Übungen im 12–20-Rep-Bereich).
 - **Ermüdungs-Regression:** Über ≥ 2 Übergänge stagniert/fällt das e1RM bei gleichzeitig *sinkender* RIR → Deload-Vorschlag. Verglichen wird nur **tatsächlich eingetragene** RIR (`avgRir` ist leer, wenn keine eingetragen wurde) – ein einzelnes „RIR 0“ nach Einheiten ohne RIR täuscht keine Ermüdung mehr vor. Ohne RIR genügt nur ein klarer Abfall (zweimal in Folge, insgesamt ≥ 3 %). Kein Hinweis, wenn das Gewicht gestiegen ist, seitdem eine Entlastung war oder die Übung ≥ 28 Tage nicht trainiert wurde.
 - **Reiz-Plateau:** Über 3–4 Einheiten weder mehr Gewicht noch mehr Wiederholungen und e1RM (`< +1 %`) (mehr Gewicht mit weniger Wiederholungen ist Doppelprogression, kein Stillstand) bei konstanter oder steigender RIR → Hinweis auf +2 Wochensätze, Rep-Range-Wechsel oder Variation.
-- **Silver-Lining-Generator:** Priorisiert neue Bestwerte (e1RM) → Last-/Rep-Steigerungen → Hauptmuskelgruppe im 10–16-Korridor → Deload-Bestätigung → ehrlichen Abschluss-Fallback.
+- **Silver-Lining-Generator:** Priorisiert neue Bestwerte (e1RM, ab 1 % und 1 kg, `isNewBest`) → Last-/Rep-Steigerungen → Hauptmuskelgruppe im 10–16-Korridor. Entlastung bestätigt die Überschrift, sonst nichts.
 
 ### 2.5 Automatisches BJJ / Externe Belastung & Erholungs-Nudges (`src/engine/externalLoad.ts`, `src/engine/recovery.ts`)
 - **Opt-out-Automatik (`resolveEffectiveExternalEvents`):** Feste Termine in `settings.plannedExternalSchedule`, deren Startzeitpunkt vergangen ist, zählen automatisch mit `settings.defaultExternalIntensity ?? 'hard_sparring'` für Wochenzähler und Erholungslogik — sofern am jeweiligen Tag kein Ausnahme-Eintrag (`light_tech` oder `skipped`) vorliegt.
 - **Kontextabhängige Ausnahme-Leiste (`getRecentScheduledExternalBanner`):** Erscheint auf „Heute“ nur am BJJ-Tag ab Terminbeginn oder am Folgetag (`Leicht | Ausgefallen`); an anderen Tagen bleibt der Screen ruhig.
 - **Strikte Prioritätsreihenfolge (maximal 1 Hinweis auf „Heute“):**
-  1. Schwerer Beintag (`squat`/`hinge` compound) < 24 h vor einem geplanten externen Wochentermin.
-  2. Hartes Sparring in den letzten 24 h (automatisch geplant oder manuell geloggt) → aktiviert `recentHardExternalLoad` für griffschonende Alternativen beim Tauschen.
-  3. ≥ 3 aufeinanderfolgende intensive Tage (abgeschlossene Non-Deload-Gym-Einheiten + ggf. hartes Sparring; Deload-Hinweis ab ≥ 4 Tagen).
+  1. Schwerer Beintag (`squat`/`hinge` compound) vor einem externen Termin, der heute noch kommt oder morgen ist.
+  2. ≥ 3 aufeinanderfolgende intensive Tage (abgeschlossene Non-Deload-Gym-Einheiten + ggf. hartes Sparring).
+  3. Mindestens zwei Übungen mit Ermüdungs-Regression → bietet 7 Tage Entlastung an (`settings.deloadWeek`, `src/engine/deload.ts`).
+  - Hartes Sparring in den letzten 24 h setzt nur `recentHardExternalLoad`; gesagt wird es bei Übungen mit viel Griffkraft.
 
 ### 2.6 Geführter Plan-Assistent (`src/engine/planBuilder.ts`)
 - Baut stabile 2- bis 6-Tage-Splits (`GK`, `OK/UK`, `OK/UK/PPL`, `PPL ×2`), ignoriert strikt gesperrte Übungen, gewichtet nach Equipment-Präferenz (`maschinen_kabel | gemischt | freihantel`).

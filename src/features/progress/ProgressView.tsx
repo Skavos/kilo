@@ -151,7 +151,7 @@ function Strength({
   'exercisesById' | 'sessionsById' | 'setLogs' | 'planDays' | 'dayOrder' | 'gymProfile'
 >) {
   const [selectedId, setSelectedId] = useState('');
-  const [view, setView] = useState<'map' | 'time'>('map');
+  const [view, setView] = useState<'map' | 'time'>('time');
 
   // Big lifts first (a meaningful default), then by number of sets
   const trainedIds = useMemo(() => {
@@ -258,7 +258,7 @@ function Strength({
         <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-1 top-3.5 w-6 h-6 text-ink-2" />
       </label>
 
-      <div className="mt-5 flex items-end justify-between gap-4">
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div>
           <p className="cast text-[2.5rem] leading-none whitespace-nowrap">
             {Math.round(latest.value)}

@@ -18,7 +18,7 @@ interface LayoutProps {
 
 const NAV_ITEMS: { id: NavTab; label: string; icon: typeof CalendarDays }[] = [
   { id: 'today', label: 'Heute', icon: CalendarDays },
-  { id: 'plans', label: 'Pläne', icon: ClipboardList },
+  { id: 'plans', label: 'Plan', icon: ClipboardList },
   { id: 'progress', label: 'Fortschritt', icon: TrendingUp },
 ];
 

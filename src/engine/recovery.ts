@@ -5,14 +5,18 @@ import type {
   SetLog,
   WorkoutSession,
 } from '../types/domain';
-import { DAY_OF_WEEK_LABELS } from '../types/domain';
-import { resolveEffectiveExternalEvents, toLocalDateKey } from './externalLoad';
+import { parseSlotStartTime, resolveEffectiveExternalEvents, toLocalDateKey } from './externalLoad';
 
 export interface RecoveryNudge {
   id: string;
   title: string;
   detail: string;
-  suggestDeload?: boolean;
+  /** Offers a deload week next to the hint */
+  offersDeloadWeek?: boolean;
+  /** Offers to move the workout to another day */
+  offersMove?: boolean;
+  /** So long it stays away once closed */
+  quietDays: number;
 }
 
 export interface RecoveryStatus {
@@ -92,18 +96,22 @@ export function findSameRegionTrainedRecently(params: {
 
 /**
  * Computes calm, dismissible recovery nudges ordered strictly by priority:
- * 1. Heavy leg day < 24h before a planned external load slot
- * 2. Hard external load (automatic scheduled or manual sparring) in the last 24h
- * 3. >= 3 consecutive intense (non-deload) training days without a rest day
+ * 1. Heavy leg day before a planned external slot that is still to come today or tomorrow
+ * 2. >= 3 consecutive intense (non-deload) training days without a rest day
+ * 3. Several exercises got weaker at the same time
+ * Hard sparring in the last 24h is only reported as a flag: what it changes (alternatives that
+ * spare the grip) is said where it happens, at the exercise.
  */
 export function evaluateRecoveryStatus(params: {
   sessions: WorkoutSession[];
   settings: AppSettings;
   nextPlanDay?: PlanDay;
   exercisesById: Map<string, Exercise>;
+  /** Names of the exercises with falling strength (see `analyzeExerciseTrend`) */
+  weakerExercises?: string[];
   now?: Date;
 }): RecoveryStatus {
-  const { sessions, settings, nextPlanDay, exercisesById, now = new Date() } = params;
+  const { sessions, settings, nextPlanDay, exercisesById, weakerExercises = [], now = new Date() } = params;
   const nudges: RecoveryNudge[] = [];
 
   const activeSessions = sessions.filter((s) => !s.isDeleted);
@@ -146,39 +154,48 @@ export function evaluateRecoveryStatus(params: {
   ) {
     const todayDow = now.getDay();
     const tomorrowDow = (todayDow + 1) % 7;
-    const upcomingSlot = settings.plannedExternalSchedule.find(
-      (slot) => slot.dayOfWeek === todayDow || slot.dayOfWeek === tomorrowDow
-    );
+    const minutesNow = now.getHours() * 60 + now.getMinutes();
+    const isAhead = (slot: { timeLabel: string }) => {
+      const { hour, minute } = parseSlotStartTime(slot.timeLabel);
+      return hour * 60 + minute > minutesNow;
+    };
+    const upcomingSlot =
+      settings.plannedExternalSchedule.find((slot) => slot.dayOfWeek === todayDow && isAhead(slot)) ??
+      settings.plannedExternalSchedule.find((slot) => slot.dayOfWeek === tomorrowDow);
 
     if (upcomingSlot) {
-      const dayLabel = DAY_OF_WEEK_LABELS[upcomingSlot.dayOfWeek] ?? '';
+      const { hour, minute } = parseSlotStartTime(upcomingSlot.timeLabel);
+      const isToday = upcomingSlot.dayOfWeek === todayDow;
       nudges.push({
         id: `leg-before-ext-${upcomingSlot.dayOfWeek}`,
-        title: `Schwerer Beintag vor ${settings.externalLoadLabel} (${dayLabel} ${upcomingSlot.timeLabel})`,
+        title: `${settings.externalLoadLabel} ist ${isToday ? 'heute' : 'morgen'} um ${hour}:${String(minute).padStart(2, '0')}`,
         detail:
-          'Für frische Beine heute lieber Oberkörper vorziehen oder früher aufhören.',
+          'Schwere Beinübungen davor machen müde.',
+        offersMove: true,
+        quietDays: 28,
       });
     }
   }
 
-  // Priority 2: Hard sparring in the last 24h (scheduled automatically or logged manually)
-  if (recentHardExternalLoad) {
-    nudges.push({
-      id: 'recent-hard-external',
-      title: `Hartes ${settings.externalLoadLabel}-Sparring gestern oder heute`,
-      detail:
-        'Beim Tauschen kommen heute zuerst Übungen, die den Griff schonen.',
-    });
-  }
-
-  // Priority 3: >= 3 consecutive intense days
+  // Priority 2: >= 3 consecutive intense days
   if (consecutiveHardDays >= 3) {
     nudges.push({
-      id: `consecutive-${consecutiveHardDays}`,
+      id: 'consecutive',
       title: `${consecutiveHardDays} harte Trainingstage in Folge`,
       detail:
         'Ein Ruhetag oder eine Entlastung bringt jetzt mehr als noch ein schweres Training.',
-      suggestDeload: consecutiveHardDays >= 4,
+      quietDays: 2,
+    });
+  }
+
+  // Priority 3: one weaker exercise can be a bad day, several at once look like tiredness
+  if (weakerExercises.length >= 2) {
+    nudges.push({
+      id: 'weaker',
+      title: `Bei ${weakerExercises.length} Übungen schaffst du zuletzt weniger`,
+      detail: `${weakerExercises.slice(0, 2).join(' und ')}${weakerExercises.length > 2 ? ' zum Beispiel' : ''}. Eine leichtere Woche kann beim Erholen helfen.`,
+      offersDeloadWeek: true,
+      quietDays: 14,
     });
   }
 

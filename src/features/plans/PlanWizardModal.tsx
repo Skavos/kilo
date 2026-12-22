@@ -82,7 +82,7 @@ export function PlanWizardModal({
 
             <div className="space-y-1.5">
               <span className="block text-[0.875rem] text-ink-2">
-                Trainingstage pro Woche
+                Trainingstage pro Woche, auch dein Wochenziel
               </span>
               <div className="grid grid-cols-5 gap-2">
                 {[2, 3, 4, 5, 6].map((d) => (

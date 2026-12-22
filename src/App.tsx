@@ -18,7 +18,8 @@ import {
   sharedWeight,
   snapToDeviceWeight,
 } from './engine/progression';
-import { toLocalDateKey } from './engine/externalLoad';
+import type { DeloadWeek } from './engine/deload';
+import { dateFromKey, formatDayLabelDe, toLocalDateKey } from './engine/externalLoad';
 import { loadActiveWorkout, saveActiveWorkout } from './db/activeWorkoutRepo';
 import { setExternalForDate } from './db/externalLoadRepo';
 import { evaluateRecoveryStatus } from './engine/recovery';
@@ -223,13 +224,13 @@ export default function App() {
     });
   }, [appData.sessions, appData.settings, appData.exercisesById]);
 
-  const suggestDeloadFromTrend = useMemo(() => {
-    for (const exId of historicalExerciseIds) {
-      const trend = analyzeExerciseTrend(exId, appData.setLogs, appData.sessionsById, new Date());
-      if (trend.suggestDeload) return true;
-    }
-    return false;
-  }, [historicalExerciseIds, appData.setLogs, appData.sessionsById]);
+  const weakerExercises = useMemo(
+    () =>
+      [...historicalExerciseIds]
+        .filter((id) => analyzeExerciseTrend(id, appData.setLogs, appData.sessionsById, new Date()).suggestDeload)
+        .flatMap((id) => appData.exercisesById.get(id)?.name ?? []),
+    [historicalExerciseIds, appData.setLogs, appData.sessionsById, appData.exercisesById]
+  );
 
   const buildExerciseDraft = useCallback(
     (
@@ -874,7 +875,7 @@ export default function App() {
           headline: 'Zurück im Training',
           detail: `Erstes Training nach ${formatGapDe(gapBefore)}.`,
         },
-        ...highlights.filter((h) => h.headline !== 'Entlastung geschafft'),
+        ...highlights,
       ].slice(0, 3);
     }
 
@@ -1043,6 +1044,20 @@ export default function App() {
     });
   }, []);
 
+  const handleSetDeloadWeek = useCallback(
+    async (deloadWeek: DeloadWeek | undefined) => {
+      const before = appData.settings?.deloadWeek;
+      const save = (week: DeloadWeek | undefined) =>
+        db.settings.update('default', { deloadWeek: week, updatedAt: nowIso() });
+      await save(deloadWeek);
+      showUndo(
+        deloadWeek ? `Entlastung bis ${formatDayLabelDe(dateFromKey(deloadWeek.end))}` : 'Entlastung beendet',
+        () => void save(before)
+      );
+    },
+    [appData.settings, showUndo]
+  );
+
   const handleMovePlanDayForWeek = useCallback(
     async (planDayId: string, targetWeekday: number) => {
       if (!appData.settings) return;
@@ -1172,6 +1187,7 @@ export default function App() {
           settings={appData.settings}
           exercises={appData.exercises}
           gymProfiles={appData.gymProfiles}
+          planDayCount={appData.activePlanDays.length}
           onSelectGymProfile={handleSelectGymProfile}
           onBack={() => setSettingsOpen(false)}
           onShowUndo={showUndo}
@@ -1187,7 +1203,8 @@ export default function App() {
           exercisesById={appData.exercisesById}
           sessions={appData.sessions}
           setLogs={appData.setLogs}
-          suggestDeloadFromTrend={suggestDeloadFromTrend}
+          weakerExercises={weakerExercises}
+          onSetDeloadWeek={handleSetDeloadWeek}
           onStartWorkout={handleStartWorkout}
           onSetExternalOverrideForDate={handleSetExternalOverrideForDate}
           onMovePlanDayForWeek={handleMovePlanDayForWeek}

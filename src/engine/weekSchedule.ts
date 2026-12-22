@@ -11,7 +11,7 @@ import {
 } from '../types/domain';
 import { resolveEffectiveExternalEvents, toLocalDateKey } from './externalLoad';
 import { latestReferenceLogs, ownHistoryDayId } from './lastSession';
-import { calculateRirAdjustedE1rm } from './plateau';
+import { calculateRirAdjustedE1rm, isNewBest } from './plateau';
 import { buildExerciseProgression, formatKgDe } from './progression';
 
 export const WEEKDAYS_MON_TO_SUN = [1, 2, 3, 4, 5, 6, 0] as const;
@@ -536,7 +536,7 @@ export function computeCompletedDayStats(params: {
           l.e1rmEst > 0 ? l.e1rmEst : calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir)
         )
       );
-      if (curBestE1rm > histBestE1rm + 0.25) {
+      if (isNewBest(curBestE1rm, histBestE1rm)) {
         progressedCount += 1;
         if (!bestPrExercise) bestPrExercise = exName;
       } else {
@@ -562,9 +562,9 @@ export function computeCompletedDayStats(params: {
 
   let motivationLine: string;
   if (session.isDeload) {
-    motivationLine = 'Entlastung geschafft. Gut für die Erholung.';
+    motivationLine = 'Mit Entlastung.';
   } else if (bestPrExercise) {
-    motivationLine = `Neuer Bestwert bei ${bestPrExercise}.`;
+    motivationLine = `Neuer Bestwert: ${bestPrExercise}.`;
   } else if (weeklyGymDone >= weeklyGymTarget) {
     motivationLine = `Wochenziel erreicht: ${weeklyGymDone} von ${weeklyGymTarget} Trainings.`;
   } else if (progressedCount > 0) {

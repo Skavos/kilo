@@ -76,19 +76,21 @@ export function WorkoutSummaryView({
       <div className="px-4 pt-safe flex-1 pb-28">
         <div className="mt-2 flex items-end justify-between gap-3 border-b-[3px] border-line">
           <div className="pb-4 min-w-0">
-            <p className="font-bold text-[1.0625rem]">{isDeload ? 'Entlastung geschafft' : 'Geschafft'}</p>
-            <p className="mt-1 text-ink-2 tabular-nums">{minutesLabel(durationMinutes)}</p>
-            <p className="sr-only">
-              {completedWorkSets} {completedWorkSets === 1 ? 'Satz' : 'Sätze'}, {exercisesCount}{' '}
-              {exercisesCount === 1 ? 'Übung' : 'Übungen'}
+            <p className="font-bold text-[1.0625rem]">{isDeload ? 'Geschafft, mit Entlastung' : 'Geschafft'}</p>
+            <p className="mt-1 text-ink-2">
+              <span className="sr-only">
+                {completedWorkSets} {completedWorkSets === 1 ? 'Satz' : 'Sätze'},{' '}
+              </span>
+              {exercisesCount} {exercisesCount === 1 ? 'Übung' : 'Übungen'}
             </p>
+            <p className="mt-1 text-ink-2 tabular-nums">{minutesLabel(durationMinutes)}</p>
           </div>
           <Plate
-            size={196}
+            size={150}
             sets={completedWorkSets}
             done
-            arc={`${exercisesCount} ${exercisesCount === 1 ? 'Übung' : 'Übungen'}`}
-            className="shrink-0 max-w-[58%] h-auto"
+            labelled
+            className="shrink-0 max-w-[48%] h-auto"
           />
         </div>
         <h1 className="cast mt-4 text-[min(1.875rem,8.6vw)] leading-[1.1] break-words hyphens-auto">{planDayName}</h1>

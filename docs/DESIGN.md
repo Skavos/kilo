@@ -8,7 +8,7 @@ Dieses Dokument gilt für Aussehen, Wörter und Funktionsumfang. Wo ältere Doku
 Jeder Trainingstag ist eine Hantelscheibe, die Woche ist die Stange.
 
 - **Geplant** = Eisen mit farbigem Rand. **Erledigt** = volle Farbe. **Offen** = dünner Stahlrand, nie rot markiert.
-- Der Rand der großen Scheibe hat so viele Kerben wie der Tag Sätze.
+- Der Rand der großen Scheibe hat so viele Kerben wie der Tag Sätze. Die Zahl steht einmal darauf; Übungen und Minuten stehen daneben.
 - Nach dem Training schiebt sich die Scheibe auf die Stange der Woche.
 - Dieselbe Farbe begleitet den Tag überall: Woche, Training, Plan, Fortschritt.
 
@@ -28,6 +28,8 @@ farbigen Rand tragen. In Kilo steht die Farbe für den Tag, nicht für ein Gewic
 | Größen | Text mindestens 13 px, Ziele mindestens 44 px, meist 48 px und mehr |
 
 ## Kraftlinien (Fortschritt, Kraft)
+
+Zuerst steht der Zeitverlauf, weil man ihn ohne Erklärung lesen kann. Die Kraftlinien sind einen Tipp entfernt.
 
 Gewicht nach oben, Wiederholungen nach rechts. Jede Linie verbindet Sätze, für die man etwa gleich stark sein muss.
 Darunter steht eine Zeile Legende (zuletzt, nächster Satz), keine Erklärung. Ein Zuwachs wird erst ab zwei Wochen
@@ -102,6 +104,22 @@ Alle alten Daten und Sicherungen bleiben gültig, entfernte Felder werden weiter
 „Training“ statt Einheit, „in Reserve“ statt RIR, „geschätztes Maximum“ statt 1RM, „Entlastung“ statt Deload, „Sätze pro Muskel“ statt Volumen.
 „Sicherung“ heißt überall so, auch in den Einstellungen. Aktionen stehen als Wort da, nicht als Symbol zum Raten.
 Keine Pfeile, Punkte oder Haken als Satzzeichen. Hinweise höchstens ein, zwei Zeilen.
+
+## Nichts ändert sich still
+
+Ein Knopf tut nur, was darauf steht. Ändert sich noch etwas mit, steht es am Knopf, daneben oder in der Rückmeldung.
+
+- **Entlastung** heißt überall so und steht an einer Stelle, unter dem Startknopf: „Aus“, „Nur jetzt“ oder „7 Tage“. Solange die
+  sieben Tage laufen, steht das Ende mit „Beenden“ unter der Woche, auch an Ruhetagen. Von selbst schaltet Kilo sie nie ein. Vorgeschlagen wird sie erst,
+  wenn mindestens zwei Übungen gleichzeitig nachlassen; ob sie den Muskelaufbau verbessert, ist nicht belegt, in
+  [Coleman u. a. 2024](https://peerj.com/articles/16777) tat sie es nicht. Deshalb „kann beim Erholen helfen“.
+- **Anderes Gewicht als letztes Mal:** Der Grund steht direkt bei der Übung, nicht mehr hinter „…“. Sonst bleibt er im Menü.
+- **Wochentag im Plan:** Ist er belegt, tauschen beide Tage, mit „Rückgängig“. Vorher verlor einer still seinen festen Tag,
+  und alles, was diese Woche verschoben war, sprang zurück.
+- **Neuer Plan:** „Trainingstage pro Woche“ setzt auch das Wochenziel, und das steht dort. Die Einstellung nennt die Tage des Plans.
+- **Zweite Sportart:** Der Hinweis auf schwere Beine erscheint nur, solange der Termin noch kommt. Dass Sparring den Griff ermüdet, steht bei der Übung, die es betrifft.
+- **Hinweis ausblenden** gilt auch nach dem Schließen der App: 2 Tage (Trainingstage in Folge), 14 Tage (Entlastung), 28 Tage (Termin).
+- **Bestwert** heißt es erst ab einem Prozent und einem Kilo mehr. Darunter schwankt die Schätzung von Tag zu Tag.
 
 ## Geprüft
 

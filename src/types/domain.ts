@@ -170,6 +170,8 @@ export interface AppSettings extends BaseEntity {
   defaultExternalIntensity?: 'light_tech' | 'hard_sparring';
   plannedExternalSchedule: ExternalScheduleSlot[];
   weekScheduleOverrides?: WeekScheduleOverrides;
+  /** Lighter week, switched on by the user (first and last day, YYYY-MM-DD) */
+  deloadWeek?: { start: string; end: string };
   pauseRanges: PauseRange[];
   wakeLockEnabled: boolean;
   soundEnabled: boolean;

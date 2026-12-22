@@ -69,10 +69,13 @@ export function PlansView({
     () => planCheck.weeklyVolume.filter((v) => v.tier === 'main'),
     [planCheck.weeklyVolume]
   );
-  const mainInTargetCount = useMemo(
-    () => mainVolumeItems.filter((v) => v.status === 'optimal').length,
-    [mainVolumeItems]
-  );
+  // Names instead of a count: only then it says what to do
+  const volumeSummary = useMemo(() => {
+    const low = mainVolumeItems.filter((v) => v.sets < 10).sort((a, b) => a.sets - b.sets);
+    if (low.length === 0) return 'Ja, alle großen Muskeln bekommen mindestens 10 Sätze pro Woche';
+    const names = low.slice(0, 2).map((v) => v.muscle).join(low.length === 2 ? ' und ' : ', ');
+    return `Weniger als 10 Sätze pro Woche: ${names}${low.length > 2 ? ` und ${low.length - 2} weitere` : ''}`;
+  }, [mainVolumeItems]);
 
   const dayCountByPlanId = useMemo(() => {
     const map = new Map<string, number>();
@@ -94,7 +97,8 @@ export function PlansView({
       }
       await db.plans.put(plan);
       await db.planDays.bulkPut(days);
-      await db.settings.update('default', { activePlanId: plan.id, updatedAt: ts });
+      // „Tage pro Woche“ was answered a moment ago: it is the weekly goal, too
+      await db.settings.update('default', { activePlanId: plan.id, weeklyGymTarget: days.length, updatedAt: ts });
     });
     setExpandedDayId(days[0]?.id ?? null);
     setExpandedPdeId(null);
@@ -277,11 +281,29 @@ export function PlansView({
     day: PlanDay,
     defaultWeekday: number | null
   ) => {
-    await db.transaction('rw', [db.planDays, db.settings], async () => {
-      await db.planDays.update(day.id, { defaultWeekday, updatedAt: nowIso() });
-      // The weekday just chosen counts right away: older moves of this week no longer apply
-      await db.settings.update('default', { weekScheduleOverrides: undefined, updatedAt: nowIso() });
-    });
+    // Same rule as „Verschieben“ on „Heute“: is the day taken, both swap
+    const other =
+      defaultWeekday === null
+        ? undefined
+        : planDays.find((d) => d.id !== day.id && d.defaultWeekday === defaultWeekday);
+    const before = [day, ...(other ? [other] : [])].map((d) => ({ id: d.id, defaultWeekday: d.defaultWeekday ?? null }));
+    const beforeOverrides = settings.weekScheduleOverrides;
+    const save = (days: { id: string; defaultWeekday: number | null }[], overrides: typeof beforeOverrides) =>
+      db.transaction('rw', [db.planDays, db.settings], async () => {
+        for (const d of days) await db.planDays.update(d.id, { defaultWeekday: d.defaultWeekday, updatedAt: nowIso() });
+        await db.settings.update('default', { weekScheduleOverrides: overrides, updatedAt: nowIso() });
+      });
+    // The weekday just chosen counts right away; what else was moved this week stays where it is
+    const kept = Object.entries(beforeOverrides?.planDayWeekdays ?? {}).filter(
+      ([id]) => id !== day.id && id !== other?.id
+    );
+    await save(
+      [{ id: day.id, defaultWeekday }, ...(other ? [{ id: other.id, defaultWeekday: day.defaultWeekday ?? null }] : [])],
+      beforeOverrides && kept.length > 0
+        ? { ...beforeOverrides, planDayWeekdays: Object.fromEntries(kept) }
+        : undefined
+    );
+    if (other) onShowUndo(`${day.name} und ${other.name} getauscht`, () => void save(before, beforeOverrides));
   };
 
   const editField = (day: PlanDay, pe: PlanDayExercise, patch: Partial<PlanDayExercise>) =>
@@ -290,11 +312,11 @@ export function PlansView({
   return (
     <div className="flex flex-col pb-8">
       <header className="px-4 pt-safe">
-        <h1 className="cast text-[min(1.625rem,8.6vw)] leading-none min-h-[48px] flex items-center">Pläne</h1>
+        <h1 className="cast text-[min(1.625rem,8.6vw)] leading-none min-h-[48px] flex items-center">Plan</h1>
         <div role="group" aria-label="Bereich" className="mt-1 grid grid-cols-2 gap-1.5">
           {(
             [
-              { id: 'plan', label: 'Mein Plan' },
+              { id: 'plan', label: 'Trainingstage' },
               { id: 'exercises', label: 'Alle Übungen' },
             ] as { id: PlansSubTab; label: string }[]
           ).map((tab) => (
@@ -338,7 +360,7 @@ export function PlansView({
               return (
                 <section key={day.id} style={tagStyle(dayOrder.get(day.id))} className="relative">
                   <span aria-hidden="true" className="absolute left-0 inset-y-0 w-[7px] bg-tag" />
-                  <div className="pl-5 pr-4 flex items-center justify-between gap-3">
+                  <div className="pl-5 pr-4 flex flex-wrap items-center justify-between gap-x-3">
                     <button
                       type="button"
                       aria-expanded={isExpanded}
@@ -346,14 +368,14 @@ export function PlansView({
                         setExpandedDayId(isExpanded ? null : day.id);
                         setExpandedPdeId(null);
                       }}
-                      className="flex-1 min-w-0 min-h-[72px] py-3 text-left"
+                      className="flex-1 min-w-[min(10.5rem,100%)] min-h-[72px] py-3 text-left"
                     >
                       <h3 className="text-[1.125rem] font-bold leading-tight break-words">{day.name}</h3>
                       <p className="mt-1 text-[0.9375rem] text-ink-2 tabular-nums">
                         {sets === 1 ? '1 Satz' : `${sets} Sätze`}, {count} {count === 1 ? 'Übung' : 'Übungen'}
                       </p>
                     </button>
-                    <label className="shrink-0">
+                    <label className="relative shrink-0">
                       <span className="sr-only">Wochentag für {day.name}</span>
                       <select
                         value={
@@ -365,7 +387,7 @@ export function PlansView({
                           const v = e.target.value;
                           void handleUpdatePlanDayWeekday(day, v === 'flexible' ? null : Number(v));
                         }}
-                        className="field w-auto pr-2 font-semibold"
+                        className="appearance-none bg-ground min-h-[48px] pl-3 pr-7 text-right font-semibold"
                       >
                         <option value="flexible">flexibel</option>
                         {WEEKDAYS_MON_TO_SUN.map((wd) => (
@@ -374,6 +396,7 @@ export function PlansView({
                           </option>
                         ))}
                       </select>
+                      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-0 top-3.5 w-5 h-5 text-ink-2" />
                     </label>
                   </div>
 
@@ -448,7 +471,7 @@ export function PlansView({
                 <span>
                   <span className="block font-bold text-[1.0625rem]">Reicht das für jeden Muskel?</span>
                   <span className="block mt-1 text-[0.9375rem] text-ink-2 tabular-nums">
-                    {mainInTargetCount} von {mainVolumeItems.length} großen Muskeln bekommen 10 bis 16 Sätze
+                    {volumeSummary}
                   </span>
                 </span>
                 {showPlanCheck ? (
@@ -467,6 +490,10 @@ export function PlansView({
                       {w.message}
                     </p>
                   ))}
+                  <p className="mb-4 text-[0.9375rem] leading-snug text-ink-2">
+                    10 bis 16 passt für die meisten, auch weniger baut Muskeln auf. Mehr Sätze stellst du oben bei einer
+                    Übung ein.
+                  </p>
                   <VolumeCorridorList items={planCheck.weeklyVolume} emptyText="Noch keine Sätze im Plan." />
                 </div>
               )}

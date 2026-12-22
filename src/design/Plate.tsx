@@ -7,8 +7,8 @@ interface PlateProps {
   sets: number;
   /** Planned = iron with a coloured rim, done = full colour */
   done?: boolean;
-  /** Cast around the top edge, e.g. "8 Übungen" */
-  arc?: string;
+  /** Large enough for the number of sets on its face */
+  labelled?: boolean;
   className?: string;
 }
 
@@ -17,7 +17,7 @@ interface PlateProps {
  * cast on the face is that count: the "weight" of the day. Decorative for screen readers,
  * the same facts stand next to it as text.
  */
-export function Plate({ size, sets, done = false, arc, className }: PlateProps) {
+export function Plate({ size, sets, done = false, labelled = false, className }: PlateProps) {
   const id = useId();
   const r = 100;
   const rim = 93.5;
@@ -53,30 +53,21 @@ export function Plate({ size, sets, done = false, arc, className }: PlateProps) 
         ))
       )}
       <circle cx={r} cy={r} r="84" fill="none" stroke={groove} strokeWidth="1.5" />
-      <circle cx={r} cy={r} r="56" fill="none" stroke={groove} strokeWidth="1.5" />
+      {!labelled && <circle cx={r} cy={r} r="56" fill="none" stroke={groove} strokeWidth="1.5" />}
       <circle cx={r} cy={r} r="19" fill="none" stroke={groove} strokeWidth="4" />
       <circle cx={r} cy={r} r="14" fill="var(--color-ground)" />
-      {arc && (
+      {labelled && (
         <>
           <defs>
-            <path id={`${id}t`} d={`M${r - 64} ${r}A64 64 0 0 1 ${r + 64} ${r}`} />
             <path id={`${id}b`} d={`M${r - 75} ${r}A75 75 0 0 0 ${r + 75} ${r}`} />
           </defs>
           <g fill={ink} textAnchor="middle" style={{ fontStretch: '125%', fontWeight: 800 }}>
-            <text fontSize="16" letterSpacing="1.6">
-              <textPath href={`#${id}t`} startOffset="50%">
-                {arc.toUpperCase()}
-              </textPath>
-            </text>
-            <text fontSize="16" letterSpacing="1.6">
+            <text fontSize="19" letterSpacing="1.6">
               <textPath href={`#${id}b`} startOffset="50%">
                 {sets === 1 ? 'SATZ' : 'SÄTZE'}
               </textPath>
             </text>
-            <text x="50" y="112" fontSize="33" letterSpacing="-1">
-              {sets}
-            </text>
-            <text x="150" y="112" fontSize="33" letterSpacing="-1">
+            <text x="100" y="72" fontSize="46" letterSpacing="-1.5">
               {sets}
             </text>
           </g>

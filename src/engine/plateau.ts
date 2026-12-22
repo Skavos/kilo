@@ -196,8 +196,8 @@ export function analyzeExerciseTrend(
         latestE1rm: latest.bestE1rm,
         deltaE1rmPct: deltaPct,
         message: rirDropping
-          ? 'Du schaffst weniger, obwohl du dich mehr anstrengst. Eine Woche mit Entlastung hilft beim Erholen.'
-          : 'Du schaffst seit zwei Trainings weniger. Eine Woche mit Entlastung hilft beim Erholen.',
+          ? 'Du schaffst weniger, obwohl du dich mehr anstrengst. Eine Entlastung kann helfen, du findest sie auf „Heute“.'
+          : 'Du schaffst seit zwei Trainings weniger. Eine Entlastung kann helfen, du findest sie auf „Heute“.',
         suggestDeload: true,
       };
     }
@@ -238,6 +238,12 @@ export function analyzeExerciseTrend(
   };
 }
 
+/** The estimate wobbles by about a percent from day to day: less than that is no new best. */
+export function isNewBest(current: number, best: number): boolean {
+  return best > 0 && current - best >= Math.max(1, best * 0.01);
+}
+
+/** One exercise and what went better, as two lines: the name, then the fact. */
 export interface SilverLiningHighlight {
   headline: string;
   detail: string;
@@ -260,13 +266,6 @@ export function generateSilverLinings(params: {
   const highlights: SilverLiningHighlight[] = [];
 
   const workLogs = sessionLogs.filter((l) => l.setType === 'work' && !l.isDeleted);
-
-  if (session.isDeload) {
-    highlights.push({
-      headline: 'Entlastung geschafft',
-      detail: `${workLogs.length} ${workLogs.length === 1 ? 'Satz' : 'Sätze'} mit weniger Gewicht. Gut für die Erholung.`,
-    });
-  }
 
   // Group current work logs by exerciseId
   const byEx = new Map<string, SetLog[]>();
@@ -298,10 +297,10 @@ export function generateSilverLinings(params: {
     if (!ex.isBodyweight || curLogs.some((l) => l.weightKg > 0)) {
       const curBestE1rm = Math.max(...curLogs.map((l) => l.e1rmEst || calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir)));
       const histBestE1rm = Math.max(...prevLogs.map((l) => l.e1rmEst || calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir)));
-      if (curBestE1rm > histBestE1rm + 0.4) {
+      if (isNewBest(curBestE1rm, histBestE1rm)) {
         highlights.push({
-          headline: `Neuer Bestwert bei ${ex.name}`,
-          detail: `Geschätztes Maximum ${formatE1rmDe(curBestE1rm)} kg, vorher ${formatE1rmDe(histBestE1rm)} kg.`,
+          headline: ex.name,
+          detail: `Neuer Bestwert: geschätztes Maximum ${formatE1rmDe(curBestE1rm)} kg, vorher ${formatE1rmDe(histBestE1rm)} kg`,
         });
         continue;
       }
@@ -320,17 +319,16 @@ export function generateSilverLinings(params: {
       if (curMaxWeight > lastMaxWeight) {
         const diff = Number((curMaxWeight - lastMaxWeight).toFixed(2));
         highlights.push({
-          headline: `${formatKgDe(diff)} kg mehr bei ${ex.name}`,
-          detail: `Jetzt ${formatKgDe(curMaxWeight)} kg.`,
+          headline: ex.name,
+          detail: `${formatKgDe(diff)} kg mehr als letztes Mal, jetzt ${formatKgDe(curMaxWeight)} kg`,
         });
       } else if (curMaxWeight === lastMaxWeight && curTotalReps > lastTotalReps) {
         const repDiff = curTotalReps - lastTotalReps;
         highlights.push({
-          headline: `${repDiff === 1 ? 'Eine Wiederholung' : `${repDiff} Wiederholungen`} mehr bei ${ex.name}`,
-          detail:
-            curMaxWeight > 0
-              ? `Mit ${formatKgDe(curMaxWeight)} kg, verglichen mit letztem Mal.`
-              : `Über alle Sätze, verglichen mit letztem Mal.`,
+          headline: ex.name,
+          detail: `${repDiff === 1 ? 'Eine Wiederholung' : `${repDiff} Wiederholungen`} mehr als letztes Mal${
+            curMaxWeight > 0 ? `, mit ${formatKgDe(curMaxWeight)} kg` : ''
+          }`,
         });
       }
     }
@@ -351,8 +349,8 @@ export function generateSilverLinings(params: {
       vol.sets <= 16
     ) {
       highlights.push({
-        headline: `${vol.muscle}: genug Sätze diese Woche`,
-        detail: `${vol.sets.toFixed(1).replace('.', ',')} Sätze in den letzten 7 Tagen, Ziel 10 bis 16.`,
+        headline: vol.muscle,
+        detail: `Im Ziel: ${vol.sets.toFixed(1).replace('.', ',').replace(',0', '')} Sätze in den letzten 7 Tagen`,
       });
       break;
     }

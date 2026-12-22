@@ -30,6 +30,8 @@ interface SettingsViewProps {
   settings: AppSettings;
   exercises: Exercise[];
   gymProfiles: GymProfile[];
+  /** Training days in the active plan */
+  planDayCount: number;
   onSelectGymProfile: (gymProfileId: string) => void;
   onBack: () => void;
   onShowUndo: (message: string, onUndo: () => void) => void;
@@ -53,6 +55,7 @@ export function SettingsView({
   settings,
   exercises,
   gymProfiles,
+  planDayCount,
   onSelectGymProfile,
   onBack,
   onShowUndo,
@@ -221,8 +224,12 @@ export function SettingsView({
       <div className="px-4 border-t border-line divide-y divide-line">
         <section className="py-5">
           <h2 id="weekly-target" className="text-[1.0625rem] font-bold">
-            Krafttraining pro Woche
+            Wochenziel
           </h2>
+          <p className="mt-1 text-[0.9375rem] text-ink-2 leading-snug">
+            So viele Trainings willst du schaffen. Dein Plan hat {planDayCount}{' '}
+            {planDayCount === 1 ? 'Trainingstag' : 'Trainingstage'}.
+          </p>
           <div role="group" aria-labelledby="weekly-target" className="mt-3 grid grid-cols-5 gap-1.5">
             {[2, 3, 4, 5, 6].map((target) => (
               <button

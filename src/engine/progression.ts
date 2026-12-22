@@ -1,3 +1,4 @@
+import { deloadSetCount } from './deload';
 import type {
   Exercise,
   GymProfile,
@@ -303,11 +304,7 @@ function computeProgression(params: ProgressionParams): ExerciseProgressionPlan 
   const maxWeight = spec.maxWeightKg;
 
   const rawTargetSets = Math.max(0, planExercise.targetSets);
-  const targetSets = isDeload
-    ? rawTargetSets === 0
-      ? 0
-      : Math.max(1, Math.min(2, Math.round(rawTargetSets * 0.5)))
-    : rawTargetSets;
+  const targetSets = isDeload ? deloadSetCount(rawTargetSets) : rawTargetSets;
 
   if (targetSets === 0) {
     return {

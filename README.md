@@ -17,8 +17,8 @@ Alle Daten liegen lokal in der **IndexedDB** des Geräts (Single Source of Truth
 
 - **Heute:** die Woche als Hantelstange, das nächste Training als Scheibe, ein Knopf zum Starten. Verschieben, nachtragen, leichter trainieren.
 - **Training:** Gewichte sind vorausgefüllt und steigen nach Plan. Ein großer Knopf hakt den Satz ab und startet die Pause. Reserve eintragen ist freiwillig. Übungen lassen sich tauschen oder später machen.
-- **Fortschritt:** Kraftlinien und Zeitverlauf je Übung, Sätze pro Muskel, alle Wochen im Rückblick.
-- **Pläne:** mehrere Pläne, Assistent für 2 bis 6 Tage, eigene Übungen.
+- **Fortschritt:** Zeitverlauf und Kraftlinien je Übung, Sätze pro Muskel, alle Wochen im Rückblick.
+- **Plan:** mehrere Pläne, Assistent für 2 bis 6 Tage, eigene Übungen.
 - **Einstellungen:** Wochenziel, zweite Sportart (z. B. BJJ), Pausen und Töne, Studios, Sicherung, Übernahme aus FitNotes.
 
 ---

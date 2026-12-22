@@ -11,6 +11,7 @@ import {
   toLocalDateKey,
 } from '../../engine/externalLoad';
 import { formatKgDe, minutesLabel, weightGainLabel } from '../../engine/progression';
+import { deloadSetCount, isDeloadDay, startDeloadWeek, type DeloadWeek } from '../../engine/deload';
 import { evaluateRecoveryStatus, findSameRegionTrainedRecently } from '../../engine/recovery';
 import { RE_ENTRY_GAP_DAYS, daysSinceLastGym, formatGapDe } from '../../engine/volume';
 import {
@@ -28,6 +29,7 @@ import type {
   SetLog,
   WorkoutSession,
 } from '../../types/domain';
+import { closeHint, isHintClosed } from '../../services/hints';
 import { BackupHint } from './BackupHint';
 import { DayExternalControl, EXTERNAL_CHOICES, intensityLabel } from './ExternalControls';
 import { WeekBar } from './WeekBar';
@@ -43,7 +45,9 @@ interface TodayViewProps {
   exercisesById: Map<string, Exercise>;
   sessions: WorkoutSession[];
   setLogs: SetLog[];
-  suggestDeloadFromTrend: boolean;
+  /** Names of the exercises that got weaker lately */
+  weakerExercises: string[];
+  onSetDeloadWeek: (week: DeloadWeek | undefined) => void;
   onStartWorkout: (planDay: PlanDay, isDeload: boolean, dateKey?: string) => void;
   onSetExternalOverrideForDate: (dateKey: string, intensity: ExternalIntensity | null) => void;
   onMovePlanDayForWeek: (planDayId: string, targetWeekday: number) => void;
@@ -55,8 +59,6 @@ const WEEKDAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag'
 
 const onWeekday = (weekday: number) =>
   weekday === (new Date().getDay() + 1) % 7 ? 'morgen' : `am ${WEEKDAY_NAMES[weekday]}`;
-
-const deloadSets = (sets: number) => Math.max(1, Math.min(2, Math.round(sets * 0.5)));
 
 function clashHint(clash: { region: string; wasToday: boolean }): string {
   return clash.wasToday
@@ -75,17 +77,19 @@ export function TodayView({
   exercisesById,
   sessions,
   setLogs,
-  suggestDeloadFromTrend,
+  weakerExercises,
+  onSetDeloadWeek,
   onStartWorkout,
   onSetExternalOverrideForDate,
   onMovePlanDayForWeek,
   onSelectGymProfile,
   onOpenSettings,
 }: TodayViewProps) {
-  const [dismissedNudgeIds, setDismissedNudgeIds] = useState<string[]>([]);
+  const [, setHintsClosed] = useState(0);
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const [selectedFlexibleDayId, setSelectedFlexibleDayId] = useState<string | null>(null);
-  const [deload, setDeload] = useState(false);
+  const [deloadOnce, setDeloadOnce] = useState(false);
+  const [showDeload, setShowDeload] = useState(false);
   const [showExercises, setShowExercises] = useState(false);
   const [showMovePicker, setShowMovePicker] = useState(false);
 
@@ -112,6 +116,13 @@ export function TodayView({
     : undefined;
   const isToday = slot.isToday && !flexibleDay;
   const isPast = slot.isPast && !flexibleDay;
+
+  // What is shown is what starts: the lighter week counts for the day you are looking at
+  const deloadWeek = settings.deloadWeek;
+  const todayKey = week.todaySlot.dateKey;
+  const deloadToday = isDeloadDay(deloadWeek, todayKey);
+  const inDeloadWeek = isDeloadDay(deloadWeek, flexibleDay ? todayKey : slot.dateKey);
+  const deload = inDeloadWeek || deloadOnce;
 
   const nextDay = week.nextRecommendedPlanDay ?? planDays[0];
   const nextWeekday = week.nextRecommendedWeekday;
@@ -140,13 +151,13 @@ export function TodayView({
         settings,
         nextPlanDay: openDay ?? nextDay,
         exercisesById,
+        weakerExercises: deloadToday ? [] : weakerExercises,
       }),
-    [sessions, settings, openDay, nextDay, exercisesById]
+    [sessions, settings, openDay, nextDay, exercisesById, weakerExercises, deloadToday]
   );
   const nudge = isToday && openDay
-    ? recovery.nudges.find((n) => !dismissedNudgeIds.includes(n.id))
+    ? recovery.nudges.find((n) => !isHintClosed(n.id))
     : undefined;
-  const deloadRecommended = suggestDeloadFromTrend || recovery.nudges.some((n) => n.suggestDeload);
 
   // Pulling forward is only offered when it does not repeat yesterday's muscles
   const findClash = useCallback(
@@ -198,11 +209,13 @@ export function TodayView({
     setSelectedFlexibleDayId(null);
     setShowMovePicker(false);
     setShowExercises(false);
+    setShowDeload(false);
+    setDeloadOnce(false);
   };
 
   const exercises = openDay?.exercises.filter((pe) => pe.targetSets > 0) ?? [];
   const setCount = exercises.reduce(
-    (n, pe) => n + (deload ? deloadSets(pe.targetSets) : pe.targetSets),
+    (n, pe) => n + (deload ? deloadSetCount(pe.targetSets) : pe.targetSets),
     0
   );
   // Honest expectation: the middle one of the last three times this day was trained
@@ -271,6 +284,14 @@ export function TodayView({
           freshSessionId={freshSessionId}
           onSelect={select}
         />
+        {deloadWeek && deloadToday && (
+          <p className="mt-3 pl-3 border-l-[3px] border-ink flex flex-wrap items-center justify-between gap-x-4 text-[0.9375rem]">
+            <span>Entlastung bis {formatDayLabelDe(dateFromKey(deloadWeek.end))}</span>
+            <button type="button" onClick={() => onSetDeloadWeek(undefined)} className="btn-text min-h-[44px]">
+              Beenden
+            </button>
+          </p>
+        )}
         {week.flexiblePlanDays.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
             {week.flexiblePlanDays.map((day) => (
@@ -281,6 +302,8 @@ export function TodayView({
                 onClick={() => {
                   setSelectedFlexibleDayId(day.id);
                   setShowMovePicker(false);
+                  setShowDeload(false);
+                  setDeloadOnce(false);
                 }}
                 className={`min-h-[48px] px-3 rounded-[3px] text-[0.9375rem] font-medium ${
                   selectedFlexibleDayId === day.id ? 'seg-on' : 'seg-off'
@@ -353,7 +376,7 @@ export function TodayView({
             when={when}
             sets={setCount}
             exercises={exercises.length}
-            facts={[deload ? 'Entlastung' : null, usualMinutes ? `etwa ${usualMinutes} Minuten` : null]}
+            facts={[usualMinutes ? `etwa ${usualMinutes} Minuten` : null, deload ? 'mit Entlastung' : null]}
           />
           <h1 className="cast mt-4 text-[min(1.875rem,8.6vw)] leading-[1.1] break-words hyphens-auto">
             {openDay.name}
@@ -374,8 +397,8 @@ export function TodayView({
 
           {backAfter !== undefined && (
             <p className="mt-2 text-[1.0625rem] leading-snug">
-              Schön, dass du wieder da bist. Das letzte Training war vor {formatGapDe(backAfter)}: Mit
-              weniger Sätzen und etwas weniger Gewicht kommst du gut wieder rein.
+              Schön, dass du wieder da bist. Das letzte Training war vor{' '}
+              {formatGapDe(backAfter)}.{!deload && ' Mit „Entlastung“ wird der Einstieg leichter.'}
             </p>
           )}
 
@@ -384,13 +407,39 @@ export function TodayView({
               <p className="text-[0.9375rem] leading-snug text-ink-2">
                 <strong className="text-ink font-semibold">{nudge.title}.</strong> {nudge.detail}
               </p>
-              <button
-                type="button"
-                onClick={() => setDismissedNudgeIds((prev) => [...prev, nudge.id])}
-                className="btn-text min-h-[44px] text-[0.875rem]"
-              >
-                Hinweis ausblenden
-              </button>
+              <div className="flex flex-wrap gap-x-6 text-[0.9375rem]">
+                {nudge.offersDeloadWeek && (
+                  <button
+                    type="button"
+                    onClick={() => onSetDeloadWeek(startDeloadWeek())}
+                    className="btn-text min-h-[44px]"
+                  >
+                    7 Tage Entlastung
+                  </button>
+                )}
+                {nudge.offersMove && canMove && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMovePicker(true);
+                      setShowDeload(false);
+                    }}
+                    className="btn-text min-h-[44px]"
+                  >
+                    Verschieben
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeHint(nudge.id, nudge.quietDays);
+                    setHintsClosed((n) => n + 1);
+                  }}
+                  className="btn-text min-h-[44px]"
+                >
+                  Hinweis ausblenden
+                </button>
+              </div>
             </div>
           )}
 
@@ -403,7 +452,7 @@ export function TodayView({
               {isPast
                 ? `Für ${WEEKDAY_NAMES[slot.weekday]} nachtragen`
                 : deload
-                  ? 'Leichter starten'
+                  ? 'Mit Entlastung starten'
                   : isToday || flexibleDay
                     ? 'Training starten'
                     : 'Heute schon machen'}
@@ -415,7 +464,7 @@ export function TodayView({
           {isPast && (
             <button
               type="button"
-              onClick={() => onStartWorkout(openDay, deload)}
+              onClick={() => onStartWorkout(openDay, deloadToday || deloadOnce)}
               className="btn-secondary mt-2 w-full min-h-[52px] px-4 rounded-[3px] font-semibold text-left"
             >
               Heute nachholen
@@ -425,38 +474,76 @@ export function TodayView({
           <div className="mt-1 flex flex-wrap items-center gap-x-6 text-[0.9375rem]">
             <button
               type="button"
-              role="switch"
-              aria-checked={deload}
-              onClick={() => setDeload((v) => !v)}
-              className="btn-text min-h-[48px]"
-            >
-              {deload
-                ? 'Doch normal'
-                : backAfter !== undefined
-                  ? 'Leichter einsteigen'
-                  : deloadRecommended
-                    ? 'Entlastung empfohlen'
-                    : 'Entlastung'}
-            </button>
-            {!flexibleDay && !isPast && canMove && (
-              <button
-                type="button"
-                aria-expanded={showMovePicker}
-                onClick={() => setShowMovePicker((v) => !v)}
-                className="btn-text min-h-[48px]"
-              >
-                Verschieben
-              </button>
-            )}
-            <button
-              type="button"
               aria-expanded={showExercises}
               onClick={() => setShowExercises((v) => !v)}
               className="btn-text min-h-[48px]"
             >
               Übungen
             </button>
+            {!flexibleDay && !isPast && canMove && !nudge?.offersMove && (
+              <button
+                type="button"
+                aria-expanded={showMovePicker}
+                onClick={() => {
+                  setShowMovePicker((v) => !v);
+                  setShowDeload(false);
+                }}
+                className="btn-text min-h-[48px]"
+              >
+                Verschieben
+              </button>
+            )}
+            {!inDeloadWeek && (
+              <button
+                type="button"
+                aria-expanded={showDeload}
+                onClick={() => {
+                  setShowDeload((v) => !v);
+                  setShowMovePicker(false);
+                }}
+                className="btn-text min-h-[48px]"
+              >
+                Entlastung
+              </button>
+            )}
           </div>
+
+          {showDeload && !inDeloadWeek && (
+            <div ref={revealRef} className="mt-1 mb-2">
+              <p id="deload-hint" className="text-[0.9375rem] text-ink-2">
+                Etwa halb so viele Sätze, etwas weniger Gewicht. Danach geht es normal weiter.
+              </p>
+              <div role="group" aria-labelledby="deload-hint" className="mt-2 grid grid-cols-3 gap-1.5">
+                {[
+                  { label: 'Aus', on: !deloadOnce, run: () => setDeloadOnce(false) },
+                  { label: isPast ? 'Dieses Mal' : 'Nur jetzt', on: deloadOnce, run: () => setDeloadOnce(true) },
+                  ...(isPast
+                    ? []
+                    : [
+                        {
+                          label: '7 Tage',
+                          on: false,
+                          run: () => {
+                            setDeloadOnce(false);
+                            setShowDeload(false);
+                            onSetDeloadWeek(startDeloadWeek());
+                          },
+                        },
+                      ]),
+                ].map((c) => (
+                  <button
+                    key={c.label}
+                    type="button"
+                    aria-pressed={c.on}
+                    onClick={c.run}
+                    className={`min-h-[48px] px-1 rounded-[3px] text-[0.9375rem] font-medium ${c.on ? 'seg-on' : 'seg-off'}`}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {showMovePicker && !isPast && (
             <div ref={revealRef} className="mt-1 mb-2">
@@ -502,7 +589,7 @@ export function TodayView({
                         </strong>
                       )}
                       <span className="inline-block min-w-[5.25rem]">
-                        {deload ? deloadSets(pe.targetSets) : pe.targetSets} × {pe.repMin}–{pe.repMax}
+                        {deload ? deloadSetCount(pe.targetSets) : pe.targetSets} × {pe.repMin}–{pe.repMax}
                       </span>
                     </span>
                   </li>
@@ -546,7 +633,8 @@ export function TodayView({
               order={dayOrder.get(missed.planDay.id)}
               line={`Seit ${WEEKDAY_NAMES[missed.weekday]} offen`}
               action="Heute nachholen"
-              onStart={() => onStartWorkout(missed.planDay, false)}
+              deload={deloadToday}
+              onStart={() => onStartWorkout(missed.planDay, deloadToday)}
             />
           ) : (
             nextDay &&
@@ -562,8 +650,9 @@ export function TodayView({
                       : 'Als Nächstes'
                 }
                 note={nextClash ? clashHint(nextClash) : undefined}
-                action={nextClash ? undefined : nextIsToday ? 'Training starten' : 'Heute schon machen'}
-                onStart={() => onStartWorkout(nextDay, false)}
+                action={nextClash ? undefined : nextIsToday ? (deloadToday ? 'Mit Entlastung starten' : 'Training starten') : 'Heute schon machen'}
+                deload={deloadToday}
+                onStart={() => onStartWorkout(nextDay, deloadToday)}
               />
             )
           )}
@@ -629,7 +718,10 @@ function Hero({
       <div className="pb-4 min-w-0">
         <p className="font-bold text-[1.0625rem]">{when}</p>
         <p className="sr-only">
-          {sets} {sets === 1 ? 'Satz' : 'Sätze'}, {exercises} {exercises === 1 ? 'Übung' : 'Übungen'}
+          {sets} {sets === 1 ? 'Satz' : 'Sätze'}
+        </p>
+        <p className="text-ink-2 leading-snug mt-1">
+          {exercises} {exercises === 1 ? 'Übung' : 'Übungen'}
         </p>
         {facts.filter(Boolean).map((f) => (
           <p key={f} className="text-ink-2 leading-snug mt-1">
@@ -638,11 +730,11 @@ function Hero({
         ))}
       </div>
       <Plate
-        size={218}
+        size={140}
         sets={sets}
         done={done}
-        arc={`${exercises} ${exercises === 1 ? 'Übung' : 'Übungen'}`}
-        className="shrink-0 max-w-[62%] h-auto"
+        labelled
+        className="shrink-0 max-w-[45%] h-auto"
       />
     </div>
   );
@@ -654,6 +746,7 @@ function NextWorkout({
   line,
   note,
   action,
+  deload,
   onStart,
 }: {
   day: PlanDay;
@@ -661,9 +754,10 @@ function NextWorkout({
   line: string;
   note?: string;
   action?: string;
+  deload: boolean;
   onStart: () => void;
 }) {
-  const sets = day.exercises.reduce((n, pe) => n + pe.targetSets, 0);
+  const sets = day.exercises.reduce((n, pe) => n + (deload ? deloadSetCount(pe.targetSets) : pe.targetSets), 0);
   return (
     <div style={tagStyle(order)} className="pt-5 border-t border-line">
       <div className="flex items-center gap-4">
