@@ -17,6 +17,7 @@ export interface SetTargetSuggestion {
   reps: number;
   targetRir: number;
   previousLabel: string;
+  previousWeightKg?: number;
 }
 
 export interface ExerciseProgressionPlan {
@@ -227,6 +228,12 @@ function mustBridgeJump(currentWeightKg: number, nextWeightKg: number, prevReps:
   );
 }
 
+/** „+10 kg“ if today is heavier than last time, otherwise nothing. */
+export function weightGainLabel(weightKg: number, previousKg: number | undefined): string | undefined {
+  if (previousKg === undefined || !(weightKg > previousKg + 1e-6)) return undefined;
+  return `+${formatKgDe(weightKg - previousKg)} kg`;
+}
+
 export function minutesLabel(minutes: number): string {
   return minutes === 1 ? 'eine Minute' : `${minutes} Minuten`;
 }
@@ -271,13 +278,21 @@ function formatEquipmentLimitMessage(maxWeightKg: number): string {
  * progression mode, real machine weight steps, equipment maxWeightKg limit,
  * >12% rep-pivot, bodyweight handling, and optional 1-Tap Deload mode.
  */
-export function buildExerciseProgression(params: {
+export function buildExerciseProgression(params: ProgressionParams): ExerciseProgressionPlan {
+  const plan = computeProgression(params);
+  const last = [...params.lastSessionWorkLogs].sort((a, b) => a.setIndex - b.setIndex);
+  return { ...plan, sets: plan.sets.map((s, i) => ({ ...s, previousWeightKg: last[i]?.weightKg })) };
+}
+
+interface ProgressionParams {
   exercise: Exercise;
   planExercise: PlanDayExercise;
   lastSessionWorkLogs: SetLog[];
   gymProfile?: GymProfile;
   isDeload: boolean;
-}): ExerciseProgressionPlan {
+}
+
+function computeProgression(params: ProgressionParams): ExerciseProgressionPlan {
   const { exercise, planExercise, lastSessionWorkLogs, gymProfile, isDeload } = params;
   const resolved = resolveDeviceWeightSpec(exercise, gymProfile);
   // Lifted more than the general limit of the exercise: then this device has more to give

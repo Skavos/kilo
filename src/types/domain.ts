@@ -196,6 +196,8 @@ export interface ActiveWorkoutSetDraft {
   targetReps: number;
   targetRir: number;
   previousLabel: string;
+  /** Weight of the same set last time, to show how much more it is today */
+  previousWeightKg?: number;
   rir?: number;
   sessionNote?: string;
   completed: boolean;

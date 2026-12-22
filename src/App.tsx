@@ -281,6 +281,7 @@ export default function App() {
         targetReps: s.reps,
         targetRir: s.targetRir,
         previousLabel: s.previousLabel,
+        previousWeightKg: s.previousWeightKg,
         completed: false,
       }));
 

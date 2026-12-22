@@ -14,7 +14,7 @@ import { toLocalDateKey } from '../externalLoad';
 import { describeBackup } from '../fitnotesImport';
 import { latestReferenceLogs, ownHistoryDayId } from '../lastSession';
 import { analyzeExerciseTrend, calculateRirAdjustedE1rm, generateSilverLinings } from '../plateau';
-import { buildExerciseProgression } from '../progression';
+import { buildExerciseProgression, weightGainLabel } from '../progression';
 import { detectRepeatedSwaps } from '../swap';
 import { buildWeekSchedule, findPlannedIncrease, getMondayOfWeek, movePlanDayForWeek } from '../weekSchedule';
 import {
@@ -172,6 +172,21 @@ describe('suggestions make sense in odd cases', () => {
   });
   it('a general limit that was already beaten no longer holds back', () => {
     expect(one([[110, 12], [110, 12], [110, 12]], {}, { maxWeightKg: 105, minIncrementKg: 5 }).sets[0].weightKg).toBe(115);
+  });
+});
+
+describe('the mark for more weight', () => {
+  it('compares every set with the same set last time', () => {
+    const d = diary();
+    d.add(1, [[100, 12], [97.5, 10]]);
+    const sets = d.next().sets;
+    expect(sets.map((s) => weightGainLabel(s.weightKg, s.previousWeightKg))).toEqual(['+2,5 kg', undefined, undefined]);
+    expect(d.next({}, {}, true).sets.map((s) => weightGainLabel(s.weightKg, s.previousWeightKg))).toEqual([undefined, undefined]);
+  });
+  it('says nothing for the same or less weight', () => {
+    expect(weightGainLabel(80, 80)).toBeUndefined();
+    expect(weightGainLabel(77.5, 80)).toBeUndefined();
+    expect(weightGainLabel(190, 180)).toBe('+10 kg');
   });
 });
 

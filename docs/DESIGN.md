@@ -51,6 +51,7 @@ Nach Auffälligkeit, Aufwand, Erwartung und Wert (Wickens). Gleiches sieht gleic
 | Satz abschließen | jeder Satz | großer Knopf unten in der Tagesfarbe, immer am selben Platz. Nach dem letzten Satz steht dort „Training abschließen“ (ein Doppeltipp wird 0,7 s lang ignoriert). |
 | Nächster Satz | jeder Satz | die einzige helle Zeile, die einzige mit Schrittknöpfen und dickem farbigem Kreis |
 | Reserve | ab und zu | Leiste unten, vom Abhaken bis zum nächsten Satz, auch nach dem allerletzten. Danach steht sie in der Zeile anstelle von „Vorher“ und lässt sich dort antippen. Die Zeile wird dabei nie höher. |
+| Mehr Gewicht als letztes Mal | ab und zu | „+10 kg“ fett unter „Vorher“, bis der Satz erledigt ist, und in der Übungsliste auf „Heute“. Fett statt farbig, weil Farbe den Tag meint. Mehr Wiederholungen bekommen keine Marke: Das ist fast jedes Mal so, und was immer da ist, fällt nicht mehr auf. |
 | Pause ändern | selten | unterstrichener Text neben der Uhr |
 | Satz, Aufwärmsatz hinzufügen | ab und zu | nebeneinander unter den Sätzen, als unterstrichener Text |
 | Satz löschen | sehr selten | hinter der Satznummer |

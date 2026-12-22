@@ -10,13 +10,13 @@ import {
   getRecentScheduledExternalBanner,
   toLocalDateKey,
 } from '../../engine/externalLoad';
-import { formatKgDe, minutesLabel } from '../../engine/progression';
+import { formatKgDe, minutesLabel, weightGainLabel } from '../../engine/progression';
 import { evaluateRecoveryStatus, findSameRegionTrainedRecently } from '../../engine/recovery';
 import { RE_ENTRY_GAP_DAYS, daysSinceLastGym, formatGapDe } from '../../engine/volume';
 import {
   buildWeekSchedule,
   computeCompletedDayStats,
-  findPlannedIncrease,
+  findPlannedIncreases,
   type WeekDaySlot,
 } from '../../engine/weekSchedule';
 import type {
@@ -172,13 +172,15 @@ export function TodayView({
   const backAfter =
     isToday && gapDays !== undefined && gapDays >= RE_ENTRY_GAP_DAYS ? gapDays : undefined;
 
-  const increase = useMemo(
+  const increases = useMemo(
     () =>
       openDay && !deload && backAfter === undefined
-        ? findPlannedIncrease({ planDay: openDay, exercisesById, sessions, setLogs, gymProfile: activeGymProfile, planDays })
-        : null,
+        ? findPlannedIncreases({ planDay: openDay, exercisesById, sessions, setLogs, gymProfile: activeGymProfile, planDays })
+        : [],
     [openDay, deload, backAfter, exercisesById, sessions, setLogs, activeGymProfile, planDays]
   );
+
+  const increase = increases.at(0);
 
   const externalQuestion = useMemo(
     () => getRecentScheduledExternalBanner(sessions, settings),
@@ -361,7 +363,12 @@ export function TodayView({
             <p className="mt-2 text-[1.0625rem]">
               {increase.exerciseName} {isPast || slot.isFuture ? 'diesmal' : 'heute'} mit{' '}
               <strong className="font-bold tabular-nums">{formatKgDe(increase.weightKg)} kg</strong>
-              <span className="text-ink-2"> statt {formatKgDe(increase.previousKg)}</span>
+              <span className="text-ink-2">
+                {' '}
+                statt {formatKgDe(increase.previousKg)}
+                {increases.length === 2 && '. Dazu steigt noch eine Übung.'}
+                {increases.length > 2 && `. Dazu steigen ${increases.length - 1} weitere Übungen.`}
+              </span>
             </p>
           )}
 
@@ -484,11 +491,19 @@ export function TodayView({
               {exercises.map((pe) => {
                 const ex = exercisesById.get(pe.exerciseId);
                 if (!ex) return null;
+                const up = increases.find((i) => i.exerciseId === pe.exerciseId);
                 return (
                   <li key={pe.id} className="py-3 flex items-baseline justify-between gap-4">
                     <span>{ex.name}</span>
-                    <span className="text-ink-2 tabular-nums shrink-0">
-                      {deload ? deloadSets(pe.targetSets) : pe.targetSets} × {pe.repMin}–{pe.repMax}
+                    <span className="text-ink-2 tabular-nums shrink-0 text-right">
+                      {up && (
+                        <strong className="mr-2 font-bold text-ink">
+                          {weightGainLabel(up.weightKg, up.previousKg)}
+                        </strong>
+                      )}
+                      <span className="inline-block min-w-[5.25rem]">
+                        {deload ? deloadSets(pe.targetSets) : pe.targetSets} × {pe.repMin}–{pe.repMax}
+                      </span>
                     </span>
                   </li>
                 );

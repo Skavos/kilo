@@ -588,12 +588,18 @@ export function computeCompletedDayStats(params: {
   };
 }
 
+export interface PlannedIncrease {
+  exerciseId: string;
+  exerciseName: string;
+  weightKg: number;
+  previousKg: number;
+}
+
 /**
- * First exercise of a plan day whose next progression step raises the weight
- * (compared with the latest completed session). Used before a workout ("Steigerung
- * eingeplant") and on the summary ("Nächstes Mal …").
+ * Exercises of a plan day whose next progression step raises the weight (compared with
+ * the last workout that counts), in plan order. Used on „Heute“ and on the summary.
  */
-export function findPlannedIncrease(params: {
+export function findPlannedIncreases(params: {
   planDay: PlanDay;
   exercisesById: Map<string, Exercise>;
   sessions: WorkoutSession[];
@@ -601,10 +607,11 @@ export function findPlannedIncrease(params: {
   gymProfile?: GymProfile;
   /** All days of the plan: the same exercise can have its own range on another day */
   planDays?: PlanDay[];
-}): { exerciseId: string; exerciseName: string; weightKg: number; previousKg: number } | null {
+}): PlannedIncrease[] {
   const { planDay, exercisesById, sessions, setLogs, gymProfile, planDays } = params;
   const sessionsById = new Map(sessions.map((s) => [s.id, s]));
 
+  const increases: PlannedIncrease[] = [];
   for (const pe of planDay.exercises) {
     if (pe.targetSets <= 0) continue;
     const ex = exercisesById.get(pe.exerciseId);
@@ -628,14 +635,21 @@ export function findPlannedIncrease(params: {
     });
     const nextMaxWeight = Math.max(...plan.sets.map((s) => s.weightKg));
     if (nextMaxWeight > prevMaxWeight + 1e-6) {
-      return {
+      increases.push({
         exerciseId: ex.id,
         exerciseName: ex.name,
         weightKg: nextMaxWeight,
         previousKg: prevMaxWeight,
-      };
+      });
     }
   }
 
-  return null;
+  return increases;
+}
+
+/** The first of them, for places with room for one. */
+export function findPlannedIncrease(
+  params: Parameters<typeof findPlannedIncreases>[0]
+): PlannedIncrease | null {
+  return findPlannedIncreases(params)[0] ?? null;
 }

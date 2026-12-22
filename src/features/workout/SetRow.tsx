@@ -1,6 +1,8 @@
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import type { ActiveWorkoutSetDraft } from '../../types/domain';
 import { revealRef } from '../../design/reveal';
+import { enteredValues } from '../../engine/workoutDraft';
+import { weightGainLabel } from '../../engine/progression';
 import { ReserveChoices, reserveLabel } from './ReserveChoices';
 import { SetCheck } from './SetCheck';
 
@@ -53,6 +55,10 @@ export function SetRow({
     isWarmup || ['Warm-up', 'Aufwärmen', '—', 'Zusatzsatz'].includes(set.previousLabel)
       ? ''
       : set.previousLabel.split(' · ')[0];
+
+  // Follows the field: with − back to last time's weight, the mark is gone
+  const gain =
+    prevMain && !set.completed ? weightGainLabel(enteredValues(set).weightKg, set.previousWeightKg) : undefined;
 
   const input = `w-full min-h-[48px] px-1 rounded-[3px] text-center text-[1.1875rem] tabular-nums border-2 focus:border-ink focus:outline-none ${
     set.completed
@@ -115,6 +121,14 @@ export function SetRow({
         ) : (
           <div className="min-w-0 truncate text-[0.875rem] leading-tight text-ink-2 tabular-nums">
             {showPrevious && prevMain}
+            {gain && (
+              <span className="mt-0.5 block font-bold text-ink">
+                {gain.replace(' kg', '')}
+                {/* Very narrow phones: the number fits, and „kg“ is the column next to it */}
+                <span className="max-[359px]:sr-only"> kg</span>
+                <span className="sr-only"> mehr als letztes Mal</span>
+              </span>
+            )}
           </div>
         )}
 
