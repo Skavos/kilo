@@ -381,7 +381,7 @@ export async function exportDatabaseAsJson(): Promise<string> {
     planDays,
     workoutSessions,
     setLogs,
-    settings,
+    settings: settings.map((s) => ({ ...s, lastBackupAt: nowIso() })),
   };
 
   return JSON.stringify(payload, null, 2);

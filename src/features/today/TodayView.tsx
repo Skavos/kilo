@@ -28,6 +28,7 @@ import type {
   SetLog,
   WorkoutSession,
 } from '../../types/domain';
+import { BackupHint } from './BackupHint';
 import { DayExternalControl, EXTERNAL_CHOICES, intensityLabel } from './ExternalControls';
 import { WeekBar } from './WeekBar';
 
@@ -337,6 +338,7 @@ export function TodayView({
               {nextWeekday !== undefined ? ` ${onWeekday(nextWeekday)}` : ''}
             </p>
           )}
+          {isToday && <BackupHint completedSessions={sessions.filter((s) => s.completedAt).length} />}
         </section>
       )}
 

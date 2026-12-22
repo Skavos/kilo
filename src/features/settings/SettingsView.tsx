@@ -109,6 +109,7 @@ export function SettingsView({
       json,
       'application/json;charset=utf-8'
     );
+    await updateSettings({ lastBackupAt: nowIso() });
     setStatusFeedback('Sicherung gespeichert.');
   };
 

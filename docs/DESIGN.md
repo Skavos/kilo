@@ -85,3 +85,8 @@ Mit Beispieldaten (11 Wochen, 879 Sätze) in Chromium: Training von Anfang bis E
 Plan ändern, Sicherung in leere App laden, angefangenes Training aus der alten Version. Dazu 320, 360 und 384 px,
 Schrift auf 200 %, axe, offline, etwa zwei Jahre Daten bei vierfach gebremstem Prozessor.
 Nicht geprüft: TalkBack und Vorlesen am echten Gerät, andere Menschen als Testpersonen.
+
+## Hinweis auf die Sicherung
+
+Höchstens einmal im Monat, nur unter einem erledigten Training, nie davor. „Später“ gibt 30 Tage Ruhe. „Alles sichern“ öffnet Tresor,
+das alle eigenen Apps in einer Datei sichert und das Datum in Kilo einträgt (`src/engine/backupHint.ts`).

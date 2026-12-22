@@ -180,6 +180,10 @@ export interface AppSettings extends BaseEntity {
   defaultWarmupRestSec: number;
   defaultIsolationRestSec: number;
   defaultCompoundRestSec: number;
+  /** Last backup, by Kilo or by Tresor (ISO time) */
+  lastBackupAt?: string;
+  /** Backup hint dismissed (ISO time) */
+  backupSnoozedAt?: string;
 }
 
 export interface ActiveWorkoutSetDraft {
