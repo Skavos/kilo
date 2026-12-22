@@ -429,7 +429,7 @@ export function SettingsView({
               </button>
               <label className={`${DATA_BTN} flex items-center cursor-pointer focus-within:outline-3 focus-within:outline-ink`}>
                 Sicherung laden
-                <input type="file" accept="application/json,.json" onChange={handleRestoreJson} className="sr-only" />
+                <input type="file" accept="application/json,.json,text/plain,.txt" onChange={handleRestoreJson} className="sr-only" />
               </label>
               <button type="button" onClick={() => void handleExportCsv()} className={DATA_BTN}>
                 Als Tabelle speichern (CSV)

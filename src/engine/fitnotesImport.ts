@@ -387,8 +387,16 @@ export async function exportDatabaseAsJson(): Promise<string> {
   return JSON.stringify(payload, null, 2);
 }
 
+/** The file's content: Kilo's own backup, or Kilo's part of a common one from Tresor. */
+export function readBackupFile(jsonText: string): Partial<FullBackupPayload> | undefined {
+  const file = JSON.parse(jsonText) as
+    | (Partial<FullBackupPayload> & { format?: string; apps?: { kilo?: Partial<FullBackupPayload> } })
+    | null;
+  return file?.format === 'tresor-sicherung' ? file.apps?.kilo : (file ?? undefined);
+}
+
 export async function restoreDatabaseFromJson(jsonText: string): Promise<void> {
-  const parsed = JSON.parse(jsonText) as Partial<FullBackupPayload>;
+  const parsed = readBackupFile(jsonText);
   if (
     !parsed ||
     typeof parsed !== 'object' ||
