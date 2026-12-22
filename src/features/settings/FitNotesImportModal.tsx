@@ -66,7 +66,9 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
       confirmedWarmupRowIndices: confirmedWarmups,
     });
     setResultSummary(
-      `${res.sessionsCreated} Trainings, ${res.setsCreated} Sätze und ${res.exercisesCreated} neue Übungen übernommen.`
+      res.sessionsCreated === 0
+        ? 'Diese Trainings sind schon alle in Kilo.'
+        : `${res.sessionsCreated} Trainings, ${res.setsCreated} Sätze und ${res.exercisesCreated} neue Übungen übernommen.`
     );
   };
 

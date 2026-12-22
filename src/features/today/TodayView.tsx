@@ -175,9 +175,9 @@ export function TodayView({
   const increase = useMemo(
     () =>
       openDay && !deload && backAfter === undefined
-        ? findPlannedIncrease({ planDay: openDay, exercisesById, sessions, setLogs, gymProfile: activeGymProfile })
+        ? findPlannedIncrease({ planDay: openDay, exercisesById, sessions, setLogs, gymProfile: activeGymProfile, planDays })
         : null,
-    [openDay, deload, backAfter, exercisesById, sessions, setLogs, activeGymProfile]
+    [openDay, deload, backAfter, exercisesById, sessions, setLogs, activeGymProfile, planDays]
   );
 
   const externalQuestion = useMemo(

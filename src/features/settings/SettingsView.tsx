@@ -3,6 +3,8 @@ import { ArrowLeft, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { NumberField } from '../../components/NumberField';
 import { db, nowIso } from '../../db/database';
 import {
+  countWorkouts,
+  describeBackup,
   exportDatabaseAsJson,
   exportSetLogsAsCsv,
   restoreDatabaseFromJson,
@@ -119,18 +121,39 @@ export function SettingsView({
     setStatusFeedback('Tabelle gespeichert.');
   };
 
-  const handleRestoreJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // Loading replaces everything: with workouts on this phone it takes a second tap
+  const [pendingRestore, setPendingRestore] = useState<{ text: string; question: string } | null>(null);
+
+  const restore = async (text: string) => {
+    setPendingRestore(null);
     try {
-      const text = await file.text();
       await restoreDatabaseFromJson(text);
       setStatusFeedback('Sicherung geladen.');
     } catch {
       // Nothing was changed: the restore runs in one transaction
       setStatusFeedback('Das hat nicht geklappt. Ist es eine Sicherung aus Kilo?');
     }
-    e.target.value = '';
+  };
+
+  const handleRestoreJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    setStatusFeedback(null);
+    const text = await file.text();
+    input.value = '';
+    const backup = describeBackup(text);
+    const here = countWorkouts(await db.workoutSessions.toArray());
+    if (!backup || here === 0) {
+      await restore(text);
+      return;
+    }
+    const trainings = (n: number) => (n === 1 ? '1 Training' : `${n} Trainings`);
+    const from = backup.exportedAt ? ` vom ${formatDateKeyDe(toLocalDateKey(new Date(backup.exportedAt)))}` : '';
+    setPendingRestore({
+      text,
+      question: `Die Sicherung${from} hat ${trainings(backup.workouts)}. Sie ersetzt alles auf diesem Handy, hier sind es ${trainings(here)}.`,
+    });
   };
 
   const externalSummary = !settings.enableExternalLoad
@@ -429,8 +452,25 @@ export function SettingsView({
               </button>
               <label className={`${DATA_BTN} flex items-center cursor-pointer focus-within:outline-3 focus-within:outline-ink`}>
                 Sicherung laden
-                <input type="file" accept="application/json,.json,text/plain,.txt" onChange={handleRestoreJson} className="sr-only" />
+                <input type="file" accept="application/json,.json,text/plain,.txt" onChange={(e) => void handleRestoreJson(e)} className="sr-only" />
               </label>
+              {pendingRestore && (
+                <div role="alert" className="my-3 pl-3 border-l-[3px] border-ink">
+                  <p className="leading-snug">{pendingRestore.question}</p>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                    <button
+                      type="button"
+                      onClick={() => void restore(pendingRestore.text)}
+                      className="btn-secondary min-h-[48px] px-4 rounded-[3px] font-semibold"
+                    >
+                      Ersetzen
+                    </button>
+                    <button type="button" onClick={() => setPendingRestore(null)} className="btn-text min-h-[48px]">
+                      Abbrechen
+                    </button>
+                  </div>
+                </div>
+              )}
               <button type="button" onClick={() => void handleExportCsv()} className={DATA_BTN}>
                 Als Tabelle speichern (CSV)
               </button>

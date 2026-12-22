@@ -30,9 +30,11 @@ Steuert die Zielwerte beim Start einer Einheit sowie optionale passive Hinweise 
 1. **Geräte-Auflösung (`resolveDeviceWeightSpec`):**
    - Prüft zuerst studio-spezifische Overrides im aktiven `GymProfile` (`weightStepsKg` / `minIncrementKg` / `maxWeightKg`), danach die Werte der Übung.
    - Reale Steckgewichts-Listen (z. B. `[141, 157, 173, 189, 205]` oder `[3.75, 6.25, 8.75, 11.25, 13.75, 16.25]`) haben stets Vorrang vor linearen Inkrementen.
+   - Übungen ohne eigene Stufe (Eigengewicht): Zusatzgewicht geht in 2,5-kg-Schritten. Sätze ohne Zusatzgewicht steigern nur Wiederholungen.
+   - **Ausgangspunkt (`src/engine/lastSession.ts`):** eine einzige Regel für Vorschlag, „Steigerung eingeplant“ und Fortschritt. Es zählt das letzte abgeschlossene Training mit der Übung. Eine **Entlastung ist ein Umweg**: danach geht es beim letzten normalen Training weiter, außer dieses liegt ≥ 28 Tage zurück. Hat dieselbe Übung an zwei Plantagen verschiedene Wiederholungsbereiche, behält jeder Tag seine eigenen Gewichte. Sätze mit 0 Wiederholungen zählen nicht.
 2. **Drei Progressionsmodi pro Übung (für die nächste Einheit):**
-   - **Standard Double Progression (`standard_dp`, Default für Isolationen & Maschinen):** Gewicht bleibt konstant, bis *alle* Arbeitssätze der letzten Einheit `>= repMax` bei `>= targetRir` (ohne RIR-Eingabe wird `targetRir` angenommen) erreicht haben → Gewicht auf nächste reale Stufe anheben, Rep-Ziel auf `repMin` zurücksetzen.
-   - **Dynamic Double Progression (`dynamic_dp`, Default für schwere Verbundübungen):** Jeder Arbeitssatz wird individuell gesteuert. Erreicht Satz 1 `repMax @ targetRir`, steigt nur Satz 1. Fällt Satz 3 unter `repMin`, sinkt nur Satz 3 um eine reale Gerätestufe.
+   - **Standard Double Progression (`standard_dp`, Default für Isolationen & Maschinen):** Gewicht bleibt konstant, bis *alle* Arbeitssätze der letzten Einheit `>= repMax` bei `>= targetRir` (ohne RIR-Eingabe wird `targetRir` angenommen) erreicht haben → Gewicht auf nächste reale Stufe anheben, Rep-Ziel auf `repMin` zurücksetzen. Das gemeinsame Gewicht ist das meistgenutzte (`sharedWeight`), ein korrigierter erster Satz zählt also nicht.
+   - **Dynamic Double Progression (`dynamic_dp`, Default für schwere Verbundübungen):** Jeder Arbeitssatz wird individuell gesteuert. Erreicht Satz 1 `repMax @ targetRir`, steigt nur Satz 1. Fällt Satz 3 unter `repMin`, sinkt nur Satz 3 um eine reale Gerätestufe (nie auf 0 kg; nicht, wenn die eingetragene Reserve zeigt, dass es gereicht hätte).
    - **RIR-Autoregulation (`rir_auto`):** Satzweise Doppelprogression wie DDP; nur wenn für einen Satz eine RIR eingetragen wurde, die vom Ziel abweicht, wird die Last um `(lastRir - targetRir) × 3 %` angepasst (auf reale Geräteschritte gerundet; bei RIR ≥ 2 unter Ziel mindestens eine Stufe leichter). Ohne RIR-Eingabe oder bei getroffenem Ziel bleibt die normale Steigerung (+1 Wdh. bzw. +kg an der Obergrenze) – der Modus bleibt also nie stehen.
    - **RIR ist in allen Modi optional:** Ohne Eintrag gilt der Satz als „im Ziel“ (+1 Wdh.). Eine eingetragene RIR ≥ Ziel + 2 („war viel leichter“) gibt +2 Wdh. (gedeckelt bei der Obergrenze), eine RIR unter Ziel hält die Wiederholungen.
 3. **Gerätelimit (`maxWeightKg`):**
@@ -47,7 +49,7 @@ Steuert die Zielwerte beim Start einer Einheit sowie optionale passive Hinweise 
 6. **Bodyweight (`isBodyweight: true` & `weightKg === 0`):**
    - Steuert reine Wiederholungs-Progression (z. B. Klimmzüge, One Arm Pullup) ohne falsche kg-Anhebungen.
 7. **1-Tap-Deload:**
-   - Halbiert die Arbeitssätze (`Math.max(1, Math.min(2, Math.round(targetSets * 0.5)))`), reduziert die Arbeitslast um ~10 % (gerundet auf reale Gerätestufen) und erhöht das Ziel-RIR um `+2`.
+   - Halbiert die Arbeitssätze (`Math.max(1, Math.min(2, Math.round(targetSets * 0.5)))`), reduziert die Arbeitslast um ~10 % (reale Gerätestufe; ist die nächste mehr als 20 % leichter, bleibt das Gewicht, und der Text sagt es) und erhöht das Ziel-RIR um `+2`.
 
 ### 2.2 Volumen (Haupt- vs. Nebengruppen) & Rollierende Konsistenz (`src/engine/volume.ts`)
 - **Fraktionale Wochensätze:** Nur Arbeitssätze (`setType === 'work'`). Primärmuskel zählt **1,0**, jeder beteiligte Hilfsmuskel **0,5**.
@@ -71,12 +73,15 @@ Steuert die Zielwerte beim Start einer Einheit sowie optionale passive Hinweise 
 - **Reihenfolge-Optimierer (`optimizeExerciseOrder`):**
   - Sortiert mit Vorschau vor Übernahme: ZNS-/technisch schwere Verbundübungen (Squat/Hinge) → sekundäre Verbundübungen → Isolationen → Core. Reine Aufwärmübungen (`targetSets === 0`) bleiben unmittelbar vor ihrem zugehörigen Bewegungsmuster.
 
+- **Änderungen im laufenden Training (`src/engine/workoutDraft.ts`):** Was auf dem Bildschirm steht, ist gespeichert, nicht mehr und nicht weniger. Beim Tauschen bleiben erledigte Sätze bei ihrer Übung, die neue übernimmt nur die offenen; Aufwärmgewichte werden umgerechnet. „Rückgängig“ setzt nur das Gelöschte wieder ein. Ein leeres Feld heißt „wie vorgeschlagen“, nie 0. Wird das Beenden vergessen (> 60 Min. nach dem letzten Satz), endet das Training mit diesem Satz.
+- **Sicherung laden:** ersetzt alles, deshalb mit Rückfrage, sobald Trainings auf dem Handy sind. Unvollständige Dateien werden abgelehnt.
+
 ### 2.4 Kraftverlauf, Plateau vs. Ermüdung & Silver Lining (`src/engine/plateau.ts`)
 - **RIR-adjustiertes e1RM (Epley):**
   $$\text{e1RM} = \text{weightKg} \cdot \left(1 + \frac{\text{reps} + (\text{rir} \ ?? \ 2)}{30}\right)$$
   Primär kalibriert an Arbeitssätzen mit `reps <= 10` und `(rir ?? 2) <= 3` (Fallback auf alle gewichteten Arbeitssätze für Übungen im 12–20-Rep-Bereich).
-- **Ermüdungs-Regression:** Über ≥ 2 Übergänge stagniert/fällt das e1RM bei gleichzeitig *sinkender* RIR → Deload-Vorschlag. Verglichen wird nur **tatsächlich eingetragene** RIR (`avgRir` ist leer, wenn keine eingetragen wurde) – ein einzelnes „RIR 0“ nach Einheiten ohne RIR täuscht keine Ermüdung mehr vor. Ohne RIR genügt nur ein klarer Abfall (zweimal in Folge, insgesamt ≥ 3 %).
-- **Reiz-Plateau:** Über 3–4 Einheiten stagniert das e1RM (`< +1 %`) bei konstanter oder steigender RIR → Hinweis auf +2 Wochensätze, Rep-Range-Wechsel oder Variation.
+- **Ermüdungs-Regression:** Über ≥ 2 Übergänge stagniert/fällt das e1RM bei gleichzeitig *sinkender* RIR → Deload-Vorschlag. Verglichen wird nur **tatsächlich eingetragene** RIR (`avgRir` ist leer, wenn keine eingetragen wurde) – ein einzelnes „RIR 0“ nach Einheiten ohne RIR täuscht keine Ermüdung mehr vor. Ohne RIR genügt nur ein klarer Abfall (zweimal in Folge, insgesamt ≥ 3 %). Kein Hinweis, wenn das Gewicht gestiegen ist, seitdem eine Entlastung war oder die Übung ≥ 28 Tage nicht trainiert wurde.
+- **Reiz-Plateau:** Über 3–4 Einheiten weder mehr Gewicht noch mehr Wiederholungen und e1RM (`< +1 %`) (mehr Gewicht mit weniger Wiederholungen ist Doppelprogression, kein Stillstand) bei konstanter oder steigender RIR → Hinweis auf +2 Wochensätze, Rep-Range-Wechsel oder Variation.
 - **Silver-Lining-Generator:** Priorisiert neue Bestwerte (e1RM) → Last-/Rep-Steigerungen → Hauptmuskelgruppe im 10–16-Korridor → Deload-Bestätigung → ehrlichen Abschluss-Fallback.
 
 ### 2.5 Automatisches BJJ / Externe Belastung & Erholungs-Nudges (`src/engine/externalLoad.ts`, `src/engine/recovery.ts`)

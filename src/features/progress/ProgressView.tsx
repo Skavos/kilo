@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { db, nowIso } from '../../db/database';
 import { tagStyle } from '../../design/tags';
+import { latestReferenceLogs, ownHistoryDayId } from '../../engine/lastSession';
 import { analyzeExerciseTrend } from '../../engine/plateau';
 import { buildExerciseProgression } from '../../engine/progression';
 import { MAP_RESERVE, buildStrengthMap } from '../../engine/strengthMap';
@@ -170,7 +171,7 @@ function Strength({
   }, [setLogs, exercisesById]);
 
   const trends = useMemo(
-    () => new Map(trainedIds.map((id) => [id, analyzeExerciseTrend(id, setLogs, sessionsById)])),
+    () => new Map(trainedIds.map((id) => [id, analyzeExerciseTrend(id, setLogs, sessionsById, new Date())])),
     [trainedIds, setLogs, sessionsById]
   );
   const alerts = trainedIds.filter((id) => {
@@ -190,18 +191,20 @@ function Strength({
     );
     const planExercise = day?.exercises.find((pe) => pe.exerciseId === exercise.id && pe.targetSets > 0);
     if (!day || !planExercise) return undefined;
-    const lastId = trend.points[trend.points.length - 1].sessionId;
     const first = buildExerciseProgression({
       exercise,
       planExercise,
-      lastSessionWorkLogs: setLogs
-        .filter((l) => !l.isDeleted && l.setType === 'work' && l.sessionId === lastId && l.exerciseId === exercise.id)
-        .sort((a, b) => a.setIndex - b.setIndex),
+      lastSessionWorkLogs: latestReferenceLogs({
+        exerciseId: exercise.id,
+        setLogs,
+        sessionsById,
+        planDayId: ownHistoryDayId(exercise.id, day.id, planDays),
+      }),
       gymProfile,
       isDeload: false,
     }).sets[0];
     return first ? { day, set: first } : undefined;
-  }, [exercise, trend, planDays, setLogs, gymProfile]);
+  }, [exercise, trend, planDays, setLogs, sessionsById, gymProfile]);
 
   if (!exercise || !trend || trend.points.length === 0) {
     return (

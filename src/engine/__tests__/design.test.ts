@@ -58,6 +58,9 @@ const point = (n: number, weightKg: number, reps: number, rir?: number): Exercis
   bestWeightKg: weightKg,
   bestReps: reps,
   isCalibrated: true,
+  topWeightKg: weightKg,
+  avgWeightKg: weightKg,
+  avgReps: reps,
 });
 
 describe('Kraftlinien', () => {

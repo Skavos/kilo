@@ -273,7 +273,8 @@ export function ExerciseCard({
           {draft.progressionExplanation && (
             <p className="py-3 text-[0.9375rem] leading-snug text-ink-2">{draft.progressionExplanation}</p>
           )}
-          <div>
+          {/* Nothing left to swap once every set is done */}
+          {!allWorkDone && <div>
             <button
               type="button"
               aria-expanded={menu === 'swap'}
@@ -312,7 +313,7 @@ export function ExerciseCard({
                 )}
               </div>
             )}
-          </div>
+          </div>}
           {moveAction && (
             <button
               type="button"

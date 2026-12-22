@@ -10,6 +10,7 @@ import {
   type WorkoutSession,
 } from '../types/domain';
 import { resolveEffectiveExternalEvents, toLocalDateKey } from './externalLoad';
+import { latestReferenceLogs, ownHistoryDayId } from './lastSession';
 import { calculateRirAdjustedE1rm } from './plateau';
 import { buildExerciseProgression, formatKgDe } from './progression';
 
@@ -598,8 +599,10 @@ export function findPlannedIncrease(params: {
   sessions: WorkoutSession[];
   setLogs: SetLog[];
   gymProfile?: GymProfile;
+  /** All days of the plan: the same exercise can have its own range on another day */
+  planDays?: PlanDay[];
 }): { exerciseId: string; exerciseName: string; weightKg: number; previousKg: number } | null {
-  const { planDay, exercisesById, sessions, setLogs, gymProfile } = params;
+  const { planDay, exercisesById, sessions, setLogs, gymProfile, planDays } = params;
   const sessionsById = new Map(sessions.map((s) => [s.id, s]));
 
   for (const pe of planDay.exercises) {
@@ -607,26 +610,13 @@ export function findPlannedIncrease(params: {
     const ex = exercisesById.get(pe.exerciseId);
     if (!ex || ex.isBodyweight) continue;
 
-    // Find latest completed session logs for this exercise
-    const matching = setLogs.filter((l) => {
-      if (l.isDeleted || l.setType !== 'work' || l.exerciseId !== ex.id) return false;
-      const s = sessionsById.get(l.sessionId);
-      return Boolean(s && !s.isDeleted && s.type === 'gym' && s.completedAt);
+    const lastLogs = latestReferenceLogs({
+      exerciseId: ex.id,
+      setLogs,
+      sessionsById,
+      planDayId: ownHistoryDayId(ex.id, planDay.id, planDays ?? [planDay]),
     });
-    if (matching.length === 0) continue;
-
-    let latestSessionId = matching[0].sessionId;
-    let latestDate = sessionsById.get(latestSessionId)?.dateUtc ?? '';
-    for (const l of matching) {
-      const d = sessionsById.get(l.sessionId)?.dateUtc ?? '';
-      if (d > latestDate) {
-        latestDate = d;
-        latestSessionId = l.sessionId;
-      }
-    }
-    const lastLogs = matching
-      .filter((l) => l.sessionId === latestSessionId)
-      .sort((a, b) => a.setIndex - b.setIndex);
+    if (lastLogs.length === 0) continue;
 
     const prevMaxWeight = Math.max(...lastLogs.map((l) => l.weightKg));
     const plan = buildExerciseProgression({

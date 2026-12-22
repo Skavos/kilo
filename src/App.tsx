@@ -10,9 +10,13 @@ import {
   generateSilverLinings,
   type SilverLiningHighlight,
 } from './engine/plateau';
+import { latestReferenceLogs, ownHistoryDayId } from './engine/lastSession';
 import {
   buildExerciseProgression,
   formatKgDe,
+  resolveDeviceWeightSpec,
+  sharedWeight,
+  snapToDeviceWeight,
 } from './engine/progression';
 import { toLocalDateKey } from './engine/externalLoad';
 import { setExternalForDate } from './db/externalLoadRepo';
@@ -31,7 +35,15 @@ import {
   movePlanDayForWeek,
   resolveWeekPlacement,
 } from './engine/weekSchedule';
-import { removeSetFromDraft } from './engine/workoutDraft';
+import {
+  enteredValues,
+  removeSetFromDraft,
+  restoreExerciseInDraft,
+  restoreSetInDraft,
+  scaleWarmups,
+  splitForSwap,
+  workoutEnd,
+} from './engine/workoutDraft';
 import { PlansView } from './features/plans/PlansView';
 import { ProgressView } from './features/progress/ProgressView';
 import { SettingsView } from './features/settings/SettingsView';
@@ -73,35 +85,8 @@ interface SummaryPayload {
   nextIncrease?: { exerciseName: string; weightKg: number; previousKg: number };
 }
 
-function getLatestSessionWorkLogsForExercise(
-  exerciseId: string,
-  allSetLogs: SetLog[],
-  sessionsById: Map<string, WorkoutSession>,
-  excludeSessionId?: string
-): SetLog[] {
-  const matching = allSetLogs.filter((l) => {
-    if (l.isDeleted || l.setType !== 'work' || l.exerciseId !== exerciseId) return false;
-    if (excludeSessionId && l.sessionId === excludeSessionId) return false;
-    const sess = sessionsById.get(l.sessionId);
-    return Boolean(sess && !sess.isDeleted && sess.type === 'gym' && sess.completedAt);
-  });
-
-  if (matching.length === 0) return [];
-
-  let latestSessionId = matching[0].sessionId;
-  let latestDate = sessionsById.get(latestSessionId)?.dateUtc ?? '';
-
-  for (const l of matching) {
-    const d = sessionsById.get(l.sessionId)?.dateUtc ?? '';
-    if (d > latestDate) {
-      latestDate = d;
-      latestSessionId = l.sessionId;
-    }
-  }
-
-  return matching
-    .filter((l) => l.sessionId === latestSessionId)
-    .sort((a, b) => a.setIndex - b.setIndex);
+function completedLogIds(draft: ActiveWorkoutExerciseDraft): string[] {
+  return draft.sets.flatMap((s) => (s.completed && s.setLogId ? [s.setLogId] : []));
 }
 
 function workSetsCountFor(logs: SetLog[]): number {
@@ -111,11 +96,6 @@ function workSetsCountFor(logs: SetLog[]): number {
 function formatNumberInput(value: number): string {
   if (!Number.isFinite(value)) return '0';
   return String(Math.round(value * 100) / 100);
-}
-
-function parseDecimalInput(raw: string): number {
-  const num = parseFloat(raw.replace(',', '.'));
-  return Number.isFinite(num) && num >= 0 ? num : 0;
 }
 
 export default function App() {
@@ -199,6 +179,12 @@ export default function App() {
     }, 4000);
   }, []);
 
+  // An undo belongs to the screen it was offered on: it must not reach into the next workout
+  const dismissUndo = useCallback(() => {
+    if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
+    setUndoAction(null);
+  }, []);
+
   const historicalExerciseIds = useMemo(() => {
     const set = new Set<string>();
     for (const l of appData.setLogs) {
@@ -249,7 +235,7 @@ export default function App() {
 
   const suggestDeloadFromTrend = useMemo(() => {
     for (const exId of historicalExerciseIds) {
-      const trend = analyzeExerciseTrend(exId, appData.setLogs, appData.sessionsById);
+      const trend = analyzeExerciseTrend(exId, appData.setLogs, appData.sessionsById, new Date());
       if (trend.suggestDeload) return true;
     }
     return false;
@@ -261,14 +247,16 @@ export default function App() {
       exercise: Exercise,
       plannedExerciseId: string,
       isDeload: boolean,
-      sessionId: string
+      sessionId: string,
+      planDayId: string
     ): ActiveWorkoutExerciseDraft => {
-      const lastLogs = getLatestSessionWorkLogsForExercise(
-        exercise.id,
-        appData.setLogs,
-        appData.sessionsById,
-        sessionId
-      );
+      const lastLogs = latestReferenceLogs({
+        exerciseId: exercise.id,
+        setLogs: appData.setLogs,
+        sessionsById: appData.sessionsById,
+        excludeSessionId: sessionId,
+        planDayId: ownHistoryDayId(exercise.id, planDayId, appData.planDays),
+      });
 
       const progression = buildExerciseProgression({
         exercise,
@@ -333,6 +321,7 @@ export default function App() {
     [
       appData.setLogs,
       appData.sessionsById,
+      appData.planDays,
       appData.activeGymProfile,
       appData.settings,
       recoveryOverview.recentHardExternalLoad,
@@ -358,7 +347,7 @@ export default function App() {
         const ex = appData.exercisesById.get(pe.exerciseId);
         if (!ex) continue;
         exerciseDrafts.push(
-          buildExerciseDraft(pe, ex, pe.exerciseId, isDeload, sessionId)
+          buildExerciseDraft(pe, ex, pe.exerciseId, isDeload, sessionId, planDay.id)
         );
       }
 
@@ -376,6 +365,7 @@ export default function App() {
 
       // Optimistic start (< 100ms)
       setSummary(null);
+      dismissUndo();
       setActiveWorkout({
         sessionId,
         planDayId: planDay.id,
@@ -389,7 +379,7 @@ export default function App() {
 
       void db.workoutSessions.put(newSession);
     },
-    [appData.activeGymProfile, appData.exercisesById, buildExerciseDraft]
+    [appData.activeGymProfile, appData.exercisesById, buildExerciseDraft, dismissUndo]
   );
 
   const persistSetLog = useCallback(
@@ -398,8 +388,7 @@ export default function App() {
       exDraft: ActiveWorkoutExerciseDraft,
       setDraft: ActiveWorkoutSetDraft
     ) => {
-      const weightKg = parseDecimalInput(setDraft.weightKg);
-      const reps = Math.max(0, parseInt(setDraft.reps, 10) || 0);
+      const { weightKg, reps } = enteredValues(setDraft);
       const logId = setDraft.setLogId ?? createId();
       const log: SetLog = {
         id: logId,
@@ -470,8 +459,15 @@ export default function App() {
       const exDraft = activeWorkout.exercises.find(
         (e) => e.planDayExerciseId === planDayExerciseId
       );
-      const setDraft = exDraft?.sets.find((s) => s.id === setId);
-      if (!exDraft || !setDraft) return;
+      const found = exDraft?.sets.find((s) => s.id === setId);
+      if (!exDraft || !found) return;
+      // Ticked with an empty field: it shows what is saved, the suggested value
+      const values = enteredValues(found);
+      const setDraft = {
+        ...found,
+        weightKg: found.weightKg.trim() ? found.weightKg : formatNumberInput(values.weightKg),
+        reps: found.reps.trim() ? found.reps : String(values.reps),
+      };
 
       const exMeta = appData.exercisesById.get(exDraft.exerciseId);
       const willComplete = !setDraft.completed;
@@ -495,7 +491,7 @@ export default function App() {
       const nextExercises = activeWorkout.exercises.map((ed) => {
         if (ed.planDayExerciseId !== planDayExerciseId) return ed;
         const updatedSets = ed.sets.map((s) =>
-          s.id === setId ? { ...s, completed: willComplete, setLogId: logId } : s
+          s.id === setId ? { ...setDraft, completed: willComplete, setLogId: logId } : s
         );
         return { ...ed, sets: updatedSets };
       });
@@ -560,12 +556,13 @@ export default function App() {
   const handleRemoveSet = useCallback(
     (planDayExerciseId: string, setId: string) => {
       if (!activeWorkout) return;
-      const prevSnapshot = activeWorkout;
       const targetEx = activeWorkout.exercises.find(
         (ed) => ed.planDayExerciseId === planDayExerciseId
       );
-      const targetSet = targetEx?.sets.find((s) => s.id === setId);
-      const persistedLogId = targetSet?.completed ? targetSet.setLogId : undefined;
+      const setPosition = targetEx?.sets.findIndex((s) => s.id === setId) ?? -1;
+      const targetSet = targetEx?.sets[setPosition];
+      if (!targetSet) return;
+      const persistedLogId = targetSet.completed ? targetSet.setLogId : undefined;
 
       const nextExercises = activeWorkout.exercises.map((ed) =>
         ed.planDayExerciseId === planDayExerciseId
@@ -582,7 +579,17 @@ export default function App() {
       }
 
       showUndo('Satz gelöscht', () => {
-        setActiveWorkout(prevSnapshot);
+        setActiveWorkout(
+          (cur) =>
+            cur && {
+              ...cur,
+              exercises: cur.exercises.map((ed) =>
+                ed.planDayExerciseId === planDayExerciseId
+                  ? { ...ed, sets: restoreSetInDraft(ed.sets, targetSet, setPosition) }
+                  : ed
+              ),
+            }
+        );
         if (persistedLogId) {
           void db.setLogs.update(persistedLogId, {
             isDeleted: false,
@@ -618,7 +625,8 @@ export default function App() {
           exercise,
           exercise.id,
           activeWorkout.isDeload,
-          activeWorkout.sessionId
+          activeWorkout.sessionId,
+          activeWorkout.planDayId
         ),
         isAdHoc: true,
       };
@@ -630,22 +638,38 @@ export default function App() {
     [activeWorkout, buildExerciseDraft]
   );
 
+  const setLogsDeleted = useCallback((logIds: string[], isDeleted: boolean) => {
+    if (logIds.length === 0) return;
+    void db.transaction('rw', db.setLogs, async () => {
+      for (const id of logIds) await db.setLogs.update(id, { isDeleted, updatedAt: nowIso() });
+    });
+  }, []);
+
   const handleRemoveWorkoutExercise = useCallback(
     (planDayExerciseId: string) => {
       if (!activeWorkout) return;
-      const prevSnapshot = activeWorkout;
-      const target = activeWorkout.exercises.find(
+      const position = activeWorkout.exercises.findIndex(
         (e) => e.planDayExerciseId === planDayExerciseId
       );
+      const target = activeWorkout.exercises[position];
       if (!target) return;
       const exName = appData.exercisesById.get(target.exerciseId)?.name ?? 'Übung';
       const remaining = activeWorkout.exercises
         .filter((e) => e.planDayExerciseId !== planDayExerciseId)
         .map((e, idx) => ({ ...e, orderIndex: idx }));
       setActiveWorkout({ ...activeWorkout, exercises: remaining });
-      showUndo(`${exName} entfernt`, () => setActiveWorkout(prevSnapshot));
+
+      // Its finished sets are saved already: they go with it and come back with it
+      const logIds = completedLogIds(target);
+      setLogsDeleted(logIds, true);
+      showUndo(`${exName} entfernt`, () => {
+        setActiveWorkout(
+          (cur) => cur && { ...cur, exercises: restoreExerciseInDraft(cur.exercises, target, position) }
+        );
+        setLogsDeleted(logIds, false);
+      });
     },
-    [activeWorkout, appData.exercisesById, showUndo]
+    [activeWorkout, appData.exercisesById, setLogsDeleted, showUndo]
   );
 
   const handleSwapExercise = useCallback(
@@ -657,45 +681,75 @@ export default function App() {
       );
       if (!replacementEx || !currentDraft) return;
 
-      const fakePlanEx = {
-        id: currentDraft.planDayExerciseId,
-        exerciseId: replacementEx.id,
-        warmupSets: currentDraft.sets
-          .filter((s) => s.setType === 'warmup')
-          .map((s) => ({
-            weightKg: parseDecimalInput(s.weightKg),
-            reps: parseInt(s.reps, 10) || 6,
+      const { isDeload } = activeWorkout;
+      const { kept, openWorkSets } = splitForSwap(currentDraft);
+      const warmups = kept ? [] : currentDraft.sets.filter((s) => s.setType === 'warmup');
+
+      const built = buildExerciseDraft(
+        {
+          id: kept ? `${currentDraft.planDayExerciseId}-${createId()}` : currentDraft.planDayExerciseId,
+          exerciseId: replacementEx.id,
+          warmupSets: warmups.map((s) => ({
+            weightKg: enteredValues(s).weightKg,
+            reps: enteredValues(s).reps || 6,
           })),
-        targetSets: currentDraft.sets.filter((s) => s.setType === 'work').length || 3,
-        repMin: currentDraft.repMin,
-        repMax: currentDraft.repMax,
-        targetRir: activeWorkout.isDeload
-          ? Math.max(0, currentDraft.targetRir - 2)
-          : currentDraft.targetRir,
-        progressionMode: currentDraft.progressionMode,
-        orderIndex: currentDraft.orderIndex,
-        defaultRestSec: replacementEx.defaultRestSec,
-        initialWeightKg: replacementEx.isBodyweight
-          ? 0
-          : replacementEx.weightStepsKg?.[0] ?? 20,
+          // A deload is halved from the planned sets, the open ones are halved already
+          targetSets: isDeload && openWorkSets > 0 ? currentDraft.targetSets : openWorkSets,
+          repMin: currentDraft.repMin,
+          repMax: currentDraft.repMax,
+          targetRir: isDeload ? Math.max(0, currentDraft.targetRir - 2) : currentDraft.targetRir,
+          progressionMode: currentDraft.progressionMode,
+          orderIndex: currentDraft.orderIndex,
+          defaultRestSec: replacementEx.defaultRestSec,
+          initialWeightKg: replacementEx.isBodyweight ? 0 : replacementEx.weightStepsKg?.[0] ?? 20,
+        },
+        replacementEx,
+        // keeps plannedExerciseId cleanly separated; an added exercise was never planned
+        currentDraft.isAdHoc ? replacementEx.id : currentDraft.plannedExerciseId,
+        isDeload,
+        activeWorkout.sessionId,
+        activeWorkout.planDayId
+      );
+
+      const spec = resolveDeviceWeightSpec(replacementEx, appData.activeGymProfile);
+      const workKg = (sets: ActiveWorkoutSetDraft[]) =>
+        sets.find((s) => s.setType === 'work')?.targetWeightKg ?? 0;
+      const newWarmups = scaleWarmups(
+        built.sets
+          .filter((s) => s.setType === 'warmup')
+          .map((s) => ({ set: s, weightKg: s.targetWeightKg })),
+        workKg(currentDraft.sets),
+        workKg(built.sets),
+        (kg) => snapToDeviceWeight(kg, spec)
+      ).map(({ set, weightKg }) => ({
+        ...set,
+        weightKg: formatNumberInput(weightKg),
+        targetWeightKg: weightKg,
+      }));
+
+      const swappedDraft: ActiveWorkoutExerciseDraft = {
+        ...built,
+        targetSets: currentDraft.targetSets,
+        isAdHoc: currentDraft.isAdHoc,
+        sets: [
+          ...newWarmups,
+          ...built.sets.filter((s) => s.setType === 'work').slice(0, openWorkSets),
+        ],
       };
 
-      const swappedDraft = buildExerciseDraft(
-        fakePlanEx,
-        replacementEx,
-        currentDraft.plannedExerciseId, // keeps plannedExerciseId cleanly separated!
-        activeWorkout.isDeload,
-        activeWorkout.sessionId
-      );
+      // Warm-ups done for an exercise that is then not trained are not kept
+      if (!kept) setLogsDeleted(completedLogIds(currentDraft), true);
 
       setActiveWorkout({
         ...activeWorkout,
-        exercises: activeWorkout.exercises.map((ed) =>
-          ed.planDayExerciseId === planDayExerciseId ? swappedDraft : ed
-        ),
+        exercises: activeWorkout.exercises
+          .flatMap((ed) =>
+            ed.planDayExerciseId !== planDayExerciseId ? [ed] : kept ? [kept, swappedDraft] : [swappedDraft]
+          )
+          .map((e, i) => ({ ...e, orderIndex: i })),
       });
     },
-    [activeWorkout, appData.exercisesById, buildExerciseDraft]
+    [activeWorkout, appData.exercisesById, appData.activeGymProfile, buildExerciseDraft, setLogsDeleted]
   );
 
   const handlePullForward = useCallback(
@@ -728,7 +782,12 @@ export default function App() {
 
   const handleFinishWorkout = useCallback(async () => {
     if (!activeWorkout) return;
-    const finishedAtIso = nowIso();
+    dismissUndo();
+    const savedLogs = await db.setLogs.where('sessionId').equals(activeWorkout.sessionId).toArray();
+    const lastSetAt = savedLogs
+      .filter((l) => !l.isDeleted)
+      .reduce<string | undefined>((last, l) => (!last || l.updatedAt > last ? l.updatedAt : last), undefined);
+    const finishedAtIso = workoutEnd(activeWorkout.startedAt, lastSetAt, nowIso());
     const durationMs = Math.max(
       60000,
       new Date(finishedAtIso).getTime() - new Date(activeWorkout.startedAt).getTime()
@@ -744,8 +803,7 @@ export default function App() {
     for (const exDraft of activeWorkout.exercises) {
       for (const s of exDraft.sets) {
         if (!s.completed) continue;
-        const weightKg = parseDecimalInput(s.weightKg);
-        const reps = Math.max(0, parseInt(s.reps, 10) || 0);
+        const { weightKg, reps } = enteredValues(s);
         const id = s.setLogId ?? createId();
         completedLogs.push({
           id,
@@ -783,8 +841,13 @@ export default function App() {
 
     await db.transaction('rw', [db.workoutSessions, db.setLogs], async () => {
       await db.workoutSessions.put(finishedSession);
-      if (completedLogs.length > 0) {
-        await db.setLogs.bulkPut(completedLogs);
+      await db.setLogs.bulkPut(completedLogs);
+      // What was on the screen is what is saved: no set without a place there may count
+      const kept = new Set(completedLogs.map((l) => l.id));
+      for (const l of savedLogs) {
+        if (!l.isDeleted && !kept.has(l.id)) {
+          await db.setLogs.update(l.id, { isDeleted: true, updatedAt: completedAt });
+        }
       }
     });
 
@@ -849,6 +912,7 @@ export default function App() {
             sessions: allSessionsWithCurrent,
             setLogs: allLogsWithCurrent,
             gymProfile: appData.activeGymProfile,
+            planDays: appData.planDays,
           })
         : null;
 
@@ -892,6 +956,7 @@ export default function App() {
     appData.planDays,
     appData.settings,
     appData.activeGymProfile,
+    dismissUndo,
     skipTimer,
   ]);
 
@@ -937,11 +1002,29 @@ export default function App() {
       if (!summary) return;
       const day = await db.planDays.get(summary.planDayId);
       if (day) {
-        const updated = day.exercises.map((pe) =>
-          pe.exerciseId === plannedExerciseId
-            ? { ...pe, exerciseId: replacementExerciseId }
-            : pe
-        );
+        const lastWeight = (exerciseId: string, repMin: number) => {
+          const logs = latestReferenceLogs({
+            exerciseId,
+            setLogs: appData.setLogs,
+            sessionsById: appData.sessionsById,
+          });
+          return logs.length > 0 ? sharedWeight(logs, repMin) : undefined;
+        };
+        const replacement = appData.exercisesById.get(replacementExerciseId);
+        const updated = day.exercises.map((pe) => {
+          if (pe.exerciseId !== plannedExerciseId || !replacement) return pe;
+          // The weights of the old exercise mean nothing on the new one
+          const from = lastWeight(plannedExerciseId, pe.repMin) ?? pe.initialWeightKg ?? 0;
+          const to = lastWeight(replacementExerciseId, pe.repMin) ?? 0;
+          const spec = resolveDeviceWeightSpec(replacement, appData.activeGymProfile);
+          return {
+            ...pe,
+            exerciseId: replacementExerciseId,
+            defaultRestSec: replacement.defaultRestSec,
+            initialWeightKg: to,
+            warmupSets: scaleWarmups(pe.warmupSets, from, to, (kg) => snapToDeviceWeight(kg, spec)),
+          };
+        });
         await db.planDays.update(day.id, { exercises: updated, updatedAt: nowIso() });
       }
       setSummary((prev) =>
@@ -955,7 +1038,7 @@ export default function App() {
           : null
       );
     },
-    [summary]
+    [summary, appData.setLogs, appData.sessionsById, appData.exercisesById, appData.activeGymProfile]
   );
 
   const handleSelectGymProfile = useCallback(async (gymProfileId: string) => {

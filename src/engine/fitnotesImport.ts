@@ -267,10 +267,17 @@ export async function commitFitNotesImport(params: {
     }
   }
 
+  // The same file (or a newer export) taken over again: days that are here already are skipped
+  const importedDays = new Set(
+    (await db.workoutSessions.toArray())
+      .filter((s) => !s.isDeleted && s.planDayName === 'FitNotes Import')
+      .map((s) => s.dateUtc.slice(0, 10))
+  );
+
   // Group rows by date to create WorkoutSessions
   const byDate = new Map<string, ParsedFitNotesRow[]>();
   for (const row of rows) {
-    if (!resolvedExerciseIdByName.has(row.exerciseName)) continue;
+    if (!resolvedExerciseIdByName.has(row.exerciseName) || importedDays.has(row.date)) continue;
     const arr = byDate.get(row.date) ?? [];
     arr.push(row);
     byDate.set(row.date, arr);
@@ -319,11 +326,14 @@ export async function commitFitNotesImport(params: {
     }
   }
 
+  const usedExerciseIds = new Set(newSetLogs.map((l) => l.exerciseId));
+  const neededExercises = newExercises.filter((e) => usedExerciseIds.has(e.id));
+
   await db.transaction(
     'rw',
     [db.exercises, db.workoutSessions, db.setLogs],
     async () => {
-      if (newExercises.length > 0) await db.exercises.bulkPut(newExercises);
+      if (neededExercises.length > 0) await db.exercises.bulkPut(neededExercises);
       if (newSessions.length > 0) await db.workoutSessions.bulkPut(newSessions);
       if (newSetLogs.length > 0) await db.setLogs.bulkPut(newSetLogs);
     }
@@ -332,7 +342,7 @@ export async function commitFitNotesImport(params: {
   return {
     sessionsCreated: newSessions.length,
     setsCreated: newSetLogs.length,
-    exercisesCreated: newExercises.length,
+    exercisesCreated: neededExercises.length,
   };
 }
 
@@ -395,6 +405,24 @@ export function readBackupFile(jsonText: string): Partial<FullBackupPayload> | u
   return file?.format === 'tresor-sicherung' ? file.apps?.kilo : (file ?? undefined);
 }
 
+/** What a backup holds, to decide before it replaces everything. Undefined: not a backup. */
+export function describeBackup(jsonText: string): { exportedAt?: string; workouts: number } | undefined {
+  try {
+    const file = readBackupFile(jsonText);
+    if (!Array.isArray(file?.workoutSessions)) return undefined;
+    return {
+      exportedAt: typeof file.exportedAt === 'string' ? file.exportedAt : undefined,
+      workouts: countWorkouts(file.workoutSessions),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+export function countWorkouts(sessions: readonly WorkoutSession[]): number {
+  return sessions.filter((s) => !s.isDeleted && s.type === 'gym' && s.completedAt).length;
+}
+
 export async function restoreDatabaseFromJson(jsonText: string): Promise<void> {
   const parsed = readBackupFile(jsonText);
   if (
@@ -402,7 +430,11 @@ export async function restoreDatabaseFromJson(jsonText: string): Promise<void> {
     typeof parsed !== 'object' ||
     !Array.isArray(parsed.exercises) ||
     !Array.isArray(parsed.plans) ||
-    !Array.isArray(parsed.planDays)
+    !Array.isArray(parsed.planDays) ||
+    // A damaged file must never empty the training history or leave the app without settings
+    !Array.isArray(parsed.workoutSessions) ||
+    !Array.isArray(parsed.setLogs) ||
+    !parsed.settings?.some?.((st) => st?.id === 'default')
   ) {
     throw new Error('Ungültige Sicherung: Erforderliche Tabellen fehlen.');
   }

@@ -162,18 +162,16 @@ export function detectRepeatedSwaps(params: {
 
   for (const [plannedExerciseId, replacementExerciseId] of currentSwaps.entries()) {
     // Group all logs for this plannedExerciseId by session chronologically (newest first)
-    const sessionToEx = new Map<string, { dateUtc: string; exerciseId: string }>();
+    const sessionToEx = new Map<string, { dateUtc: string; exerciseIds: Set<string> }>();
     for (const log of allSetLogs) {
       if (log.isDeleted || log.setType !== 'work') continue;
       if (log.plannedExerciseId !== plannedExerciseId) continue;
       const sess = sessionsById.get(log.sessionId);
       if (!sess || sess.isDeleted) continue;
-      if (!sessionToEx.has(log.sessionId)) {
-        sessionToEx.set(log.sessionId, {
-          dateUtc: sess.dateUtc,
-          exerciseId: log.exerciseId,
-        });
-      }
+      // Swapped halfway through, both exercises belong to the same planned one
+      const entry = sessionToEx.get(log.sessionId) ?? { dateUtc: sess.dateUtc, exerciseIds: new Set<string>() };
+      entry.exerciseIds.add(log.exerciseId);
+      sessionToEx.set(log.sessionId, entry);
     }
 
     const timeline = Array.from(sessionToEx.values()).sort((a, b) =>
@@ -182,7 +180,7 @@ export function detectRepeatedSwaps(params: {
 
     let streak = 0;
     for (const entry of timeline) {
-      if (entry.exerciseId === replacementExerciseId) {
+      if (entry.exerciseIds.has(replacementExerciseId)) {
         streak++;
       } else {
         break;

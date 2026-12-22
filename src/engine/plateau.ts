@@ -11,6 +11,10 @@ export interface ExerciseSessionPoint {
   bestWeightKg: number;
   bestReps: number;
   isCalibrated: boolean;
+  /** Over all working sets, to see progress the estimate hides (more weight, fewer repetitions) */
+  topWeightKg: number;
+  avgWeightKg: number;
+  avgReps: number;
 }
 
 export type ExerciseTrendStatus = 'progressing' | 'stimulus_plateau' | 'fatigue_regression' | 'insufficient_data';
@@ -42,10 +46,22 @@ export function calculateRirAdjustedE1rm(
   return Number((weightKg * (1 + effectiveReps / 30)).toFixed(2));
 }
 
+export const TREND_FRESH_DAYS = 28;
+
+/** More weight than before, or the same weight with more repetitions. */
+function hasProgressed(from: ExerciseSessionPoint, to: ExerciseSessionPoint): boolean {
+  if (to.topWeightKg > from.topWeightKg + 1e-6) return true;
+  if (to.topWeightKg < from.topWeightKg - 1e-6) return false;
+  if (Math.abs(to.avgWeightKg - from.avgWeightKg) > 1e-6) return to.avgWeightKg > from.avgWeightKg;
+  return to.avgReps > from.avgReps + 1e-6;
+}
+
 export function analyzeExerciseTrend(
   exerciseId: string,
   allSetLogs: SetLog[],
-  sessionsById: Map<string, WorkoutSession>
+  sessionsById: Map<string, WorkoutSession>,
+  /** Given: an exercise not trained for TREND_FRESH_DAYS raises no alert any more */
+  now?: Date
 ): ExerciseTrendAnalysis {
   // A deload is lighter on purpose: it says nothing about strength and must not look like a loss
   const allWork = allSetLogs.filter(
@@ -108,6 +124,9 @@ export function analyzeExerciseTrend(
       bestWeightKg,
       bestReps,
       isCalibrated: calibrated.length > 0,
+      topWeightKg: Math.max(...logs.map((l) => l.weightKg)),
+      avgWeightKg: logs.reduce((n, l) => n + l.weightKg, 0) / logs.length,
+      avgReps: logs.reduce((n, l) => n + l.reps, 0) / logs.length,
     });
   }
 
@@ -134,10 +153,24 @@ export function analyzeExerciseTrend(
       ? Number((((strength(latest) - strength(prev)) / strength(prev)) * 100).toFixed(1))
       : 0;
 
+  // Answered already: a deload since then, or the exercise is no longer trained
+  const deloadSince = [...sessionsById.values()].some(
+    (s) => !s.isDeleted && s.type === 'gym' && s.isDeload && Boolean(s.completedAt) && s.dateUtc > latest.dateUtc
+  );
+  const isStale =
+    now !== undefined &&
+    now.getTime() - new Date(latest.dateUtc).getTime() > TREND_FRESH_DAYS * 86_400_000;
+
   // Check Fatigue Regression: two sessions in a row stagnating/falling e1RM while effort rises
   // (less RIR). RIR is compared only when it was really logged in those sessions – an assumed
   // default must not fake a "rising effort". Without RIR: only a clear drop (two declines, ≥ 3 %).
-  if (points.length >= 3) {
+  // Fewer repetitions right after more weight are how double progression works, not fatigue.
+  if (
+    points.length >= 3 &&
+    !deloadSince &&
+    !isStale &&
+    latest.topWeightKg <= points[points.length - 3].topWeightKg + 1e-6
+  ) {
     const p3 = points[points.length - 3];
     const p2 = points[points.length - 2];
     const p1 = points[points.length - 1];
@@ -170,8 +203,9 @@ export function analyzeExerciseTrend(
     }
   }
 
-  // Check Stimulus Plateau: 3-4 sessions with flat e1RM (< +1%) and steady/increasing RIR
-  if (points.length >= 3) {
+  // Check Stimulus Plateau: 3-4 sessions without more weight or repetitions, flat e1RM (< +1%)
+  // and steady/increasing RIR
+  if (points.length >= 3 && !isStale) {
     const windowSize = Math.min(4, points.length);
     const slice = points.slice(-windowSize);
     const first = slice[0];
@@ -181,7 +215,7 @@ export function analyzeExerciseTrend(
     const rirSteadyOrUp =
       last.avgRir === undefined || first.avgRir === undefined || last.avgRir >= first.avgRir - 0.2;
 
-    if (windowGainPct < 1.0 && windowGainPct > -2.5 && rirSteadyOrUp) {
+    if (!hasProgressed(first, last) && windowGainPct < 1.0 && windowGainPct > -2.5 && rirSteadyOrUp) {
       return {
         exerciseId,
         status: 'stimulus_plateau',
@@ -252,7 +286,10 @@ export function generateSilverLinings(params: {
       }
       if (!sessionsById) return true;
       const s = sessionsById.get(l.sessionId);
-      return Boolean(s && !s.isDeleted && s.type === 'gym');
+      // Compared with real workouts before this one: a deload is lighter on purpose
+      return Boolean(
+        s && !s.isDeleted && s.type === 'gym' && !s.isDeload && s.completedAt && s.dateUtc < session.dateUtc
+      );
     });
 
     if (prevLogs.length === 0) continue;
