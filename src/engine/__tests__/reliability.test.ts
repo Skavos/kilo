@@ -22,6 +22,7 @@ import {
   removeSetFromDraft,
   restoreExerciseInDraft,
   restoreSetInDraft,
+  resumeWorkout,
   scaleWarmups,
   splitForSwap,
   workoutEnd,
@@ -284,6 +285,40 @@ describe('changing a running workout', () => {
     }
     const current = d.setLogs.filter((l) => l.sessionId === 's2');
     expect(detectRepeatedSwaps({ currentSessionLogs: current, allSetLogs: d.setLogs, sessionsById: d.sessionsById })).toHaveLength(1);
+  });
+  describe('opening the app again', () => {
+    const running = (exercises: ActiveWorkoutExerciseDraft[]) =>
+      ({ sessionId: 's0', planDayId: 'd', planDayName: 'D', gymProfileId: 'g', isDeload: false, startedAt: '', exercises });
+    it('a finished or discarded workout does not come back', () => {
+      const d = diary();
+      d.add(1, []);
+      const session = d.sessionsById.get('s0')!;
+      expect(resumeWorkout(running([]), session, [])).toBeNull();
+      expect(resumeWorkout(running([]), { ...session, completedAt: undefined, isDeleted: true }, [])).toBeNull();
+      expect(resumeWorkout(running([]), { ...session, completedAt: undefined }, [])).not.toBeNull();
+    });
+    it('sets saved in the last moment are ticked, taken back ones are open', () => {
+      const d = diary();
+      d.add(1, [[80, 10], [82.5, 9, 1], [80, 8]]);
+      const [l1, l2, l3] = d.setLogs;
+      l1.isDeleted = true;
+      const open = { ...d.sessionsById.get('s0')!, completedAt: undefined };
+      const saved = running([draft('a', [set('1', { completed: true, setLogId: l1.id }), set('2', { setIndex: 2 })])]);
+      const back = resumeWorkout(saved, open, [l1, l2, l3])!;
+      expect(back.exercises[0].sets.map((s) => [s.setIndex, s.completed, s.weightKg, s.reps, s.rir, s.setLogId])).toEqual([
+        [1, true, '80', '8', undefined, l3.id],
+        [2, true, '82.5', '9', 1, l2.id],
+      ]);
+      // Nothing to correct: the same as before
+      expect(resumeWorkout(back, open, [l1, l2, l3])).toEqual(back);
+    });
+    it('a set without a place on the screen gets one', () => {
+      const d = diary();
+      d.add(1, [[80, 10], [80, 9]]);
+      const open = { ...d.sessionsById.get('s0')!, completedAt: undefined };
+      const back = resumeWorkout(running([draft('a', [set('1')])]), open, d.setLogs)!;
+      expect(back.exercises[0].sets.map((s) => [s.setIndex, s.completed, s.reps])).toEqual([[1, true, '10'], [2, true, '9']]);
+    });
   });
   it('a workout that was forgotten ends with its last set', () => {
     const start = '2026-12-01T17:00:00.000Z';

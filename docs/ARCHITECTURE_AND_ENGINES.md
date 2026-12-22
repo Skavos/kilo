@@ -106,7 +106,7 @@ Steuert die Zielwerte beim Start einer Einheit sowie optionale passive Hinweise 
 ## 3. Offline-PWA & Web-Hardware-APIs (mit Graceful Fallbacks)
 
 - **Workbox Service Worker:** Pre-Caching aller JS-, CSS-, HTML- und Icon-Assets (`dist/sw.js`) mit Manifest-Farbe `#0D0D0F` und nativer Systemschrift ohne externe Font-Requests.
-- **Active-Workout-Persistenz:** Laufende Einheiten werden parallel in `localStorage` (`kilo_active_workout_v1`) zwischengespeichert.
+- **Laufendes Training (`src/db/activeWorkoutRepo.ts`):** liegt in der eigenen kleinen IndexedDB `kilo-active-workout`, nicht mehr in `localStorage`: Das schreibt Chrome verzögert, ein beendetes Training kam nach schnellem Schließen zurück. Beim Öffnen entscheiden die Trainingsdaten (`resumeWorkout`): Beendetes oder Verworfenes kommt nie zurück, gespeicherte Sätze sind immer abgehakt. Der alte Schlüssel `kilo_active_workout_v1` wird nur noch einmal gelesen und dann entfernt.
 - **Web Audio API (`src/services/audio.ts`):** Synthetisiert zwei reine Sinustöne (880 Hz → 1174,66 Hz) ohne MP3-Abhängigkeit; entsperrt den `AudioContext` im User-Gesture beim Satz-Tap (iOS Safari) und spielt sauber über laufende Musik-Apps hinweg.
 - **Vibration API (`src/services/haptics.ts`):** Kurzes Bestätigungs-Feedback (25 ms) & Pausenende-Muster (`[120, 70, 160]`); stiller No-op auf iOS/Desktop.
 - **Screen Wake Lock API (`src/services/wakeLock.ts`):** Hält das Display während aktiver Workouts wach, fordert den Lock nach Tab-Wechsel (`visibilitychange`) sauber neu an und gibt ihn beim Beenden/Verwerfen frei.

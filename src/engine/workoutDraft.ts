@@ -1,4 +1,10 @@
-import type { ActiveWorkoutExerciseDraft, ActiveWorkoutSetDraft } from '../types/domain';
+import type {
+  ActiveWorkoutExerciseDraft,
+  ActiveWorkoutSetDraft,
+  ActiveWorkoutState,
+  SetLog,
+  WorkoutSession,
+} from '../types/domain';
 
 function reindexSets(sets: ActiveWorkoutSetDraft[]): ActiveWorkoutSetDraft[] {
   const warmups = sets
@@ -101,4 +107,67 @@ const FORGOTTEN_AFTER_MS = 60 * 60_000;
 export function workoutEnd(startedAt: string, lastSetAt: string | undefined, now: string): string {
   if (!lastSetAt || lastSetAt < startedAt || lastSetAt > now) return now;
   return new Date(now).getTime() - new Date(lastSetAt).getTime() > FORGOTTEN_AFTER_MS ? lastSetAt : now;
+}
+
+/**
+ * Opening the app again. The training data decides, not the saved screen:
+ * - A workout that is finished or discarded there is over, whatever the screen says.
+ * - Every set saved there is ticked, every set taken back there is open again. So a set is never
+ *   lost, even if the app was closed in the very moment of the tick.
+ */
+export function resumeWorkout(
+  saved: ActiveWorkoutState,
+  session: WorkoutSession | undefined,
+  logs: readonly SetLog[]
+): ActiveWorkoutState | null {
+  if (session?.completedAt || session?.isDeleted) return null;
+
+  const byId = new Map(logs.map((l) => [l.id, l]));
+  const fromLog = (s: ActiveWorkoutSetDraft, l: SetLog): ActiveWorkoutSetDraft => ({
+    ...s,
+    weightKg: String(l.weightKg),
+    reps: String(l.reps),
+    rir: l.rir,
+    completed: true,
+    setLogId: l.id,
+  });
+
+  const placed = new Set<string>();
+  const exercises = saved.exercises.map((ex) => ({
+    ...ex,
+    sets: ex.sets.map((s) => {
+      const log = s.setLogId ? byId.get(s.setLogId) : undefined;
+      if (!log || log.exerciseId !== ex.exerciseId) return s;
+      placed.add(log.id);
+      return log.isDeleted ? { ...s, completed: false } : fromLog(s, log);
+    }),
+  }));
+
+  for (const log of [...logs].sort((a, b) => a.setIndex - b.setIndex)) {
+    if (log.isDeleted || placed.has(log.id)) continue;
+    const same = exercises.filter((ex) => ex.exerciseId === log.exerciseId);
+    const isFree = (s: ActiveWorkoutSetDraft) => s.setType === log.setType && !s.completed;
+    const ex = same.find((e) => e.sets.some(isFree)) ?? same[0];
+    if (!ex) continue;
+    const slot = ex.sets.find((s) => isFree(s) && s.setIndex === log.setIndex) ?? ex.sets.find(isFree);
+    if (slot) {
+      ex.sets = ex.sets.map((s) => (s === slot ? fromLog(s, log) : s));
+    } else {
+      const added: ActiveWorkoutSetDraft = {
+        id: log.id,
+        setIndex: log.setIndex,
+        setType: log.setType,
+        weightKg: '',
+        reps: '',
+        targetWeightKg: log.weightKg,
+        targetReps: log.reps,
+        targetRir: log.setType === 'warmup' ? 4 : ex.targetRir,
+        previousLabel: log.setType === 'warmup' ? 'Aufwärmen' : 'Zusatzsatz',
+        completed: true,
+        isExtra: true,
+      };
+      ex.sets = reindexSets([...ex.sets, fromLog(added, log)]);
+    }
+  }
+  return { ...saved, exercises };
 }

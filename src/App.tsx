@@ -19,6 +19,7 @@ import {
   snapToDeviceWeight,
 } from './engine/progression';
 import { toLocalDateKey } from './engine/externalLoad';
+import { loadActiveWorkout, saveActiveWorkout } from './db/activeWorkoutRepo';
 import { setExternalForDate } from './db/externalLoadRepo';
 import { evaluateRecoveryStatus } from './engine/recovery';
 import { detectRepeatedSwaps, type PermanentSwapSuggestion } from './engine/swap';
@@ -68,7 +69,6 @@ import type {
   WorkoutSession,
 } from './types/domain';
 
-const ACTIVE_WORKOUT_STORAGE_KEY = 'kilo_active_workout_v1';
 
 interface SummaryPayload {
   sessionId: string;
@@ -102,14 +102,8 @@ export default function App() {
   const [seeded, setSeeded] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>('today');
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [activeWorkout, setActiveWorkout] = useState<ActiveWorkoutState | null>(() => {
-    try {
-      const saved = localStorage.getItem(ACTIVE_WORKOUT_STORAGE_KEY);
-      return saved ? (JSON.parse(saved) as ActiveWorkoutState) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [activeWorkout, setActiveWorkout] = useState<ActiveWorkoutState | null>(null);
+  const [workoutLoaded, setWorkoutLoaded] = useState(false);
   const [summary, setSummary] = useState<SummaryPayload | null>(null);
   // A running workout is left like any app: it is saved and open again on return.
   useBack(!activeWorkout && (Boolean(summary) || settingsOpen || activeTab !== 'today'), () => {
@@ -127,6 +121,10 @@ export default function App() {
     // All data lives on this device only: ask the browser not to clear it when space runs low
     void navigator.storage?.persist?.().catch(() => false);
     void seedDatabaseIfEmpty().then(() => setSeeded(true));
+    void loadActiveWorkout()
+      .then((workout) => workout && setActiveWorkout(workout))
+      .catch(() => undefined)
+      .finally(() => setWorkoutLoaded(true));
   }, []);
 
   const appData = useAppData();
@@ -137,18 +135,10 @@ export default function App() {
     notificationsEnabled: appData.settings?.notificationsEnabled ?? false,
   });
 
-  // Persist active workout draft locally so reload in gym never loses progress
+  // Every change of the running workout is saved at once, so closing the app never loses progress
   useEffect(() => {
-    try {
-      if (activeWorkout) {
-        localStorage.setItem(ACTIVE_WORKOUT_STORAGE_KEY, JSON.stringify(activeWorkout));
-      } else {
-        localStorage.removeItem(ACTIVE_WORKOUT_STORAGE_KEY);
-      }
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [activeWorkout]);
+    if (workoutLoaded) void saveActiveWorkout(activeWorkout).catch(() => undefined);
+  }, [activeWorkout, workoutLoaded]);
 
   // Manage Screen Wake Lock cleanly during active workouts
   useEffect(() => {
@@ -842,13 +832,6 @@ export default function App() {
     await db.transaction('rw', [db.workoutSessions, db.setLogs], async () => {
       await db.workoutSessions.put(finishedSession);
       await db.setLogs.bulkPut(completedLogs);
-      // What was on the screen is what is saved: no set without a place there may count
-      const kept = new Set(completedLogs.map((l) => l.id));
-      for (const l of savedLogs) {
-        if (!l.isDeleted && !kept.has(l.id)) {
-          await db.setLogs.update(l.id, { isDeleted: true, updatedAt: completedAt });
-        }
-      }
     });
 
     const allSessionsWithCurrent = [
@@ -1100,7 +1083,7 @@ export default function App() {
     [appData.settings, appData.activePlanDays, appData.sessions, showUndo]
   );
 
-  if (!seeded || !appData.isReady || !appData.settings) {
+  if (!seeded || !workoutLoaded || !appData.isReady || !appData.settings) {
     return (
       <div className="min-h-dvh bg-ground text-ink-2 flex items-center justify-center ">
         <span className="sr-only">{APP_CONFIG.name} lädt</span>
