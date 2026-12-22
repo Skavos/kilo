@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Layout, type NavTab } from './components/Layout';
-import { UndoBanner, type UndoAction } from './components/UndoBanner';
+import { UNDO_MS, UndoBanner, type UndoAction } from './components/UndoBanner';
 import { APP_CONFIG } from './config/appConfig';
 import { createId, db, nowIso } from './db/database';
 import { seedDatabaseIfEmpty } from './db/seed';
@@ -54,6 +54,7 @@ import { ActiveWorkoutView } from './features/workout/ActiveWorkoutView';
 import { WorkoutSummaryView } from './features/workout/WorkoutSummaryView';
 import { tagStyle } from './design/tags';
 import { useBack } from './hooks/useBack';
+import { useClock } from './hooks/useClock';
 import { useAppData } from './hooks/useAppData';
 import { useRestTimer } from './hooks/useRestTimer';
 import { unlockAudio } from './services/audio';
@@ -129,6 +130,7 @@ export default function App() {
   }, []);
 
   const appData = useAppData();
+  const clock = useClock();
 
   const { timer, start: startTimer, adjust: adjustTimer, skip: skipTimer } = useRestTimer({
     soundEnabled: appData.settings?.soundEnabled ?? true,
@@ -167,7 +169,7 @@ export default function App() {
     });
     undoTimerRef.current = window.setTimeout(() => {
       setUndoAction(null);
-    }, 4000);
+    }, UNDO_MS);
   }, []);
 
   // An undo belongs to the screen it was offered on: it must not reach into the next workout
@@ -213,7 +215,9 @@ export default function App() {
     return labels;
   }, [appData.setLogs, appData.sessionsById, appData.exercisesById]);
 
+  // „clock“ in the lists below: what depends on today is worked out again when the day or hour changes
   const recoveryOverview = useMemo(() => {
+    void clock;
     if (!appData.settings) {
       return { recentHardExternalLoad: false };
     }
@@ -222,15 +226,14 @@ export default function App() {
       settings: appData.settings,
       exercisesById: appData.exercisesById,
     });
-  }, [appData.sessions, appData.settings, appData.exercisesById]);
+  }, [appData.sessions, appData.settings, appData.exercisesById, clock]);
 
-  const weakerExercises = useMemo(
-    () =>
-      [...historicalExerciseIds]
-        .filter((id) => analyzeExerciseTrend(id, appData.setLogs, appData.sessionsById, new Date()).suggestDeload)
-        .flatMap((id) => appData.exercisesById.get(id)?.name ?? []),
-    [historicalExerciseIds, appData.setLogs, appData.sessionsById, appData.exercisesById]
-  );
+  const weakerExercises = useMemo(() => {
+    void clock;
+    return [...historicalExerciseIds]
+      .filter((id) => analyzeExerciseTrend(id, appData.setLogs, appData.sessionsById, new Date()).suggestDeload)
+      .flatMap((id) => appData.exercisesById.get(id)?.name ?? []);
+  }, [historicalExerciseIds, appData.setLogs, appData.sessionsById, appData.exercisesById, clock]);
 
   const buildExerciseDraft = useCallback(
     (
@@ -1194,6 +1197,8 @@ export default function App() {
         />
       ) : activeTab === 'today' ? (
         <TodayView
+          key={clock.slice(0, 10)}
+          clock={clock}
           settings={appData.settings}
           planDays={appData.activePlanDays}
           dayOrder={appData.dayOrder}
@@ -1226,6 +1231,7 @@ export default function App() {
         />
       ) : (
         <ProgressView
+          key={clock.slice(0, 10)}
           exercises={appData.exercises}
           exercisesById={appData.exercisesById}
           sessions={appData.sessions}

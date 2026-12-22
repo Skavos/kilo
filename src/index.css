@@ -161,7 +161,7 @@ input[type='search']::-webkit-search-cancel-button {
 }
 .animate-undo-bar {
   transform-origin: left center;
-  animation: undo-countdown 4s linear forwards;
+  animation: undo-countdown 7s linear forwards;
 }
 
 /* A finished workout is pushed onto the bar of the week, from the outside in */
@@ -213,7 +213,7 @@ input[type='search']::-webkit-search-cancel-button {
   }
   /* The countdown of "Rückgängig" is information, not decoration */
   .animate-undo-bar {
-    animation-duration: 4s !important;
+    animation-duration: 7s !important;
   }
 }
 

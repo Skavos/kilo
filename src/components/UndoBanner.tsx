@@ -4,6 +4,9 @@ export interface UndoAction {
   onUndo: () => void;
 }
 
+/** Long enough to read and reach it, as in the other apps; the bar in index.css runs just as long */
+export const UNDO_MS = 7000;
+
 interface UndoBannerProps {
   action: UndoAction | null;
   /** During a workout the bottom bar changes its height, so the banner sits right above it */

@@ -47,6 +47,8 @@ interface TodayViewProps {
   setLogs: SetLog[];
   /** Names of the exercises that got weaker lately */
   weakerExercises: string[];
+  /** Day and hour (useClock): a class at 17:00 is over in the evening */
+  clock: string;
   onSetDeloadWeek: (week: DeloadWeek | undefined) => void;
   onStartWorkout: (planDay: PlanDay, isDeload: boolean, dateKey?: string) => void;
   onSetExternalOverrideForDate: (dateKey: string, intensity: ExternalIntensity | null) => void;
@@ -84,6 +86,7 @@ export function TodayView({
   onMovePlanDayForWeek,
   onSelectGymProfile,
   onOpenSettings,
+  clock,
 }: TodayViewProps) {
   const [, setHintsClosed] = useState(0);
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
@@ -143,17 +146,16 @@ export function TodayView({
   const openDay: PlanDay | undefined = flexibleDay ?? (done ? undefined : slot.planDay);
   const openDayWeekday = openDay ? week.effectiveWeekdayByPlanDayId.get(openDay.id) : undefined;
 
-  const recovery = useMemo(
-    () =>
-      evaluateRecoveryStatus({
+  const recovery = useMemo(() => {
+    void clock;
+    return evaluateRecoveryStatus({
         sessions,
         settings,
         nextPlanDay: openDay ?? nextDay,
         exercisesById,
         weakerExercises: deloadToday ? [] : weakerExercises,
-      }),
-    [sessions, settings, openDay, nextDay, exercisesById, weakerExercises, deloadToday]
-  );
+      });
+  }, [sessions, settings, openDay, nextDay, exercisesById, weakerExercises, deloadToday, clock]);
   // Pulling forward is only offered when it does not repeat yesterday's muscles
   const findClash = useCallback(
     (planDay: PlanDay | undefined) =>
@@ -186,10 +188,10 @@ export function TodayView({
     [openDay, deload, backAfter, exercisesById, sessions, setLogs, activeGymProfile, planDays]
   );
 
-  const externalQuestion = useMemo(
-    () => getRecentScheduledExternalBanner(sessions, settings),
-    [sessions, settings]
-  );
+  const externalQuestion = useMemo(() => {
+    void clock;
+    return getRecentScheduledExternalBanner(sessions, settings);
+  }, [sessions, settings, clock]);
   // On a rest or BJJ day the day itself already shows the same choices
   const askExternal =
     externalQuestion && isToday && !(externalQuestion.isToday && !done && !openDay)
@@ -692,7 +694,7 @@ function DayHead({
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
       <Plate size={92} sets={sets} done={done} className="shrink-0" />
-      <div className="min-w-[min(11rem,100%)] flex-1">
+      <div className="min-w-[min(9rem,100%)] flex-1">
         <p className="text-[0.9375rem] text-ink-2">{when}</p>
         <h1 className="cast mt-0.5 text-[min(1.5rem,7vw)] leading-[1.1] break-words hyphens-auto">{name}</h1>
         <p className="mt-1.5 text-[0.9375rem] leading-snug text-ink-2">
