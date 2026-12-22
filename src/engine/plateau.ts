@@ -188,7 +188,7 @@ export function analyzeExerciseTrend(
         points,
         latestE1rm: latest.bestE1rm,
         deltaE1rmPct: deltaPct,
-        message: `Seit ${windowSize} Einheiten unverändert. Probiere zwei Sätze mehr pro Woche, andere Wiederholungszahlen oder eine andere Übung.`,
+        message: `Seit ${windowSize} Einheiten gleich. Zwei Sätze mehr pro Woche oder eine andere Übung können helfen.`,
         suggestDeload: false,
       };
     }

@@ -6,6 +6,14 @@ Dieses Dokument protokolliert alle Ausbaustufen (`v1.0` bis `v2.2`) auf Basis re
 
 ## 1. Änderungsprotokoll (Changelog)
 
+### Version 3.0.1: Woche folgt dem Training, Fortschritt ruhiger
+- Behoben: Nach einem alten Tausch zeigte die Woche einen falschen Namen unter der erledigten Scheibe und meldete ein Training als offen.
+- Behoben: Schon das Starten eines Trainings verschob die Woche, auch wenn man es verworfen hat.
+- Ein neu gewählter Wochentag im Plan gilt sofort, auch für die laufende Woche.
+- Fortschritt: weniger Text, ein Knopf weniger, keine Doppelungen.
+
+---
+
 ### Version 3.0: Design „Hantelscheibe“, weniger Funktionen
 - Neues Aussehen, neue Schrift, neue Wörter, Kraftlinien, Wochen im Rückblick. Entferntes und Gründe: [DESIGN.md](DESIGN.md).
 - Behoben: Übungen nur mit Eigengewicht hatten gar keinen Verlauf. Sie zählen jetzt nach Wiederholungen.
