@@ -53,7 +53,7 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
             onClick={() => setShowSecondary((v) => !v)}
             className="btn-text mt-3 min-h-[48px] text-[0.9375rem]"
           >
-            {showSecondary ? 'Kleinere Muskeln ausblenden' : 'Kleinere Muskeln anzeigen'}
+            {showSecondary ? 'Kleinere Muskeln ausblenden' : 'Kleinere Muskeln zeigen'}
           </button>
           {showSecondary && (
             <ul className="mt-1 space-y-4">

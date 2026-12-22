@@ -328,17 +328,6 @@ export function ExerciseCard({
               )}
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              onInteract();
-              onAddSet(id, 'warmup');
-              setMenu('closed');
-            }}
-            className={action}
-          >
-            Aufwärmsatz hinzufügen
-          </button>
           {exercise.isBodyweight && !showWeight && (
             <button
               type="button"
@@ -440,7 +429,7 @@ export function ExerciseCard({
       )}
       {workSets.map(row)}
 
-      <div className="px-4 mt-1">
+      <div className="px-4 mt-1 flex flex-wrap gap-x-6">
         <button
           type="button"
           onClick={() => {
@@ -450,6 +439,16 @@ export function ExerciseCard({
           className="btn-text min-h-[48px] text-[0.9375rem]"
         >
           Noch ein Satz
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onInteract();
+            onAddSet(id, 'warmup');
+          }}
+          className="btn-text min-h-[48px] text-[0.9375rem]"
+        >
+          Aufwärmsatz hinzufügen
         </button>
       </div>
     </section>

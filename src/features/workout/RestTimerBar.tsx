@@ -124,8 +124,8 @@ export function RestTimerBar({
                 <button type="button" onClick={() => onAdjust(15)} aria-label="+15 Sekunden" className={quiet}>
                   +15
                 </button>
-                <button type="button" onClick={onSkip} aria-label="Weiter, Pause beenden" className={quiet}>
-                  Weiter
+                <button type="button" onClick={onSkip} aria-label="Pause überspringen" className={quiet}>
+                  Überspringen
                 </button>
               </div>
             )}

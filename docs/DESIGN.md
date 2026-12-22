@@ -52,6 +52,7 @@ Nach Auffälligkeit, Aufwand, Erwartung und Wert (Wickens). Gleiches sieht gleic
 | Nächster Satz | jeder Satz | die einzige helle Zeile, die einzige mit Schrittknöpfen und dickem farbigem Kreis |
 | Reserve | ab und zu | Leiste unten, vom Abhaken bis zum nächsten Satz, auch nach dem allerletzten. Danach steht sie in der Zeile anstelle von „Vorher“ und lässt sich dort antippen. Die Zeile wird dabei nie höher. |
 | Pause ändern | selten | unterstrichener Text neben der Uhr |
+| Satz, Aufwärmsatz hinzufügen | ab und zu | nebeneinander unter den Sätzen, als unterstrichener Text |
 | Satz löschen | sehr selten | hinter der Satznummer |
 
 - **Eckig = Wert, rund = Haken.** Links steht, welcher Satz es ist, rechts, ob er erledigt ist. Der Haken ist eine Scheibe von vorn:
@@ -60,6 +61,8 @@ Nach Auffälligkeit, Aufwand, Erwartung und Wert (Wickens). Gleiches sieht gleic
   sichtbar. Zuklappen und Scrollen sind eine Bewegung. Gemessen wird erst nach dem Zuklappen (`src/design/focusScroll.ts`),
   sonst scrollt die Seite um die Höhe zu weit, die gerade verschwunden ist.
 - **Innerhalb einer Übung** bewegt sich die Seite nur, wenn der nächste Satz sonst verdeckt wäre.
+
+- **Leeres Training:** Ist nichts abgehakt, heißt der Knopf am Ende „Training verwerfen“. Sonst zählte ein leeres Training in der Woche als erledigt.
 
 ## Weniger Funktionen
 

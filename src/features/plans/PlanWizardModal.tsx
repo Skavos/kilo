@@ -172,7 +172,7 @@ export function PlanWizardModal({
                     <span className="text-[0.875rem] font-medium text-ink-2">
                       {day.defaultWeekday !== undefined && day.defaultWeekday !== null
                         ? DAY_OF_WEEK_LABELS[day.defaultWeekday]
-                        : 'Flexibel'}
+                        : 'flexibel'}
                     </span>
                   </div>
                   <ul className="space-y-1.5">

@@ -367,7 +367,7 @@ export function PlansView({
                         }}
                         className="field w-auto pr-2 font-semibold"
                       >
-                        <option value="flexible">offen</option>
+                        <option value="flexible">flexibel</option>
                         {WEEKDAYS_MON_TO_SUN.map((wd) => (
                           <option key={wd} value={String(wd)}>
                             {DAY_OF_WEEK_LABELS[wd]}

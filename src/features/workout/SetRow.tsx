@@ -46,6 +46,8 @@ export function SetRow({
 }: SetRowProps) {
   const isWarmup = set.setType === 'warmup';
   const setLabel = isWarmup ? `Aufwärmsatz ${set.setIndex}` : `Satz ${set.setIndex}`;
+  // Only a finished working set has a reserve to ask for
+  const asksReserve = set.completed && !isWarmup;
   // Last time's reserve stays in the calculation, but would only be noise here
   const prevMain =
     isWarmup || ['Warm-up', 'Aufwärmen', '—', 'Zusatzsatz'].includes(set.previousLabel)
@@ -70,7 +72,7 @@ export function SetRow({
             onToggleMenu();
           }}
           aria-expanded={isMenuOpen}
-          aria-label={`${setLabel}: Reserve eintragen oder löschen`}
+          aria-label={asksReserve ? `${setLabel}: Reserve eintragen oder löschen` : `${setLabel}: löschen`}
           className="-ml-2 w-11 h-12 flex items-center justify-center"
         >
           <span
@@ -91,7 +93,7 @@ export function SetRow({
         </button>
 
         {/* Before the set: last time. After it: the reserve, because last time is settled then */}
-        {set.completed && !isWarmup ? (
+        {asksReserve ? (
           <button
             type="button"
             onClick={(e) => {
@@ -104,11 +106,11 @@ export function SetRow({
                 ? `${setLabel}: Reserve eintragen`
                 : `${setLabel}: ${reserveLabel(set.rir)} in Reserve, ändern`
             }
-            className={`min-w-0 min-h-[48px] text-left leading-tight whitespace-nowrap tabular-nums ${
-              set.rir === undefined ? 'btn-text text-[min(0.875rem,4.4vw)] !text-ink-2' : 'text-[min(1rem,4.6vw)] font-bold'
+            className={`min-w-0 min-h-[48px] text-left text-[min(0.875rem,4.4vw)] leading-tight tabular-nums ${
+              set.rir === undefined ? 'btn-text !text-ink-2' : 'font-bold'
             }`}
           >
-            {set.rir === undefined ? 'Reserve' : `noch ${reserveLabel(set.rir)}`}
+            {set.rir === undefined ? 'Reserve' : `Reserve ${reserveLabel(set.rir)}`}
           </button>
         ) : (
           <div className="min-w-0 truncate text-[0.875rem] leading-tight text-ink-2 tabular-nums">
@@ -173,7 +175,7 @@ export function SetRow({
 
       {isMenuOpen && (
         <div ref={revealRef} onClick={(e) => e.stopPropagation()} className="mx-4 my-2 py-3 border-y border-line">
-          {!isWarmup && (
+          {asksReserve && (
             <>
               <p className="text-[0.9375rem] text-ink-2">Wie viele Wiederholungen wären noch gegangen?</p>
               <ReserveChoices

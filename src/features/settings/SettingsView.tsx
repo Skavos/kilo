@@ -134,7 +134,7 @@ export function SettingsView({
   };
 
   const externalSummary = !settings.enableExternalLoad
-    ? 'Zum Beispiel BJJ. Aus'
+    ? 'Aus, zum Beispiel für BJJ'
     : [
         settings.externalLoadLabel || 'BJJ',
         settings.plannedExternalSchedule.map((x) => DAY_OF_WEEK_LABELS[x.dayOfWeek]).join(' und '),

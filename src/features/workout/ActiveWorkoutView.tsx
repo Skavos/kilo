@@ -129,6 +129,8 @@ export function ActiveWorkoutView({
   const totalWorkSets = allWorkSets.length;
   const doneWorkSets = allWorkSets.filter((s) => s.completed).length;
   const remainingWorkSets = Math.max(0, totalWorkSets - doneWorkSets);
+  // Nothing ticked: an empty workout must not count as done in the week
+  const anyDone = workout.exercises.some((ex) => ex.sets.some((s) => s.completed));
   const allWorkSetsDone = totalWorkSets > 0 && remainingWorkSets === 0;
 
   // SEEV focus: determine the single active exercise so its next open working set gets high salience.
@@ -447,12 +449,12 @@ export function ActiveWorkoutView({
           {!allWorkSetsDone && (
             <button
               type="button"
-              onClick={onFinishWorkout}
+              onClick={anyDone ? onFinishWorkout : onDiscardWorkout}
               className="w-full min-h-[60px] px-4 py-2 rounded-[3px] text-left flex flex-wrap items-center justify-between gap-x-4 btn-secondary font-semibold"
             >
-              <span>{doneWorkSets > 0 ? 'Training abschließen' : 'Ohne Sätze beenden'}</span>
+              <span>{anyDone ? 'Training abschließen' : 'Training verwerfen'}</span>
               {/* Say what finishing now means instead of asking again afterwards */}
-              {doneWorkSets > 0 && (
+              {anyDone && remainingWorkSets > 0 && (
                 <span className="text-[0.9375rem] font-medium text-ink-2 tabular-nums">
                   {remainingWorkSets === 1 ? '1 Satz offen' : `${remainingWorkSets} Sätze offen`}
                 </span>
