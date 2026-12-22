@@ -294,7 +294,6 @@ export default function App() {
         targetReps: s.reps,
         targetRir: s.targetRir,
         previousLabel: s.previousLabel,
-        reason: s.reason,
         completed: false,
       }));
 

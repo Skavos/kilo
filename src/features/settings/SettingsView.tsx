@@ -105,7 +105,7 @@ export function SettingsView({
   const handleExportJson = async () => {
     const json = await exportDatabaseAsJson();
     downloadTextFile(
-      `kilo-backup-${todayStr}.json`,
+      `kilo-sicherung-${todayStr}.json`,
       json,
       'application/json;charset=utf-8'
     );

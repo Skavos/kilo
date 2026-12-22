@@ -16,3 +16,12 @@ export function removeSetFromDraft(
 ): ActiveWorkoutSetDraft[] {
   return reindexSets(sets.filter((s) => s.id !== setId));
 }
+
+/**
+ * The set that is next: in order, warm-ups first. Once a working set is done, warm-ups that are
+ * still open were left out on purpose and no longer come up.
+ */
+export function nextOpenSet(sets: ActiveWorkoutSetDraft[]): ActiveWorkoutSetDraft | undefined {
+  const pastWarmup = sets.some((s) => s.setType === 'work' && s.completed);
+  return sets.find((s) => !s.completed && (!pastWarmup || s.setType === 'work'));
+}

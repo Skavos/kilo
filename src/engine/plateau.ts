@@ -210,8 +210,8 @@ export interface SilverLiningHighlight {
 }
 
 /**
- * Peak-End Rule: always highlights at least one honest, data-driven positive signal
- * at the end of a workout.
+ * Peak-End Rule: what really stood out in this workout. Empty when nothing did – the summary
+ * already says that it is done and how many sets it had.
  */
 export function generateSilverLinings(params: {
   session: WorkoutSession;
@@ -230,7 +230,7 @@ export function generateSilverLinings(params: {
   if (session.isDeload) {
     highlights.push({
       headline: 'Entlastung geschafft',
-      detail: `${workLogs.length} Sätze mit weniger Gewicht. Gut für die Erholung.`,
+      detail: `${workLogs.length} ${workLogs.length === 1 ? 'Satz' : 'Sätze'} mit weniger Gewicht. Gut für die Erholung.`,
     });
   }
 
@@ -319,14 +319,6 @@ export function generateSilverLinings(params: {
       });
       break;
     }
-  }
-
-  // Guaranteed honest fallback
-  if (highlights.length === 0) {
-    highlights.push({
-      headline: 'Einheit abgeschlossen',
-      detail: `${workLogs.length} Arbeitssätze gespeichert.`,
-    });
   }
 
   return highlights.slice(0, 3);

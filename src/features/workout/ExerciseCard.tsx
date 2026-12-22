@@ -3,6 +3,7 @@ import { ChevronUp, MoreHorizontal } from 'lucide-react';
 import { BarPlate } from '../../design/BarPlate';
 import { formatKgDe, resolveDeviceWeightSpec, stepWeightKg } from '../../engine/progression';
 import { findSwapCandidates } from '../../engine/swap';
+import { nextOpenSet } from '../../engine/workoutDraft';
 import type {
   ActiveWorkoutExerciseDraft,
   ActiveWorkoutSetDraft,
@@ -87,8 +88,8 @@ export function ExerciseCard({
   const showWeight =
     !exercise.isBodyweight || addWeight || draft.sets.some((s) => parseWeight(s.weightKg) > 0);
 
-  // Exactly ONE focus set: the first open set (open warm-ups are never skipped)
-  const focusSetId = isCurrentExercise ? draft.sets.find((s) => !s.completed)?.id ?? null : null;
+  // Exactly ONE focus set: same rule as the big button (nextOpenSet)
+  const focusSetId = isCurrentExercise ? nextOpenSet(draft.sets)?.id ?? null : null;
 
   // Real device steps for kg, one repetition for reps
   const weightSpec = resolveDeviceWeightSpec(exercise, gymProfile);

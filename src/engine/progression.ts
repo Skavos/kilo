@@ -17,7 +17,6 @@ export interface SetTargetSuggestion {
   reps: number;
   targetRir: number;
   previousLabel: string;
-  reason: string;
 }
 
 export interface ExerciseProgressionPlan {
@@ -273,9 +272,6 @@ export function buildExerciseProgression(params: {
       reps: planExercise.repMin,
       targetRir: effectiveTargetRir,
       previousLabel: '—',
-      reason: isDeload
-        ? 'Entlastung: halbe Sätze, −10 % Gewicht, +2 RIR.'
-        : `Start nach Plan (${planExercise.repMin}–${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir}).`,
     }));
 
     return {
@@ -304,7 +300,6 @@ export function buildExerciseProgression(params: {
       reps: deloadReps,
       targetRir: effectiveTargetRir,
       previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-      reason: `Entlastung: −50 % Sätze, −10 % Gewicht (${formatKgDe(deloadWeight)} kg) · RIR ${effectiveTargetRir}.`,
     }));
 
     return {
@@ -326,11 +321,6 @@ export function buildExerciseProgression(params: {
       const nextReps = hitTop
         ? prev.reps + 1
         : Math.min(planExercise.repMax, prev.reps + inc);
-      const reason = hitTop
-        ? `Eigengewicht-Steigerung: Obergrenze (${planExercise.repMax} Wdh. · RIR ${prevRir}) erreicht → +1 Wdh. (oder Zusatzlast optional).`
-        : nextReps > prev.reps
-          ? `Eigengewicht-Steigerung: +${nextReps - prev.reps} Wdh. gegenüber letzter Einheit (${prev.reps} Wdh.${prev.rir !== undefined ? ` · RIR ${prev.rir}` : ''}).`
-          : `Wiederholungen stabil halten (${prev.reps} Wdh.), bis Ziel-RIR ${planExercise.targetRir} erreicht ist.`;
 
       return {
         setIndex: idx + 1,
@@ -338,7 +328,6 @@ export function buildExerciseProgression(params: {
         reps: nextReps,
         targetRir: planExercise.targetRir,
         previousLabel: formatPrevSet(sortedLastLogs[idx], true),
-        reason,
       };
     });
 
@@ -375,7 +364,6 @@ export function buildExerciseProgression(params: {
             reps: nextReps,
             targetRir: planExercise.targetRir,
             previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-            reason: limitMsg,
           }));
           return {
             sets,
@@ -399,7 +387,6 @@ export function buildExerciseProgression(params: {
           reps: pivotReps,
           targetRir: planExercise.targetRir,
           previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-          reason: `Sprung auf ${formatKgDe(nextUp)} kg (+${jumpPct} %) überschreitet 12 % → +1 Wdh. bei ${formatKgDe(refWeight)} kg.`,
         }));
 
         return {
@@ -414,7 +401,6 @@ export function buildExerciseProgression(params: {
         reps: planExercise.repMin,
         targetRir: planExercise.targetRir,
         previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-        reason: `${formatKgDe(nextUp)} kg vorgeschlagen, weil alle ${targetSets} Sätze zuletzt mit ≥ ${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir} geschafft wurden.`,
       }));
 
       return {
@@ -443,7 +429,6 @@ export function buildExerciseProgression(params: {
         reps: targetReps,
         targetRir: planExercise.targetRir,
         previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
-        reason: `Gewicht bei ${formatKgDe(holdWeight)} kg halten, bis alle ${targetSets} Sätze ${planExercise.repMax} Wdh. · RIR ${planExercise.targetRir} erreichen.`,
       };
     });
 
@@ -467,7 +452,6 @@ export function buildExerciseProgression(params: {
 
       if (maxWeight !== undefined && rawNextUp > maxWeight + 1e-6 && prev.weightKg >= maxWeight - 1e-6) {
         hitEquipmentLimit = true;
-        const limitMsg = formatEquipmentLimitMessage(maxWeight);
         shortReasons.push(`Satz ${idx + 1}: eine Wiederholung mehr`);
         return {
           setIndex: idx + 1,
@@ -475,7 +459,6 @@ export function buildExerciseProgression(params: {
           reps: prev.reps + 1,
           targetRir: planExercise.targetRir,
           previousLabel,
-          reason: limitMsg,
         };
       }
 
@@ -491,7 +474,6 @@ export function buildExerciseProgression(params: {
           reps: pivotReps,
           targetRir: planExercise.targetRir,
           previousLabel,
-          reason: `Satz ${idx + 1}: Nächster Schritt (${formatKgDe(nextUp)} kg, +${jumpPct} %) > 12 % → ${pivotReps} Wdh.`,
         };
       }
       shortReasons.push(`Satz ${idx + 1}: ${formatKgDe(nextUp)} kg statt ${formatKgDe(prev.weightKg)} kg, weil ${prev.reps} Wiederholungen geklappt haben`);
@@ -501,7 +483,6 @@ export function buildExerciseProgression(params: {
         reps: planExercise.repMin,
         targetRir: planExercise.targetRir,
         previousLabel,
-        reason: `Satz ${idx + 1}: ${formatKgDe(nextUp)} kg vorgeschlagen, weil letztes Mal ${prev.reps} Wdh.${prev.rir !== undefined ? ` · RIR ${prev.rir}` : ''} erreicht wurden.`,
       };
     }
 
@@ -514,7 +495,6 @@ export function buildExerciseProgression(params: {
         reps: planExercise.repMin,
         targetRir: planExercise.targetRir,
         previousLabel,
-        reason: `Satz ${idx + 1}: Unter ${planExercise.repMin} Wdh. gefallen (${prev.reps}) → um eine Gerätestufe auf ${formatKgDe(nextDown)} kg reduziert.`,
       };
     }
 
@@ -530,7 +510,6 @@ export function buildExerciseProgression(params: {
       reps: nextReps,
       targetRir: planExercise.targetRir,
       previousLabel,
-      reason: `Satz ${idx + 1}: Gewicht halten (${formatKgDe(holdWeight)} kg), Ziel ${nextReps} Wdh. · RIR ${planExercise.targetRir}.`,
     };
   };
 
@@ -552,7 +531,6 @@ export function buildExerciseProgression(params: {
           reps: Math.min(Math.max(prev.reps, planExercise.repMin), planExercise.repMax),
           targetRir: planExercise.targetRir,
           previousLabel,
-          reason: `Satz ${idx + 1}: Letztes Mal RIR ${prev.rir} (Ziel ${planExercise.targetRir}) → ${formatKgDe(snapped)} kg.`,
         };
       }
       return ddpSet(prev, idx);
@@ -569,7 +547,6 @@ export function buildExerciseProgression(params: {
         reps: Math.min(Math.max(prev.reps, planExercise.repMin), planExercise.repMax),
         targetRir: planExercise.targetRir,
         previousLabel,
-        reason: `Satz ${idx + 1}: Letztes Mal RIR ${prev.rir} (Ziel ${planExercise.targetRir}) → leichter auf ${formatKgDe(lighter)} kg.`,
       };
     }
     // One RIR below target and no smaller step: hold weight and reps
@@ -579,7 +556,6 @@ export function buildExerciseProgression(params: {
       reps: Math.min(Math.max(prev.reps, planExercise.repMin), planExercise.repMax),
       targetRir: planExercise.targetRir,
       previousLabel,
-      reason: `Satz ${idx + 1}: Letztes Mal RIR ${prev.rir} (Ziel ${planExercise.targetRir}) → Gewicht und Wdh. halten.`,
     };
   };
 

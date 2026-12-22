@@ -10,8 +10,6 @@ Alle Daten liegen lokal in der **IndexedDB** des Geräts (Single Source of Truth
 
 - **[docs/DESIGN.md](docs/DESIGN.md)**: Design „Hantelscheibe“, Wörter, was entfernt wurde und warum, Quellen. Maßgeblich seit v3.0.
 - [docs/ARCHITECTURE_AND_ENGINES.md](docs/ARCHITECTURE_AND_ENGINES.md): Datenmodell und Berechnungen.
-- [docs/PSYCHOLOGY_AND_UX_DESIGN.md](docs/PSYCHOLOGY_AND_UX_DESIGN.md), [docs/UX_EVALUATION.md](docs/UX_EVALUATION.md): psychologische Grundlagen und frühere Prüfung.
-- [docs/CHANGELOG_AND_EVALUATION.md](docs/CHANGELOG_AND_EVALUATION.md): alle Versionen.
 
 ---
 

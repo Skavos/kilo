@@ -396,7 +396,7 @@ export async function restoreDatabaseFromJson(jsonText: string): Promise<void> {
     !Array.isArray(parsed.plans) ||
     !Array.isArray(parsed.planDays)
   ) {
-    throw new Error('Ungültiges Backup-Format: Erforderliche Tabellen fehlen.');
+    throw new Error('Ungültige Sicherung: Erforderliche Tabellen fehlen.');
   }
 
   await db.transaction(

@@ -192,7 +192,6 @@ export interface ActiveWorkoutSetDraft {
   targetReps: number;
   targetRir: number;
   previousLabel: string;
-  reason?: string;
   rir?: number;
   sessionNote?: string;
   completed: boolean;

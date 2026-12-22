@@ -94,14 +94,16 @@ export function WorkoutSummaryView({
         <h1 className="cast mt-4 text-[min(1.875rem,8.6vw)] leading-[1.1] break-words hyphens-auto">{planDayName}</h1>
 
         {/* What stood out today. Always true, never invented */}
-        <section aria-label="Das war gut" className="mt-4 divide-y divide-line border-y border-line">
-          {highlights.map((item, idx) => (
-            <div key={`${item.headline}-${idx}`} className="py-3">
-              <p className="text-[1.0625rem] font-bold leading-snug">{item.headline}</p>
-              <p className="mt-0.5 text-[0.9375rem] leading-snug text-ink-2">{item.detail}</p>
-            </div>
-          ))}
-        </section>
+        {highlights.length > 0 && (
+          <section aria-label="Das war gut" className="mt-4 divide-y divide-line border-y border-line">
+            {highlights.map((item, idx) => (
+              <div key={`${item.headline}-${idx}`} className="py-3">
+                <p className="text-[1.0625rem] font-bold leading-snug">{item.headline}</p>
+                <p className="mt-0.5 text-[0.9375rem] leading-snug text-ink-2">{item.detail}</p>
+              </div>
+            ))}
+          </section>
+        )}
 
         {/* Today's plate slides onto the bar of the week */}
         <section aria-label="Deine Woche" className="mt-6">

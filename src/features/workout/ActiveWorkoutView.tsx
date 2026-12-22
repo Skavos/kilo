@@ -6,6 +6,7 @@ import { tagStyle } from '../../design/tags';
 import { formatDayLabelDe } from '../../engine/externalLoad';
 import { formatKgDe } from '../../engine/progression';
 import { evaluatePullForwardOptions } from '../../engine/swap';
+import { nextOpenSet } from '../../engine/workoutDraft';
 import { ExerciseCard } from './ExerciseCard';
 import { RestTimerBar, type FocusSetInfo, type ReservePromptInfo } from './RestTimerBar';
 import type { RestTimerState } from '../../hooks/useRestTimer';
@@ -115,8 +116,8 @@ export function ActiveWorkoutView({
   const allWorkSetsDone = totalWorkSets > 0 && remainingWorkSets === 0;
 
   // SEEV focus: determine the single active exercise so its next open working set gets high salience.
-  // Open warm-ups count (never skipped) – until all working sets are done: then the exercise is
-  // finished (and collapsed), a forgotten warm-up must not hold the focus in a hidden row.
+  // Once all working sets are done the exercise is finished (and collapsed): a forgotten warm-up
+  // must not hold the focus in a hidden row. Which set is next: nextOpenSet.
   const hasOpenWork = (ex: ActiveWorkoutState['exercises'][number]) => {
     const work = ex.sets.filter((s) => s.setType === 'work');
     if (work.length > 0 && work.every((s) => s.completed)) return false;
@@ -135,7 +136,7 @@ export function ActiveWorkoutView({
   // The one set the big bottom button completes (same as the highlighted row)
   const activeDraft = workout.exercises.find((e) => e.planDayExerciseId === activeExerciseId);
   const activeMeta = activeDraft ? exercisesById.get(activeDraft.exerciseId) : undefined;
-  const focusSetDraft = activeDraft?.sets.find((s) => !s.completed);
+  const focusSetDraft = activeDraft ? nextOpenSet(activeDraft.sets) : undefined;
   let focusSet: FocusSetInfo | null = null;
   if (activeDraft && activeMeta && focusSetDraft) {
     const kg = parseFloat(focusSetDraft.weightKg.replace(',', '.')) || 0;
