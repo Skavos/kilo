@@ -8,7 +8,7 @@ Dieses Dokument gilt für Aussehen, Wörter und Funktionsumfang. Wo ältere Doku
 Jeder Trainingstag ist eine Hantelscheibe, die Woche ist die Stange.
 
 - **Geplant** = Eisen mit farbigem Rand. **Erledigt** = volle Farbe. **Offen** = dünner Stahlrand, nie rot markiert.
-- Der Rand der großen Scheibe hat so viele Kerben wie der Tag Sätze. Die Zahl steht einmal darauf; Übungen und Minuten stehen daneben.
+- Der Rand der Scheibe hat so viele Kerben wie der Tag Sätze. Groß und mit Zahl steht sie nur auf dem Abschluss, dort ist sie der Lohn.
 - Nach dem Training schiebt sich die Scheibe auf die Stange der Woche.
 - Dieselbe Farbe begleitet den Tag überall: Woche, Training, Plan, Fortschritt.
 
@@ -26,6 +26,16 @@ farbigen Rand tragen. In Kilo steht die Farbe für den Tag, nicht für ein Gewic
 | Auswahl | Kreide gefüllt = gewählt, Umriss = nicht gewählt. Schalter folgen derselben Regel. |
 | Ecken, Flächen | 3 px, keine Schatten, keine Karten, Trennung durch Linien und Abstand |
 | Größen | Text mindestens 13 px, Ziele mindestens 44 px, meist 48 px und mehr |
+
+## „Heute“ (SEEV und CRAP, auf Wunsch entschlackt)
+
+Eine Frage: Was trainiere ich, und los. Von oben nach unten: die Woche, der Tag mit Scheibe, **ein** Knopf, zwei Nebenwege.
+
+- **Wert und Erwartung:** Der Startknopf steht immer an derselben Stelle. Ein Hinweis steht darunter und schiebt ihn nie weg, höchstens einer auf einmal.
+- **Aufwand:** „Übungen“ zeigt alles zum Training, auch welches Gewicht steigt. „Anpassen“ enthält Verschieben und Entlastung, beides selten.
+- **Nähe und Ausrichtung:** Tag, Name, Umfang und Dauer sind ein Block neben der Scheibe, eine linke Kante.
+- **Wiederholung:** „Als Nächstes“ sieht genauso aus, nur kleiner und mit Umriss statt Fläche.
+- **Weg sind:** die große Scheibe mit doppelter Zahl, der Satz über steigende Gewichte, drei Nebenknöpfe, Sätze, die nur die Woche wiederholten.
 
 ## Kraftlinien (Fortschritt, Kraft)
 
@@ -109,8 +119,8 @@ Keine Pfeile, Punkte oder Haken als Satzzeichen. Hinweise höchstens ein, zwei Z
 
 Ein Knopf tut nur, was darauf steht. Ändert sich noch etwas mit, steht es am Knopf, daneben oder in der Rückmeldung.
 
-- **Entlastung** heißt überall so und steht an einer Stelle, unter dem Startknopf: „Aus“, „Nur jetzt“ oder „7 Tage“. Solange die
-  sieben Tage laufen, steht das Ende mit „Beenden“ unter der Woche, auch an Ruhetagen. Von selbst schaltet Kilo sie nie ein. Vorgeschlagen wird sie erst,
+- **Entlastung** heißt überall so und steht an einer Stelle, unter „Anpassen“: „Aus“, „Nur jetzt“ oder „7 Tage“. Solange die
+  sieben Tage laufen, steht das Ende bei jedem Training. Von selbst schaltet Kilo sie nie ein. Vorgeschlagen wird sie erst,
   wenn mindestens zwei Übungen gleichzeitig nachlassen; ob sie den Muskelaufbau verbessert, ist nicht belegt, in
   [Coleman u. a. 2024](https://peerj.com/articles/16777) tat sie es nicht. Deshalb „kann beim Erholen helfen“.
 - **Anderes Gewicht als letztes Mal:** Der Grund steht direkt bei der Übung, nicht mehr hinter „…“. Sonst bleibt er im Menü.

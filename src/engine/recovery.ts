@@ -13,8 +13,6 @@ export interface RecoveryNudge {
   detail: string;
   /** Offers a deload week next to the hint */
   offersDeloadWeek?: boolean;
-  /** Offers to move the workout to another day */
-  offersMove?: boolean;
   /** So long it stays away once closed */
   quietDays: number;
 }
@@ -170,8 +168,7 @@ export function evaluateRecoveryStatus(params: {
         id: `leg-before-ext-${upcomingSlot.dayOfWeek}`,
         title: `${settings.externalLoadLabel} ist ${isToday ? 'heute' : 'morgen'} um ${hour}:${String(minute).padStart(2, '0')}`,
         detail:
-          'Schwere Beinübungen davor machen müde.',
-        offersMove: true,
+          'Schwere Beinübungen davor machen müde. Unter „Anpassen“ kannst du verschieben.',
         quietDays: 28,
       });
     }

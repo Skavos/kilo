@@ -562,18 +562,18 @@ export function computeCompletedDayStats(params: {
 
   let motivationLine: string;
   if (session.isDeload) {
-    motivationLine = 'Mit Entlastung.';
+    motivationLine = '';
   } else if (bestPrExercise) {
     motivationLine = `Neuer Bestwert: ${bestPrExercise}.`;
   } else if (weeklyGymDone >= weeklyGymTarget) {
-    motivationLine = `Wochenziel erreicht: ${weeklyGymDone} von ${weeklyGymTarget} Trainings.`;
+    motivationLine = 'Wochenziel erreicht.';
   } else if (progressedCount > 0) {
     motivationLine =
       progressedCount === 1
         ? '1 Übung gesteigert.'
         : `${progressedCount} Übungen gesteigert.`;
   } else {
-    motivationLine = `${weeklyGymDone} von ${weeklyGymTarget} Trainings diese Woche.`;
+    motivationLine = ''; // the week above already says it
   }
 
   return {

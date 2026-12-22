@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/database';
 import { isBackupDue } from '../../engine/backupHint';
@@ -19,22 +20,21 @@ export function BackupHint({ completedSessions }: { completedSessions: number })
   if (!settings || !isBackupDue({ ...settings, completedSessions })) return null;
 
   return (
-    <div className="mt-5 pl-3 border-l-[3px] border-ink">
-      <p className="text-[0.9375rem] leading-snug text-ink-2">
-        {settings.lastBackupAt ? 'Letzte Sicherung vor über einem Monat.' : 'Deine Trainings liegen nur auf diesem Handy.'}
-      </p>
-      <div className="flex flex-wrap gap-x-6 text-[0.9375rem]">
+    <div className="mt-4 pt-3 border-t border-line flex items-start justify-between gap-2">
+      <div className="min-w-0 text-[0.9375rem] leading-snug text-ink-2">
+        <p>{settings.lastBackupAt ? 'Letzte Sicherung vor über einem Monat.' : 'Deine Trainings liegen nur auf diesem Handy.'}</p>
         <a href="/Tresor/" target="_blank" rel="noopener" className="btn-text min-h-[48px] inline-flex items-center">
           Alles sichern
         </a>
-        <button
-          type="button"
-          onClick={() => void db.settings.update('default', { backupSnoozedAt: new Date().toISOString() })}
-          className="btn-text min-h-[48px]"
-        >
-          Hinweis ausblenden
-        </button>
       </div>
+      <button
+          type="button"
+          aria-label="Hinweis ausblenden"
+          onClick={() => void db.settings.update('default', { backupSnoozedAt: new Date().toISOString() })}
+          className="w-12 h-12 -mt-3 -mr-3 shrink-0 flex items-center justify-center text-ink-2"
+        >
+          <X className="w-5 h-5" />
+        </button>
     </div>
   );
 }
