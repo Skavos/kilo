@@ -78,7 +78,7 @@ function Muscle({ item, zone = false }: { item: MuscleVolumeSummary; zone?: bool
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="min-w-0">{item.muscle}</span>
         <span className="shrink-0 tabular-nums">
-          {note && <span className="text-[0.9375rem] text-ink-2">{note} </span>}
+          {note && <span className="sr-only">{note} </span>}
           <strong className="font-bold">{item.sets.toFixed(1).replace('.', ',').replace(',0', '')}</strong>
           <span className="sr-only"> Sätze</span>
         </span>

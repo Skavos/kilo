@@ -277,7 +277,11 @@ export function PlansView({
     day: PlanDay,
     defaultWeekday: number | null
   ) => {
-    await db.planDays.update(day.id, { defaultWeekday, updatedAt: nowIso() });
+    await db.transaction('rw', [db.planDays, db.settings], async () => {
+      await db.planDays.update(day.id, { defaultWeekday, updatedAt: nowIso() });
+      // The weekday just chosen counts right away: older moves of this week no longer apply
+      await db.settings.update('default', { weekScheduleOverrides: undefined, updatedAt: nowIso() });
+    });
   };
 
   const editField = (day: PlanDay, pe: PlanDayExercise, patch: Partial<PlanDayExercise>) =>

@@ -30,10 +30,17 @@ farbigen Rand tragen. In Kilo steht die Farbe für den Tag, nicht für ein Gewic
 ## Kraftlinien (Fortschritt, Kraft)
 
 Gewicht nach oben, Wiederholungen nach rechts. Jede Linie verbindet Sätze, für die man etwa gleich stark sein muss.
+Darunter steht eine Zeile Legende (zuletzt, nächster Satz), keine Erklärung. Ein Zuwachs wird erst ab zwei Wochen
+Abstand behauptet, vorher ist es meist nur das Finden des richtigen Gewichts.
 So sieht man, dass 140 kg × 12 mehr ist als 145 kg × 9, was eine reine Gewichtskurve nicht zeigt.
 Die Fläche zwischen erster und heutiger Linie ist der Zuwachs, der gestrichelte Kreis der nächste geplante Satz.
 Berechnung: `src/engine/strengthMap.ts`. Die Linien sind Schätzungen, der Zusammenhang schwankt von Mensch zu Mensch
 und von Übung zu Übung ([Nuzzo u. a. 2024](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10933212/)).
+
+## Die Woche folgt dem Training
+
+Was trainiert wurde, zählt vor dem, was geplant war (`resolveWeekPlacement`). Wer einen Tag vorzieht, macht den geplanten Tag frei.
+Wer zwei Tage vertauscht, sieht sie vertauscht. „Offen“ ist nur, was diese Woche wirklich fehlt.
 
 ## Weniger Funktionen
 
@@ -49,6 +56,7 @@ Mehr Funktionen wirken beim Aussuchen gut und stören beim Benutzen
 | Satz zwischen Aufwärm- und Arbeitssatz umschalten | Aufwärmsätze werden direkt hinzugefügt |
 | Hinweis „Gewicht senken?“ mitten im Satz | dieselbe Information steuert schon das nächste Training |
 | Reihenfolge-Vorschlag im Plan | der Plan-Assistent sortiert bereits, einzelne Übungen lassen sich schieben |
+| Tabelle „Das schaffst du etwa“ und Erklärtexte im Fortschritt | stand schon in den Kraftlinien, machte den Bildschirm voll |
 | Reserve vom letzten Mal in der Spalte „Vorher“ | zählt in der Berechnung weiter, stört aber beim Training |
 
 Verschoben: „Studios“ steht in den Einstellungen. Bildschirm anlassen auch.

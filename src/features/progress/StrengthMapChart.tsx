@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { formatDayLabelDe } from '../../engine/externalLoad';
 import { formatE1rmDe, formatKgDe } from '../../engine/progression';
 import { MAP_RESERVE, type StrengthMap } from '../../engine/strengthMap';
 
@@ -7,20 +6,22 @@ interface StrengthMapChartProps {
   map: StrengthMap;
   /** Next planned set, already normalised to the reserve of the map */
   target?: { reps: number; weightKg: number };
+  /** Repetitions of that set as the plan names them */
+  targetReps?: number;
 }
 
 const W = 360;
-const H = 300;
+const H = 312;
 const L = 38;
 const R = 40;
-const T = 14;
+const T = 30;
 const B = 34;
 
 /**
  * Contour map of strength. Every line joins all combinations of weight and repetitions that
  * need the same strength, like contour lines on a hiking map. Training means climbing.
  */
-export function StrengthMapChart({ map, target }: StrengthMapChartProps) {
+export function StrengthMapChart({ map, target, targetReps }: StrengthMapChartProps) {
   const { points, repsDomain, weightDomain, levels, weightTicks, repTicks, first, latest } = map;
   const [picked, setPicked] = useState<string | null>(null);
   const shown = points.find((p) => p.sessionId === picked) ?? latest;
@@ -106,11 +107,22 @@ export function StrengthMapChart({ map, target }: StrengthMapChartProps) {
               {formatKgDe(t)}
             </text>
           ))}
-          {repTicks.map((t) => (
+          {repTicks.filter((t) => t < r1).map((t) => (
             <text key={t} x={x(t)} y={bottom + 18} textAnchor="middle">
               {t}
             </text>
           ))}
+        </g>
+        <g fontSize="13" fill="var(--color-ink-2)">
+          <text x={L} y={14} textAnchor="middle">
+            kg
+          </text>
+          <text x={W - R} y={bottom + 18} textAnchor="middle">
+            Wdh.
+          </text>
+          <text x={W} y={14} textAnchor="end">
+            Maximum
+          </text>
         </g>
         <path d={`M${L} ${bottom}H${W - R}M${L} ${top}V${bottom}`} stroke="var(--color-steel)" strokeWidth="1.5" fill="none" />
 
@@ -172,17 +184,31 @@ export function StrengthMapChart({ map, target }: StrengthMapChartProps) {
           />
         ))}
       </svg>
-      <div className="flex justify-between gap-3 text-[0.875rem] text-ink-2 -mt-1">
-        <span>Gewicht in kg nach oben</span>
-        <span>Wiederholungen nach rechts</span>
-      </div>
-      <figcaption className="mt-3 text-[0.9375rem] tabular-nums">
-        <span className="text-ink-2">{formatDayLabelDe(new Date(shown.dateUtc))} </span>
-        <strong className="font-bold">
-          {formatKgDe(shown.weightKg)} kg × {Math.round(shown.reps)}
-        </strong>
-        <span className="text-ink-2">, geschätztes Maximum {formatE1rmDe(shown.max)} kg</span>
+      {/* Legend and reading of the tapped point in one line, instead of an explanation */}
+      <figcaption className="mt-2 flex flex-wrap justify-between gap-x-5 gap-y-2 text-[0.9375rem] tabular-nums">
+        <span className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={`w-3.5 h-3.5 rounded-[50%] border-2 border-ink ${shown === latest ? 'bg-tag' : ''}`}
+          />
+          <span className="text-ink-2">{shown === latest ? 'Zuletzt' : shortDate(shown.dateUtc)}</span>
+          <strong className="font-bold">
+            {formatKgDe(shown.weightKg)} × {Math.round(shown.reps)}
+          </strong>
+        </span>
+        {target && (
+          <span className="flex items-center gap-2">
+            <span aria-hidden="true" className="w-3.5 h-3.5 rounded-[50%] border-2 border-dashed border-ink" />
+            <span className="text-ink-2">Nächster Satz</span>
+            <strong className="font-bold">
+              {formatKgDe(target.weightKg)} × {targetReps ?? Math.round(target.reps)}
+            </strong>
+          </span>
+        )}
       </figcaption>
     </figure>
   );
 }
+
+const shortDate = (iso: string) =>
+  new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' }).format(new Date(iso));

@@ -668,6 +668,7 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
       planDayId: 'd-uk1',
       targetWeekday: 3,
       planDays: days,
+      sessions: [monDone],
       settings,
       now: wed,
     });
@@ -836,6 +837,79 @@ describe('Regression: Wochenstreifen, Plan-Assistent & Anlaufphase', () => {
       now: wednesday,
     });
     expect(sched5.missedPlanDaySlots.map((x) => x.planDay?.id)).toEqual(['d-ok1']);
+  });
+
+  it('weekSchedule: the week follows what was really trained', () => {
+    const day = (id: string, name: string, orderIndex: number, defaultWeekday: number): PlanDay => ({
+      id, planId: 'p', name, orderIndex, defaultWeekday, exercises: [], updatedAt: '', isDeleted: false,
+    });
+    const days = [
+      day('ok1', 'Oberkörper 1', 0, 1),
+      day('uk1', 'Unterkörper 1', 1, 3),
+      day('uk2', 'Unterkörper 2', 2, 6),
+      day('ok2', 'Oberkörper 2', 3, 5),
+    ];
+    const settings: AppSettings = {
+      ...baseSettings(),
+      enableExternalLoad: true,
+      plannedExternalSchedule: [
+        { dayOfWeek: 4, timeLabel: '17:00–19:00' },
+        { dayOfWeek: 0, timeLabel: '12:00–14:00' },
+      ],
+    };
+    const at = (d: number, h = 18) => new Date(2026, 3, d, h, 0, 0); // 6 = Mo
+    const show = (sessions: WorkoutSession[], now: Date, s = settings) => {
+      const w = buildWeekSchedule({ planDays: days, sessions, settings: s, now });
+      return {
+        week: w.slots.map((x) => x.shortLabel).join(' | '),
+        missed: w.missedPlanDaySlots.map((x) => x.planDay?.id),
+        next: `${w.nextRecommendedPlanDay?.id} ${w.nextRecommendedWeekday}`,
+        flexible: w.flexiblePlanDays.map((d) => d.id),
+      };
+    };
+    const okMon = gymSession('a', at(6), { planDayId: 'ok1', planDayName: 'Oberkörper 1' });
+
+    // Reported case: an old swap (UK 1 on Mo, OK 1 on Mi), but OK 1 was trained on Mo after all
+    const swapped: AppSettings = {
+      ...settings,
+      weekScheduleOverrides: { weekStartKey: '2026-04-06', planDayWeekdays: { uk1: 1, ok1: 3 } },
+    };
+    expect(show([okMon], at(7, 9), swapped)).toEqual({
+      week: 'OK 1 | — | UK 1 | BJJ | OK 2 | UK 2 | BJJ', missed: [], next: 'uk1 3', flexible: [],
+    });
+
+    // UK 1 planned for Mi, trained on Di already: Mi becomes free, nothing is open
+    const ukTue = gymSession('b', at(7), { planDayId: 'uk1', planDayName: 'Unterkörper 1' });
+    expect(show([okMon, ukTue], at(8, 9))).toEqual({
+      week: 'OK 1 | UK 1 | — | BJJ | OK 2 | UK 2 | BJJ', missed: [], next: 'ok2 5', flexible: [],
+    });
+
+    // UK 1 on Mo instead of OK 1: both simply swap
+    const ukMon = gymSession('c', at(6), { planDayId: 'uk1', planDayName: 'Unterkörper 1' });
+    expect(show([ukMon], at(7, 9)).week).toBe('UK 1 | — | OK 1 | BJJ | OK 2 | UK 2 | BJJ');
+
+    // OK 1 missed on Mo and done on Mi: UK 1 has no free day left, but stays available
+    const okWed = gymSession('d', at(8), { planDayId: 'ok1', planDayName: 'Oberkörper 1' });
+    expect(show([okWed], at(9, 9))).toMatchObject({
+      week: '— | — | OK 1 | BJJ | OK 2 | UK 2 | BJJ', missed: [], flexible: ['uk1'],
+    });
+
+    // Everything done: next week starts with its regular weekday, even if it was moved this week
+    const rest = [
+      gymSession('e', at(10), { planDayId: 'ok2' }),
+      gymSession('f', at(11), { planDayId: 'uk2' }),
+      ukMon,
+      gymSession('g', at(7), { planDayId: 'ok1' }),
+    ];
+    expect(show(rest, at(12, 9)).next).toBe('ok1 1');
+
+    // Moving works on what the person sees: OK 2 to Mi swaps with UK 1
+    const overrides = movePlanDayForWeek({
+      planDayId: 'ok2', targetWeekday: 3, planDays: days, sessions: [okMon], settings: swapped, now: at(7, 9),
+    });
+    expect(show([okMon], at(7, 9), { ...swapped, weekScheduleOverrides: overrides }).week).toBe(
+      'OK 1 | — | OK 2 | BJJ | UK 1 | UK 2 | BJJ'
+    );
   });
 
   it('planBuilder: never back-to-back lower/upper days and no leg day right before a fixed external slot', () => {

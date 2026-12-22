@@ -28,9 +28,8 @@ import {
   buildWeekSchedule,
   derivePlanDayShortLabel,
   findPlannedIncrease,
-  getWeekStartKey,
   movePlanDayForWeek,
-  resolveEffectivePlanDayWeekdays,
+  resolveWeekPlacement,
 } from './engine/weekSchedule';
 import { removeSetFromDraft } from './engine/workoutDraft';
 import { PlansView } from './features/plans/PlansView';
@@ -332,38 +331,6 @@ export default function App() {
     ]
   );
 
-  /**
-   * Keeps the week strip truthful: a workout trained on another day than planned is moved
-   * to that day for the current week (silently, no permanent plan change).
-   */
-  const placePlanDayOnDate = useCallback(
-    async (planDayId: string, dateKey: string) => {
-      const settings = appData.settings;
-      if (!settings) return;
-      const [y, m, d] = dateKey.split('-').map(Number);
-      const date = new Date(y, m - 1, d, 12, 0, 0, 0);
-      const weekStartKey = getWeekStartKey(new Date());
-      if (getWeekStartKey(date) !== weekStartKey) return;
-      const current = resolveEffectivePlanDayWeekdays(
-        appData.activePlanDays,
-        settings,
-        weekStartKey
-      ).get(planDayId);
-      if (current === date.getDay()) return;
-      const overrides = movePlanDayForWeek({
-        planDayId,
-        targetWeekday: date.getDay(),
-        planDays: appData.activePlanDays,
-        settings,
-      });
-      await db.settings.update('default', {
-        weekScheduleOverrides: overrides,
-        updatedAt: nowIso(),
-      });
-    },
-    [appData.settings, appData.activePlanDays]
-  );
-
   const handleStartWorkout = useCallback(
     async (planDay: PlanDay, isDeload: boolean, dateKey?: string) => {
       unlockAudio();
@@ -376,7 +343,6 @@ export default function App() {
         const [y, m, d] = targetDateKey.split('-').map(Number);
         sessionDateUtc = new Date(y, m - 1, d, 18, 0, 0, 0).toISOString();
       }
-      void placePlanDayOnDate(planDay.id, targetDateKey);
       const gymProfileId = appData.activeGymProfile?.id ?? 'gym-default';
 
       const exerciseDrafts: ActiveWorkoutExerciseDraft[] = [];
@@ -415,7 +381,7 @@ export default function App() {
 
       void db.workoutSessions.put(newSession);
     },
-    [appData.activeGymProfile, appData.exercisesById, buildExerciseDraft, placePlanDayOnDate]
+    [appData.activeGymProfile, appData.exercisesById, buildExerciseDraft]
   );
 
   const persistSetLog = useCallback(
@@ -904,7 +870,7 @@ export default function App() {
       nextUp: nextPlanDay
         ? {
             planDayName: nextPlanDay.name,
-            weekday: week?.effectiveWeekdayByPlanDayId.get(nextPlanDay.id),
+            weekday: week?.nextRecommendedWeekday,
           }
         : undefined,
       nextIncrease: increase ?? undefined,
@@ -1011,6 +977,7 @@ export default function App() {
         planDayId,
         targetWeekday,
         planDays: appData.activePlanDays,
+        sessions: appData.sessions,
         settings: appData.settings,
       });
       await db.settings.update('default', {
@@ -1019,12 +986,11 @@ export default function App() {
       });
       if (movedDay) {
         const wdLabel = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][targetWeekday] ?? '';
-        const weekStartKey = getWeekStartKey(new Date());
-        const before = resolveEffectivePlanDayWeekdays(
-          appData.activePlanDays,
-          appData.settings,
-          weekStartKey
-        );
+        const before = resolveWeekPlacement({
+          planDays: appData.activePlanDays,
+          sessions: appData.sessions,
+          settings: appData.settings,
+        });
         const occupant = appData.activePlanDays.find(
           (d) => d.id !== planDayId && before.get(d.id) === targetWeekday
         );
@@ -1040,7 +1006,7 @@ export default function App() {
         });
       }
     },
-    [appData.settings, appData.activePlanDays, showUndo]
+    [appData.settings, appData.activePlanDays, appData.sessions, showUndo]
   );
 
   if (!seeded || !appData.isReady || !appData.settings) {

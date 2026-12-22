@@ -113,7 +113,7 @@ export function TodayView({
   const isPast = slot.isPast && !flexibleDay;
 
   const nextDay = week.nextRecommendedPlanDay ?? planDays[0];
-  const nextWeekday = nextDay ? week.effectiveWeekdayByPlanDayId.get(nextDay.id) : undefined;
+  const nextWeekday = week.nextRecommendedWeekday;
 
   const done = useMemo(() => {
     if (flexibleDay || !slot.completedGymSession) return null;
@@ -211,7 +211,8 @@ export function TodayView({
       .sort((a, b) => a - b);
     return minutes.length > 0 ? Math.round(minutes[Math.floor(minutes.length / 2)] / 5) * 5 : undefined;
   }, [openDay, deload, sessions]);
-  const canMove = week.slots.filter((s) => !s.isPast).length > 1;
+  const moveTargets = week.slots.filter((s) => !s.isPast && !s.completedGymSession);
+  const canMove = moveTargets.length > 1;
   const heroDayId = done?.session.planDayId ?? openDay?.id;
 
   const when = flexibleDay
@@ -452,9 +453,7 @@ export function TodayView({
                 Nur diese Woche. Ist der Tag belegt, tauschen beide.
               </p>
               <div className="mt-2 flex gap-1.5">
-                {week.slots
-                  .filter((s) => !s.isPast)
-                  .map((s) => (
+                {moveTargets.map((s) => (
                     <button
                       key={s.dateKey}
                       type="button"
@@ -503,15 +502,13 @@ export function TodayView({
             <h1 className="cast mt-1 text-[min(1.875rem,8.6vw)] leading-[1.1]">
               {slot.externalSlot || slot.isExternalCompleted ? settings.externalLoadLabel : 'Ruhetag'}
             </h1>
-            <p className="mt-2 text-[1.0625rem] text-ink-2">
-              {slot.externalSlot
-                ? slot.externalSlot.timeLabel
-                : backAfter !== undefined
-                  ? 'Schön, dass du wieder da bist.'
-                  : slot.isExternalCompleted
-                    ? 'Eingetragen'
-                    : 'Muskeln wachsen in der Pause.'}
-            </p>
+            {(slot.externalSlot || backAfter !== undefined) && (
+              <p className="mt-2 text-[1.0625rem] text-ink-2">
+                {slot.externalSlot
+                  ? slot.externalSlot.timeLabel.replace('–', ' bis ')
+                  : 'Schön, dass du wieder da bist.'}
+              </p>
+            )}
           </div>
 
           {settings.enableExternalLoad && !slot.isFuture && (

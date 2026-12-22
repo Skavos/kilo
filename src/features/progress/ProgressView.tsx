@@ -4,8 +4,8 @@ import { VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { db, nowIso } from '../../db/database';
 import { tagStyle } from '../../design/tags';
 import { analyzeExerciseTrend } from '../../engine/plateau';
-import { buildExerciseProgression, formatE1rmDe, formatKgDe } from '../../engine/progression';
-import { MAP_RESERVE, buildStrengthMap, weightForReps } from '../../engine/strengthMap';
+import { buildExerciseProgression } from '../../engine/progression';
+import { MAP_RESERVE, buildStrengthMap } from '../../engine/strengthMap';
 import { computeTrailing7DayVolume, isSecondaryMuscleGroup } from '../../engine/volume';
 import type { AppSettings, Exercise, GymProfile, PlanDay, SetLog, WorkoutSession } from '../../types/domain';
 import { SessionSheet } from './SessionSheet';
@@ -35,6 +35,9 @@ const AREAS: { id: Area; label: string }[] = [
 
 const longDate = (iso: string) =>
   new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long' }).format(new Date(iso));
+
+const daysBetween = (a: string, b: string) =>
+  (new Date(b).getTime() - new Date(a).getTime()) / 86_400_000;
 
 export function ProgressView({
   exercisesById,
@@ -102,12 +105,7 @@ export function ProgressView({
 
         {area === 'muscles' && (
           <section aria-label="Muskeln">
-            <p className="mb-5 leading-snug">
-              Sätze in den letzten 7 Tagen.{' '}
-              <span className="text-ink-2">
-                10 bis 16 sind gut zum Wachsen. Wird ein Muskel nur mittrainiert, zählt der Satz halb.
-              </span>
-            </p>
+            <h2 className="mb-5 font-bold text-[1.0625rem]">Sätze in den letzten 7 Tagen</h2>
             <VolumeCorridorList items={weeklyVolume} emptyText="In den letzten 7 Tagen keine Sätze." />
           </section>
         )}
@@ -226,11 +224,13 @@ function Strength({
     ? trend.points.map((p) => ({ id: p.sessionId, dateUtc: p.dateUtc, value: p.bestReps }))
     : weighted.map((p) => ({ id: p.sessionId, dateUtc: p.dateUtc, value: p.bestE1rm }));
   // The comparison always covers what the picture below shows
+  const showMap = map !== null && (view === 'map' || series.length === 1);
   const first =
-    map && view === 'map' ? { dateUtc: map.first.dateUtc, value: map.first.max } : series[0];
+    showMap ? { dateUtc: map.first.dateUtc, value: map.first.max } : series[0];
   const latest = series[series.length - 1];
-  const diff = Math.round((latest.value - first.value) * 10) / 10;
-  const unit = !byReps ? 'kg' : diff === 1 ? 'Wiederholung' : 'Wiederholungen';
+  const diff = Math.round(latest.value) - Math.round(first.value);
+  // Within two weeks a jump is finding the right weight, not strength: no claim before that
+  const showGain = diff > 0 && daysBetween(first.dateUtc, latest.dateUtc) >= 14;
   const hasAlert = alerts.includes(exercise.id);
   const otherAlerts = alerts.filter((id) => id !== exercise.id);
 
@@ -255,81 +255,36 @@ function Strength({
         <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-1 top-3.5 w-6 h-6 text-ink-2" />
       </label>
 
-      <div className="mt-5">
-        <p className="cast text-[2.5rem] leading-none">
-          {formatE1rmDe(latest.value)}
-          <span className="text-[1.25rem]"> {byReps ? 'Wdh.' : 'kg'}</span>
-        </p>
-        <p className="mt-2 leading-snug text-ink-2">
-          {byReps ? 'Bester Satz mit Eigengewicht' : 'Geschätztes Maximum für eine Wiederholung'}
-          {series.length > 1 && diff > 0 && (
-            <>
-              , <span className="text-ink font-semibold">{`${formatE1rmDe(diff)}\u00A0${unit} mehr`}</span> als am{' '}
-              {longDate(first.dateUtc)}
-            </>
-          )}
-          .
-        </p>
+      <div className="mt-5 flex items-end justify-between gap-4">
+        <div>
+          <p className="cast text-[2.5rem] leading-none whitespace-nowrap">
+            {Math.round(latest.value)}
+            <span className="text-[1.25rem]"> {byReps ? 'Wdh.' : 'kg'}</span>
+          </p>
+          <p className="mt-2 text-[0.9375rem] text-ink-2">{byReps ? 'bester Satz' : 'geschätztes Maximum'}</p>
+        </div>
+        {showGain && (
+          <div className="text-right">
+            <p className="text-[1.1875rem] font-bold leading-tight tabular-nums whitespace-nowrap">
+              +{diff} {byReps ? 'Wdh.' : 'kg'}
+            </p>
+            <p className="mt-1 text-[0.9375rem] text-ink-2">seit {longDate(first.dateUtc)}</p>
+          </div>
+        )}
       </div>
 
       {hasAlert && trend.message && (
         <p className="mt-4 pl-3 border-l-[3px] border-ink leading-snug">{trend.message}</p>
       )}
 
-      {map && series.length > 1 && (
-        <div role="group" aria-label="Darstellung" className="mt-5 grid grid-cols-2 gap-1.5">
-          {(['map', 'time'] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
-              className={`min-h-[48px] rounded-[3px] text-[0.9375rem] font-medium ${view === v ? 'seg-on' : 'seg-off'}`}
-            >
-              {v === 'map' ? 'Kraftlinien' : 'Zeitverlauf'}
-            </button>
-          ))}
-        </div>
-      )}
-
       <div className="mt-5">
-        {map && (view === 'map' || series.length === 1) ? (
-          <>
-            <StrengthMapChart key={exercise.id} map={map} target={target} />
-            <p className="mt-3 leading-snug text-ink-2">
-              Je höher die Linie, desto mehr Kraft.
-              {planned && target && (
-                <>
-                  {' '}
-                  Der gestrichelte Kreis ist dein nächster Satz:{' '}
-                  <span className="text-ink font-semibold tabular-nums">
-                    {formatKgDe(target.weightKg)} kg × {planned.set.reps}
-                  </span>
-                  .
-                </>
-              )}
-            </p>
-
-            <h2 className="mt-7 font-bold text-[1.0625rem]">Das schaffst du etwa</h2>
-            <dl className="mt-2 grid grid-cols-4 border-y border-line divide-x divide-line">
-              {[5, 8, 10, 12].map((reps) => (
-                <div key={reps} className="py-2.5 px-2 first:pl-0">
-                  <dt className="text-[0.875rem] text-ink-2">{reps} Wdh.</dt>
-                  <dd className="mt-0.5 font-bold tabular-nums whitespace-nowrap">
-                    {Math.round(weightForReps(map.latest.max, reps))} kg
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-2 text-[0.9375rem] leading-snug text-ink-2">
-              Grob geschätzt, mit 2 in Reserve.
-            </p>
-          </>
+        {showMap ? (
+          <StrengthMapChart key={exercise.id} map={map} target={target} targetReps={planned?.set.reps} />
         ) : series.length > 1 ? (
           <TrendChart
             key={exercise.id}
             points={series}
-            unit={byReps ? 'Wiederholungen' : 'kg'}
+            unit={byReps ? 'Wdh.' : 'kg'}
             label={byReps ? 'Bester Satz' : 'Geschätztes Maximum'}
           />
         ) : (
@@ -337,11 +292,21 @@ function Strength({
         )}
       </div>
 
+      {map && series.length > 1 && (
+        <button
+          type="button"
+          onClick={() => setView(showMap ? 'time' : 'map')}
+          className="btn-text mt-1 min-h-[48px] text-[0.9375rem]"
+        >
+          {showMap ? 'Als Zeitverlauf zeigen' : 'Als Kraftlinien zeigen'}
+        </button>
+      )}
+
       {otherAlerts.length > 0 && (
         <div className="mt-8">
-          <h2 className="font-bold text-[1.0625rem]">Hier lohnt sich ein Blick</h2>
+          <h2 className="font-bold text-[1.0625rem]">Zuletzt kein Fortschritt</h2>
           <ul className="mt-2 border-t border-line divide-y divide-line">
-            {otherAlerts.map((id) => (
+            {otherAlerts.slice(0, 3).map((id) => (
               <li key={id}>
                 <button
                   type="button"
@@ -352,9 +317,9 @@ function Strength({
                   className="w-full min-h-[56px] py-2 flex items-center justify-between gap-3 text-left"
                 >
                   <span className="min-w-0 leading-snug">{exercisesById.get(id)?.name}</span>
-                  <span className="text-[0.9375rem] text-ink-2 shrink-0">
-                    {trends.get(id)!.status === 'fatigue_regression' ? 'lässt nach' : 'gleich geblieben'}
-                  </span>
+                  {trends.get(id)!.status === 'fatigue_regression' && (
+                    <span className="text-[0.9375rem] text-ink-2 shrink-0">lässt nach</span>
+                  )}
                 </button>
               </li>
             ))}
