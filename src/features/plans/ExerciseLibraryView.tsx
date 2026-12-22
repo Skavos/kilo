@@ -69,10 +69,11 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
         </div>
         <button
           type="button"
+          aria-label="Eigene Übung anlegen"
           onClick={() => setShowCreate(true)}
           className="min-h-[48px] px-3.5 rounded-[3px] btn-secondary text-[0.9375rem] font-medium inline-flex items-center gap-1.5 shrink-0"
         >
-          Eigene
+          Neu
         </button>
       </div>
 

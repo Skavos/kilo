@@ -145,7 +145,7 @@ export function PlanWizardModal({
             <button
               type="button"
               onClick={handleGeneratePreview}
-              className="w-full min-h-[56px] rounded-[3px] btn-primary text-[1.0625rem]"
+              className="w-full min-h-[56px] px-4 rounded-[3px] btn-primary text-[1.0625rem] text-left"
             >
               Plan ansehen
             </button>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Copy, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
 import { Sheet } from '../../components/Sheet';
 import { VolumeCorridorList } from '../../components/VolumeCorridorList';
@@ -314,8 +314,8 @@ export function PlansView({
       {subTab === 'plan' && (
         <div className="pt-4">
           {activePlan && (
-            <div className="px-4 pb-3 flex items-center justify-between gap-4">
-              <h2 className="text-[1.25rem] font-bold leading-tight min-w-0 break-words">{activePlan.name}</h2>
+            <div className="px-4 pb-3 flex flex-wrap items-center justify-between gap-x-4">
+              <h2 className="text-[1.25rem] font-bold leading-tight min-w-0 break-words hyphens-auto">{activePlan.name}</h2>
               <button
                 type="button"
                 onClick={() => {
@@ -548,29 +548,28 @@ export function PlansView({
                       {isActive && ', gerade aktiv'}
                     </span>
                   </button>
-                  <div className="-ml-3 flex items-center">
+                  <div className="flex flex-wrap items-center gap-x-6 text-[0.9375rem]">
                     {[
                       {
-                        icon: Pencil,
-                        label: 'umbenennen',
+                        label: 'Umbenennen',
                         run: () => {
                           setRenamingPlanId(p.id);
                           setRenameDraft(p.name);
                         },
                       },
-                      { icon: Copy, label: 'kopieren', run: () => void handleDuplicatePlan(p) },
+                      { label: 'Kopieren', run: () => void handleDuplicatePlan(p) },
                       ...(plans.length > 1
-                        ? [{ icon: Trash2, label: 'löschen', run: () => void handleArchivePlan(p) }]
+                        ? [{ label: 'Löschen', run: () => void handleArchivePlan(p) }]
                         : []),
-                    ].map(({ icon: Icon, label, run }) => (
+                    ].map(({ label, run }) => (
                       <button
                         key={label}
                         type="button"
                         onClick={run}
-                        aria-label={`${p.name} ${label}`}
-                        className="w-12 h-12 flex items-center justify-center text-ink-2"
+                        aria-label={`${label}: ${p.name}`}
+                        className="btn-text min-h-[48px]"
                       >
-                        <Icon className="w-5 h-5" />
+                        {label}
                       </button>
                     ))}
                   </div>
@@ -704,9 +703,9 @@ function ExerciseSettings({
         </>
       )}
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <span id={`warm-${pe.id}`}>Aufwärmsätze</span>
-        <div role="group" aria-labelledby={`warm-${pe.id}`} className="grid grid-cols-3 gap-1.5 w-[156px]">
+        <div role="group" aria-labelledby={`warm-${pe.id}`} className="grid grid-cols-3 gap-1.5 w-[156px] shrink-0">
           {[0, 1, 2].map((n) => {
             const active = pe.warmupSets.length === n;
             return (

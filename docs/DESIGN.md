@@ -77,6 +77,7 @@ Alle alten Daten und Sicherungen bleiben gültig, entfernte Felder werden weiter
 ## Wörter
 
 „Training“ statt Einheit, „in Reserve“ statt RIR, „geschätztes Maximum“ statt 1RM, „Entlastung“ statt Deload, „Sätze pro Muskel“ statt Volumen.
+„Sicherung“ heißt überall so, auch in den Einstellungen. Aktionen stehen als Wort da, nicht als Symbol zum Raten.
 Keine Pfeile, Punkte oder Haken als Satzzeichen. Hinweise höchstens ein, zwei Zeilen.
 
 ## Geprüft

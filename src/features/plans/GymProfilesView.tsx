@@ -304,7 +304,7 @@ export function GymProfilesView({
             <button
               type="button"
               onClick={() => void handleSaveOverride(formGym)}
-              className="w-full min-h-[48px] rounded-[3px] btn-primary text-[1rem]"
+              className="w-full min-h-[56px] px-4 rounded-[3px] btn-primary text-[1.0625rem] text-left"
             >
               Speichern
             </button>

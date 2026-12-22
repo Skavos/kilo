@@ -7,7 +7,7 @@ import {
   exportSetLogsAsCsv,
   restoreDatabaseFromJson,
 } from '../../engine/fitnotesImport';
-import { toLocalDateKey } from '../../engine/externalLoad';
+import { formatDateKeyDe, toLocalDateKey } from '../../engine/externalLoad';
 import { playRestEndPing, unlockAudio } from '../../services/audio';
 import { isVibrationSupported, vibrateRestEnd } from '../../services/haptics';
 import {
@@ -418,7 +418,7 @@ export function SettingsView({
         </section>
 
         <section>
-          {section('data', 'Deine Daten', 'Sichern, laden, übernehmen')}
+          {section('data', 'Sicherung', settings.lastBackupAt ? `Zuletzt am ${formatDateKeyDe(toLocalDateKey(new Date(settings.lastBackupAt)))}` : 'Noch keine')}
           {openSection === 'data' && (
             <div className="pb-6 space-y-2">
               <p className="mb-3 leading-snug text-ink-2">

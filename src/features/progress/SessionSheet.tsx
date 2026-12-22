@@ -22,7 +22,7 @@ export function SessionSheet({ session, logs, exercisesById, externalLabel, onDe
 
   const setText = (l: SetLog, ex?: Exercise) => {
     const load = ex?.isBodyweight && l.weightKg === 0 ? `${l.reps} Wdh.` : `${formatKgDe(l.weightKg)} kg × ${l.reps}`;
-    return l.rir === undefined ? load : `${load}, noch ${l.rir === 3 ? '3+' : l.rir}`;
+    return l.rir === undefined ? load : `${load}, ${l.rir === 3 ? '3+' : l.rir} in Reserve`;
   };
 
   return (

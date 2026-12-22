@@ -230,7 +230,7 @@ export function ExerciseCard({
         className="sticky z-20 bg-ground pl-4 pr-2 pt-1 pb-2 flex items-start justify-between gap-2"
       >
         <div className="min-w-0 flex-1">
-          <h2 className="text-[1.25rem] font-bold leading-tight break-words">{exercise.name}</h2>
+          <h2 className="text-[1.25rem] font-bold leading-tight break-words hyphens-auto">{exercise.name}</h2>
           <p className="mt-1 text-[0.9375rem] leading-snug text-ink-2 tabular-nums">
             {workSets.length > 0
               ? `${draft.repMin} bis ${draft.repMax} Wdh., ${draft.targetRir} in Reserve`

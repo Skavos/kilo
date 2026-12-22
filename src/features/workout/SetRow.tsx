@@ -213,13 +213,13 @@ function Stepper({
   onStep: (direction: 1 | -1) => void;
 }) {
   const what = unit === 'kg' ? 'Gewicht' : 'Wiederholungen';
-  const btn = 'flex-1 min-w-0 max-w-14 h-14 rounded-[3px] btn-secondary flex items-center justify-center active:bg-raised-2';
+  const btn = 'flex-1 min-w-11 max-w-14 h-14 rounded-[3px] btn-secondary flex items-center justify-center active:bg-raised-2';
   return (
     <div className="flex items-center justify-between gap-1">
       <button type="button" onClick={() => onStep(-1)} aria-label={`${setLabel}: ${what} weniger`} className={btn}>
         <Minus aria-hidden="true" className="w-6 h-6" strokeWidth={2.5} />
       </button>
-      <span aria-hidden="true" className="text-[0.9375rem] text-ink-2">
+      <span aria-hidden="true" className="min-w-0 truncate text-[0.9375rem] text-ink-2">
         {unit}
       </span>
       <button type="button" onClick={() => onStep(1)} aria-label={`${setLabel}: ${what} mehr`} className={btn}>

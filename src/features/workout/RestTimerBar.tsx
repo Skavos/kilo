@@ -149,7 +149,7 @@ export function RestTimerBar({
         </div>
       )}
 
-      <div className="px-4 pt-3 flex items-stretch gap-2">
+      <div className="px-4 pt-3 flex flex-wrap items-stretch gap-2">
         {!isActive && (
           <button
             type="button"
@@ -165,9 +165,9 @@ export function RestTimerBar({
             type="button"
             onClick={onCompleteFocusSet}
             aria-label={`${focusSet.label} fertig: ${focusSet.valueLabel}`}
-            className="flex-1 min-w-0 min-h-[60px] px-3.5 py-2 rounded-[3px] btn-primary flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-left"
+            className="flex-[1_1_12.5rem] min-w-0 min-h-[60px] px-3.5 py-2 rounded-[3px] btn-primary flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-left"
           >
-            <span className="inline-flex items-center gap-2 text-[1.0625rem]">
+            <span className="inline-flex min-w-0 items-center gap-2 text-[1.0625rem] break-words hyphens-auto">
               <Check aria-hidden="true" className="w-5 h-5 shrink-0" strokeWidth={3} />
               {focusSet.label} fertig
             </span>

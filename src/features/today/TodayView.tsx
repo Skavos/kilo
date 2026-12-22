@@ -115,6 +115,8 @@ export function TodayView({
 
   const nextDay = week.nextRecommendedPlanDay ?? planDays[0];
   const nextWeekday = week.nextRecommendedWeekday;
+  // Seen from another day of the week, today's open workout is not „am Dienstag“ but due now
+  const nextIsToday = !week.todaySlot.completedGymSession && week.todaySlot.planDay?.id === nextDay?.id;
 
   const done = useMemo(() => {
     if (flexibleDay || !slot.completedGymSession) return null;
@@ -357,7 +359,7 @@ export function TodayView({
 
           {increase && (
             <p className="mt-2 text-[1.0625rem]">
-              {increase.exerciseName} heute mit{' '}
+              {increase.exerciseName} {isPast || slot.isFuture ? 'diesmal' : 'heute'} mit{' '}
               <strong className="font-bold tabular-nums">{formatKgDe(increase.weightKg)} kg</strong>
               <span className="text-ink-2"> statt {formatKgDe(increase.previousKg)}</span>
             </p>
@@ -538,12 +540,14 @@ export function TodayView({
                 day={nextDay}
                 order={dayOrder.get(nextDay.id)}
                 line={
-                  nextWeekday !== undefined
-                    ? `Als Nächstes ${onWeekday(nextWeekday)}`
-                    : 'Als Nächstes'
+                  nextIsToday
+                    ? 'Heute dran'
+                    : nextWeekday !== undefined
+                      ? `Als Nächstes ${onWeekday(nextWeekday)}`
+                      : 'Als Nächstes'
                 }
                 note={nextClash ? clashHint(nextClash) : undefined}
-                action={nextClash ? undefined : 'Heute schon machen'}
+                action={nextClash ? undefined : nextIsToday ? 'Training starten' : 'Heute schon machen'}
                 onStart={() => onStartWorkout(nextDay, false)}
               />
             )

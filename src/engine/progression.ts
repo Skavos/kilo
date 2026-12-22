@@ -24,6 +24,26 @@ export interface ExerciseProgressionPlan {
   summaryExplanation: string;
 }
 
+interface SetReason {
+  set: number;
+  text: string;
+}
+
+/** Sets with the same reason share one sentence: „Alle 3 Sätze: …“, „Satz 1 und 2: …“. */
+export function joinReasons(reasons: readonly SetReason[], setCount: number): string {
+  const byText = new Map<string, number[]>();
+  for (const { set, text } of reasons) byText.set(text, [...(byText.get(text) ?? []), set]);
+  return [...byText]
+    .map(([text, sets]) => {
+      const who =
+        sets.length === setCount && setCount > 1
+          ? setCount === 2 ? 'Beide Sätze' : `Alle ${setCount} Sätze`
+          : `Satz ${sets.length > 1 ? `${sets.slice(0, -1).join(', ')} und ${sets.at(-1)}` : sets[0]}`;
+      return `${who}: ${text}.`;
+    })
+    .join(' ');
+}
+
 export function formatKgDe(value: number): string {
   if (!Number.isFinite(value)) return '0';
   const rounded = Math.round(value * 100) / 100;
@@ -441,7 +461,7 @@ export function buildExerciseProgression(params: {
   // MODE 2 + 3: each set regulated on its own (DDP). RIR mode adds a weight correction
   // whenever a RIR was logged that missed the target; without RIR it is plain DDP.
   let hitEquipmentLimit = false;
-  const shortReasons: string[] = [];
+  const shortReasons: SetReason[] = [];
 
   const ddpSet = (prev: SetLog, idx: number): SetTargetSuggestion => {
     const previousLabel = formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight);
@@ -452,7 +472,7 @@ export function buildExerciseProgression(params: {
 
       if (maxWeight !== undefined && rawNextUp > maxWeight + 1e-6 && prev.weightKg >= maxWeight - 1e-6) {
         hitEquipmentLimit = true;
-        shortReasons.push(`Satz ${idx + 1}: eine Wiederholung mehr`);
+        shortReasons.push({ set: idx + 1, text: `eine Wiederholung mehr` });
         return {
           setIndex: idx + 1,
           weightKg: maxWeight,
@@ -467,7 +487,7 @@ export function buildExerciseProgression(params: {
       if (mustBridgeJump(prev.weightKg, nextUp, prev.reps, planExercise.repMax)) {
         const jumpPct = Math.round(((nextUp - prev.weightKg) / prev.weightKg) * 100);
         const pivotReps = prev.reps + 1;
-        shortReasons.push(`Satz ${idx + 1}: ${pivotReps} Wiederholungen, denn der nächste Schritt wären ${jumpPct} % mehr Gewicht`);
+        shortReasons.push({ set: idx + 1, text: `${pivotReps} Wiederholungen, denn der nächste Schritt wären ${jumpPct} % mehr Gewicht` });
         return {
           setIndex: idx + 1,
           weightKg: prev.weightKg,
@@ -476,7 +496,7 @@ export function buildExerciseProgression(params: {
           previousLabel,
         };
       }
-      shortReasons.push(`Satz ${idx + 1}: ${formatKgDe(nextUp)} kg statt ${formatKgDe(prev.weightKg)} kg, weil ${prev.reps} Wiederholungen geklappt haben`);
+      shortReasons.push({ set: idx + 1, text: `${formatKgDe(nextUp)} kg statt ${formatKgDe(prev.weightKg)} kg, weil ${prev.reps} Wiederholungen geklappt haben` });
       return {
         setIndex: idx + 1,
         weightKg: nextUp,
@@ -488,7 +508,7 @@ export function buildExerciseProgression(params: {
 
     if (prev.reps < planExercise.repMin) {
       const nextDown = getNextWeightDown(prev.weightKg, spec);
-      shortReasons.push(`Satz ${idx + 1}: ${formatKgDe(nextDown)} kg, weil es zuletzt unter ${planExercise.repMin} Wiederholungen waren`);
+      shortReasons.push({ set: idx + 1, text: `${formatKgDe(nextDown)} kg, weil es zuletzt unter ${planExercise.repMin} Wiederholungen waren` });
       return {
         setIndex: idx + 1,
         weightKg: nextDown,
@@ -524,7 +544,7 @@ export function buildExerciseProgression(params: {
     if (rirDelta > 0) {
       // Easier than planned: heavier, if the device allows a sensible step; else more reps
       if (snapped > prev.weightKg + 1e-6 && !wouldExceedTwelvePercentJump(prev.weightKg, snapped)) {
-        shortReasons.push(`Satz ${idx + 1}: ${formatKgDe(snapped)} kg, weil letztes Mal noch ${prev.rir} Wiederholungen gegangen wären`);
+        shortReasons.push({ set: idx + 1, text: `${formatKgDe(snapped)} kg, weil letztes Mal noch ${prev.rir} Wiederholungen gegangen wären` });
         return {
           setIndex: idx + 1,
           weightKg: snapped,
@@ -540,7 +560,7 @@ export function buildExerciseProgression(params: {
     let lighter = snapped;
     if (lighter >= prev.weightKg - 1e-6 && rirDelta <= -2) lighter = getNextWeightDown(prev.weightKg, spec);
     if (lighter < prev.weightKg - 1e-6 && lighter > 0) {
-      shortReasons.push(`Satz ${idx + 1}: ${formatKgDe(lighter)} kg, weil letztes Mal nur ${prev.rir} in Reserve waren`);
+      shortReasons.push({ set: idx + 1, text: `${formatKgDe(lighter)} kg, weil letztes Mal nur ${prev.rir} in Reserve waren` });
       return {
         setIndex: idx + 1,
         weightKg: lighter,
@@ -569,7 +589,7 @@ export function buildExerciseProgression(params: {
     hitEquipmentLimit && maxWeight !== undefined
       ? formatEquipmentLimitMessage(maxWeight)
       : shortReasons.length > 0
-        ? `${shortReasons.join('. ')}.`
+        ? joinReasons(shortReasons, targetSets)
         : isRirMode
           ? `Eine Wiederholung mehr als letztes Mal, bis ${planExercise.repMax}. Trägst du deine Reserve ein, passt sich das Gewicht an.`
           : `Jeder Satz steigert sich für sich bis ${planExercise.repMax} Wiederholungen. Danach steigt sein Gewicht.`;

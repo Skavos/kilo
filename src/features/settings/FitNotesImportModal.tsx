@@ -84,7 +84,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
             <button
               type="button"
               onClick={onClose}
-              className="w-full min-h-[50px] rounded-[3px] btn-primary text-[1rem]"
+              className="w-full min-h-[56px] px-4 rounded-[3px] btn-primary text-[1.0625rem] text-left"
             >
               Fertig
             </button>
@@ -127,7 +127,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
               type="button"
               disabled={!csvText.trim()}
               onClick={() => analyzeCsv(csvText)}
-              className="w-full min-h-[50px] rounded-[3px] btn-primary text-[1rem] disabled:opacity-40"
+              className="w-full min-h-[56px] px-4 rounded-[3px] btn-primary text-[1.0625rem] text-left disabled:opacity-40"
             >
               Prüfen
             </button>
