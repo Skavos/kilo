@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { MuscleVolumeSummary } from '../engine/volume';
 
 interface VolumeCorridorListProps {
@@ -7,142 +6,96 @@ interface VolumeCorridorListProps {
   emptyText: string;
 }
 
-const MAX_SCALE = 20;
-const CORRIDOR_MIN = 10;
-const CORRIDOR_MAX = 16;
-const pct = (v: number) => `${(v / MAX_SCALE) * 100}%`;
+const SLOTS = 20;
+const MIN = 10;
+const MAX = 16;
+const PITCH = 10;
+const PLATE = 7.5;
+const pct = (v: number) => `${(v / SLOTS) * 100}%`;
 
+/**
+ * Weekly sets per muscle, one thin plate per set (a set that only helps along counts half).
+ * The lighter field between 10 and 16 is the range that works well for most people.
+ */
 export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps) {
   const [showSecondary, setShowSecondary] = useState(false);
+  if (items.length === 0) return <p className="text-ink-2">{emptyText}</p>;
 
-  if (items.length === 0) {
-    return <p className="text-[15px] text-[#A1A1AA]">{emptyText}</p>;
-  }
-
-  const mainItems = items.filter((item) => item.tier === 'main');
-  const secondaryItems = items.filter((item) => item.tier === 'secondary');
+  const main = items.filter((item) => item.tier === 'main');
+  const secondary = items.filter((item) => item.tier === 'secondary');
 
   return (
-    <div className="space-y-4">
-      {/* Main Muscle Groups: clean slim bars using single green accent #22C55E */}
-      {mainItems.length > 0 && (
-        <div className="space-y-3.5">
-          {/* One-time scale marks above the first bar */}
-          <div aria-hidden="true" className="relative h-4 text-[13px] text-[#A1A1AA] tabular-nums">
-            <span className="absolute -translate-x-1/2" style={{ left: pct(CORRIDOR_MIN) }}>
-              {CORRIDOR_MIN}
+    <div>
+      {main.length > 0 && (
+        <>
+          <div aria-hidden="true" className="relative h-5 text-[0.875rem] text-ink-2 tabular-nums">
+            <span className="absolute right-[calc(50%+4px)]">Ziel</span>
+            <span className="absolute" style={{ left: pct(MIN) }}>
+              {MIN}
             </span>
-            <span className="absolute -translate-x-1/2" style={{ left: pct(CORRIDOR_MAX) }}>
-              {CORRIDOR_MAX}
+            <span className="absolute -translate-x-full" style={{ left: pct(MAX) }}>
+              {MAX}
             </span>
           </div>
-          {mainItems.map((item) => {
-            const clampedPct = Math.min(100, (item.sets / MAX_SCALE) * 100);
-
-            const barColor =
-              item.status === 'optimal'
-                ? 'bg-[#22C55E]'
-                : item.status === 'high'
-                  ? 'bg-[#F59E0B]'
-                  : 'bg-[#8E8E93]';
-
-            return (
-              <div key={item.muscle} className="space-y-1.5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-[15px] text-[#F5F5F7] truncate">
-                    {item.muscle}
-                  </span>
-                  <div className="flex items-baseline gap-2.5 shrink-0">
-                    {item.status === 'optimal' && (
-                      <span className="text-[13px] text-[#22C55E] font-medium">
-                        Im Ziel
-                      </span>
-                    )}
-                    {item.status === 'high' && (
-                      <span className="text-[13px] text-[#F59E0B] font-medium">
-                        Über 16
-                      </span>
-                    )}
-                    <span className="text-[14px] text-[#F5F5F7] font-medium tabular-nums w-10 text-right">
-                      {item.sets.toFixed(1).replace('.', ',')}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="relative h-2 bg-[#242429] rounded-full">
-                  {/* Target corridor 10–16: tinted band + fine high-contrast markers (≥ 3:1) */}
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-y-0 bg-[#22C55E]/[0.28]"
-                    style={{ left: pct(CORRIDOR_MIN), width: pct(CORRIDOR_MAX - CORRIDOR_MIN) }}
-                  />
-                  <div
-                    className={`relative z-10 h-full rounded-full transition-all duration-300 ${barColor}`}
-                    style={{ width: `${clampedPct}%` }}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="absolute z-20 -top-0.5 -bottom-0.5 w-px bg-[#A1A1AA]"
-                    style={{ left: pct(CORRIDOR_MIN) }}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="absolute z-20 -top-0.5 -bottom-0.5 w-px bg-[#A1A1AA]"
-                    style={{ left: pct(CORRIDOR_MAX) }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+          <ul className="space-y-4">
+            {main.map((item) => (
+              <Muscle key={item.muscle} item={item} zone />
+            ))}
+          </ul>
+        </>
       )}
 
-      {/* Secondary Muscle Groups: collapsed by default */}
-      {secondaryItems.length > 0 && (
-        <div className={mainItems.length > 0 ? 'pt-2 border-t border-[#26262B]' : ''}>
+      {secondary.length > 0 && (
+        <>
           <button
             type="button"
             aria-expanded={showSecondary}
-            onClick={() => setShowSecondary((prev) => !prev)}
-            className="w-full min-h-[44px] flex items-center justify-between text-[14px] text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors"
+            onClick={() => setShowSecondary((v) => !v)}
+            className="btn-text mt-3 min-h-[48px] text-[0.9375rem]"
           >
-            <span>
-              {showSecondary ? 'Nebengruppen ausblenden' : 'Nebengruppen anzeigen'}
-            </span>
-            {showSecondary ? (
-              <ChevronUp className="w-4 h-4 text-[#A1A1AA]" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-[#A1A1AA]" />
-            )}
+            {showSecondary ? 'Kleinere Muskeln ausblenden' : 'Kleinere Muskeln anzeigen'}
           </button>
-
           {showSecondary && (
-            <div className="pt-2 space-y-3">
-              {secondaryItems.map((item) => {
-                const clampedPct = Math.min(100, (item.sets / MAX_SCALE) * 100);
-                return (
-                  <div key={item.muscle} className="space-y-1.5">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-[15px] text-[#A1A1AA] truncate">
-                        {item.muscle}
-                      </span>
-                      <span className="text-[14px] text-[#A1A1AA] tabular-nums shrink-0">
-                        {item.sets.toFixed(1).replace('.', ',')}
-                      </span>
-                    </div>
-                    <div className="relative h-2 bg-[#242429] overflow-hidden rounded-full">
-                      <div
-                        className="h-full rounded-full bg-[#8E8E93] transition-all duration-300"
-                        style={{ width: `${clampedPct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <ul className="mt-1 space-y-4">
+              {secondary.map((item) => (
+                <Muscle key={item.muscle} item={item} />
+              ))}
+            </ul>
           )}
-        </div>
+        </>
       )}
     </div>
+  );
+}
+
+function Muscle({ item, zone = false }: { item: MuscleVolumeSummary; zone?: boolean }) {
+  const shown = Math.min(SLOTS, item.sets);
+  const full = Math.floor(shown + 1e-6);
+  const rest = shown - full;
+  const note = !zone ? '' : item.status === 'optimal' ? 'im Ziel' : item.status === 'high' ? 'über 16' : '';
+  return (
+    <li>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="min-w-0">{item.muscle}</span>
+        <span className="shrink-0 tabular-nums">
+          {note && <span className="text-[0.9375rem] text-ink-2">{note} </span>}
+          <strong className="font-bold">{item.sets.toFixed(1).replace('.', ',').replace(',0', '')}</strong>
+          <span className="sr-only"> Sätze</span>
+        </span>
+      </div>
+      <svg
+        aria-hidden="true"
+        viewBox={`0 0 ${SLOTS * PITCH} 14`}
+        preserveAspectRatio="none"
+        className="block w-full h-[20px] mt-1"
+      >
+        {zone && <rect x={MIN * PITCH - 1.2} width={(MAX - MIN) * PITCH} height="14" fill="var(--color-raised-2)" />}
+        <rect x="0" y="6.2" width={SLOTS * PITCH} height="1.6" fill="var(--color-steel)" />
+        {Array.from({ length: full }, (_, i) => (
+          <rect key={i} x={i * PITCH} y="1" width={PLATE} height="12" fill="var(--color-ink)" />
+        ))}
+        {rest > 0.05 && <rect x={full * PITCH} y="1" width={PLATE * rest} height="12" fill="var(--color-ink)" />}
+      </svg>
+    </li>
   );
 }

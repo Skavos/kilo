@@ -372,10 +372,10 @@ export function buildGuidedPlan(input: PlanWizardInput): GeneratedPlanResult {
   let schedulingNote: string | undefined;
   if (cost >= HARD) {
     schedulingNote =
-      'Bei so vielen Trainingstagen liegen einzelne ähnliche Tage direkt hintereinander. Prüfe die Wochentage bei Bedarf.';
+      'Bei so vielen Trainingstagen liegen manche ähnlichen Tage direkt hintereinander. Die Wochentage kannst du danach ändern.';
   } else if (hasExternalSchedule) {
     schedulingNote =
-      'Wochentage an deine festen Termine angepasst: kein Beintag direkt davor, griffschonende Varianten bevorzugt.';
+      'Passt zu deinen festen Terminen: kein Beintag direkt davor, und Übungen, die den Griff schonen.';
   }
 
   const exercisesById = new Map(input.availableExercises.map((e) => [e.id, e]));

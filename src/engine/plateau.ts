@@ -47,9 +47,18 @@ export function analyzeExerciseTrend(
   allSetLogs: SetLog[],
   sessionsById: Map<string, WorkoutSession>
 ): ExerciseTrendAnalysis {
-  const workLogs = allSetLogs.filter(
-    (l) => !l.isDeleted && l.exerciseId === exerciseId && l.setType === 'work' && l.weightKg > 0
+  // A deload is lighter on purpose: it says nothing about strength and must not look like a loss
+  const allWork = allSetLogs.filter(
+    (l) =>
+      !l.isDeleted &&
+      l.exerciseId === exerciseId &&
+      l.setType === 'work' &&
+      l.reps > 0 &&
+      !sessionsById.get(l.sessionId)?.isDeload
   );
+  // As soon as weight was used, only those sets are comparable. Pure bodyweight goes by repetitions.
+  const weighted = allWork.filter((l) => l.weightKg > 0);
+  const workLogs = weighted.length > 0 ? weighted : allWork;
 
   // Group by sessionId
   const bySession = new Map<string, SetLog[]>();
@@ -68,7 +77,9 @@ export function analyzeExerciseTrend(
 
     // Primarily calibrated on reps <= 10 and (rir ?? 2) <= 3, fallback to all work sets
     const calibrated = logs.filter((l) => l.reps <= 10 && (l.rir ?? 2) <= 3);
-    const source = calibrated.length > 0 ? calibrated : logs;
+    // Without weight the estimate is always 0: there the repetitions of every set count
+    const noWeight = logs.every((l) => l.weightKg <= 0);
+    const source = calibrated.length > 0 && !noWeight ? calibrated : logs;
 
     let bestE1rm = 0;
     let bestWeightKg = 0;
@@ -78,7 +89,7 @@ export function analyzeExerciseTrend(
 
     for (const l of source) {
       const est = l.e1rmEst > 0 ? l.e1rmEst : calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir);
-      if (est > bestE1rm) {
+      if (est > bestE1rm || (noWeight && l.reps > bestReps)) {
         bestE1rm = est;
         bestWeightKg = l.weightKg;
         bestReps = l.reps;
@@ -113,11 +124,14 @@ export function analyzeExerciseTrend(
     };
   }
 
+  const bodyweightOnly = points.every((p) => p.bestE1rm === 0);
+  const strength = (p: ExerciseSessionPoint) => (bodyweightOnly ? p.bestReps : p.bestE1rm);
+
   const latest = points[points.length - 1];
   const prev = points[points.length - 2];
   const deltaPct =
-    prev.bestE1rm > 0
-      ? Number((((latest.bestE1rm - prev.bestE1rm) / prev.bestE1rm) * 100).toFixed(1))
+    strength(prev) > 0
+      ? Number((((strength(latest) - strength(prev)) / strength(prev)) * 100).toFixed(1))
       : 0;
 
   // Check Fatigue Regression: two sessions in a row stagnating/falling e1RM while effort rises
@@ -128,15 +142,15 @@ export function analyzeExerciseTrend(
     const p2 = points[points.length - 2];
     const p1 = points[points.length - 1];
 
-    const e1rmDecliningOrFlat = p2.bestE1rm <= p3.bestE1rm * 1.005 && p1.bestE1rm <= p2.bestE1rm * 1.005;
-    const e1rmDroppedOverall = p1.bestE1rm < p3.bestE1rm * 0.99;
+    const e1rmDecliningOrFlat = strength(p2) <= strength(p3) * 1.005 && strength(p1) <= strength(p2) * 1.005;
+    const e1rmDroppedOverall = strength(p1) < strength(p3) * 0.99;
     const hasRir = p1.avgRir !== undefined && p3.avgRir !== undefined;
     const rirDropping =
       hasRir &&
       p1.avgRir! < p3.avgRir! - 0.3 &&
       (p2.avgRir === undefined || p1.avgRir! <= p2.avgRir);
     const clearDropWithoutRir =
-      !hasRir && p2.bestE1rm < p3.bestE1rm && p1.bestE1rm < p2.bestE1rm && p1.bestE1rm <= p3.bestE1rm * 0.97;
+      !hasRir && strength(p2) < strength(p3) && strength(p1) < strength(p2) && strength(p1) <= strength(p3) * 0.97;
 
     if (
       (e1rmDecliningOrFlat && rirDropping && (e1rmDroppedOverall || p1.avgRir! <= 1)) ||
@@ -149,7 +163,7 @@ export function analyzeExerciseTrend(
         latestE1rm: latest.bestE1rm,
         deltaE1rmPct: deltaPct,
         message: rirDropping
-          ? 'Leistung sinkt trotz höherer Anstrengung (weniger RIR). Eine Entlastungswoche kann die Erholung beschleunigen.'
+          ? 'Leistung sinkt trotz höherer Anstrengung (weniger Reserve). Eine Entlastungswoche kann die Erholung beschleunigen.'
           : 'Leistung sinkt seit zwei Einheiten. Eine Entlastungswoche kann die Erholung beschleunigen.',
         suggestDeload: true,
       };
@@ -163,7 +177,7 @@ export function analyzeExerciseTrend(
     const first = slice[0];
     const last = slice[slice.length - 1];
     const windowGainPct =
-      first.bestE1rm > 0 ? ((last.bestE1rm - first.bestE1rm) / first.bestE1rm) * 100 : 0;
+      strength(first) > 0 ? ((strength(last) - strength(first)) / strength(first)) * 100 : 0;
     const rirSteadyOrUp =
       last.avgRir === undefined || first.avgRir === undefined || last.avgRir >= first.avgRir - 0.2;
 
@@ -174,7 +188,7 @@ export function analyzeExerciseTrend(
         points,
         latestE1rm: latest.bestE1rm,
         deltaE1rmPct: deltaPct,
-        message: `Seit ${windowSize} Einheiten unverändert. Probiere +2 Wochensätze, einen anderen Wdh.-Bereich oder eine andere Übung.`,
+        message: `Seit ${windowSize} Einheiten unverändert. Probiere zwei Sätze mehr pro Woche, andere Wiederholungszahlen oder eine andere Übung.`,
         suggestDeload: false,
       };
     }
@@ -215,8 +229,8 @@ export function generateSilverLinings(params: {
 
   if (session.isDeload) {
     highlights.push({
-      headline: 'Entlastung abgeschlossen',
-      detail: `${workLogs.length} Sätze mit weniger Last – gut für die Erholung.`,
+      headline: 'Entlastung geschafft',
+      detail: `${workLogs.length} Sätze mit weniger Gewicht. Gut für die Erholung.`,
     });
   }
 
@@ -250,7 +264,7 @@ export function generateSilverLinings(params: {
       if (curBestE1rm > histBestE1rm + 0.4) {
         highlights.push({
           headline: `Neuer Bestwert bei ${ex.name}`,
-          detail: `Geschätztes 1RM: ${formatE1rmDe(curBestE1rm)} kg (vorher ${formatE1rmDe(histBestE1rm)} kg).`,
+          detail: `Geschätztes Maximum ${formatE1rmDe(curBestE1rm)} kg, vorher ${formatE1rmDe(histBestE1rm)} kg.`,
         });
         continue;
       }
@@ -269,17 +283,17 @@ export function generateSilverLinings(params: {
       if (curMaxWeight > lastMaxWeight) {
         const diff = Number((curMaxWeight - lastMaxWeight).toFixed(2));
         highlights.push({
-          headline: `+${formatKgDe(diff)} kg bei ${ex.name}`,
-          detail: `Gewicht auf ${formatKgDe(curMaxWeight)} kg gesteigert.`,
+          headline: `${formatKgDe(diff)} kg mehr bei ${ex.name}`,
+          detail: `Jetzt ${formatKgDe(curMaxWeight)} kg.`,
         });
       } else if (curMaxWeight === lastMaxWeight && curTotalReps > lastTotalReps) {
         const repDiff = curTotalReps - lastTotalReps;
         highlights.push({
-          headline: `+${repDiff} Wdh. bei ${ex.name}`,
+          headline: `${repDiff === 1 ? 'Eine Wiederholung' : `${repDiff} Wiederholungen`} mehr bei ${ex.name}`,
           detail:
             curMaxWeight > 0
-              ? `Mehr Wiederholungen bei ${formatKgDe(curMaxWeight)} kg gegenüber der letzten Einheit.`
-              : `Mehr Gesamtwiederholungen mit Eigengewicht als zuletzt.`,
+              ? `Mit ${formatKgDe(curMaxWeight)} kg, verglichen mit letztem Mal.`
+              : `Über alle Sätze, verglichen mit letztem Mal.`,
         });
       }
     }
@@ -300,8 +314,8 @@ export function generateSilverLinings(params: {
       vol.sets <= 16
     ) {
       highlights.push({
-        headline: `${vol.muscle}-Volumen im Ziel`,
-        detail: `${vol.sets.toFixed(1).replace('.', ',')} Sätze in den letzten 7 Tagen (Ziel: 10–16).`,
+        headline: `${vol.muscle}: genug Sätze diese Woche`,
+        detail: `${vol.sets.toFixed(1).replace('.', ',')} Sätze in den letzten 7 Tagen, Ziel 10 bis 16.`,
       });
       break;
     }

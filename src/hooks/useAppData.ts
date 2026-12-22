@@ -24,6 +24,10 @@ export interface AppDataSnapshot {
   sessionsById: Map<string, WorkoutSession>;
   setLogs: SetLog[];
   settings?: AppSettings;
+  /** Position of every plan day (also of deleted plans) in its plan: decides its plate colour */
+  dayOrder: Map<string, number>;
+  /** Completed working sets per session: decides the size of its plate */
+  setsBySession: Map<string, number>;
 }
 
 export function useAppData(): AppDataSnapshot {
@@ -65,7 +69,23 @@ export function useAppData(): AppDataSnapshot {
       ? activePlanDaysAll.filter((d) => d.planId === activePlan.id)
       : [];
 
+    // Rank inside the plan, not the raw orderIndex: stays 0, 1, 2 … even after a day was removed
+    const dayOrder = new Map<string, number>();
+    const byPlan = new Map<string, PlanDay[]>();
+    for (const d of planDays) byPlan.set(d.planId, [...(byPlan.get(d.planId) ?? []), d]);
+    for (const days of byPlan.values()) {
+      days.sort((a, b) => a.orderIndex - b.orderIndex).forEach((d, i) => dayOrder.set(d.id, i));
+    }
+
+    const setsBySession = new Map<string, number>();
+    for (const l of activeSetLogs) {
+      if (l.setType !== 'work') continue;
+      setsBySession.set(l.sessionId, (setsBySession.get(l.sessionId) ?? 0) + 1);
+    }
+
     return {
+      dayOrder,
+      setsBySession,
       exercises: activeExercises,
       exercisesById: new Map(activeExercises.map((e) => [e.id, e])),
       gymProfiles: activeGyms,
@@ -93,6 +113,8 @@ export function useAppData(): AppDataSnapshot {
       sessions: [],
       sessionsById: new Map(),
       setLogs: [],
+      dayOrder: new Map(),
+      setsBySession: new Map(),
     };
   }
 

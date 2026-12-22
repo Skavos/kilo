@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { Sheet } from '../../components/Sheet';
+import { tagFor } from '../../design/tags';
 import { buildGuidedPlan } from '../../engine/planBuilder';
 import type {
   AppSettings,
@@ -23,7 +24,7 @@ export function PlanWizardModal({
   onSaveGeneratedPlan,
   onClose,
 }: PlanWizardModalProps) {
-  const [name, setName] = useState('Mein stabiler Kraftplan');
+  const [name, setName] = useState('Mein Plan');
   const [daysPerWeek, setDaysPerWeek] = useState<number>(settings.weeklyGymTarget || 4);
   const [equipment, setEquipment] = useState<EquipmentPreference>('maschinen_kabel');
   const [considerExternal, setConsiderExternal] = useState<boolean>(
@@ -53,38 +54,12 @@ export function PlanWizardModal({
   const exercisesById = new Map(exercises.map((e) => [e.id, e]));
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Plan-Assistent"
-      className="fixed inset-0 z-50 bg-[#0D0D0F]/85 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-[464px] max-h-[88dvh] overflow-y-auto rounded-xl bg-[#1A1A1E] border border-[#26262B] p-4 space-y-4"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-[#F5F5F7]" />
-            <h2 className="text-[18px] font-semibold text-[#F5F5F7]">
-              Plan-Assistent
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Schließen"
-            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+    <Sheet title="Neuer Plan" onClose={onClose}>
+      <div className="p-4 space-y-5">
         {!preview ? (
           <div className="space-y-4">
-            <p className="text-[14px] leading-relaxed text-[#A1A1AA]">
-              Erstellt einen neuen Plan. Bestehende Pläne bleiben erhalten.{' '}
+            <p className="text-[0.9375rem] leading-relaxed text-ink-2">
+              Deine bisherigen Pläne bleiben erhalten.{' '}
               {excludedCount > 0 && (
                 <span className="tabular-nums">
                   {excludedCount === 1
@@ -95,17 +70,18 @@ export function PlanWizardModal({
             </p>
 
             <div className="space-y-1.5">
-              <label className="block text-[13px] text-[#A1A1AA]">Planname</label>
+              <label htmlFor="new-plan-name" className="block text-[0.875rem] text-ink-2">Name</label>
               <input
+                id="new-plan-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full min-h-[46px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[15px] text-[#F5F5F7] focus:outline-none"
+                className="field placeholder:text-ink-3"
               />
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-[13px] text-[#A1A1AA]">
+              <span className="block text-[0.875rem] text-ink-2">
                 Trainingstage pro Woche
               </span>
               <div className="grid grid-cols-5 gap-2">
@@ -115,8 +91,8 @@ export function PlanWizardModal({
                     type="button"
                     onClick={() => setDaysPerWeek(d)}
                     aria-pressed={daysPerWeek === d}
-                    className={`min-h-[46px] rounded-lg text-[16px] font-semibold tabular-nums transition-colors ${
-                      daysPerWeek === d ? 'seg-on' : 'bg-[#242429] text-[#F5F5F7]'
+                    className={`min-h-[48px] rounded-[3px] text-[1.0625rem] font-semibold tabular-nums ${
+                      daysPerWeek === d ? 'seg-on' : 'seg-off'
                     }`}
                   >
                     {d}
@@ -126,13 +102,13 @@ export function PlanWizardModal({
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-[13px] text-[#A1A1AA]">
+              <span className="block text-[0.875rem] text-ink-2">
                 Geräte
               </span>
               <div className="grid grid-cols-3 gap-2">
                 {(
                   [
-                    { id: 'maschinen_kabel', label: 'Maschinen & Kabel' },
+                    { id: 'maschinen_kabel', label: 'Maschinen, Kabel' },
                     { id: 'gemischt', label: 'Gemischt' },
                     { id: 'freihantel', label: 'Freihantel' },
                   ] as { id: EquipmentPreference; label: string }[]
@@ -142,8 +118,8 @@ export function PlanWizardModal({
                     type="button"
                     onClick={() => setEquipment(opt.id)}
                     aria-pressed={equipment === opt.id}
-                    className={`min-h-[48px] px-2 rounded-lg text-[13px] font-medium transition-colors ${
-                      equipment === opt.id ? 'seg-on' : 'bg-[#242429] text-[#A1A1AA] hover:text-[#F5F5F7]'
+                    className={`min-h-[48px] px-1 rounded-[3px] text-[min(0.9375rem,4.2vw)] font-medium ${
+                      equipment === opt.id ? 'seg-on' : 'seg-off'
                     }`}
                   >
                     {opt.label}
@@ -153,15 +129,15 @@ export function PlanWizardModal({
             </div>
 
             {settings.enableExternalLoad && (
-              <label className="flex items-start gap-3 p-3.5 rounded-lg bg-[#242429] cursor-pointer">
+              <label className="flex items-start gap-3 py-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={considerExternal}
                   onChange={(e) => setConsiderExternal(e.target.checked)}
-                  className="mt-0.5 accent-[#22C55E] w-5 h-5 shrink-0"
+                  className="mt-0.5 accent-ink w-5 h-5 shrink-0"
                 />
-                <span className="text-[14px] text-[#F5F5F7] leading-relaxed">
-                  {settings.externalLoadLabel}-Termine berücksichtigen (griffschonende Übungen & passende Tagesfolge)
+                <span className="text-[0.9375rem] text-ink leading-relaxed">
+                  {settings.externalLoadLabel}-Termine beachten: kein Beintag davor, weniger Griffkraft
                 </span>
               </label>
             )}
@@ -169,28 +145,31 @@ export function PlanWizardModal({
             <button
               type="button"
               onClick={handleGeneratePreview}
-              className="w-full min-h-[52px] rounded-xl btn-primary text-[16px] transition-colors"
+              className="w-full min-h-[56px] rounded-[3px] btn-primary text-[1.0625rem]"
             >
-              Vorschau erzeugen
+              Plan ansehen
             </button>
           </div>
         ) : (
           <div className="space-y-4">
             {preview.schedulingNote && (
-              <div className="p-3 rounded-lg bg-[#0D0D0F] text-[13px] text-[#A1A1AA]">
+              <div className="pl-3 border-l-[3px] border-ink leading-snug">
                 {preview.schedulingNote}
               </div>
             )}
 
             <div className="space-y-3">
-              {preview.days.map((day) => (
+              {preview.days.map((day, index) => (
                 <div
                   key={day.id}
-                  className="rounded-lg bg-[#0D0D0F] p-3.5 space-y-2"
+                  className="pt-3 border-t border-line space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="text-[15px] font-semibold text-[#F5F5F7]">{day.name}</div>
-                    <span className="text-[13px] font-medium text-[#A1A1AA]">
+                    <div className="flex items-center gap-2.5 text-[1.0625rem] font-bold">
+                      <span aria-hidden="true" className="w-[9px] h-6 rounded-[2px]" style={{ background: tagFor(index).fill }} />
+                      {day.name}
+                    </div>
+                    <span className="text-[0.875rem] font-medium text-ink-2">
                       {day.defaultWeekday !== undefined && day.defaultWeekday !== null
                         ? DAY_OF_WEEK_LABELS[day.defaultWeekday]
                         : 'Flexibel'}
@@ -202,11 +181,11 @@ export function PlanWizardModal({
                       return (
                         <li
                           key={pe.id}
-                          className="flex items-center justify-between text-[14px] text-[#A1A1AA]"
+                          className="flex items-center justify-between text-[0.9375rem] text-ink-2"
                         >
-                          <span className="truncate">{ex?.name ?? pe.exerciseId}</span>
+                          <span className="min-w-0">{ex?.name ?? pe.exerciseId}</span>
                           <span className="tabular-nums shrink-0 ml-2">
-                            {pe.targetSets}× {pe.repMin}–{pe.repMax}
+                            {pe.targetSets} × {pe.repMin}–{pe.repMax}
                           </span>
                         </li>
                       );
@@ -220,21 +199,21 @@ export function PlanWizardModal({
               <button
                 type="button"
                 onClick={() => setPreview(null)}
-                className="min-h-[48px] rounded-xl bg-[#242429] text-[15px] font-medium text-[#F5F5F7]"
+                className="min-h-[48px] rounded-[3px] btn-secondary text-[1rem] font-semibold"
               >
-                Anpassen
+                Zurück
               </button>
               <button
                 type="button"
                 onClick={handleConfirm}
-                className="min-h-[48px] rounded-xl btn-primary text-[15px] transition-colors"
+                className="min-h-[48px] rounded-[3px] btn-primary text-[1rem]"
               >
-                Plan aktivieren
+                Plan nutzen
               </button>
             </div>
           </div>
         )}
       </div>
-    </div>
+    </Sheet>
   );
 }

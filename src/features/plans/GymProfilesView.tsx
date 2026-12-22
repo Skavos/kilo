@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Building2, Check, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
 import { Sheet } from '../../components/Sheet';
 import { createId, db, nowIso } from '../../db/database';
@@ -15,8 +15,8 @@ interface GymProfilesViewProps {
 }
 
 const INPUT =
-  'w-full min-h-[44px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[14px] text-[#F5F5F7] tabular-nums placeholder:text-[#8E8E93] focus:outline-none';
-const LABEL = 'block text-[13px] text-[#A1A1AA]';
+  'field tabular-nums placeholder:text-ink-3';
+const LABEL = 'block text-[0.875rem] text-ink-2';
 
 function parseKg(raw: string): number {
   return parseFloat(raw.replace(',', '.'));
@@ -39,12 +39,12 @@ function describeOverride(ov: GymExerciseOverride, isBodyweight: boolean): strin
   if (!isBodyweight && ov.weightStepsKg?.length) {
     parts.push(`Stufen ${ov.weightStepsKg.map(formatKgDe).join('; ')}`);
   } else if (!isBodyweight && ov.minIncrementKg) {
-    parts.push(`±${formatKgDe(ov.minIncrementKg)} kg`);
+    parts.push(`Schritte von ${formatKgDe(ov.minIncrementKg)} kg`);
   }
   if (ov.maxWeightKg) {
-    parts.push(`${isBodyweight ? 'max. Zusatz' : 'max.'} ${formatKgDe(ov.maxWeightKg)} kg`);
+    parts.push(`${isBodyweight ? 'Zusatz bis' : 'bis'} ${formatKgDe(ov.maxWeightKg)} kg`);
   }
-  return parts.length > 0 ? parts.join(' · ') : 'Verfügbar';
+  return parts.length > 0 ? parts.join(', ') : 'Verfügbar';
 }
 
 export function GymProfilesView({
@@ -132,7 +132,7 @@ export function GymProfilesView({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[14px] text-[#A1A1AA]">Geräte, Gewichtsstufen und Limits je Studio.</p>
+        <p className="text-[0.9375rem] text-ink-2">Hat dein Studio andere Gewichtsstufen als üblich? Dann trag sie hier ein.</p>
         {!showAdd && (
           <button
             type="button"
@@ -140,19 +140,18 @@ export function GymProfilesView({
               setShowAdd(true);
               setEditingGymId(null);
             }}
-            className="min-h-[44px] px-3.5 rounded-lg btn-secondary text-[14px] font-medium inline-flex items-center gap-1 shrink-0 transition-colors"
+            className="min-h-[48px] px-3.5 rounded-[3px] btn-secondary text-[0.9375rem] font-medium inline-flex items-center gap-1 shrink-0"
           >
-            <Plus className="w-4 h-4" />
             Neues Studio
           </button>
         )}
       </div>
 
       {showAdd && (
-        <form onSubmit={handleCreateGym} className="rounded-xl bg-[#1A1A1E] p-4 space-y-3">
+        <form onSubmit={handleCreateGym} className="rounded-[3px] border-y border-line py-4 space-y-3">
           <div className="space-y-1.5">
             <label htmlFor="gym-name" className={LABEL}>
-              Studio-Name
+              Name des Studios
             </label>
             <input
               id="gym-name"
@@ -162,7 +161,7 @@ export function GymProfilesView({
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="z. B. Studio Nord oder Zuhause"
-              className={`${INPUT} min-h-[46px] text-[15px]`}
+              className={`${INPUT}`}
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -172,18 +171,18 @@ export function GymProfilesView({
                 setShowAdd(false);
                 setNewName('');
               }}
-              className="min-h-[48px] rounded-xl bg-[#242429] text-[15px] font-medium text-[#F5F5F7]"
+              className="min-h-[48px] rounded-[3px] btn-secondary text-[1rem] font-semibold"
             >
               Abbrechen
             </button>
-            <button type="submit" className="min-h-[48px] rounded-xl btn-primary text-[15px] transition-colors">
+            <button type="submit" className="min-h-[48px] rounded-[3px] btn-primary text-[1rem]">
               Speichern
             </button>
           </div>
         </form>
       )}
 
-      <div className="divide-y divide-[#26262B] border-t border-[#26262B]">
+      <div className="divide-y divide-line border-t border-line">
         {gymProfiles.map((gym) => {
           const isActive = gym.id === activeGymProfileId;
           const isEditing = editingGymId === gym.id;
@@ -194,28 +193,26 @@ export function GymProfilesView({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-[#A1A1AA]" />
-                    <h3 className="text-[16px] font-semibold text-[#F5F5F7]">{gym.name}</h3>
+                    <h3 className="text-[1.0625rem] font-semibold text-ink">{gym.name}</h3>
                   </div>
-                  <p className="text-[13px] text-[#A1A1AA] tabular-nums mt-1">
+                  <p className="text-[0.875rem] text-ink-2 tabular-nums mt-1">
                     {overrideEntries.length === 0
-                      ? 'Standardwerte aktiv'
-                      : `${overrideEntries.length} Geräte-Anpassung${overrideEntries.length === 1 ? '' : 'en'}`}
+                      ? 'Übliche Gewichte'
+                      : `${overrideEntries.length} ${overrideEntries.length === 1 ? 'Gerät' : 'Geräte'} angepasst`}
                   </p>
                 </div>
 
                 {isActive ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#22C55E]/[0.14] text-[13px] font-medium text-[#4ADE80]">
-                    <Check className="w-3.5 h-3.5" strokeWidth={2.75} />
-                    Aktiv
+                  <span className="text-[0.9375rem] text-ink-2 py-1">
+                    Aktuell
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => onSelectGymProfile(gym.id)}
-                    className="min-h-[44px] px-3 rounded-lg bg-[#1A1A1E] hover:bg-[#242429] text-[14px] font-medium text-[#F5F5F7] transition-colors"
+                    className="min-h-[48px] px-3 rounded-[3px] btn-secondary text-[0.9375rem] font-semibold"
                   >
-                    Aktivieren
+                    Hier trainiere ich
                   </button>
                 )}
               </div>
@@ -227,10 +224,9 @@ export function GymProfilesView({
                   setEditingGymId(isEditing ? null : gym.id);
                   setShowAdd(false);
                 }}
-                className="min-h-[44px] px-3 rounded-lg bg-[#1A1A1E] hover:bg-[#242429] text-[14px] text-[#A1A1AA] hover:text-[#F5F5F7] inline-flex items-center gap-1.5 tabular-nums transition-colors"
+                className="min-h-[48px] btn-text text-[0.9375rem]"
               >
-                <Settings2 className="w-4 h-4" />
-                <span>Geräte-Anpassungen ({overrideEntries.length})</span>
+                <span>Geräte anpassen</span>
               </button>
 
               {isEditing && (
@@ -244,30 +240,22 @@ export function GymProfilesView({
                         .map(([exId, ov]) => {
                           const ex = exercisesById.get(exId);
                           return (
-                            <li key={exId} className="flex items-center gap-1 pl-3 rounded-lg bg-[#1A1A1E]">
+                            <li key={exId} className="flex items-center gap-1 pl-3 border-l-[3px] border-steel">
                               <button
                                 type="button"
                                 onClick={() => openOverrideForm(gym, exId)}
                                 className="flex-1 min-w-0 min-h-[48px] py-1.5 text-left"
                               >
-                                <div className="text-[14px] text-[#F5F5F7] truncate">{ex?.name ?? exId}</div>
-                                <div className="text-[13px] text-[#A1A1AA] tabular-nums truncate">
+                                <div className="text-[0.9375rem] text-ink">{ex?.name ?? exId}</div>
+                                <div className="text-[0.875rem] text-ink-2 tabular-nums">
                                   {describeOverride(ov, Boolean(ex?.isBodyweight))}
                                 </div>
                               </button>
                               <button
                                 type="button"
-                                onClick={() => openOverrideForm(gym, exId)}
-                                aria-label={`Anpassung für ${ex?.name ?? exId} bearbeiten`}
-                                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
-                              >
-                                <Pencil className="w-4 h-4" />
-                              </button>
-                              <button
-                                type="button"
                                 onClick={() => void handleDeleteOverride(gym, exId)}
                                 aria-label={`Anpassung für ${ex?.name ?? exId} löschen`}
-                                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
+                                className="min-w-[48px] min-h-[48px] flex items-center justify-center text-ink-2"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -279,10 +267,9 @@ export function GymProfilesView({
                   <button
                     type="button"
                     onClick={() => setPickerGymId(gym.id)}
-                    className="w-full min-h-[44px] px-3 rounded-lg btn-secondary text-[14px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+                    className="w-full min-h-[48px] px-3 rounded-[3px] btn-secondary text-[0.9375rem] font-medium inline-flex items-center justify-center gap-1.5"
                   >
-                    <Plus className="w-4 h-4" />
-                    <span>Gerät anpassen</span>
+                            <span>Gerät hinzufügen</span>
                   </button>
                 </div>
               )}
@@ -307,38 +294,38 @@ export function GymProfilesView({
       {formGym && selectedExercise && (
         <Sheet
           title={selectedExercise.name}
-          subtitle={`${formGym.name} · Standard: ${
+          subtitle={`${formGym.name}, üblich: ${
             selectedExercise.isBodyweight
               ? 'Eigengewicht'
-              : `±${formatKgDe(selectedExercise.minIncrementKg ?? 2.5)} kg`
-          }${selectedExercise.maxWeightKg ? ` · max. ${formatKgDe(selectedExercise.maxWeightKg)} kg` : ''}`}
+              : `Schritte von ${formatKgDe(selectedExercise.minIncrementKg ?? 2.5)} kg`
+          }${selectedExercise.maxWeightKg ? `, bis ${formatKgDe(selectedExercise.maxWeightKg)} kg` : ''}`}
           onClose={() => setFormGymId(null)}
           footer={
             <button
               type="button"
               onClick={() => void handleSaveOverride(formGym)}
-              className="w-full min-h-[48px] rounded-lg btn-primary text-[15px] transition-colors"
+              className="w-full min-h-[48px] rounded-[3px] btn-primary text-[1rem]"
             >
               Speichern
             </button>
           }
         >
           <div className="p-4 space-y-3">
-            <label className="flex items-center gap-2.5 min-h-[44px] text-[14px] text-[#F5F5F7] cursor-pointer">
+            <label className="flex items-center gap-2.5 min-h-[48px] text-[0.9375rem] text-ink cursor-pointer">
               <input
                 type="checkbox"
                 checked={overrideAvailable}
                 onChange={(e) => setOverrideAvailable(e.target.checked)}
-                className="accent-[#22C55E] w-5 h-5"
+                className="accent-ink w-5 h-5"
               />
-              In diesem Studio verfügbar
+              Gibt es in diesem Studio
             </label>
             {overrideAvailable && !isBodyweight && (
               <>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1.5">
                     <label htmlFor="ov-inc" className={LABEL}>
-                      Min-Schritt (kg)
+                      Kleinster Schritt, kg
                     </label>
                     <input
                       id="ov-inc"
@@ -346,13 +333,13 @@ export function GymProfilesView({
                       inputMode="decimal"
                       value={overrideMinInc}
                       onChange={(e) => setOverrideMinInc(e.target.value)}
-                      placeholder="Standard"
+                      placeholder="üblich"
                       className={INPUT}
                     />
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="ov-max" className={LABEL}>
-                      Maximalgewicht (kg)
+                      Höchstes Gewicht, kg
                     </label>
                     <input
                       id="ov-max"
@@ -360,14 +347,14 @@ export function GymProfilesView({
                       inputMode="decimal"
                       value={overrideMaxWeight}
                       onChange={(e) => setOverrideMaxWeight(e.target.value)}
-                      placeholder="Standard"
+                      placeholder="üblich"
                       className={INPUT}
                     />
                   </div>
                 </div>
                 <div className="space-y-1.5">
                   <label htmlFor="ov-steps" className={LABEL}>
-                    Feste Stufen (kg, optional)
+                    Feste Stufen in kg
                   </label>
                   <input
                     id="ov-steps"
@@ -384,7 +371,7 @@ export function GymProfilesView({
             {overrideAvailable && isBodyweight && (
               <div className="space-y-1.5">
                 <label htmlFor="ov-max" className={LABEL}>
-                  Max. Zusatzgewicht (kg, optional)
+                  Höchstes Zusatzgewicht in kg
                 </label>
                 <input
                   id="ov-max"
@@ -397,7 +384,7 @@ export function GymProfilesView({
                 />
               </div>
             )}
-            <p className="text-[13px] text-[#A1A1AA]">Leere Felder nutzen den Standard der Übung.</p>
+            <p className="text-[0.875rem] text-ink-2">Leere Felder bleiben, wie es üblich ist.</p>
           </div>
         </Sheet>
       )}

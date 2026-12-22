@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Plus, Search, X } from 'lucide-react';
-import { formatKgDe } from '../engine/progression';
+import { Search } from 'lucide-react';
 import { MOVEMENT_PATTERN_LABELS, type Exercise } from '../types/domain';
+import { exerciseMeta } from './exerciseMeta';
 import { CustomExerciseForm } from './CustomExerciseForm';
+import { Sheet } from './Sheet';
 
 interface ExercisePickerSheetProps {
   title: string;
@@ -40,48 +41,19 @@ export function ExercisePickerSheet({
   }, [exercises, query]);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-50 bg-[#0D0D0F]/85 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-[464px] max-h-[86dvh] flex flex-col rounded-xl bg-[#1A1A1E] border border-[#26262B] overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="px-4 py-3.5 border-b border-[#26262B] flex items-start justify-between gap-2 shrink-0">
-          <div className="min-w-0">
-            <h2 className="text-[18px] font-semibold text-[#F5F5F7] truncate">
-              {title}
-            </h2>
-            {subtitle && (
-              <p className="text-[13px] text-[#A1A1AA] mt-0.5">{subtitle}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Schließen"
-            className="min-w-[44px] min-h-[44px] -mt-1.5 -mr-2 flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7]"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+    <Sheet title={title} subtitle={subtitle} onClose={onClose}>
         {mode === 'search' ? (
-          <div className="flex flex-col flex-1 min-h-0">
-            <div className="p-3.5 space-y-2.5 border-b border-[#26262B] shrink-0">
+          <div className="min-h-[70dvh]">
+            <div className="sticky top-0 z-10 bg-surface px-4 pt-4 pb-2 border-b border-line">
               <div className="relative">
-                <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-ink-2 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
                   autoFocus
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Übung oder Muskel suchen..."
-                  className="w-full min-h-[46px] pl-10 pr-3 rounded-lg bg-[#242429] border border-transparent text-[15px] text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#F5F5F7]"
+                  placeholder="Übung oder Muskel suchen"
+                  className="field pl-10 placeholder:text-ink-3"
                 />
               </div>
 
@@ -91,17 +63,16 @@ export function ExercisePickerSheet({
                   setCreateName(query.trim());
                   setMode('create');
                 }}
-                className="w-full min-h-[44px] px-3 rounded-lg bg-[#242429] hover:bg-[#2C2C32] text-[14px] font-medium text-[#F5F5F7] flex items-center gap-2 transition-colors"
+                className="w-full min-h-[48px] px-3 rounded-[3px] bg-raised text-[0.9375rem] font-medium text-ink flex items-center gap-2"
               >
-                <Plus className="w-4 h-4 shrink-0" />
-                <span>Eigene Übung erstellen</span>
+                <span>Eigene Übung anlegen</span>
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-[#26262B] px-3.5 py-1">
+            <div className="divide-y divide-line px-4">
               {eligible.length === 0 ? (
-                <p className="py-6 text-[14px] text-[#A1A1AA]">
-                  Keine passende Übung gefunden. Erstelle oben direkt eine eigene Übung.
+                <p className="py-6 text-[0.9375rem] text-ink-2">
+                  Nichts gefunden. Du kannst oben eine eigene Übung anlegen.
                 </p>
               ) : (
                 eligible.map((ex) => (
@@ -112,18 +83,16 @@ export function ExercisePickerSheet({
                       onSelectExercise(ex);
                       onClose();
                     }}
-                    className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[#242429] -mx-2 px-2 rounded-lg transition-colors"
+                    className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left"
                   >
                     <div className="min-w-0">
-                      <div className="text-[15px] font-medium text-[#F5F5F7] truncate">
+                      <div className="text-[1rem] font-medium text-ink">
                         {ex.name}
                       </div>
-                      <div className="text-[13px] text-[#A1A1AA] tabular-nums truncate mt-0.5">
-                        {ex.primaryMuscle} · {ex.isCompound ? 'Verbund' : 'Isolation'}
-                        {ex.maxWeightKg ? ` · max. ${formatKgDe(ex.maxWeightKg)} kg` : ''}
+                      <div className="text-[0.875rem] text-ink-2 tabular-nums mt-0.5">
+                        {exerciseMeta(ex)}
                       </div>
                     </div>
-                    <Plus className="w-4 h-4 text-[#A1A1AA] shrink-0" />
                   </button>
                 ))
               )}
@@ -133,7 +102,7 @@ export function ExercisePickerSheet({
           <div className="overflow-y-auto">
             <CustomExerciseForm
               initialName={createName}
-              submitLabel="Erstellen & hinzufügen"
+              submitLabel="Anlegen und hinzufügen"
               onCreated={(ex) => {
                 onSelectExercise(ex);
                 onClose();
@@ -142,7 +111,6 @@ export function ExercisePickerSheet({
             />
           </div>
         )}
-      </div>
-    </div>
+    </Sheet>
   );
 }

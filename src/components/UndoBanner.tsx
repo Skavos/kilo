@@ -1,5 +1,3 @@
-import { RotateCcw } from 'lucide-react';
-
 export interface UndoAction {
   id: string;
   message: string;
@@ -8,10 +6,11 @@ export interface UndoAction {
 
 interface UndoBannerProps {
   action: UndoAction | null;
-  aboveTimer?: boolean;
+  /** During a workout the bottom bar changes its height, so the banner sits right above it */
+  aboveBar?: boolean;
 }
 
-export function UndoBanner({ action, aboveTimer = false }: UndoBannerProps) {
+export function UndoBanner({ action, aboveBar = false }: UndoBannerProps) {
   if (!action) return null;
 
   return (
@@ -19,24 +18,19 @@ export function UndoBanner({ action, aboveTimer = false }: UndoBannerProps) {
       key={action.id}
       role="status"
       aria-live="polite"
-      className={`fixed left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[448px] z-40 ${
-        aboveTimer ? 'bottom-[168px]' : 'bottom-20'
-      }`}
+      className="fixed left-1/2 -translate-x-1/2 w-[calc(100%-1rem)] max-w-[464px] z-[60]"
+      style={{ bottom: aboveBar ? 'calc(var(--bottom-bar-h, 90px) + 8px)' : '76px' }}
     >
-      <div className="relative overflow-hidden rounded-xl bg-[#18181B] border border-[#26262B] px-4 py-3 flex items-center justify-between gap-3">
-        <span className="text-[15px] text-[#F5F5F7] truncate">{action.message}</span>
+      <div className="relative overflow-hidden rounded-[3px] bg-ink text-ground pl-4 pr-1 py-1 flex items-center justify-between gap-3">
+        <span className="py-2 leading-snug break-words min-w-0">{action.message}</span>
         <button
           type="button"
           onClick={action.onUndo}
-          className="shrink-0 inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg btn-secondary text-[14px] font-semibold active:scale-95 transition-all"
+          className="shrink-0 px-3 min-h-[48px] font-bold underline underline-offset-4 focus-visible:outline-ground"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
           Rückgängig
         </button>
-        <div
-          aria-hidden="true"
-          className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#A1A1AA] animate-undo-bar"
-        />
+        <div aria-hidden="true" className="absolute bottom-0 inset-x-0 h-[4px] bg-ground/70 animate-undo-bar" />
       </div>
     </div>
   );

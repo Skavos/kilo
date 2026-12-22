@@ -230,29 +230,29 @@ export interface ActiveWorkoutState {
 }
 
 export const MOVEMENT_PATTERN_LABELS: Record<MovementPattern, string> = {
-  squat: 'Kniebeuge-Muster',
+  squat: 'Kniebeugen',
   hinge: 'Hüftstreckung',
-  horizontal_push: 'Horizontal Drücken',
-  horizontal_pull: 'Horizontal Ziehen',
-  vertical_push: 'Vertikal Drücken',
-  vertical_pull: 'Vertikal Ziehen',
-  isolation_arm: 'Arm-Isolation',
-  isolation_leg: 'Bein-Isolation',
-  isolation_shoulder: 'Schulter-Isolation',
-  core: 'Bauch & Rumpf',
+  horizontal_push: 'Drücken nach vorn',
+  horizontal_pull: 'Rudern',
+  vertical_push: 'Drücken nach oben',
+  vertical_pull: 'Ziehen von oben',
+  isolation_arm: 'Arme',
+  isolation_leg: 'Beine einzeln',
+  isolation_shoulder: 'Schultern einzeln',
+  core: 'Bauch und Rumpf',
 };
 
 export const PROGRESSION_MODE_LABELS: Record<ProgressionMode, string> = {
-  standard_dp: 'Alle Sätze voll → +kg',
-  dynamic_dp: 'Satzweise steigern',
-  rir_auto: 'Nach RIR anpassen',
+  standard_dp: 'Alle Sätze gemeinsam',
+  dynamic_dp: 'Jeder Satz für sich',
+  rir_auto: 'Nach Reserve',
 };
 
 /** One line each: what the mode does (shown under the selector in the plan editor). */
 export const PROGRESSION_MODE_HINTS: Record<ProgressionMode, string> = {
-  standard_dp: 'Erst wenn alle Sätze die Obergrenze schaffen, steigt das Gewicht für alle. Gut für Isolation.',
-  dynamic_dp: 'Jeder Satz steigt für sich: oben angekommen +kg, unter der Untergrenze −kg. Gut für Grundübungen.',
-  rir_auto: 'Wie satzweise; eine eingetragene RIR über/unter Ziel passt zusätzlich das Gewicht an.',
+  standard_dp: 'Das Gewicht steigt erst, wenn alle Sätze die obere Grenze schaffen. Gut für kleine Übungen.',
+  dynamic_dp: 'Schafft ein Satz die obere Grenze, bekommt er mehr Gewicht. Gut für große Übungen.',
+  rir_auto: 'Wie „Jeder Satz für sich“. Zusätzlich passt deine eingetragene Reserve das Gewicht an.',
 };
 
 export const DAY_OF_WEEK_LABELS: Record<number, string> = {

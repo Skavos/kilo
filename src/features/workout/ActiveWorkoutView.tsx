@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, MoreVertical, Plus, Sun, Trash2 } from 'lucide-react';
+import { MoreVertical } from 'lucide-react';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
-import { isWakeLockSupported } from '../../services/wakeLock';
+import { BarSteel } from '../../design/BarPlate';
+import { tagStyle } from '../../design/tags';
 import { formatDayLabelDe } from '../../engine/externalLoad';
 import { formatKgDe } from '../../engine/progression';
 import { evaluatePullForwardOptions } from '../../engine/swap';
 import { ExerciseCard } from './ExerciseCard';
-import { RestTimerBar, type FocusSetInfo, type RirPromptInfo } from './RestTimerBar';
+import { RestTimerBar, type FocusSetInfo, type ReservePromptInfo } from './RestTimerBar';
 import type { RestTimerState } from '../../hooks/useRestTimer';
 import type {
   ActiveWorkoutState,
@@ -16,28 +17,27 @@ import type {
 
 interface ActiveWorkoutViewProps {
   workout: ActiveWorkoutState;
+  /** Position of the training day in its plan: decides the plate colour */
+  dayOrder?: number;
   exercises: Exercise[];
   exercisesById: Map<string, Exercise>;
   gymProfile?: GymProfile;
   historicalExerciseIds: Set<string>;
   lastPerformanceByExerciseId: Map<string, string>;
   preferLowGrip: boolean;
-  wakeLockEnabled: boolean;
   timer: RestTimerState;
   onStartTimer: (sec: number, label?: string) => void;
   onAdjustTimer: (deltaSec: number) => void;
   onSkipTimer: () => void;
-  onToggleWakeLock: () => void;
   onUpdateSetField: (
     planDayExerciseId: string,
     setId: string,
-    field: 'weightKg' | 'reps' | 'rir' | 'sessionNote',
+    field: 'weightKg' | 'reps' | 'rir',
     value: string | number | undefined
   ) => void;
   onToggleSetComplete: (planDayExerciseId: string, setId: string) => void;
   onAddSet: (planDayExerciseId: string, setType: 'work' | 'warmup') => void;
   onRemoveSet: (planDayExerciseId: string, setId: string) => void;
-  onToggleSetType: (planDayExerciseId: string, setId: string) => void;
   onAddAdHocExercise: (exercise: Exercise) => void;
   onRemoveWorkoutExercise: (planDayExerciseId: string) => void;
   onSwapExercise: (planDayExerciseId: string, replacementExerciseId: string) => void;
@@ -49,23 +49,21 @@ interface ActiveWorkoutViewProps {
 
 export function ActiveWorkoutView({
   workout,
+  dayOrder,
   exercises,
   exercisesById,
   gymProfile,
   historicalExerciseIds,
   lastPerformanceByExerciseId,
   preferLowGrip,
-  wakeLockEnabled,
   timer,
   onStartTimer,
   onAdjustTimer,
   onSkipTimer,
-  onToggleWakeLock,
   onUpdateSetField,
   onToggleSetComplete,
   onAddSet,
   onRemoveSet,
-  onToggleSetType,
   onAddAdHocExercise,
   onRemoveWorkoutExercise,
   onSwapExercise,
@@ -78,7 +76,7 @@ export function ActiveWorkoutView({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [showAddExercise, setShowAddExercise] = useState(false);
   const [lastInteractedId, setLastInteractedId] = useState<string | null>(null);
-  // The working set completed last: its RIR can be added during the rest with one tap
+  // The working set completed last: its reserve can be added during the rest with one tap
   const [lastDoneSet, setLastDoneSet] = useState<{ exerciseId: string; setId: string } | null>(null);
   const toggleSetComplete = (planDayExerciseId: string, setId: string) => {
     const set = workout.exercises
@@ -115,7 +113,6 @@ export function ActiveWorkoutView({
   const doneWorkSets = allWorkSets.filter((s) => s.completed).length;
   const remainingWorkSets = Math.max(0, totalWorkSets - doneWorkSets);
   const allWorkSetsDone = totalWorkSets > 0 && remainingWorkSets === 0;
-  const isEndSpurt = totalWorkSets > 0 && remainingWorkSets > 0 && remainingWorkSets <= 2;
 
   // SEEV focus: determine the single active exercise so its next open working set gets high salience.
   // Open warm-ups count (never skipped) – until all working sets are done: then the exercise is
@@ -158,13 +155,12 @@ export function ActiveWorkoutView({
     ? workout.exercises.find((e) => e.planDayExerciseId === lastDoneSet.exerciseId)
     : undefined;
   const lastDone = lastDoneDraft?.sets.find((s) => s.id === lastDoneSet?.setId);
-  const rirPrompt: RirPromptInfo | null =
+  const reservePrompt: ReservePromptInfo | null =
     lastDoneDraft && lastDone && lastDone.completed && lastDone.setType === 'work'
       ? {
           setLabel: `Satz ${lastDone.setIndex}`,
           exerciseName: exercisesById.get(lastDoneDraft.exerciseId)?.name ?? '',
           value: lastDone.rir,
-          targetRir: lastDone.targetRir,
         }
       : null;
 
@@ -182,7 +178,7 @@ export function ActiveWorkoutView({
       if (!el) return;
       const rect = el.getBoundingClientRect();
       // Scroll only as far as needed: just above the real bottom bar (its height changes with
-      // the timer and the RIR row), never past the workout header + sticky exercise header.
+      // the timer and the reserve row), never past the workout header + sticky exercise header.
       const bar = document.querySelector<HTMLElement>('[data-bottom-bar]');
       const bottomLimit = (bar ? bar.getBoundingClientRect().top : window.innerHeight - 170) - 12;
       const topLimit = headerHeight + 90;
@@ -195,20 +191,18 @@ export function ActiveWorkoutView({
     return () => window.cancelAnimationFrame(frame);
   }, [focusSetId, headerHeight]);
 
-  const openExercises = workout.exercises.filter(hasOpenWork).length;
-
   const progressText =
     totalWorkSets === 0
-      ? 'Aufwärmeinheit'
+      ? 'Nur Aufwärmen'
       : allWorkSetsDone
         ? `Alle ${totalWorkSets} Sätze geschafft`
-        : isEndSpurt
-          ? remainingWorkSets === 1
-            ? 'Noch 1 Satz bis zum Abschluss'
-            : `Noch ${remainingWorkSets} Sätze bis zum Abschluss`
-          : `${doneWorkSets} / ${totalWorkSets} Sätze${
-              openExercises > 1 ? ` · noch ${openExercises} Übungen` : ''
-            }`;
+        : remainingWorkSets === 1
+          ? 'Noch ein Satz'
+          : `${doneWorkSets} von ${totalWorkSets} Sätzen`;
+  const maxSets = Math.max(
+    1,
+    ...workout.exercises.map((e) => e.sets.filter((x) => x.setType === 'work').length)
+  );
 
   // At 100 % the rest timer is pointless: stop it so "Einheit abschließen" is the only CTA
   const timerActive = timer.isRunning || timer.justFinished;
@@ -218,39 +212,20 @@ export function ActiveWorkoutView({
 
   return (
     <div
-      className="flex flex-col flex-1 bg-[#0D0D0F]"
-      style={{ '--workout-header-h': `${headerHeight}px` } as React.CSSProperties}
+      className="flex flex-col flex-1"
+      style={
+        { ...tagStyle(dayOrder), '--workout-header-h': `${headerHeight}px` } as React.CSSProperties
+      }
     >
-      {/* Top Zone: Clean native header without progress bar */}
-      <header
-        ref={headerRef}
-        className="sticky top-0 z-30 bg-[#0D0D0F] border-b border-[#26262B] px-4 pt-safe pb-3"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#F5F5F7] truncate">
-                {workout.planDayName}
-              </h1>
-              {workout.isDeload && (
-                <span className="px-2 py-0.5 rounded-md bg-[#22C55E]/[0.14] text-[13px] font-medium text-[#22C55E]">
-                  Entlastung
-                </span>
-              )}
-              {workout.sessionDateUtc && (
-                <span className="px-2 py-0.5 rounded-md bg-[#242429] text-[13px] font-medium text-[#F5F5F7] whitespace-nowrap">
-                  Nachtrag · {formatDayLabelDe(new Date(workout.sessionDateUtc))}
-                </span>
-              )}
-            </div>
-            <p
-              className={`text-[14px] tabular-nums mt-0.5 ${
-                allWorkSetsDone || isEndSpurt
-                  ? 'text-[#22C55E] font-medium'
-                  : 'text-[#A1A1AA]'
-              }`}
-            >
+      <header ref={headerRef} className="sticky top-0 z-30 bg-ground border-b border-line pl-4 pr-2 pt-safe pb-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 pt-1">
+            <h1 className="cast text-[min(1.25rem,8.6vw)] leading-tight break-words">{workout.planDayName}</h1>
+            <p role="status" className="mt-0.5 text-[0.9375rem] tabular-nums text-ink-2">
               {progressText}
+              {workout.isDeload && ', Entlastung'}
+              {workout.sessionDateUtc &&
+                `, nachgetragen für ${formatDayLabelDe(new Date(workout.sessionDateUtc))}`}
             </p>
           </div>
 
@@ -261,61 +236,40 @@ export function ActiveWorkoutView({
                 setOverflowOpen((prev) => !prev);
                 setConfirmDiscard(false);
               }}
-              aria-label="Trainingsmenü"
+              aria-label="Menü der Einheit"
               aria-expanded={overflowOpen}
-              className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7]"
+              className="w-12 h-12 flex items-center justify-center text-ink-2"
             >
-              <MoreVertical className="w-5 h-5" />
+              <MoreVertical className="w-6 h-6" />
             </button>
 
             {overflowOpen && (
-              <div className="absolute right-0 top-12 w-64 rounded-xl bg-[#18181B] border border-[#26262B] p-2 space-y-1.5 z-40">
-                {isWakeLockSupported() && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onToggleWakeLock();
-                        setOverflowOpen(false);
-                      }}
-                      className="w-full min-h-[44px] px-3 rounded-lg text-left text-[15px] text-[#F5F5F7] hover:bg-[#242429] flex items-center justify-between gap-2"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <Sun className="w-4 h-4 text-[#A1A1AA]" />
-                        Display anlassen
-                      </span>
-                      <span className="text-[14px] text-[#A1A1AA]">
-                        {wakeLockEnabled ? 'Ein' : 'Aus'}
-                      </span>
-                    </button>
-                    <div className="border-t border-[#26262B]" />
-                  </>
-                )}
-
+              <div className="absolute right-0 top-12 w-64 bg-raised border-t-[3px] border-steel px-4 py-1 z-40">
                 {!confirmDiscard ? (
                   <button
                     type="button"
                     onClick={() => setConfirmDiscard(true)}
-                    className="w-full min-h-[44px] px-3 rounded-lg text-left text-[15px] text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-[#242429] flex items-center gap-2"
+                    className="w-full min-h-[52px] text-left font-medium"
                   >
-                    <Trash2 className="w-4 h-4" />
                     Training verwerfen
                   </button>
                 ) : (
-                  <div className="p-2.5 rounded-lg bg-[#0D0D0F] border border-[#26262B] space-y-2.5">
-                    <p className="text-[14px] text-[#F5F5F7]">
-                      Aktive Einheit wirklich verwerfen?
+                  <div className="py-3">
+                    <p className="leading-snug">
+                      {doneWorkSets > 0
+                        ? `Wirklich verwerfen? ${doneWorkSets === 1 ? 'Ein Satz geht' : `${doneWorkSets} Sätze gehen`} verloren.`
+                        : 'Wirklich verwerfen?'}
                     </p>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="mt-3 grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         onClick={() => {
                           setConfirmDiscard(false);
                           setOverflowOpen(false);
                         }}
-                        className="min-h-[44px] rounded-lg bg-[#18181B] text-[14px] text-[#F5F5F7]"
+                        className="min-h-[48px] rounded-[3px] btn-secondary font-semibold"
                       >
-                        Abbrechen
+                        Behalten
                       </button>
                       <button
                         type="button"
@@ -323,7 +277,7 @@ export function ActiveWorkoutView({
                           setOverflowOpen(false);
                           onDiscardWorkout();
                         }}
-                        className="min-h-[44px] rounded-lg bg-[#3A1C1C] hover:bg-[#4A2222] text-[14px] font-semibold text-[#FCA5A5]"
+                        className="min-h-[48px] rounded-[3px] btn-secondary font-semibold"
                       >
                         Verwerfen
                       </button>
@@ -334,10 +288,46 @@ export function ActiveWorkoutView({
             )}
           </div>
         </div>
+
+        {/* The bar of this workout: one group per exercise, one thin plate per working set */}
+        {totalWorkSets > 0 && (
+          <div aria-hidden="true" className="relative mt-2.5 mr-2 h-[26px] flex items-center">
+            <BarSteel thickness={5} />
+            <div className="relative w-full flex items-center justify-between px-1.5 gap-1.5">
+              {workout.exercises.map((e) => {
+                const work = e.sets.filter((x) => x.setType === 'work');
+                if (work.length === 0) return null;
+                const plate = Math.max(3, Math.min(7, 190 / totalWorkSets));
+                return (
+                  <span key={e.planDayExerciseId} className="flex items-center gap-[2px] bg-ground px-[2px]">
+                    {work.map((x) => (
+                      <span
+                        key={x.id}
+                        className="block rounded-[1px]"
+                        style={{
+                          width: plate,
+                          height: Math.round(16 + (work.length / maxSets) * 10),
+                          backgroundColor: x.completed ? 'var(--tag)' : 'var(--color-ground)',
+                          boxShadow: x.completed
+                            ? undefined
+                            : `inset 0 0 0 1.5px ${
+                                e.planDayExerciseId === activeExerciseId
+                                  ? 'var(--color-ink)'
+                                  : 'var(--color-steel)'
+                              }`,
+                        }}
+                      />
+                    ))}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Middle Zone: Flat full-width exercises separated by 1px dividers */}
-      <div className="divide-y divide-[#26262B] flex-1">
+      <div className="divide-y divide-line flex-1">
         {workout.exercises.map((draft, idx) => {
           const ex = exercisesById.get(draft.exerciseId);
           if (!ex) return null;
@@ -392,7 +382,6 @@ export function ActiveWorkoutView({
               onToggleSetComplete={toggleSetComplete}
               onAddSet={onAddSet}
               onRemoveSet={onRemoveSet}
-              onToggleSetType={onToggleSetType}
               onRemoveExercise={onRemoveWorkoutExercise}
               onSwapExercise={onSwapExercise}
               onSavePinnedNote={onSavePinnedNote}
@@ -400,39 +389,26 @@ export function ActiveWorkoutView({
           );
         })}
 
-        {/* Spontaneous Exercise Add + Primary Finish Button */}
         <div className="px-4 py-6 space-y-3">
           <button
             type="button"
             onClick={() => setShowAddExercise(true)}
-            className="w-full min-h-[48px] px-4 rounded-xl bg-[#18181B] hover:bg-[#242429] text-[15px] font-medium text-[#F5F5F7] flex items-center justify-between transition-colors"
+            className="btn-text min-h-[48px] text-[0.9375rem]"
           >
-            <span className="inline-flex items-center gap-2">
-              <Plus className="w-4 h-4 text-[#A1A1AA]" />
-              <span>Übung hinzufügen</span>
-            </span>
-            <span className="text-[13px] text-[#A1A1AA]">nur heute</span>
+            Übung für heute hinzufügen
           </button>
 
           <button
             type="button"
             onClick={onFinishWorkout}
-            className={`w-full min-h-[54px] px-4 rounded-xl font-semibold text-[16px] flex items-center justify-between active:scale-[0.99] transition-all ${
-              allWorkSetsDone
-                ? 'btn-primary'
-                : 'bg-[#18181B] hover:bg-[#242429] text-[#F5F5F7]'
+            className={`w-full min-h-[60px] px-4 py-2 rounded-[3px] text-left flex flex-wrap items-center justify-between gap-x-4 ${
+              allWorkSetsDone ? 'btn-primary text-[1.1875rem]' : 'btn-secondary font-semibold'
             }`}
           >
-            <span>
-              {doneWorkSets > 0
-                ? 'Einheit abschließen'
-                : 'Ohne Arbeitssätze beenden'}
-            </span>
-            {allWorkSetsDone || doneWorkSets === 0 ? (
-              <CheckCircle2 className="w-5 h-5" />
-            ) : (
-              // Gulf of evaluation: say what finishing now means, instead of a confirm dialog
-              <span className="text-[14px] font-medium text-[#A1A1AA] tabular-nums">
+            <span>{doneWorkSets > 0 ? 'Einheit abschließen' : 'Ohne Sätze beenden'}</span>
+            {/* Say what finishing now means instead of asking again afterwards */}
+            {!allWorkSetsDone && doneWorkSets > 0 && (
+              <span className="text-[0.9375rem] font-medium text-ink-2 tabular-nums">
                 {remainingWorkSets === 1 ? '1 Satz offen' : `${remainingWorkSets} Sätze offen`}
               </span>
             )}
@@ -455,8 +431,8 @@ export function ActiveWorkoutView({
           onStart={onStartTimer}
           onAdjust={onAdjustTimer}
           onSkip={onSkipTimer}
-          rirPrompt={rirPrompt}
-          onSetRir={(value) => {
+          reservePrompt={reservePrompt}
+          onSetReserve={(value) => {
             if (lastDoneDraft && lastDone) {
               onUpdateSetField(lastDoneDraft.planDayExerciseId, lastDone.id, 'rir', value);
             }
@@ -467,7 +443,7 @@ export function ActiveWorkoutView({
       {showAddExercise && (
         <ExercisePickerSheet
           title="Übung hinzufügen"
-          subtitle="Gilt nur für heute – dein Plan bleibt unverändert."
+          subtitle="Nur für heute. Dein Plan bleibt, wie er ist."
           exercises={exercises}
           onSelectExercise={onAddAdHocExercise}
           onClose={() => setShowAddExercise(false)}

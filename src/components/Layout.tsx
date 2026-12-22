@@ -1,14 +1,18 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, type CSSProperties, type ReactNode } from 'react';
 import { CalendarDays, ClipboardList, TrendingUp } from 'lucide-react';
-import { APP_CONFIG } from '../config/appConfig';
 
 export type NavTab = 'today' | 'plans' | 'progress';
 
 interface LayoutProps {
+  /** Changes with every screen: each one starts at the top */
+  viewKey: string;
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   hideBottomNav?: boolean;
-  ambientPulse?: boolean;
+  /** The rest between two sets has just ended */
+  restOver?: boolean;
+  /** Colour of the training day while a workout is open */
+  areaStyle?: CSSProperties;
   children: ReactNode;
 }
 
@@ -19,40 +23,43 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: typeof CalendarDays }[] = [
 ];
 
 export function Layout({
+  viewKey,
   activeTab,
   onSelectTab,
   hideBottomNav = false,
-  ambientPulse = false,
+  restOver = false,
+  areaStyle,
   children,
 }: LayoutProps) {
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [viewKey]);
+
   return (
-    <div className="min-h-dvh w-full bg-[#0D0D0F] text-[#F5F5F7] flex justify-center">
-      <div
-        className={`relative w-full max-w-[480px] min-h-dvh flex flex-col bg-[#0D0D0F] sm:border-x sm:border-[#26262B] ${
-          ambientPulse ? 'animate-ambient-pulse' : ''
-        }`}
-      >
-        {ambientPulse && (
+    <div className="min-h-dvh w-full flex justify-center" style={areaStyle}>
+      <div className="relative w-full max-w-[480px] min-h-dvh flex flex-col bg-ground overflow-x-clip sm:border-x sm:border-line">
+        {restOver && (
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed inset-0 z-50 max-w-[480px] mx-auto animate-ambient-pulse"
+            className="pointer-events-none fixed inset-0 z-50 max-w-[480px] mx-auto animate-rest-over"
           />
         )}
 
         <main
-          className={`flex-1 flex flex-col ${
-            hideBottomNav ? 'pb-40' : 'pb-24'
-          }`}
+          className="flex-1 flex flex-col"
+          style={{ paddingBottom: hideBottomNav ? 'calc(var(--bottom-bar-h, 0px) + 1.5rem)' : '6rem' }}
         >
           {children}
         </main>
 
         {!hideBottomNav && (
           <nav
-            aria-label={`${APP_CONFIG.name} Hauptnavigation`}
-            className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-[#0D0D0F]/95 backdrop-blur-md border-t border-[#26262B] pb-safe"
+            aria-label="Hauptnavigation"
+            data-bottom-bar
+            className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-ground border-t border-line"
+            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
           >
-            <div className="grid grid-cols-3 h-16">
+            <div className="grid grid-cols-3">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
@@ -62,14 +69,12 @@ export function Layout({
                     type="button"
                     onClick={() => onSelectTab(item.id)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#22C55E] ${
-                      isActive ? 'text-[#22C55E]' : 'text-[#A1A1AA] hover:text-[#F5F5F7]'
+                    className={`-mt-px flex flex-col items-center justify-center gap-1 min-h-[64px] border-t-[3px] ${
+                      isActive ? 'border-ink text-ink font-bold' : 'border-transparent text-ink-2 font-medium'
                     }`}
                   >
-                    <Icon className="w-[21px] h-[21px]" strokeWidth={isActive ? 2.2 : 1.75} />
-                    <span className="text-[13px] font-medium whitespace-nowrap">
-                      {item.label}
-                    </span>
+                    <Icon aria-hidden="true" className="w-[21px] h-[21px]" strokeWidth={isActive ? 2.3 : 1.75} />
+                    <span className="text-[min(0.875rem,4.8vw)] leading-none whitespace-nowrap">{item.label}</span>
                   </button>
                 );
               })}

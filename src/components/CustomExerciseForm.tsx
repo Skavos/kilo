@@ -16,8 +16,8 @@ interface CustomExerciseFormProps {
 }
 
 const INPUT =
-  'w-full min-h-[46px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[15px] text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none';
-const LABEL = 'block text-[13px] text-[#A1A1AA]';
+  'field tabular-nums placeholder:text-ink-3';
+const LABEL = 'block text-[0.875rem] text-ink-2';
 
 function parseKg(raw: string): number {
   return parseFloat(raw.replace(',', '.'));
@@ -84,8 +84,8 @@ export function CustomExerciseForm({
   };
 
   const seg = (active: boolean) =>
-    `min-h-[44px] rounded-lg text-[14px] font-medium tabular-nums transition-colors ${
-      active ? 'seg-on' : 'bg-[#242429] text-[#A1A1AA] hover:text-[#F5F5F7]'
+    `min-h-[48px] rounded-[3px] text-[0.9375rem] font-medium tabular-nums ${
+      active ? 'seg-on' : 'seg-off'
     }`;
 
   return (
@@ -118,10 +118,10 @@ export function CustomExerciseForm({
               setPrimaryMuscle(e.target.value);
               setSecondaryMuscles((prev) => prev.filter((m) => m !== e.target.value));
             }}
-            className={`${INPUT} px-2.5 text-[14px]`}
+            className={`${INPUT}`}
           >
             {MUSCLE_GROUPS.map((m) => (
-              <option key={m} value={m} className="bg-[#1A1A1E]">
+              <option key={m} value={m} className="bg-surface">
                 {m}
               </option>
             ))}
@@ -129,16 +129,16 @@ export function CustomExerciseForm({
         </div>
         <div className="space-y-1.5">
           <label htmlFor="cx-pattern" className={LABEL}>
-            Bewegungsmuster
+            Bewegung
           </label>
           <select
             id="cx-pattern"
             value={movementPattern}
             onChange={(e) => setMovementPattern(e.target.value as MovementPattern)}
-            className={`${INPUT} px-2.5 text-[14px]`}
+            className={`${INPUT}`}
           >
             {(Object.keys(MOVEMENT_PATTERN_LABELS) as MovementPattern[]).map((key) => (
-              <option key={key} value={key} className="bg-[#1A1A1E]">
+              <option key={key} value={key} className="bg-surface">
                 {MOVEMENT_PATTERN_LABELS[key]}
               </option>
             ))}
@@ -151,11 +151,11 @@ export function CustomExerciseForm({
           type="button"
           aria-expanded={showSecondary}
           onClick={() => setShowSecondary((prev) => !prev)}
-          className="min-h-[44px] text-[14px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] inline-flex items-center gap-1.5"
+          className="min-h-[48px] text-[0.9375rem] font-medium text-ink-2 inline-flex items-center gap-1.5"
         >
           <span>
-            + Hilfsmuskeln (optional)
-            {secondaryMuscles.length > 0 ? ` · ${secondaryMuscles.length}` : ''}
+            Weitere Muskeln
+            {secondaryMuscles.length > 0 ? ` (${secondaryMuscles.length})` : ''}
           </span>
           {showSecondary ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
@@ -167,7 +167,7 @@ export function CustomExerciseForm({
                 type="button"
                 aria-pressed={secondaryMuscles.includes(m)}
                 onClick={() => toggleSecondary(m)}
-                className={`${seg(secondaryMuscles.includes(m))} px-3 text-[13px]`}
+                className={`${seg(secondaryMuscles.includes(m))} px-3 text-[0.875rem]`}
               >
                 {m}
               </button>
@@ -177,30 +177,30 @@ export function CustomExerciseForm({
       </div>
 
       <div className="space-y-1.5">
-        <span className={LABEL}>Typ</span>
+        <span className={LABEL}>Wie viele Gelenke bewegen sich?</span>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" aria-pressed={isCompound} onClick={() => setIsCompound(true)} className={seg(isCompound)}>
-            Verbundübung
+            Mehrere
           </button>
           <button type="button" aria-pressed={!isCompound} onClick={() => setIsCompound(false)} className={seg(!isCompound)}>
-            Isolation
+            Eins
           </button>
         </div>
-        <label className="flex items-center gap-2.5 min-h-[48px] px-3 rounded-lg bg-[#242429] text-[14px] text-[#F5F5F7] cursor-pointer">
+        <label className="flex items-center gap-2.5 min-h-[48px] text-ink cursor-pointer">
           <input
             type="checkbox"
             checked={isBodyweight}
             onChange={(e) => setIsBodyweight(e.target.checked)}
-            className="accent-[#22C55E] w-5 h-5"
+            className="accent-ink w-5 h-5"
           />
-          <span>Eigengewicht (Steigerung über Wdh.)</span>
+          <span>Mit Eigengewicht</span>
         </label>
       </div>
 
       {!isBodyweight && (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <span className={LABEL}>Min-Schritt (kg)</span>
+            <span className={LABEL}>Kleinster Schritt</span>
             <div className="grid grid-cols-3 gap-2">
               {[1.25, 2.5, 5].map((inc) => (
                 <button
@@ -217,7 +217,7 @@ export function CustomExerciseForm({
           </div>
           <div className="space-y-1.5">
             <label htmlFor="cx-steps" className={LABEL}>
-              Feste Stufen (kg, optional)
+              Feste Stufen in kg, falls die Maschine welche hat
             </label>
             <input
               id="cx-steps"
@@ -226,12 +226,12 @@ export function CustomExerciseForm({
               value={stepsInput}
               onChange={(e) => setStepsInput(e.target.value)}
               placeholder="z. B. 8,75; 13,75; 16,25"
-              className={`${INPUT} tabular-nums text-[14px]`}
+              className={`${INPUT}`}
             />
           </div>
           <div className="space-y-1.5">
             <label htmlFor="cx-max" className={LABEL}>
-              Maximalgewicht (kg, optional)
+              Höchstes Gewicht in kg, falls es eine Grenze gibt
             </label>
             <input
               id="cx-max"
@@ -240,7 +240,7 @@ export function CustomExerciseForm({
               value={maxWeightInput}
               onChange={(e) => setMaxWeightInput(e.target.value)}
               placeholder="z. B. 105"
-              className={`${INPUT} tabular-nums text-[14px]`}
+              className={`${INPUT}`}
             />
           </div>
         </div>
@@ -250,11 +250,11 @@ export function CustomExerciseForm({
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-[48px] rounded-xl bg-[#242429] text-[15px] font-medium text-[#F5F5F7]"
+          className="min-h-[48px] rounded-[3px] btn-secondary text-[1rem] font-semibold"
         >
           Abbrechen
         </button>
-        <button type="submit" className="min-h-[48px] rounded-xl btn-primary text-[15px] transition-colors">
+        <button type="submit" className="min-h-[48px] rounded-[3px] btn-primary text-[1rem]">
           {submitLabel}
         </button>
       </div>

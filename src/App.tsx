@@ -14,7 +14,7 @@ import {
   buildExerciseProgression,
   formatKgDe,
 } from './engine/progression';
-import { latestExternalForDate, toLocalDateKey } from './engine/externalLoad';
+import { toLocalDateKey } from './engine/externalLoad';
 import { setExternalForDate } from './db/externalLoadRepo';
 import { evaluateRecoveryStatus } from './engine/recovery';
 import { detectRepeatedSwaps, type PermanentSwapSuggestion } from './engine/swap';
@@ -32,13 +32,14 @@ import {
   movePlanDayForWeek,
   resolveEffectivePlanDayWeekdays,
 } from './engine/weekSchedule';
-import { removeSetFromDraft, toggleSetTypeInDraft } from './engine/workoutDraft';
+import { removeSetFromDraft } from './engine/workoutDraft';
 import { PlansView } from './features/plans/PlansView';
 import { ProgressView } from './features/progress/ProgressView';
 import { SettingsView } from './features/settings/SettingsView';
 import { TodayView } from './features/today/TodayView';
 import { ActiveWorkoutView } from './features/workout/ActiveWorkoutView';
 import { WorkoutSummaryView } from './features/workout/WorkoutSummaryView';
+import { tagStyle } from './design/tags';
 import { useAppData } from './hooks/useAppData';
 import { useRestTimer } from './hooks/useRestTimer';
 import { unlockAudio } from './services/audio';
@@ -69,7 +70,7 @@ interface SummaryPayload {
   permanentSwapSuggestions: PermanentSwapSuggestion[];
   /** Peak-End + if-then plan: what comes next and one concrete planned increase */
   nextUp?: { planDayName: string; weekday?: number };
-  nextIncrease?: { planDayName: string; exerciseName: string; weightKg: number };
+  nextIncrease?: { exerciseName: string; weightKg: number; previousKg: number };
 }
 
 function getLatestSessionWorkLogsForExercise(
@@ -135,6 +136,8 @@ export default function App() {
 
   useEffect(() => {
     document.title = APP_CONFIG.name;
+    // All data lives on this device only: ask the browser not to clear it when space runs low
+    void navigator.storage?.persist?.().catch(() => false);
     void seedDatabaseIfEmpty().then(() => setSeeded(true));
   }, []);
 
@@ -617,25 +620,6 @@ export default function App() {
     [activeWorkout, showUndo]
   );
 
-  const handleToggleSetType = useCallback(
-    (planDayExerciseId: string, setId: string) => {
-      setActiveWorkout((prev) => {
-        if (!prev) return prev;
-        const nextExercises = prev.exercises.map((ed) => {
-          if (ed.planDayExerciseId !== planDayExerciseId) return ed;
-          const updatedSets = toggleSetTypeInDraft(ed.sets, setId, ed.targetRir);
-          const updatedTarget = updatedSets.find((s) => s.id === setId);
-          if (updatedTarget?.completed) {
-            persistSetLog(prev.sessionId, ed, updatedTarget);
-          }
-          return { ...ed, sets: updatedSets };
-        });
-        return { ...prev, exercises: nextExercises };
-      });
-    },
-    [persistSetLog]
-  );
-
   const handleAddAdHocExercise = useCallback(
     (exercise: Exercise) => {
       if (!activeWorkout) return;
@@ -869,7 +853,7 @@ export default function App() {
           headline: 'Zurück im Training',
           detail: `Erste Einheit nach ${formatGapDe(gapBefore)}.`,
         },
-        ...highlights.filter((h) => h.headline !== 'Entlastung abgeschlossen'),
+        ...highlights.filter((h) => h.headline !== 'Entlastung geschafft'),
       ].slice(0, 3);
     }
 
@@ -923,10 +907,7 @@ export default function App() {
             weekday: week?.effectiveWeekdayByPlanDayId.get(nextPlanDay.id),
           }
         : undefined,
-      nextIncrease:
-        increase && finishedPlanDay
-          ? { planDayName: finishedPlanDay.name, ...increase }
-          : undefined,
+      nextIncrease: increase ?? undefined,
     });
   }, [
     activeWorkout,
@@ -971,15 +952,6 @@ export default function App() {
       });
     });
   }, [activeWorkout, skipTimer, showUndo]);
-
-  const handleToggleExternalLoadToday = useCallback(
-    async (intensity: 'light_tech' | 'hard_sparring') => {
-      const todayKey = toLocalDateKey(new Date());
-      const current = latestExternalForDate(appData.sessions, todayKey);
-      await setExternalForDate(todayKey, current?.externalIntensity === intensity ? null : intensity);
-    },
-    [appData.sessions]
-  );
 
   const handleSetExternalOverrideForDate = useCallback(
     (dateKey: string, intensity: ExternalIntensity | null) => setExternalForDate(dateKey, intensity),
@@ -1030,14 +1002,6 @@ export default function App() {
     });
   }, []);
 
-  const handleToggleWakeLockSetting = useCallback(async () => {
-    if (!appData.settings) return;
-    await db.settings.update('default', {
-      wakeLockEnabled: !appData.settings.wakeLockEnabled,
-      updatedAt: nowIso(),
-    });
-  }, [appData.settings]);
-
   const handleMovePlanDayForWeek = useCallback(
     async (planDayId: string, targetWeekday: number) => {
       if (!appData.settings) return;
@@ -1081,42 +1045,42 @@ export default function App() {
 
   if (!seeded || !appData.isReady || !appData.settings) {
     return (
-      <div className="min-h-dvh bg-[#0D0D0F] text-[#A1A1AA] flex items-center justify-center text-[15px]">
-        Lade {APP_CONFIG.name}…
+      <div className="min-h-dvh bg-ground text-ink-2 flex items-center justify-center ">
+        <span className="sr-only">{APP_CONFIG.name} lädt</span>
       </div>
     );
   }
 
   return (
     <Layout
+      viewKey={activeWorkout ? 'workout' : summary ? 'summary' : settingsOpen ? 'settings' : activeTab}
       activeTab={activeTab}
       onSelectTab={(tab) => {
         setSettingsOpen(false);
         setActiveTab(tab);
       }}
       hideBottomNav={Boolean(activeWorkout || summary || settingsOpen)}
-      ambientPulse={timer.justFinished}
+      restOver={timer.justFinished}
+      areaStyle={activeWorkout ? tagStyle(appData.dayOrder.get(activeWorkout.planDayId)) : undefined}
     >
       {activeWorkout ? (
         <ActiveWorkoutView
           workout={activeWorkout}
+          dayOrder={appData.dayOrder.get(activeWorkout.planDayId)}
           exercises={appData.exercises}
           exercisesById={appData.exercisesById}
           gymProfile={appData.activeGymProfile}
           historicalExerciseIds={historicalExerciseIds}
           lastPerformanceByExerciseId={lastPerformanceByExerciseId}
           preferLowGrip={recoveryOverview.recentHardExternalLoad}
-          wakeLockEnabled={appData.settings.wakeLockEnabled}
           timer={timer}
           onStartTimer={startTimer}
           onAdjustTimer={adjustTimer}
           onSkipTimer={skipTimer}
-          onToggleWakeLock={handleToggleWakeLockSetting}
           onUpdateSetField={handleUpdateSetField}
           onToggleSetComplete={handleToggleSetComplete}
           onAddSet={handleAddSet}
           onRemoveSet={handleRemoveSet}
-          onToggleSetType={handleToggleSetType}
           onAddAdHocExercise={handleAddAdHocExercise}
           onRemoveWorkoutExercise={handleRemoveWorkoutExercise}
           onSwapExercise={handleSwapExercise}
@@ -1127,6 +1091,13 @@ export default function App() {
         />
       ) : summary ? (
         <WorkoutSummaryView
+          sessionId={summary.sessionId}
+          planDayId={summary.planDayId}
+          planDays={appData.activePlanDays}
+          sessions={appData.sessions}
+          settings={appData.settings}
+          dayOrder={appData.dayOrder}
+          setsBySession={appData.setsBySession}
           planDayName={summary.planDayName}
           isDeload={summary.isDeload}
           completedWorkSets={summary.completedWorkSets}
@@ -1159,14 +1130,17 @@ export default function App() {
         <SettingsView
           settings={appData.settings}
           exercises={appData.exercises}
+          gymProfiles={appData.gymProfiles}
+          onSelectGymProfile={handleSelectGymProfile}
           onBack={() => setSettingsOpen(false)}
           onShowUndo={showUndo}
         />
       ) : activeTab === 'today' ? (
         <TodayView
           settings={appData.settings}
-          activePlan={appData.activePlan}
           planDays={appData.activePlanDays}
+          dayOrder={appData.dayOrder}
+          setsBySession={appData.setsBySession}
           activeGymProfile={appData.activeGymProfile}
           gymProfiles={appData.gymProfiles}
           exercisesById={appData.exercisesById}
@@ -1174,7 +1148,6 @@ export default function App() {
           setLogs={appData.setLogs}
           suggestDeloadFromTrend={suggestDeloadFromTrend}
           onStartWorkout={handleStartWorkout}
-          onToggleExternalLoadToday={handleToggleExternalLoadToday}
           onSetExternalOverrideForDate={handleSetExternalOverrideForDate}
           onMovePlanDayForWeek={handleMovePlanDayForWeek}
           onSelectGymProfile={handleSelectGymProfile}
@@ -1188,12 +1161,9 @@ export default function App() {
           allPlanDays={appData.planDays}
           exercises={appData.exercises}
           exercisesById={appData.exercisesById}
-          gymProfiles={appData.gymProfiles}
-          activeGymProfile={appData.activeGymProfile}
           settings={appData.settings}
+          dayOrder={appData.dayOrder}
           onSelectPlan={handleSelectPlan}
-          onSelectGymProfile={handleSelectGymProfile}
-          onOpenSettings={() => setSettingsOpen(true)}
           onShowUndo={showUndo}
         />
       ) : (
@@ -1204,12 +1174,14 @@ export default function App() {
           sessionsById={appData.sessionsById}
           setLogs={appData.setLogs}
           settings={appData.settings}
-          onOpenSettings={() => setSettingsOpen(true)}
+          planDays={appData.activePlanDays}
+          dayOrder={appData.dayOrder}
+          gymProfile={appData.activeGymProfile}
           onShowUndo={showUndo}
         />
       )}
 
-      <UndoBanner action={undoAction} aboveTimer={Boolean(activeWorkout)} />
+      <UndoBanner action={undoAction} aboveBar={Boolean(activeWorkout)} />
     </Layout>
   );
 }

@@ -9,25 +9,22 @@ import { buildGuidedPlan } from '../planBuilder';
 import { analyzeExerciseTrend, calculateRirAdjustedE1rm } from '../plateau';
 import {
   buildExerciseProgression,
-  computePassiveRirSuggestion,
   stepWeightKg,
 } from '../progression';
 import { evaluateRecoveryStatus, findSameRegionTrainedRecently } from '../recovery';
 import { findSwapCandidates, optimizeExerciseOrder } from '../swap';
 import {
   computePlanVolumeCheck,
-  computeRollingConsistency,
   daysSinceLastGym,
-  evaluateTodayGymStatus,
   formatGapDe,
   isSecondaryMuscleGroup,
 } from '../volume';
-import { removeSetFromDraft, toggleSetTypeInDraft } from '../workoutDraft';
+import { removeSetFromDraft } from '../workoutDraft';
 import {
   buildWeekSchedule,
   computeCompletedDayStats,
-  computePreWorkoutNudge,
   derivePlanDayShortLabel,
+  findPlannedIncrease,
   movePlanDayForWeek,
 } from '../weekSchedule';
 import type {
@@ -201,7 +198,7 @@ describe('Progression Engine', () => {
     });
     expect(plan1.sets[0].weightKg).toBe(105);
     expect(plan1.sets[0].reps).toBe(16);
-    expect(plan1.summaryExplanation).toBe('Gerätelimit (105 kg) erreicht — +1 Wdh. vorgeschlagen.');
+    expect(plan1.summaryExplanation).toBe('Mehr als 105 kg gibt das Gerät nicht her. Deshalb eine Wiederholung mehr.');
 
     // Continues above repMax without artificial ceiling (16 -> 17)
     const plan2 = buildExerciseProgression({
@@ -251,58 +248,7 @@ describe('Progression Engine', () => {
     });
     expect(ddpLimitPlan.sets[0].weightKg).toBe(100);
     expect(ddpLimitPlan.sets[0].reps).toBe(13);
-    expect(ddpLimitPlan.summaryExplanation).toContain('Gerätelimit (100 kg) erreicht');
-  });
-
-  it('offers passive live RIR reduction ONLY when loggedRir === 0 and targetRir >= 2', () => {
-    const ex = makeExercise({ minIncrementKg: 2.5 });
-
-    // Triggers on loggedRir === 0 with targetRir === 2
-    const offer = computePassiveRirSuggestion({
-      loggedWeightKg: 100,
-      loggedRir: 0,
-      targetRir: 2,
-      exercise: ex,
-    });
-    expect(offer).not.toBeNull();
-    expect(offer?.suggestedWeightKg).toBe(95);
-    expect(offer?.message).toContain('95 kg');
-
-    // Does NOT trigger if RIR switched back to 2 or 1 or undefined
-    expect(
-      computePassiveRirSuggestion({
-        loggedWeightKg: 100,
-        loggedRir: 2,
-        targetRir: 2,
-        exercise: ex,
-      })
-    ).toBeNull();
-    expect(
-      computePassiveRirSuggestion({
-        loggedWeightKg: 100,
-        loggedRir: 1,
-        targetRir: 2,
-        exercise: ex,
-      })
-    ).toBeNull();
-    expect(
-      computePassiveRirSuggestion({
-        loggedWeightKg: 100,
-        loggedRir: undefined,
-        targetRir: 2,
-        exercise: ex,
-      })
-    ).toBeNull();
-
-    // Does NOT trigger when targetRir < 2 (e.g. isolation targeting 1 RIR)
-    expect(
-      computePassiveRirSuggestion({
-        loggedWeightKg: 100,
-        loggedRir: 0,
-        targetRir: 1,
-        exercise: ex,
-      })
-    ).toBeNull();
+    expect(ddpLimitPlan.summaryExplanation).toContain('Mehr als 100 kg gibt das Gerät nicht her');
   });
 
   it('applies 1-Tap Deload (-50% sets, -10% load, +2 RIR)', () => {
@@ -415,55 +361,6 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
     expect(calfVol?.status).toBe('info');
   });
 
-  it('excludes Pause/Urlaub ranges from 28-day rolling consistency', () => {
-    const now = new Date('2026-05-28T12:00:00Z');
-    const settings: AppSettings = {
-      id: 'default',
-      weeklyGymTarget: 4,
-      enableExternalLoad: false,
-      externalLoadLabel: 'BJJ',
-      weeklyExternalTarget: 2,
-      plannedExternalSchedule: [],
-      pauseRanges: [
-        { id: 'p1', start: '2026-05-01', end: '2026-05-14', reason: 'Urlaub' },
-      ],
-      wakeLockEnabled: true,
-      soundEnabled: true,
-      hapticsEnabled: true,
-      notificationsEnabled: false,
-      defaultWarmupRestSec: 45,
-      defaultIsolationRestSec: 75,
-      defaultCompoundRestSec: 150,
-      updatedAt: '2026-05-01T00:00:00Z',
-      isDeleted: false,
-    };
-    const sessions: WorkoutSession[] = Array.from({ length: 8 }, (_, idx) => ({
-      id: `s-${idx}`,
-      dateUtc: `2026-05-${String(15 + idx).padStart(2, '0')}T12:00:00Z`,
-      type: 'gym',
-      isDeload: false,
-      completedAt: `2026-05-${String(15 + idx).padStart(2, '0')}T13:00:00Z`,
-      updatedAt: '2026-05-28T00:00:00Z',
-      isDeleted: false,
-    }));
-    // Long-time user: a session before the window (right before the logged holiday) keeps the
-    // full 28-day window; the holiday itself is no "break" that restarts the quote
-    sessions.push({
-      id: 's-old',
-      dateUtc: '2026-04-28T12:00:00Z',
-      type: 'gym',
-      isDeload: false,
-      completedAt: '2026-04-28T13:00:00Z',
-      updatedAt: '',
-      isDeleted: false,
-    });
-
-    const stats = computeRollingConsistency(sessions, settings, now);
-    expect(stats.pausedDaysInWindow).toBe(14);
-    expect(stats.expected28DaysGym).toBe(8);
-    expect(stats.consistencyPct).toBe(100);
-  });
-
   it('detects > 11 fractional sets in a single session in Plan-Check', () => {
     const ex = makeExercise({ id: 'ex-q', primaryMuscle: 'Oberschenkel vorn', secondaryMuscles: [] });
     const day: PlanDay = {
@@ -494,6 +391,19 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
     const res = analyzeExerciseTrend('ex-test', logs, new Map(sessions.map((s) => [s.id, s])));
     expect(res.status).toBe('fatigue_regression');
     expect(res.suggestDeload).toBe(true);
+  });
+
+  it('bodyweight exercises: more repetitions are progress, only equal repetitions are a plateau', () => {
+    const run = (reps: number[]) => {
+      const sessions = reps.map((_, i) => gymSession(`bw${i}`, new Date(2026, 4, 1 + i * 4, 18)));
+      const logs = reps.map((r, i) =>
+        makeLog({ id: `bwl${i}`, sessionId: `bw${i}`, exerciseId: 'ex-bw', weightKg: 0, reps: r, e1rmEst: 0 })
+      );
+      return analyzeExerciseTrend('ex-bw', logs, new Map(sessions.map((s) => [s.id, s])));
+    };
+    expect(run([5, 6, 7, 8]).status).toBe('progressing');
+    expect(run([12, 12, 12, 12]).status).toBe('stimulus_plateau');
+    expect(run([12, 13]).points[1].bestReps).toBe(13);
   });
 
   it('parses FitNotes CSV, converts lbs -> kg, skips invalid lines, and flags <75% warmups', () => {
@@ -642,8 +552,6 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
       now: fridayMorning,
     });
     expect(recSkipped.recentHardExternalLoad).toBe(false);
-    const consistencySkipped = computeRollingConsistency([skippedThursday], baseSettings, fridayMorning);
-    expect(consistencySkipped.last7DaysExternal).toBe(1); // Only Sunday counted
 
     // On Tuesday (off-day, neither today nor yesterday had BJJ), banner is hidden
     const tuesday = new Date(2026, 4, 19, 10, 0, 0);
@@ -660,45 +568,7 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
     expect(bannerThu?.dayLabel).toBe('Do');
   });
 
-  it('detects "Heute erledigt" status, work set count, and 7-day completed rotation days', () => {
-    const now = new Date(2026, 4, 22, 19, 0, 0);
-    const todaySession: WorkoutSession = {
-      id: 'sess-today',
-      dateUtc: new Date(2026, 4, 22, 17, 0, 0).toISOString(),
-      type: 'gym',
-      planDayId: 'day-uk-2',
-      planDayName: 'Unterkörper 2',
-      isDeload: false,
-      completedAt: new Date(2026, 4, 22, 18, 5, 0).toISOString(),
-      updatedAt: '',
-      isDeleted: false,
-    };
-    const earlierWeekSession: WorkoutSession = {
-      id: 'sess-mon',
-      dateUtc: new Date(2026, 4, 19, 17, 0, 0).toISOString(),
-      type: 'gym',
-      planDayId: 'day-ok-1',
-      planDayName: 'Oberkörper 1',
-      isDeload: false,
-      completedAt: new Date(2026, 4, 19, 18, 0, 0).toISOString(),
-      updatedAt: '',
-      isDeleted: false,
-    };
-    const logs: SetLog[] = [
-      makeLog({ id: 'w1', sessionId: 'sess-today', setType: 'warmup' }),
-      makeLog({ id: 's1', sessionId: 'sess-today', setType: 'work' }),
-      makeLog({ id: 's2', sessionId: 'sess-today', setType: 'work' }),
-    ];
-
-    const status = evaluateTodayGymStatus([todaySession, earlierWeekSession], logs, now);
-    expect(status.completedTodaySession?.id).toBe('sess-today');
-    expect(status.completedTodayWorkSets).toBe(2);
-    expect(status.completedPlanDayIdsLast7Days.has('day-uk-2')).toBe(true);
-    expect(status.completedPlanDayIdsLast7Days.has('day-ok-1')).toBe(true);
-    expect(status.completedPlanDayIdsLast7Days.has('day-ok-2')).toBe(false);
-  });
-
-  it('removes any set and toggles setType (warmup <-> work) with clean reindexing', () => {
+  it('removes any set with clean reindexing', () => {
     const initial: ActiveWorkoutSetDraft[] = [
       { id: 'w1', setIndex: 1, setType: 'warmup', weightKg: '60', reps: '8', targetWeightKg: 60, targetReps: 8, targetRir: 4, previousLabel: 'Warm-up', completed: false },
       { id: 's1', setIndex: 1, setType: 'work', weightKg: '100', reps: '10', targetWeightKg: 100, targetReps: 10, targetRir: 2, previousLabel: '100 × 10', completed: false },
@@ -708,13 +578,6 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
     const afterDelete = removeSetFromDraft(initial, 's1');
     expect(afterDelete.map((s) => `${s.setType}:${s.setIndex}:${s.id}`)).toEqual([
       'warmup:1:w1',
-      'work:1:s2',
-    ]);
-
-    const afterToggle = toggleSetTypeInDraft(initial, 's1', 2);
-    expect(afterToggle.map((s) => `${s.setType}:${s.setIndex}:${s.id}`)).toEqual([
-      'warmup:1:w1',
-      'warmup:2:s1',
       'work:1:s2',
     ]);
   });
@@ -828,7 +691,7 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
     expect(derivePlanDayShortLabel({ name: 'Ganzkörper A' })).toBe('GK A');
   });
 
-  it('computes honest completed-day stats and goal-gradient/progression pre-workout nudges', () => {
+  it('computes honest completed-day stats and the next planned weight increase', () => {
     const ex = makeExercise({ id: 'ex-bench', name: 'Brustpresse', minIncrementKg: 2.5 });
     const exercisesById = new Map([[ex.id, ex]]);
     const priorSess: WorkoutSession = {
@@ -885,27 +748,9 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
       updatedAt: '',
       isDeleted: false,
     };
-    // Goal gradient takes priority at 3/4
-    const goalNudge = computePreWorkoutNudge({
-      planDay: day,
-      exercisesById,
-      sessions: [todaySess, priorSess],
-      setLogs: logs,
-      weeklyGymDone: 3,
-      weeklyGymTarget: 4,
-    });
-    expect(goalNudge).toContain('Noch 1 Einheit bis zum Wochenziel');
-
-    // Progression nudge when earlier in week (1/4)
-    const progNudge = computePreWorkoutNudge({
-      planDay: day,
-      exercisesById,
-      sessions: [todaySess, priorSess],
-      setLogs: logs,
-      weeklyGymDone: 1,
-      weeklyGymTarget: 4,
-    });
-    expect(progNudge).toBe('Steigerung eingeplant: Brustpresse auf 105 kg.');
+    expect(
+      findPlannedIncrease({ planDay: day, exercisesById, sessions: [todaySess, priorSess], setLogs: logs })
+    ).toEqual({ exerciseId: 'ex-bench', exerciseName: 'Brustpresse', weightKg: 105, previousKg: 102.5 });
   });
 });
 
@@ -1072,58 +917,6 @@ describe('Regression: Wochenstreifen, Plan-Assistent & Anlaufphase', () => {
     expect(optimal.length).toBeGreaterThanOrEqual(8);
   });
 
-  it('volume: fair ramp-up window starts at the first logged gym session (7..28 days)', () => {
-    const now = new Date(2026, 11, 20, 12, 0, 0);
-    const settings = baseSettings({ weeklyGymTarget: 4 });
-
-    // Week 1: first session 2 days ago → 7-day window, 1/4 expected
-    const week1 = computeRollingConsistency(
-      [gymSession('a', new Date(2026, 11, 18, 18, 0, 0))],
-      settings,
-      now
-    );
-    expect(week1.activeDaysInWindow).toBe(7);
-    expect(week1.expected28DaysGym).toBe(4);
-    expect(week1.consistencyPct).toBe(25);
-    expect(week1.windowLabel).toBe('7 Tage');
-
-    // Brand-new user without any session: still the 7-day window, never "28 Tage · 0/16"
-    const fresh = computeRollingConsistency([], settings, now);
-    expect(fresh.windowLabel).toBe('7 Tage');
-    expect(fresh.expected28DaysGym).toBe(4);
-
-    // Day 15 since start
-    const mid = computeRollingConsistency(
-      [gymSession('a', new Date(2026, 11, 6, 18, 0, 0))],
-      settings,
-      now
-    );
-    expect(mid.activeDaysInWindow).toBe(15);
-    expect(mid.windowLabel).toBe('Seit Start');
-
-    // Day 8 morning after a 3/4 first week: a started week is never demanded → 3/4 = 75 %, not 3/5
-    const day8 = computeRollingConsistency(
-      [
-        gymSession('a', new Date(2026, 11, 7, 18, 0, 0)),
-        gymSession('b', new Date(2026, 11, 8, 18, 0, 0)),
-        gymSession('c', new Date(2026, 11, 11, 18, 0, 0)),
-      ],
-      settings,
-      new Date(2026, 11, 14, 8, 0, 0)
-    );
-    expect(day8.expected28DaysGym).toBe(4);
-    expect(day8.consistencyPct).toBe(75);
-
-    // Long-time user: full 28-day window
-    const veteran = computeRollingConsistency(
-      [gymSession('a', new Date(2026, 9, 1, 18, 0, 0))],
-      settings,
-      now
-    );
-    expect(veteran.activeDaysInWindow).toBe(28);
-    expect(veteran.windowLabel).toBe('28 Tage');
-  });
-
   it('recovery: "Vorziehen" is not offered when yesterday already trained the same body region', () => {
     const exercisesById = new Map<string, Exercise>(
       SEED_EXERCISES.map((e) => [e.id, { ...e, isCustom: false, isExcluded: false, updatedAt: '', isDeleted: false }])
@@ -1174,28 +967,4 @@ describe('Satz-Eingabe, Wiedereinstieg & Neustart', () => {
     expect(formatGapDe(65)).toBe('2 Monaten');
   });
 
-  it('fresh start: after a ≥ 14-day break the rolling quote restarts at the return', () => {
-    const settings = baseSettings({ weeklyGymTarget: 4 });
-    // 4 sessions in November, 3 weeks off, then back on 7, 8, 11, 14 Dec
-    const sessions = [
-      ...[2, 3, 6, 7].map((d) => gymSession(`n${d}`, new Date(2026, 10, d, 18))),
-      ...[7, 8, 11, 14].map((d) => gymSession(`d${d}`, new Date(2026, 11, d, 18))),
-    ];
-    const stats = computeRollingConsistency(sessions, settings, new Date(2026, 11, 15, 12));
-    expect(stats.windowLabel).toBe('Seit Rückkehr');
-    expect(stats.windowDays).toBe(9);
-    expect(stats.last28DaysGym).toBe(4); // November is not held against the return
-    expect(stats.consistencyPct).toBe(80); // 4 of 5 since the return (28-day window: 8/16 = 50 %)
-
-    // A logged holiday is not a break: the window does not restart
-    const withHoliday = computeRollingConsistency(
-      sessions,
-      baseSettings({
-        weeklyGymTarget: 4,
-        pauseRanges: [{ id: 'u', start: '2026-11-08', end: '2026-12-06', reason: 'Urlaub' }],
-      }),
-      new Date(2026, 11, 15, 12)
-    );
-    expect(withHoliday.windowLabel).toBe('28 Tage');
-  });
 });

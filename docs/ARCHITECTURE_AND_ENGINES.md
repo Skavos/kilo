@@ -1,5 +1,7 @@
 # Architektur, Datenmodell & Sportwissenschaftliche Engines (v2.2)
 
+> Stand vor v3.0. Für Aussehen, Wörter und Funktionsumfang gilt [DESIGN.md](DESIGN.md).
+
 Dieses Dokument beschreibt die technische Struktur von `kilo` sowie die exakten Algorithmen der reinen Engine-Module unter `src/engine/`.
 
 ---

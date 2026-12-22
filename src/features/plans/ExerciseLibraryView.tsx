@@ -1,20 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Ban, ChevronRight, Plus, Search } from 'lucide-react';
+import { ChevronRight, Search } from 'lucide-react';
 import { CustomExerciseForm } from '../../components/CustomExerciseForm';
+import { exerciseMeta } from '../../components/exerciseMeta';
 import { Sheet } from '../../components/Sheet';
 import { db, nowIso } from '../../db/database';
-import { formatKgDe } from '../../engine/progression';
 import { MOVEMENT_PATTERN_LABELS, type Exercise } from '../../types/domain';
 
 interface ExerciseLibraryViewProps {
   exercises: Exercise[];
-}
-
-function exerciseMeta(ex: Exercise): string {
-  const weight = ex.isBodyweight ? 'Eigengewicht' : `±${formatKgDe(ex.minIncrementKg)} kg`;
-  return `${ex.primaryMuscle} · ${ex.isCompound ? 'Verbund' : 'Isolation'} · ${weight}${
-    ex.maxWeightKg ? ` · max. ${formatKgDe(ex.maxWeightKg)} kg` : ''
-  }`;
 }
 
 export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
@@ -64,45 +57,42 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-ink-2 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Übung oder Muskel suchen..."
+            placeholder="Übung oder Muskel suchen"
             aria-label="Übung oder Muskel suchen"
-            className="w-full min-h-[46px] pl-10 pr-3 rounded-lg bg-[#1A1A1E] border border-transparent focus:border-[#F5F5F7] text-[15px] text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none"
+            className="field pl-10 placeholder:text-ink-3"
           />
         </div>
         <button
           type="button"
           onClick={() => setShowCreate(true)}
-          className="min-h-[46px] px-3.5 rounded-lg btn-secondary text-[14px] font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors"
+          className="min-h-[48px] px-3.5 rounded-[3px] btn-secondary text-[0.9375rem] font-medium inline-flex items-center gap-1.5 shrink-0"
         >
-          <Plus className="w-4 h-4" />
           Eigene
         </button>
       </div>
 
-      <div className="flex items-center justify-between gap-2 text-[13px]">
-        <span className="text-[#A1A1AA] tabular-nums">
-          {exercises.length} Übungen · {lockedCount} gesperrt
-        </span>
+      {lockedCount > 0 && (
         <button
           type="button"
           aria-pressed={showLockedOnly}
           onClick={() => setShowLockedOnly((prev) => !prev)}
-          className={`min-h-[44px] px-3 rounded-lg inline-flex items-center gap-1.5 tabular-nums transition-colors ${
-            showLockedOnly ? 'seg-on' : 'seg-off'
-          }`}
+          className="btn-text min-h-[48px] text-[0.9375rem] tabular-nums"
         >
-          <Ban className="w-3.5 h-3.5" />
-          <span>Gesperrt ({lockedCount})</span>
+          {showLockedOnly
+            ? 'Alle Übungen zeigen'
+            : lockedCount === 1
+              ? 'Eine gesperrte Übung zeigen'
+              : `${lockedCount} gesperrte Übungen zeigen`}
         </button>
-      </div>
+      )}
 
       {/* Whole row opens the exercise sheet (Sperren / Freigeben) */}
-      <div className="divide-y divide-[#26262B] border-t border-[#26262B]">
+      <div className="divide-y divide-line border-t border-line">
         {filtered.map((ex) => (
           <button
             key={ex.id}
@@ -113,23 +103,23 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
             <div className="min-w-0">
               <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className={`text-[15px] font-medium truncate ${
-                    ex.isExcluded ? 'text-[#A1A1AA]' : 'text-[#F5F5F7]'
+                  className={`text-[1rem] font-medium ${
+                    ex.isExcluded ? 'text-ink-2' : 'text-ink'
                   }`}
                 >
                   {ex.name}
                 </span>
                 {ex.isExcluded && (
-                  <span className="px-2 py-0.5 rounded-md bg-[#1A1A1E] text-[13px] text-[#A1A1AA] shrink-0">
-                    Gesperrt
+                  <span className="text-[0.875rem] text-ink-2 shrink-0">
+                    gesperrt
                   </span>
                 )}
               </div>
-              <div className="text-[13px] text-[#A1A1AA] tabular-nums truncate mt-0.5">
+              <div className="text-[0.875rem] text-ink-2 tabular-nums mt-0.5">
                 {exerciseMeta(ex)}
               </div>
             </div>
-            <ChevronRight className="w-4 h-4 text-[#8E8E93] shrink-0" />
+            <ChevronRight className="w-4 h-4 text-ink-3 shrink-0" />
           </button>
         ))}
       </div>
@@ -141,16 +131,16 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
           onClose={() => setOpenExerciseId(null)}
         >
           <div className="p-4 space-y-4">
-            <p className="text-[14px] leading-relaxed text-[#A1A1AA]">
+            <p className="text-[0.9375rem] leading-relaxed text-ink-2">
               {openExercise.isExcluded
-                ? 'Diese Übung ist gesperrt: Sie wird nie eingeplant und nie zum Tauschen vorgeschlagen.'
-                : 'Eine gesperrte Übung wird nie eingeplant und nie zum Tauschen vorgeschlagen.'}
+                ? 'Gesperrt: Kilo plant diese Übung nicht ein und schlägt sie nicht zum Tauschen vor.'
+                : 'Wenn du sie sperrst, plant Kilo diese Übung nicht mehr ein und schlägt sie nicht zum Tauschen vor.'}
             </p>
 
             {!openExercise.isExcluded && (
               <div className="space-y-1.5">
-                <label htmlFor="lock-reason" className="block text-[13px] text-[#A1A1AA]">
-                  Grund (optional)
+                <label htmlFor="lock-reason" className="block text-[0.875rem] text-ink-2">
+                  Grund, wenn du magst
                 </label>
                 <input
                   id="lock-reason"
@@ -158,26 +148,26 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                   value={reasonDraft}
                   onChange={(e) => setReasonDraft(e.target.value)}
                   placeholder="z. B. Schulter"
-                  className="w-full min-h-[46px] px-3 rounded-lg bg-[#242429] border border-transparent focus:border-[#F5F5F7] text-[15px] text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none"
+                  className="field placeholder:text-ink-3"
                 />
               </div>
             )}
             {openExercise.isExcluded && openExercise.excludeReason && (
-              <p className="text-[14px] text-[#F5F5F7]">Grund: {openExercise.excludeReason}</p>
+              <p className="text-[0.9375rem] text-ink">Grund: {openExercise.excludeReason}</p>
             )}
 
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setOpenExerciseId(null)}
-                className="min-h-[48px] rounded-xl bg-[#242429] text-[15px] font-medium text-[#F5F5F7]"
+                className="min-h-[48px] rounded-[3px] btn-secondary text-[1rem] font-semibold"
               >
                 Abbrechen
               </button>
               <button
                 type="button"
                 onClick={() => void setLocked(openExercise, !openExercise.isExcluded)}
-                className="min-h-[48px] rounded-xl bg-[#26262C] ring-1 ring-inset ring-[#3F3F46] hover:bg-[#2E2E35] text-[15px] font-semibold text-[#F5F5F7] transition-colors"
+                className="min-h-[48px] rounded-[3px] btn-secondary text-[1rem] font-semibold text-ink"
               >
                 {openExercise.isExcluded ? 'Freigeben' : 'Sperren'}
               </button>
@@ -187,7 +177,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
       )}
 
       {showCreate && (
-        <Sheet title="Eigene Übung erstellen" onClose={() => setShowCreate(false)}>
+        <Sheet title="Eigene Übung anlegen" onClose={() => setShowCreate(false)}>
           <CustomExerciseForm
             submitLabel="Speichern"
             onCreated={() => setShowCreate(false)}

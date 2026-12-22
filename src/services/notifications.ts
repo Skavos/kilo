@@ -1,4 +1,3 @@
-import { APP_CONFIG } from '../config/appConfig';
 
 export function isNotificationSupported(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window;
@@ -19,10 +18,10 @@ export function notifyRestEndedInBackground(exerciseName?: string): void {
   if (typeof document !== 'undefined' && document.visibilityState === 'visible') return;
 
   try {
-    new Notification(`${APP_CONFIG.name} · Pause beendet`, {
+    new Notification('Pause vorbei', {
       body: exerciseName
-        ? `Nächster Satz bereit: ${exerciseName}`
-        : 'Nächster Satz ist bereit.',
+        ? `Weiter mit ${exerciseName}`
+        : 'Der nächste Satz wartet.',
       icon: './icon.svg',
       silent: false,
     });

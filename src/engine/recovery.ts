@@ -156,7 +156,7 @@ export function evaluateRecoveryStatus(params: {
         id: `leg-before-ext-${upcomingSlot.dayOfWeek}`,
         title: `Schwerer Beintag vor ${settings.externalLoadLabel} (${dayLabel} ${upcomingSlot.timeLabel})`,
         detail:
-          'Für frische Beine heute lieber Oberkörper vorziehen oder 1 Wdh. Reserve mehr lassen.',
+          'Für frische Beine heute lieber Oberkörper vorziehen oder früher aufhören.',
       });
     }
   }
@@ -165,9 +165,9 @@ export function evaluateRecoveryStatus(params: {
   if (recentHardExternalLoad) {
     nudges.push({
       id: 'recent-hard-external',
-      title: `Hartes ${settings.externalLoadLabel}-Sparring in den letzten 24 h`,
+      title: `Hartes ${settings.externalLoadLabel}-Sparring gestern oder heute`,
       detail:
-        'Unter „Tauschen“ werden heute bevorzugt griffschonende Übungen vorgeschlagen.',
+        'Beim Tauschen kommen heute zuerst Übungen, die den Griff schonen.',
     });
   }
 
@@ -175,9 +175,9 @@ export function evaluateRecoveryStatus(params: {
   if (consecutiveHardDays >= 3) {
     nudges.push({
       id: `consecutive-${consecutiveHardDays}`,
-      title: `${consecutiveHardDays} intensive Trainingstage in Folge`,
+      title: `${consecutiveHardDays} harte Trainingstage in Folge`,
       detail:
-        'Ein Ruhetag oder eine Entlastungswoche hält die Satzqualität hoch und beugt Ermüdung vor.',
+        'Ein Ruhetag oder eine Entlastung bringt jetzt mehr als noch eine schwere Einheit.',
       suggestDeload: consecutiveHardDays >= 4,
     });
   }

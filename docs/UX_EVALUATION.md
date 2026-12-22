@@ -1,5 +1,7 @@
 # Kilo – UX- und Verhaltens-Evaluation (Dezember 2026)
 
+> Stand vor v3.0. Für Aussehen, Wörter und Funktionsumfang gilt [DESIGN.md](DESIGN.md).
+
 Geprüft gegen die Kriterien aus „UX- und App-Design für mobile Apps: was belegt ist und warum“
 (Krug, Norman, Nielsen, Fitts/Hick, Hoober, WCAG, Fogg, SDT, Lally, Sharif & Shu, Milkman, Peak-End).
 
