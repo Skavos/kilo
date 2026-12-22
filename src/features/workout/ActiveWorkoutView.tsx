@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MoreVertical } from 'lucide-react';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
 import { BarSteel } from '../../design/BarPlate';
+import { deltaForExercise, deltaForSet } from '../../design/focusScroll';
 import { tagStyle } from '../../design/tags';
 import { formatDayLabelDe } from '../../engine/externalLoad';
 import { formatKgDe } from '../../engine/progression';
@@ -48,6 +49,15 @@ interface ActiveWorkoutViewProps {
   onDiscardWorkout: () => void;
 }
 
+/** Screen position of every block in the list (exercises and the buttons below them) */
+function readTops(list: HTMLElement | null): Map<Element, number> {
+  return new Map(Array.from(list?.children ?? [], (el) => [el, el.getBoundingClientRect().top]));
+}
+
+/** One short glide, however tall the finished exercise was */
+const GLIDE_MS = 260;
+const GLIDE_MAX_PX = 240;
+
 export function ActiveWorkoutView({
   workout,
   dayOrder,
@@ -77,17 +87,23 @@ export function ActiveWorkoutView({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [showAddExercise, setShowAddExercise] = useState(false);
   const [lastInteractedId, setLastInteractedId] = useState<string | null>(null);
-  // The working set completed last: its reserve can be added during the rest with one tap
+  // The working set completed last: its reserve can be added with one tap until the next set is done
   const [lastDoneSet, setLastDoneSet] = useState<{ exerciseId: string; setId: string } | null>(null);
   const toggleSetComplete = (planDayExerciseId: string, setId: string) => {
-    const set = workout.exercises
-      .find((e) => e.planDayExerciseId === planDayExerciseId)
-      ?.sets.find((s) => s.id === setId);
-    if (set && !set.completed && set.setType === 'work') {
-      setLastDoneSet({ exerciseId: planDayExerciseId, setId });
+    const sets = workout.exercises.find((e) => e.planDayExerciseId === planDayExerciseId)?.sets;
+    const set = sets?.find((s) => s.id === setId);
+    if (sets && set && !set.completed) {
+      setLastDoneSet(set.setType === 'work' ? { exerciseId: planDayExerciseId, setId } : null);
+      const finishesExercise =
+        set.setType === 'work' &&
+        sets.every((s) => s.setType !== 'work' || s.completed || s.id === setId);
+      foldFromRef.current = finishesExercise ? readTops(listRef.current) : null;
     }
     onToggleSetComplete(planDayExerciseId, setId);
   };
+  const listRef = useRef<HTMLDivElement | null>(null);
+  /** Where everything stood on screen before the finished exercise folded */
+  const foldFromRef = useRef<Map<Element, number> | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
   const [headerHeight, setHeaderHeight] = useState<number>(68);
 
@@ -161,36 +177,63 @@ export function ActiveWorkoutView({
       ? {
           setLabel: `Satz ${lastDone.setIndex}`,
           exerciseName: exercisesById.get(lastDoneDraft.exerciseId)?.name ?? '',
+          otherExercise: lastDoneDraft.planDayExerciseId !== activeExerciseId,
           value: lastDone.rir,
         }
       : null;
 
-  // After a set is done, bring the next focus set into view if it hides behind the bars
+  // After a set is done: keep the next one in view. A layout effect, because a finished exercise
+  // folds in the same render: measuring earlier would scroll by the height that just disappeared.
   const focusSetId = focusSetDraft?.id ?? null;
   const prevFocusSetIdRef = useRef<string | null>(focusSetId);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const from = foldFromRef.current;
+    foldFromRef.current = null;
     if (prevFocusSetIdRef.current === focusSetId) return;
     prevFocusSetIdRef.current = focusSetId;
-    if (!focusSetId) return;
-    const active = document.activeElement;
-    if (active instanceof HTMLInputElement) return; // never yank the page while typing
-    const frame = window.requestAnimationFrame(() => {
-      const el = document.querySelector<HTMLElement>(`[data-set-id="${focusSetId}"]`);
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      // Scroll only as far as needed: just above the real bottom bar (its height changes with
-      // the timer and the reserve row), never past the workout header + sticky exercise header.
-      const bar = document.querySelector<HTMLElement>('[data-bottom-bar]');
-      const bottomLimit = (bar ? bar.getBoundingClientRect().top : window.innerHeight - 170) - 12;
-      const topLimit = headerHeight + 90;
-      let delta = 0;
-      if (rect.bottom > bottomLimit) delta = rect.bottom - bottomLimit;
-      if (rect.top - delta < topLimit) delta = rect.top - topLimit;
-      if (Math.abs(delta) < 4) return;
-      window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: 'smooth' });
+    if (!focusSetId || document.activeElement instanceof HTMLInputElement) return; // never yank the page while typing
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>(`[data-set-id="${focusSetId}"]`);
+    const block = Array.from(list?.children ?? []).find((el) => el.contains(row ?? null));
+    const headerBottom = headerRef.current?.getBoundingClientRect().bottom;
+    if (!list || !row || !block || headerBottom === undefined) return;
+
+    const { top: rowTop, bottom: rowBottom } = row.getBoundingClientRect();
+    const headHeight = block.querySelector<HTMLElement>('[data-exercise-head]')?.offsetHeight ?? 0;
+    const bar = document.querySelector('[data-bottom-bar]');
+    const bottomLimit = (bar?.getBoundingClientRect().top ?? window.innerHeight) - 12;
+
+    if (!from) {
+      const delta = deltaForSet({ rowTop, rowBottom, topLimit: headerBottom + headHeight, bottomLimit });
+      if (Math.abs(delta) >= 4) window.scrollBy({ top: delta, behavior: 'smooth' });
+      return;
+    }
+
+    // Exercise finished: go to the final place at once and let everything glide there from where
+    // it was. Folding and scrolling become one movement with a fixed length.
+    const above = block.previousElementSibling?.getBoundingClientRect().height ?? 0;
+    window.scrollBy({
+      top: deltaForExercise({
+        sectionTop: block.getBoundingClientRect().top,
+        headerBottom,
+        peek: above <= 96 ? above : 0,
+        headHeight,
+        rowTop,
+        rowBottom,
+        bottomLimit,
+      }),
+      behavior: 'instant',
     });
-    return () => window.cancelAnimationFrame(frame);
-  }, [focusSetId, headerHeight]);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    readTops(list).forEach((top, el) => {
+      const shift = Math.max(-GLIDE_MAX_PX, Math.min(GLIDE_MAX_PX, (from.get(el) ?? top) - top));
+      if (Math.abs(shift) < 2) return;
+      el.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], {
+        duration: GLIDE_MS,
+        easing: 'cubic-bezier(0.2, 0, 0, 1)',
+      });
+    });
+  });
 
   const progressText =
     totalWorkSets === 0
@@ -328,7 +371,7 @@ export function ActiveWorkoutView({
       </header>
 
       {/* Middle Zone: Flat full-width exercises separated by 1px dividers */}
-      <div className="divide-y divide-line flex-1">
+      <div ref={listRef} className="divide-y divide-line flex-1 [overflow-anchor:none]">
         {workout.exercises.map((draft, idx) => {
           const ex = exercisesById.get(draft.exerciseId);
           if (!ex) return null;
@@ -367,26 +410,27 @@ export function ActiveWorkoutView({
           }
 
           return (
-            <ExerciseCard
-              key={draft.planDayExerciseId}
-              draft={draft}
-              exercise={ex}
-              isCurrentExercise={activeExerciseId === draft.planDayExerciseId}
-              allExercises={exercises}
-              moveAction={moveAction}
-              gymProfile={gymProfile}
-              historicalExerciseIds={historicalExerciseIds}
-              lastPerformanceByExerciseId={lastPerformanceByExerciseId}
-              preferLowGrip={preferLowGrip}
-              onInteract={() => setLastInteractedId(draft.planDayExerciseId)}
-              onUpdateSetField={onUpdateSetField}
-              onToggleSetComplete={toggleSetComplete}
-              onAddSet={onAddSet}
-              onRemoveSet={onRemoveSet}
-              onRemoveExercise={onRemoveWorkoutExercise}
-              onSwapExercise={onSwapExercise}
-              onSavePinnedNote={onSavePinnedNote}
-            />
+            <div key={draft.planDayExerciseId}>
+              <ExerciseCard
+                draft={draft}
+                exercise={ex}
+                isCurrentExercise={activeExerciseId === draft.planDayExerciseId}
+                allExercises={exercises}
+                moveAction={moveAction}
+                gymProfile={gymProfile}
+                historicalExerciseIds={historicalExerciseIds}
+                lastPerformanceByExerciseId={lastPerformanceByExerciseId}
+                preferLowGrip={preferLowGrip}
+                onInteract={() => setLastInteractedId(draft.planDayExerciseId)}
+                onUpdateSetField={onUpdateSetField}
+                onToggleSetComplete={toggleSetComplete}
+                onAddSet={onAddSet}
+                onRemoveSet={onRemoveSet}
+                onRemoveExercise={onRemoveWorkoutExercise}
+                onSwapExercise={onSwapExercise}
+                onSavePinnedNote={onSavePinnedNote}
+              />
+            </div>
           );
         })}
 
@@ -399,47 +443,47 @@ export function ActiveWorkoutView({
             Übung für heute hinzufügen
           </button>
 
-          <button
-            type="button"
-            onClick={onFinishWorkout}
-            className={`w-full min-h-[60px] px-4 py-2 rounded-[3px] text-left flex flex-wrap items-center justify-between gap-x-4 ${
-              allWorkSetsDone ? 'btn-primary text-[1.1875rem]' : 'btn-secondary font-semibold'
-            }`}
-          >
-            <span>{doneWorkSets > 0 ? 'Training abschließen' : 'Ohne Sätze beenden'}</span>
-            {/* Say what finishing now means instead of asking again afterwards */}
-            {!allWorkSetsDone && doneWorkSets > 0 && (
-              <span className="text-[0.9375rem] font-medium text-ink-2 tabular-nums">
-                {remainingWorkSets === 1 ? '1 Satz offen' : `${remainingWorkSets} Sätze offen`}
-              </span>
-            )}
-          </button>
+          {/* Finishing early. Once everything is done, the big button at the bottom does it */}
+          {!allWorkSetsDone && (
+            <button
+              type="button"
+              onClick={onFinishWorkout}
+              className="w-full min-h-[60px] px-4 py-2 rounded-[3px] text-left flex flex-wrap items-center justify-between gap-x-4 btn-secondary font-semibold"
+            >
+              <span>{doneWorkSets > 0 ? 'Training abschließen' : 'Ohne Sätze beenden'}</span>
+              {/* Say what finishing now means instead of asking again afterwards */}
+              {doneWorkSets > 0 && (
+                <span className="text-[0.9375rem] font-medium text-ink-2 tabular-nums">
+                  {remainingWorkSets === 1 ? '1 Satz offen' : `${remainingWorkSets} Sätze offen`}
+                </span>
+              )}
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Sticky Thumb-Zone Rest Timer */}
-      {!allWorkSetsDone && (
-        <RestTimerBar
-          timer={timer}
-          restSec={activeDraft?.restSec ?? 90}
-          focusSet={focusSet}
-          onCompleteFocusSet={() => {
-            if (activeDraft && focusSetDraft) {
-              setLastInteractedId(activeDraft.planDayExerciseId);
-              toggleSetComplete(activeDraft.planDayExerciseId, focusSetDraft.id);
-            }
-          }}
-          onStart={onStartTimer}
-          onAdjust={onAdjustTimer}
-          onSkip={onSkipTimer}
-          reservePrompt={reservePrompt}
-          onSetReserve={(value) => {
-            if (lastDoneDraft && lastDone) {
-              onUpdateSetField(lastDoneDraft.planDayExerciseId, lastDone.id, 'rir', value);
-            }
-          }}
-        />
-      )}
+      {/* Sticky thumb zone: rest, reserve and the one big button */}
+      <RestTimerBar
+        timer={timer}
+        onFinish={allWorkSetsDone ? onFinishWorkout : undefined}
+        restSec={activeDraft?.restSec ?? 90}
+        focusSet={focusSet}
+        onCompleteFocusSet={() => {
+          if (activeDraft && focusSetDraft) {
+            setLastInteractedId(activeDraft.planDayExerciseId);
+            toggleSetComplete(activeDraft.planDayExerciseId, focusSetDraft.id);
+          }
+        }}
+        onStart={onStartTimer}
+        onAdjust={onAdjustTimer}
+        onSkip={onSkipTimer}
+        reservePrompt={reservePrompt}
+        onSetReserve={(value) => {
+          if (lastDoneDraft && lastDone) {
+            onUpdateSetField(lastDoneDraft.planDayExerciseId, lastDone.id, 'rir', value);
+          }
+        }}
+      />
 
       {showAddExercise && (
         <ExercisePickerSheet

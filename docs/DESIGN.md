@@ -42,6 +42,25 @@ und von Übung zu Übung ([Nuzzo u. a. 2024](https://www.ncbi.nlm.nih.gov/pmc/ar
 Was trainiert wurde, zählt vor dem, was geplant war (`resolveWeekPlacement`). Wer einen Tag vorzieht, macht den geplanten Tag frei.
 Wer zwei Tage vertauscht, sieht sie vertauscht. „Offen“ ist nur, was diese Woche wirklich fehlt.
 
+## Im Training: was wo steht (SEEV)
+
+Nach Auffälligkeit, Aufwand, Erwartung und Wert (Wickens). Gleiches sieht gleich aus, Verschiedenes verschieden.
+
+| Was | Wie oft | Darstellung |
+| :--- | :--- | :--- |
+| Satz abschließen | jeder Satz | großer Knopf unten in der Tagesfarbe, immer am selben Platz. Nach dem letzten Satz steht dort „Training abschließen“ (ein Doppeltipp wird 0,7 s lang ignoriert). |
+| Nächster Satz | jeder Satz | die einzige helle Zeile, die einzige mit Schrittknöpfen und dickem farbigem Kreis |
+| Reserve | ab und zu | Leiste unten, vom Abhaken bis zum nächsten Satz, auch nach dem allerletzten. Danach steht sie in der Zeile anstelle von „Vorher“ und lässt sich dort antippen. Die Zeile wird dabei nie höher. |
+| Pause ändern | selten | unterstrichener Text neben der Uhr |
+| Satz löschen | sehr selten | hinter der Satznummer |
+
+- **Eckig = Wert, rund = Haken.** Links steht, welcher Satz es ist, rechts, ob er erledigt ist. Der Haken ist eine Scheibe von vorn:
+  dünner Stahlrand = offen, dicker farbiger Rand = dran, volle Farbe = erledigt. Er füllt sich in 0,2 s von der Mitte, nur bei echter Änderung.
+- **Übung fertig:** Sie klappt zu und die nächste gleitet in 0,26 s an ihren Platz: direkt unter den Kopf, die fertige bleibt als Zeile darüber
+  sichtbar. Zuklappen und Scrollen sind eine Bewegung. Gemessen wird erst nach dem Zuklappen (`src/design/focusScroll.ts`),
+  sonst scrollt die Seite um die Höhe zu weit, die gerade verschwunden ist.
+- **Innerhalb einer Übung** bewegt sich die Seite nur, wenn der nächste Satz sonst verdeckt wäre.
+
 ## Weniger Funktionen
 
 Mehr Funktionen wirken beim Aussuchen gut und stören beim Benutzen

@@ -77,8 +77,11 @@ export function ExerciseCard({
   const workSets = draft.sets.filter((s) => s.setType === 'work');
   const allWorkDone = workSets.length > 0 && workSets.every((s) => s.completed);
 
-  const [collapsed, setCollapsed] = useState(allWorkDone);
-  const prevAllDone = useRef(allWorkDone);
+  // A finished exercise is folded in the same render as its last tick, so the page can be
+  // measured right away. Opening it again is a choice and lasts until it is finished anew.
+  const [reopened, setReopened] = useState(false);
+  if (!allWorkDone && reopened) setReopened(false);
+  const wasOpen = useRef(!allWorkDone);
   const [openSetMenu, setOpenSetMenu] = useState<string | null>(null);
   const [menu, setMenu] = useState<'closed' | 'open' | 'swap'>('closed');
   const [addWeight, setAddWeight] = useState(false);
@@ -108,17 +111,14 @@ export function ExerciseCard({
     (s) => s.previousLabel && s.previousLabel !== '—' && s.previousLabel !== 'Zusatzsatz'
   );
 
-  // Fold away when the last working set is done; open again if one is reopened or added
   useEffect(() => {
-    if (allWorkDone && !prevAllDone.current) {
-      setCollapsed(true);
-      setNoteDraft(null);
-      setMenu('closed');
-      setOpenSetMenu(null);
-    } else if (!allWorkDone && prevAllDone.current) {
-      setCollapsed(false);
+    if (!allWorkDone) {
+      wasOpen.current = true;
+      return;
     }
-    prevAllDone.current = allWorkDone;
+    setNoteDraft(null);
+    setMenu('closed');
+    setOpenSetMenu(null);
   }, [allWorkDone]);
 
   useEffect(() => {
@@ -128,17 +128,26 @@ export function ExerciseCard({
     return () => document.removeEventListener('click', close);
   }, [openSetMenu]);
 
-  if (allWorkDone && collapsed) {
+  if (allWorkDone && !reopened) {
     return (
       <section aria-label={`${exercise.name}, erledigt`}>
         <button
           type="button"
-          onClick={() => setCollapsed(false)}
+          onClick={() => {
+            wasOpen.current = false;
+            setReopened(true);
+          }}
           className="w-full min-h-[60px] px-4 py-3 flex items-center gap-3 text-left"
         >
           <span className="flex gap-[3px] shrink-0">
-            {workSets.slice(0, 6).map((s) => (
-              <BarPlate key={s.id} width={6} height={26} state="done" />
+            {workSets.slice(0, 6).map((s, i, shown) => (
+              <BarPlate
+                key={s.id}
+                width={6}
+                height={26}
+                state="done"
+                className={wasOpen.current && i === shown.length - 1 ? 'animate-fill-plate' : ''}
+              />
             ))}
           </span>
           <span className="flex-1 min-w-0 font-medium leading-snug">{exercise.name}</span>
@@ -162,13 +171,10 @@ export function ExerciseCard({
         })
       : [];
 
-  const gridCols = hasHistory
-    ? showWeight
-      ? 'grid-cols-[36px_minmax(0,1fr)_clamp(76px,4.4rem,26vw)_clamp(60px,3.4rem,19vw)_44px]'
-      : 'grid-cols-[36px_minmax(0,1fr)_80px_44px]'
-    : showWeight
-      ? 'grid-cols-[36px_1fr_1fr_44px]'
-      : 'grid-cols-[36px_1fr_44px]';
+  // Same columns with and without history: the second one also holds the reserve of a done set
+  const gridCols = showWeight
+    ? 'grid-cols-[36px_minmax(0,1fr)_clamp(76px,4.4rem,26vw)_clamp(60px,3.4rem,19vw)_44px]'
+    : 'grid-cols-[36px_minmax(0,1fr)_80px_44px]';
 
   const tags = [
     draft.exerciseId !== draft.plannedExerciseId ? 'getauscht' : null,
@@ -226,6 +232,7 @@ export function ExerciseCard({
   return (
     <section aria-label={exercise.name} className="pt-4 pb-3">
       <div
+        data-exercise-head=""
         style={{ top: 'var(--workout-header-h, 68px)' }}
         className="sticky z-20 bg-ground pl-4 pr-2 pt-1 pb-2 flex items-start justify-between gap-2"
       >
@@ -241,7 +248,7 @@ export function ExerciseCard({
         {allWorkDone && (
           <button
             type="button"
-            onClick={() => setCollapsed(true)}
+            onClick={() => setReopened(false)}
             aria-label={`${exercise.name} zuklappen`}
             className="w-12 h-12 -mt-2 flex items-center justify-center text-ink-2"
           >
@@ -418,7 +425,7 @@ export function ExerciseCard({
         className={`grid ${gridCols} items-center gap-2 px-4 pb-1 text-[0.875rem] text-ink-2`}
       >
         <span>Satz</span>
-        {hasHistory && <span>Vorher</span>}
+        <span>{hasHistory && 'Vorher'}</span>
         {showWeight && <span className="text-center">kg</span>}
         <span className="text-center">Wdh.</span>
         <span />

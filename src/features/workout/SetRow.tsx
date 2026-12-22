@@ -1,7 +1,8 @@
-import { Check, Minus, Plus, Trash2 } from 'lucide-react';
+import { Minus, Plus, Trash2 } from 'lucide-react';
 import type { ActiveWorkoutSetDraft } from '../../types/domain';
 import { revealRef } from '../../design/reveal';
-import { RESERVE_CHOICES } from './RestTimerBar';
+import { ReserveChoices, reserveLabel } from './ReserveChoices';
+import { SetCheck } from './SetCheck';
 
 interface SetRowProps {
   set: ActiveWorkoutSetDraft;
@@ -25,8 +26,8 @@ function centerOnFocus(el: HTMLElement) {
 }
 
 /**
- * One set. Its number sits on the edge of a plate: coloured rim = to do, full colour = done.
- * Only the one next set gets a raised field and big steppers.
+ * One set. Left: which one (number on the edge of a plate, never changes). Right: its state,
+ * see SetCheck. Only the one next set gets a raised field and big steppers.
  */
 export function SetRow({
   set,
@@ -45,8 +46,6 @@ export function SetRow({
 }: SetRowProps) {
   const isWarmup = set.setType === 'warmup';
   const setLabel = isWarmup ? `Aufwärmsatz ${set.setIndex}` : `Satz ${set.setIndex}`;
-  const reserve =
-    !isWarmup && set.rir !== undefined ? `noch ${set.rir === 3 ? '3+' : set.rir}` : null;
   // Last time's reserve stays in the calculation, but would only be noise here
   const prevMain =
     isWarmup || ['Warm-up', 'Aufwärmen', '—', 'Zusatzsatz'].includes(set.previousLabel)
@@ -81,21 +80,39 @@ export function SetRow({
               height: isWarmup ? 30 : 42,
               ...(isMenuOpen
                 ? { background: 'var(--color-ink)', color: 'var(--color-ground)' }
-                : set.completed
-                  ? { background: 'var(--tag)', color: 'var(--on-tag)' }
-                  : {
-                      background: 'var(--color-ground)',
-                      boxShadow: `inset 0 0 0 ${isWarmup ? 1.5 : 3}px ${isWarmup ? 'var(--color-steel)' : 'var(--tag)'}`,
-                    }),
+                : {
+                    background: 'var(--color-ground)',
+                    boxShadow: `inset 0 0 0 ${isWarmup ? 1.5 : 3}px ${isWarmup ? 'var(--color-steel)' : 'var(--tag)'}`,
+                  }),
             }}
           >
             {set.setIndex}
           </span>
         </button>
 
-        {showPrevious && (
-          <div className="min-w-0 text-[0.875rem] leading-tight text-ink-2 tabular-nums">
-            <div className="truncate">{prevMain}</div>
+        {/* Before the set: last time. After it: the reserve, because last time is settled then */}
+        {set.completed && !isWarmup ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleMenu();
+            }}
+            aria-expanded={isMenuOpen}
+            aria-label={
+              set.rir === undefined
+                ? `${setLabel}: Reserve eintragen`
+                : `${setLabel}: ${reserveLabel(set.rir)} in Reserve, ändern`
+            }
+            className={`min-w-0 min-h-[48px] text-left leading-tight whitespace-nowrap tabular-nums ${
+              set.rir === undefined ? 'btn-text text-[min(0.875rem,4.4vw)] !text-ink-2' : 'text-[min(1rem,4.6vw)] font-bold'
+            }`}
+          >
+            {set.rir === undefined ? 'Reserve' : `noch ${reserveLabel(set.rir)}`}
+          </button>
+        ) : (
+          <div className="min-w-0 truncate text-[0.875rem] leading-tight text-ink-2 tabular-nums">
+            {showPrevious && prevMain}
           </div>
         )}
 
@@ -127,11 +144,6 @@ export function SetRow({
             onChange={(e) => onUpdateField('reps', e.target.value)}
             className={input}
           />
-          {reserve && (
-            <div className="-mt-1.5 pb-1 text-center text-[0.8125rem] leading-none text-ink-2 tabular-nums">
-              {reserve}
-            </div>
-          )}
         </div>
 
         <button
@@ -142,15 +154,9 @@ export function SetRow({
           }}
           aria-label={set.completed ? `${setLabel} wieder öffnen` : `${setLabel} abhaken`}
           aria-pressed={set.completed}
-          className="w-12 h-12 -mr-1 justify-self-end flex items-center justify-center"
+          className="w-12 h-12 -mr-1.5 justify-self-end flex items-center justify-center rounded-full"
         >
-          <span
-            className={`w-9 h-9 rounded-[3px] flex items-center justify-center ${
-              set.completed ? 'text-ink' : 'border-2 border-line-strong'
-            }`}
-          >
-            {set.completed && <Check aria-hidden="true" className="w-6 h-6" strokeWidth={3} />}
-          </span>
+          <SetCheck done={set.completed} isFocus={isFocus} />
         </button>
       </div>
 
@@ -170,22 +176,12 @@ export function SetRow({
           {!isWarmup && (
             <>
               <p className="text-[0.9375rem] text-ink-2">Wie viele Wiederholungen wären noch gegangen?</p>
-              <div role="group" aria-label={`Reserve für ${setLabel}`} className="mt-2 grid grid-cols-4 gap-1.5">
-                {RESERVE_CHOICES.map((choice) => {
-                  const active = set.rir === choice.value;
-                  return (
-                    <button
-                      key={choice.label}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => onSetReserve(active ? undefined : choice.value)}
-                      className={`min-h-[48px] rounded-[3px] font-bold tabular-nums ${active ? 'seg-on' : 'seg-off'}`}
-                    >
-                      {choice.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <ReserveChoices
+                label={`Reserve für ${setLabel}`}
+                value={set.rir}
+                onChange={onSetReserve}
+                className="mt-2"
+              />
             </>
           )}
           <button

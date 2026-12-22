@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Check } from 'lucide-react';
 import type { RestTimerState } from '../../hooks/useRestTimer';
+import { ReserveChoices } from './ReserveChoices';
 
 /** The set the big bottom button will complete (the one focus set of the workout). */
 export interface FocusSetInfo {
@@ -11,19 +12,14 @@ export interface FocusSetInfo {
   exerciseName: string;
 }
 
-/** The working set just finished: its reserve can be added with one tap during the rest (optional). */
+/** The working set done last: its reserve can be added with one tap until the next set is done (optional). */
 export interface ReservePromptInfo {
   setLabel: string;
   exerciseName: string;
+  /** The next set belongs to another exercise: say which one is meant */
+  otherExercise: boolean;
   value?: number;
 }
-
-export const RESERVE_CHOICES = [
-  { label: '0', value: 0 },
-  { label: '1', value: 1 },
-  { label: '2', value: 2 },
-  { label: '3+', value: 3 },
-];
 
 interface RestTimerBarProps {
   timer: RestTimerState;
@@ -31,6 +27,8 @@ interface RestTimerBarProps {
   restSec: number;
   focusSet: FocusSetInfo | null;
   onCompleteFocusSet: () => void;
+  /** All working sets are done: the big button finishes the workout, at the same place */
+  onFinish?: () => void;
   onStart: (sec: number, label?: string) => void;
   onAdjust: (deltaSec: number) => void;
   onSkip: () => void;
@@ -43,8 +41,8 @@ function formatTimerDisplay(totalSec: number): string {
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
 }
 
-const quiet =
-  'min-h-[48px] px-3 rounded-[3px] btn-secondary text-[min(0.9375rem,4.6vw)] font-semibold tabular-nums';
+// Rarely needed, so quieter than the reserve and the big button
+const quiet = 'btn-text min-w-11 min-h-[48px] px-1.5 text-[min(0.9375rem,4.6vw)] font-medium tabular-nums';
 
 /**
  * Bottom thumb zone of the active workout: the rest (when running) and one big "Satz fertig"
@@ -55,6 +53,7 @@ export function RestTimerBar({
   restSec,
   focusSet,
   onCompleteFocusSet,
+  onFinish,
   onStart,
   onAdjust,
   onSkip,
@@ -79,13 +78,26 @@ export function RestTimerBar({
       root.style.removeProperty('--bottom-bar-h');
     };
   }, []);
+  // Also before paint: the workout measures right after a set is done
+  useLayoutEffect(() => {
+    if (barRef.current) {
+      document.documentElement.style.setProperty('--bottom-bar-h', `${Math.round(barRef.current.offsetHeight)}px`);
+    }
+  });
+
+  // The finish button appears under a thumb that has just ticked the last set: ignore a double tap
+  const canFinish = onFinish !== undefined;
+  const finishSinceRef = useRef(0);
+  useLayoutEffect(() => {
+    if (canFinish) finishSinceRef.current = performance.now();
+  }, [canFinish]);
 
   return (
     <div
       ref={barRef}
       role="region"
       data-bottom-bar=""
-      aria-label={isActive ? 'Pause und nächster Satz' : 'Nächster Satz'}
+      aria-label={onFinish ? 'Training abschließen' : isActive ? 'Pause und nächster Satz' : 'Nächster Satz'}
       className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-ground border-t border-line pb-safe"
     >
       {isActive && (
@@ -105,7 +117,7 @@ export function RestTimerBar({
               {timer.justFinished && <span className="font-semibold">Pause vorbei</span>}
             </div>
             {timer.isRunning && (
-              <div className="flex items-center gap-1.5 ml-auto">
+              <div className="flex items-center gap-2 ml-auto -mr-1.5">
                 <button type="button" onClick={() => onAdjust(-15)} aria-label="−15 Sekunden" className={quiet}>
                   −15
                 </button>
@@ -121,36 +133,37 @@ export function RestTimerBar({
         </>
       )}
 
-      {timer.isRunning && reservePrompt && onSetReserve && (
-        <div className="px-4 pt-3">
-          <p className="text-[0.9375rem] text-ink-2 leading-snug">
-            {reservePrompt.setLabel}: Wie viele wären noch gegangen?
+      {reservePrompt && onSetReserve && (
+        <div className="px-4 pt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <p className="flex-[1_1_6rem] min-w-0 leading-tight">
+            <span className="block font-semibold">In Reserve</span>
+            <span className="block truncate text-[0.875rem] text-ink-2">
+              {reservePrompt.setLabel}
+              {reservePrompt.otherExercise && `, ${reservePrompt.exerciseName}`}
+            </span>
           </p>
-          <div
-            role="group"
-            aria-label={`${reservePrompt.exerciseName}, ${reservePrompt.setLabel}: Wiederholungen in Reserve, freiwillig`}
-            className="mt-1.5 grid grid-cols-4 gap-1.5"
-          >
-            {RESERVE_CHOICES.map((choice) => {
-              const active = reservePrompt.value === choice.value;
-              return (
-                <button
-                  key={choice.label}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onSetReserve(active ? undefined : choice.value)}
-                  className={`min-h-[48px] rounded-[3px] font-bold tabular-nums ${active ? 'seg-on' : 'seg-off'}`}
-                >
-                  {choice.label}
-                </button>
-              );
-            })}
-          </div>
+          <ReserveChoices
+            label={`${reservePrompt.exerciseName}, ${reservePrompt.setLabel}: Wie viele Wiederholungen wären noch gegangen? Freiwillig`}
+            value={reservePrompt.value}
+            onChange={onSetReserve}
+            className="flex-[2_1_12.5rem]"
+          />
         </div>
       )}
 
       <div className="px-4 pt-3 flex flex-wrap items-stretch gap-2">
-        {!isActive && (
+        {onFinish && (
+          <button
+            type="button"
+            onClick={() => {
+              if (performance.now() - finishSinceRef.current > 700) onFinish();
+            }}
+            className="flex-1 min-h-[60px] px-3.5 py-2 rounded-[3px] btn-primary text-left text-[1.0625rem]"
+          >
+            Training abschließen
+          </button>
+        )}
+        {!isActive && !onFinish && (
           <button
             type="button"
             onClick={() => onStart(restSec, focusSet?.exerciseName)}
@@ -160,7 +173,7 @@ export function RestTimerBar({
             Pause
           </button>
         )}
-        {focusSet && (
+        {focusSet && !onFinish && (
           <button
             type="button"
             onClick={onCompleteFocusSet}
