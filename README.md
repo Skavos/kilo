@@ -54,7 +54,7 @@ src/
 │   ├── audio.ts               # Web Audio API Doppel-Sinuston
 │   ├── haptics.ts             # Vibration API
 │   ├── wakeLock.ts            # Screen Wake Lock API
-│   └── notifications.ts       # Web Notifications API
+│   └── notifications.ts       # Mitteilung „Pause vorbei“ über den Service Worker (Antippen: public/notification-click.js)
 ├── hooks/                     # Reactive Dexie-Queries & Timestamp-Timer
 ├── components/                # Layout, Sheet, VolumeCorridorList, ExercisePickerSheet, UndoBanner
 └── features/                  # today/, workout/, plans/, progress/, settings/
