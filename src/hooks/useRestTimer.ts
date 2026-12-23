@@ -7,7 +7,7 @@ import {
   type ScheduledSignal,
 } from '../services/audio';
 import { vibrateRestEnd } from '../services/haptics';
-import { notifyRestEndedInBackground } from '../services/notifications';
+import { clearRestNotification, notifyRestEndedInBackground } from '../services/notifications';
 
 export interface RestTimerState {
   isRunning: boolean;
@@ -70,7 +70,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
       vibrateRestEnd();
     }
     if (optionsRef.current.notificationsEnabled) {
-      notifyRestEndedInBackground(exerciseLabel);
+      void notifyRestEndedInBackground(exerciseLabel);
     }
 
     if (pulseTimeoutRef.current) {
@@ -116,7 +116,10 @@ export function useRestTimer(options: UseRestTimerOptions) {
     };
 
     const interval = window.setInterval(tick, 200);
-    const onVisibility = () => tick();
+    const onVisibility = () => {
+      tick();
+      if (document.visibilityState === 'visible') void clearRestNotification();
+    };
     document.addEventListener('visibilitychange', onVisibility);
 
     return () => {

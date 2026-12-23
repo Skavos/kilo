@@ -61,6 +61,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
+        // Tapping „Pause vorbei“ opens Kilo; without a handler Android does nothing
+        importScripts: ['notification-click.js'],
       },
     }),
   ],
