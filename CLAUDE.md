@@ -1,6 +1,6 @@
 # CLAUDE.md – Kilo
 
-Persönliche PWA fürs Krafttraining für **einen** Nutzer, komplett offline, Daten nur auf dem Handy. Was die App kann und warum, steht in `README.md` und `docs/` (Gestaltung: `docs/DESIGN.md`).
+Persönliche PWA fürs Krafttraining für **einen** Nutzer, komplett offline, Daten auf dem Handy, dazu eine Sicherung in der eigenen Nextcloud über Klarheit (nur in eine Richtung, `src/services/cloudSync.ts`). Was die App kann und warum, steht in `README.md` und `docs/` (Gestaltung: `docs/DESIGN.md`).
 
 ## Vor jeder Änderung: lohnt sie sich?
 Gilt für jede Änderung an der App, auch wenn der Nutzer sie selbst vorschlägt, und für eigene Vorschläge. „Never change a running system“: Was läuft, bleibt, wenn der Nutzen nicht klar größer ist. Vor dem Bauen prüfen:

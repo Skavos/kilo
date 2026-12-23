@@ -140,5 +140,8 @@ Nicht geprüft: TalkBack und Vorlesen am echten Gerät, andere Menschen als Test
 
 ## Hinweis auf die Sicherung
 
-Höchstens einmal im Monat, nur unter einem erledigten Training, nie davor. „Hinweis ausblenden“ gibt 30 Tage Ruhe. „Alles sichern“ öffnet Tresor,
-das alle eigenen Apps in einer Datei sichert und das Datum in Kilo einträgt (`src/engine/backupHint.ts`).
+Höchstens einmal im Monat, nur unter einem erledigten Training, nie davor. „Hinweis ausblenden“ gibt 30 Tage Ruhe. „Sicherung ansehen“ führt zu
+den Einstellungen (`src/engine/backupHint.ts`). Sichert Klarheit Kilo in Nextcloud, kommt der Hinweis nicht mehr.
+
+Oben neben dem Zahnrad steht dann ein Symbol: Pfeile = sichert gerade, Wolke mit Haken = gesichert, durchgestrichene Wolke = offline
+oder es klappt nicht. Ein Tipp darauf öffnet die Einstellungen, dort steht es in Worten.

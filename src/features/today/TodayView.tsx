@@ -30,6 +30,7 @@ import type {
   WorkoutSession,
 } from '../../types/domain';
 import { closeHint, isHintClosed } from '../../services/hints';
+import { CloudSign } from '../../components/CloudSign';
 import { BackupHint } from './BackupHint';
 import { DayExternalControl, EXTERNAL_CHOICES, intensityLabel } from './ExternalControls';
 import { WeekBar } from './WeekBar';
@@ -286,6 +287,7 @@ export function TodayView({
               ))}
             </select>
           )}
+          <CloudSign onOpen={onOpenSettings} className="-mr-1 text-ink-2" />
           <button
             type="button"
             onClick={onOpenSettings}
@@ -377,7 +379,7 @@ export function TodayView({
               {nextWeekday !== undefined ? ` ${onWeekday(nextWeekday)}` : ''}
             </p>
           )}
-          {isToday && <BackupHint completedSessions={sessions.filter((s) => s.completedAt).length} />}
+          {isToday && <BackupHint onOpenSettings={onOpenSettings} completedSessions={sessions.filter((s) => s.completedAt).length} />}
         </section>
       )}
 

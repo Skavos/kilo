@@ -9,6 +9,8 @@ import {
   exportSetLogsAsCsv,
   restoreDatabaseFromJson,
 } from '../../engine/fitnotesImport';
+import { cloudText, cloudWhen } from '../../engine/cloud';
+import { useCloud } from '../../services/cloudSync';
 import { formatDateKeyDe, toLocalDateKey } from '../../engine/externalLoad';
 import { playRestEndPing, unlockAudio } from '../../services/audio';
 import { isVibrationSupported, vibrateRestEnd } from '../../services/haptics';
@@ -69,6 +71,7 @@ export function SettingsView({
   const [newSlotTo, setNewSlotTo] = useState('19:00');
 
   const todayStr = toLocalDateKey(new Date());
+  const cloud = useCloud();
 
   const hasVibration = isVibrationSupported();
   const hasWakeLock = isWakeLockSupported();
@@ -448,11 +451,11 @@ export function SettingsView({
         </section>
 
         <section>
-          {section('data', 'Sicherung', settings.lastBackupAt ? `Zuletzt am ${formatDateKeyDe(toLocalDateKey(new Date(settings.lastBackupAt)))}` : 'Noch keine')}
+          {section('data', 'Sicherung', cloud.at ? `In Nextcloud, ${cloudWhen(cloud.at)}` : settings.lastBackupAt ? `Zuletzt am ${formatDateKeyDe(toLocalDateKey(new Date(settings.lastBackupAt)))}` : 'Noch keine')}
           {openSection === 'data' && (
             <div className="pb-6 space-y-2">
               <p className="mb-3 leading-snug text-ink-2">
-                Alles liegt nur auf diesem Handy.
+                {cloudText(cloud, 'Kilo', 'Alles liegt nur auf diesem Handy.')}
               </p>
               <button type="button" onClick={() => void handleExportJson()} className={DATA_BTN}>
                 Sicherung speichern

@@ -1,6 +1,6 @@
 # kilo
 
-**kilo** ist eine 100 % lokale **Offline-First Progressive Web App (PWA)** für ambitioniertes Krafttraining. Sie läuft ohne Account, ohne Cloud und ohne Backend direkt im Browser (gehostet über GitHub Pages) und wird auf dem Smartphone über „Zum Startbildschirm hinzufügen“ im Vollbild genutzt.
+**kilo** ist eine 100 % lokale **Offline-First Progressive Web App (PWA)** für ambitioniertes Krafttraining. Sie läuft ohne Account und ohne Backend direkt im Browser (gehostet über GitHub Pages) und wird auf dem Smartphone über „Zum Startbildschirm hinzufügen“ im Vollbild genutzt.
 
 Alle Daten liegen lokal in der **IndexedDB** des Geräts (Single Source of Truth) und lassen sich jederzeit per 1-Tap als JSON oder CSV exportieren und wiederherstellen.
 
@@ -19,6 +19,7 @@ Alle Daten liegen lokal in der **IndexedDB** des Geräts (Single Source of Truth
 - **Training:** Gewichte sind vorausgefüllt und steigen nach Plan. Ein großer Knopf hakt den Satz ab und startet die Pause. Reserve eintragen ist freiwillig. Übungen lassen sich tauschen oder später machen.
 - **Fortschritt:** Zeitverlauf und Kraftlinien je Übung, Sätze pro Muskel, alle Wochen im Rückblick.
 - **Plan:** mehrere Pläne, Assistent für 2 bis 6 Tage, eigene Übungen.
+- **Sicherung in der eigenen Nextcloud:** geht von selbst, wenn Klarheit im selben Browser verbunden ist (Symbol oben auf „Heute“). Nur in eine Richtung, geladen wird nie von selbst. Kilo spricht selbst mit keinem Server, das macht Klarheits Seite `sichern.html` (`src/services/cloudSync.ts`).
 - **Einstellungen:** Wochenziel, zweite Sportart (z. B. BJJ), Pausen und Töne, Studios, Sicherung, Übernahme aus FitNotes.
 
 ---
