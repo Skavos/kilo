@@ -1,7 +1,6 @@
-# Design „Hantelscheibe“ und Funktionsprüfung (v3.0, Dezember 2026)
+# Gestaltung „Hantelscheibe“
 
-Dieses Dokument gilt für Aussehen, Wörter und Funktionsumfang. Wo ältere Dokumente etwas anderes sagen
-(Grün als Akzent, Systemschrift, `#0D0D0F`, „RIR“, 28-Tage-Quote), gilt dieses hier.
+Wie Kilo aussieht und wo was steht. Was entfernt wurde, die Studien und was geprüft ist: [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md).
 
 ## Die Idee
 
@@ -74,40 +73,7 @@ Nach Auffälligkeit, Aufwand, Erwartung und Wert (Wickens). Gleiches sieht gleic
   sichtbar. Zuklappen und Scrollen sind eine Bewegung. Gemessen wird erst nach dem Zuklappen (`src/design/focusScroll.ts`),
   sonst scrollt die Seite um die Höhe zu weit, die gerade verschwunden ist.
 - **Innerhalb einer Übung** bewegt sich die Seite nur, wenn der nächste Satz sonst verdeckt wäre.
-
 - **Leeres Training:** Ist nichts abgehakt, heißt der Knopf am Ende „Training verwerfen“. Sonst zählte ein leeres Training in der Woche als erledigt.
-
-## Weniger Funktionen
-
-Mehr Funktionen wirken beim Aussuchen gut und stören beim Benutzen
-([Thompson, Hamilton und Rust 2005](https://acawiki.org/Feature_Fatigue:_When_Product_Capabilities_Become_Too_Much_of_a_Good_Thing)).
-
-| Entfernt | Grund |
-| :--- | :--- |
-| 28-Tage-Quote und Kennzahl-Kacheln | sagte dasselbe wie die Woche, nur abstrakter |
-| „Pausen und Urlaub“ eintragen | wirkte nur auf diese Quote |
-| Wochenziel für BJJ | hatte keine Wirkung mehr |
-| Notiz für einen einzelnen Tag | die dauerhafte Notiz pro Übung reicht; alte Tagesnotizen bleiben lesbar |
-| Satz zwischen Aufwärm- und Arbeitssatz umschalten | Aufwärmsätze werden direkt hinzugefügt |
-| Hinweis „Gewicht senken?“ mitten im Satz | dieselbe Information steuert schon das nächste Training |
-| Reihenfolge-Vorschlag im Plan | der Plan-Assistent sortiert bereits, einzelne Übungen lassen sich schieben |
-| Tabelle „Das schaffst du etwa“ und Erklärtexte im Fortschritt | stand schon in den Kraftlinien, machte den Bildschirm voll |
-| Reserve vom letzten Mal in der Spalte „Vorher“ | zählt in der Berechnung weiter, stört aber beim Training |
-
-Verschoben: „Studios“ steht in den Einstellungen. Bildschirm anlassen auch.
-Alle alten Daten und Sicherungen bleiben gültig, entfernte Felder werden weiter gespeichert.
-
-## Warum das Übrige bleibt
-
-- **Eintragen und Fortschritt sehen:** Wer Fortschritt festhält, erreicht Ziele eher (138 Studien, d = 0,40,
-  [Harkin u. a. 2016](https://eprints.whiterose.ac.uk/id/eprint/87431/)).
-- **Reserve ist freiwillig:** Menschen unterschätzen im Schnitt um etwa eine Wiederholung, was noch ginge
-  ([Halperin u. a. 2022](https://pubmed.ncbi.nlm.nih.gov/34542869/)). Gut genug zum Feinjustieren, nicht als Pflicht.
-- **Sätze pro Muskel, mittrainierte halb gezählt:** angelehnt an
-  [Pelland u. a. 2024](https://sportrxiv.org/index.php/server/preprint/view/460) (Vorabdruck). 10 bis 16 ist eine Orientierung, keine Grenze.
-- **Kraft wächst anfangs schnell, dann langsamer** ([Latella u. a. 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7448836/)).
-  „Gleich geblieben“ ist deshalb kein Fehler und wird ruhig gezeigt.
-- Keine Serien, Punkte, Abzeichen oder Ranglisten.
 
 ## Wörter
 
@@ -130,13 +96,6 @@ Ein Knopf tut nur, was darauf steht. Ändert sich noch etwas mit, steht es am Kn
 - **Zweite Sportart:** Der Hinweis auf schwere Beine erscheint nur, solange der Termin noch kommt. Dass Sparring den Griff ermüdet, steht bei der Übung, die es betrifft.
 - **Hinweis ausblenden** gilt auch nach dem Schließen der App: 2 Tage (Trainingstage in Folge), 14 Tage (Entlastung), 28 Tage (Termin).
 - **Bestwert** heißt es erst ab einem Prozent und einem Kilo mehr. Darunter schwankt die Schätzung von Tag zu Tag.
-
-## Geprüft
-
-Mit Beispieldaten (11 Wochen, 879 Sätze) in Chromium: Training von Anfang bis Ende, tauschen, verschieben, nachtragen,
-Plan ändern, Sicherung in leere App laden, angefangenes Training aus der alten Version. Dazu 320, 360 und 384 px,
-Schrift auf 200 %, axe, offline, etwa zwei Jahre Daten bei vierfach gebremstem Prozessor.
-Nicht geprüft: TalkBack und Vorlesen am echten Gerät, andere Menschen als Testpersonen.
 
 ## Hinweis auf die Sicherung
 

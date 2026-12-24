@@ -1,0 +1,77 @@
+# AGENTS.md – Kilo
+
+Persönliche PWA fürs Krafttraining (Android, GitHub Pages) für **einen** Nutzer. Oberfläche deutsch, Code und Kommentare englisch. Läuft komplett offline, alle Daten liegen auf dem Handy.
+
+## Leitidee
+**Im Studio nichts überlegen müssen.** Kilo weiß, was dran ist, schlägt beim nächsten Mal von selbst mehr Gewicht vor und zeigt, ob man stärker wird. Alles andere ist Nebensache.
+
+## Zusammenarbeit (in allen Apps gleich)
+- **Vor jeder Änderung: lohnt sie sich?** Gilt auch, wenn der Nutzer sie selbst vorschlägt, und für eigene Vorschläge. „Never change a running system“: Was läuft, bleibt, wenn der Nutzen nicht klar größer ist.
+  1. **Zweck:** Hilft sie dem, wofür die App da ist, oder schadet sie ihm?
+  2. **Risiko:** Was könnte dabei kaputtgehen (Daten, Bedienung, Offline, Updates)?
+  3. **Aufwand:** Lohnt sie sich, obwohl die App dadurch komplexer wird? Geht es einfacher oder ganz ohne?
+
+  Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, dann den Nutzer entscheiden lassen. Spricht nichts dagegen: einfach machen, ohne Rückfrage.
+- **Eigenes Urteil:** Nicht sofort zustimmen. Bei einem Einwand neu prüfen und begründen, auch wenn das Ergebnis „bleibt so“ heißt.
+- **Belege vor Gefühl:** Studien und Messungen entscheiden, mit Quelle und ehrlicher Grenze. Vorher in `docs/ENTSCHEIDUNGEN.md` nachsehen: Verworfenes nicht wieder vorschlagen.
+- **Nichts ungefragt entfernen:** Funktionen und gewohnte Abläufe erst nach Rückfrage streichen. Geht es um Logik oder Bedienung, bleibt das Aussehen.
+- **Verlass geht vor:** Daten gehen nie verloren, alte Sicherungen bleiben lesbar, alles läuft offline. Speicherformate nur erweitern.
+- **Diktierte Nachrichten:** Namen und Fachwörter kommen oft falsch an. Sinngemäß verstehen, die Deutung kurz nennen, nur bei echter Unklarheit fragen.
+- **Antworten an den Nutzer:** deutsch, kurz, einfache Wörter. Immer sagen, was geprüft ist und was nicht (das echte Handy meist nicht).
+- **Sichtbare Änderungen** erst als Bild zeigen (hell, dunkel, kleines Handy), wenn sie mehr als eine Kleinigkeit sind.
+- **Git:** Oft arbeiten mehrere Chats gleichzeitig. Vor dem Anfangen und vor jedem Push `git fetch` und `origin/main` zusammenführen, nie überschreiben, nie force-push. Ein Push auf `main` geht sofort aufs Handy: nur, wenn der Nutzer es in diesem Chat erlaubt hat. Danach den Lauf in GitHub Actions abwarten und Bescheid sagen, wenn es online ist. Commits deutsch: was sich ändert und warum.
+- **Öffentliches Repo:** nie echte Daten, Namen, Adressen (auch nicht von Nextcloud oder Worker), Schlüssel oder Persönliches aus Chats in Code, Tests, Bildern oder Doku.
+- **Doku mitziehen:** Ändert sich eine Regel, hier den alten Satz ersetzen, keinen zweiten anhängen. Gründe und Verworfenes gehören nach `docs/ENTSCHEIDUNGEN.md`. Diese Datei bleibt unter 200 Zeilen.
+
+## Aussehen und Texte (in allen Apps gleich)
+- **Kein KI-Look, der wichtigste Wunsch:** keine Floskeln, keine Erklärtexte zur Oberfläche, keine Verläufe, Schatten, Pillen, Kästen um alles oder farbigen Balken links, keine Allerweltsschrift, kein Creme mit Terrakotta, kein Lila. Das Aussehen kommt aus der Sache der App: eigen, aber schlicht und ruhig.
+- **Gleiches gleich, Verschiedenes verschieden**, im Aussehen und in den Wörtern. Jede Funktion hat genau einen Platz und einen Namen.
+- **SEEV** (Salience, Effort, Expectancy, Value): Häufiges und Wichtiges auffällig und nah am Daumen, Seltenes weiter weg oder zugeklappt, alles dort, wo man es erwartet. **CRAP** (Contrast, Repetition, Alignment, Proximity) für die Anordnung.
+- **Nicht überladen:** eine gefüllte Hauptaktion je Seite, höchstens ein Hinweis, nichts zweimal sagen, kein Scrollen wegen ein paar Punkten. Aber nie etwas verstecken, das der Nutzer geplant oder eingetragen hat.
+- **Nichts ändert sich still:** Ein Knopf tut nur, was darauf steht. Ändert sich noch etwas mit, steht es am Knopf oder in der Rückmeldung. „Rückgängig“ statt Rückfrage.
+- **Belohnen statt bestrafen:** keine Tages-Serien, keine Münzen, kein Schuldgefühl, nie Rot für Versäumtes. Nichts beschönigen und nichts behaupten, was nicht stimmt.
+- **Texte:** kurz, alltägliches Deutsch, keine halben Übersetzungen, kein Zuspruch. Wörter statt Zeichen: keine „→“, „…“, „·“, „✓“ und keine Gedankenstriche in der Oberfläche.
+
+## Kilo: was der Nutzer will
+- **„Heute“ bleibt leer genug:** Woche, Tag mit Scheibe, ein Startknopf, zwei Nebenwege. Der Startknopf steht immer an derselben Stelle, ein Hinweis steht darunter und schiebt ihn nie weg.
+- **Fortschritt mit wenig Text:** zuerst der Zeitverlauf, die Kraftlinien einen Tipp entfernt. Im Plan sind alle Tage zugeklappt.
+- **Mehr Gewicht muss man sehen:** „+10 kg“ am Satz und in der Übungsliste auf „Heute“. Mehr Wiederholungen bekommen keine Marke, das wäre fast immer so.
+- **Reserve ist freiwillig**, gut erreichbar und gehört immer zu genau einem Satz. Ohne Eintrag gilt der Zielwert, die Steigerung bleibt nie stehen.
+- **Wenig Bewegung beim Abhaken:** Innerhalb einer Übung scrollt die Seite nur, wenn der nächste Satz sonst verdeckt wäre. Nach der letzten Wiederholung einer Übung steht die nächste immer an derselben Stelle.
+- **Ein beendetes Training kommt nie zurück, ein angefangenes ist nach dem Schließen wieder da** (`resumeWorkout`, eigene Datenbank `kilo-active-workout`).
+- **Die Woche folgt dem, was wirklich trainiert wurde** (`resolveWeekPlacement`), nicht dem Plan. Tage und Einträge der zweiten Sportart dürfen sich dabei nie vermischen oder still verschieben.
+- **Pausensignal** muss über Musik hörbar sein und auch kommen, wenn der Bildschirm aus ist.
+- Im Training kann man Übungen tauschen, „Jetzt machen“, „Später machen“ und einen Aufwärmsatz hinzufügen. Übungslisten sind alphabetisch.
+- **Zweite Sportart** (etwa BJJ): einmal je Termin fragen, drei gleichwertige Antworten, danach nie wieder.
+- **Entlastung** schaltet Kilo nie von selbst ein. Vorgeschlagen wird sie erst, wenn mindestens zwei Übungen nachlassen.
+
+## Gestaltung „Hantelscheibe“
+Der Nutzer mag dieses Aussehen sehr, also nicht umbauen. Einzelheiten: `docs/DESIGN.md`.
+- Jeder Trainingstag ist eine Hantelscheibe in eigener Farbe (`src/design/tags.ts`), die Woche ist die Stange. Farbe sagt nur, **welcher** Tag, nie wie gut. Der Name steht immer dabei.
+- Geplant = Eisen mit farbigem Rand, erledigt = volle Farbe, offen = dünner Stahlrand, nie rot.
+- Eckig = Wert, rund = Haken. Hauptaktion in der Tagesfarbe gefüllt, weitere umrandet, Nebensachen als unterstrichener Text.
+- Archivo, breit und fett (`cast`) nur für Namen, große Zahlen und die Uhr. Ecken 3 px, Trennung durch Linien und Abstand.
+- Immer dunkel. Text ≥ 13 px, Tippziele ≥ 44 px, bedienbar bei 320 px Breite und 200 % Schrift. Kontraste prüft `design.test.ts`.
+
+## Wörter
+Training (nicht Einheit), Reserve (nicht RIR), geschätztes Maximum (nicht 1RM), Entlastung (nicht Deload), Sätze pro Muskel (nicht Volumen), Kein Fortschritt (nicht Plateau), Arbeitssatz, Aufwärmsatz, flexibel (Training ohne festen Tag), Studio, Sicherung (nicht Backup), Überspringen.
+
+## Technik
+- React 19, TypeScript strict, Vite, Tailwind 4, Dexie, Lucide, vite-plugin-pwa, Vitest. Neue Abhängigkeiten nur mit Grund.
+- `src/engine` reine Logik ohne React (Tests Pflicht), `src/db` Speicher, `src/services` Browserfunktionen, `src/features` Seiten, `src/design` Scheibe, Stange, Farben. Regeln und Schwellen: `docs/TECHNIK.md`, **vor Änderungen an der Steigerung lesen**.
+- **Nie ändern:** Datenbankname `kilo-strength-db`, Aufbau der Sicherung (`exportDatabaseAsJson`), Tabellennamen. Klarheit liest beides (`src/utils/apps.js` dort). Neue Tabellen dort nachtragen.
+- Schema nur über eine neue `version()`, nie destruktiv. Gelöschtes bekommt `isDeleted`. Entfernte Felder (`pauseRanges`, `weeklyExternalTarget`, `jointFlag`, `sessionNote`) werden weiter gespeichert.
+- Gewichte immer auf echte Gerätestufen runden (`snapToDeviceWeight`), nie auf 0 kg, nie über das Gerätelimit.
+- Tage sind lokale `YYYY-MM-DD`-Schlüssel, die Woche beginnt am Montag. Tests decken Zeitumstellung und Jahreswechsel ab.
+- **Kein eigener Server, kein Tracking.** Die Sicherung in die eigene Nextcloud macht Klarheits eingebettete Seite (`src/services/cloudSync.ts`), nur in eine Richtung. Geladen wird nur von Hand.
+- Alle Apps unter `skavos.github.io` teilen sich Speicher und Cache: nur Eigenes anfassen.
+
+## Prüfen
+- Vor jedem Commit: `npm test`, `npm run build`.
+- Nach Änderungen am Training zusätzlich im Browser (Playwright, 360 × 640): Training von Anfang bis Ende, App mittendrin schließen und öffnen, tauschen, nachtragen, 200 % Schrift, axe.
+
+## Wo steht was
+- `README.md`: was Kilo kann, Aufbau, Befehle
+- `docs/DESIGN.md`: Aussehen, was wo steht und warum
+- `docs/TECHNIK.md`: Datenmodell, Steigerung, Auswertung, alle Schwellen
+- `docs/ENTSCHEIDUNGEN.md`: Entscheidungen, Entferntes, Studien. **Vor einer Änderung den Abschnitt zum Bereich lesen.**

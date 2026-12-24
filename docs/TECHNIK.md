@@ -1,0 +1,88 @@
+# Technik: Daten und Berechnungen
+
+Was Kilo speichert und wie es rechnet, mit allen Schwellen. Aussehen und Wörter stehen in [DESIGN.md](DESIGN.md), die Gründe in
+[ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md). Wer hier etwas ändert, ändert die Vorschläge für das nächste Training: erst einen Test schreiben, dann die Regel.
+
+## 1. Datenmodell
+
+IndexedDB über Dexie (`src/db/database.ts`), Datenbank `kilo-strength-db`, Schema 3. Typen: `src/types/domain.ts`.
+Jeder Eintrag hat `id` (UUID), `updatedAt` (ISO, UTC) und `isDeleted`. Gelöscht wird nie wirklich.
+
+| Tabelle | Inhalt |
+| :--- | :--- |
+| `exercises` | Übungen: Bewegungsmuster, Muskel (Haupt- und mittrainierte), Verbundübung, Eigengewicht, Griffkraft, Pausenzeit, Gewichtsstufen, Gerätelimit, feste Notiz, selbst angelegt, gesperrt |
+| `gymProfiles` | Studios: welche Geräte es gibt, abweichende Stufen und Limits je Übung |
+| `plans`, `planDays` | Pläne und ihre Tage. Ein Tag hat Reihenfolge, festen Wochentag (`1` = Mo bis `6` = Sa, `0` = So, `null` = flexibel) und Übungen mit Sätzen, Wiederholungsbereich, Ziel-Reserve und Steigerungsart |
+| `workoutSessions` | Trainings (`gym`) und Termine der zweiten Sportart (`external_load`), mit `isDeload` und `completedAt` |
+| `setLogs` | Sätze. `exerciseId` = trainiert, `plannedExerciseId` = geplant, damit ein Tausch beide Verläufe sauber lässt |
+| `settings` | Einstellungen, zweite Sportart, laufende Entlastung (`deloadWeek`), Verschiebungen dieser Woche |
+
+- Schema 2 hat Muskelnamen, Schema 3 die mitgelieferten Übungsnamen auf Deutsch umgestellt. Beim Laden alter Sicherungen passiert dasselbe.
+- Nur noch aus Rücksicht auf alte Daten gespeichert, ohne Wirkung: `jointFlag`, `pauseRanges`, `weeklyExternalTarget`, `sessionNote`.
+- **Laufendes Training:** eigene kleine Datenbank `kilo-active-workout` (`src/db/activeWorkoutRepo.ts`), weil Chrome `localStorage` verzögert schreibt und ein beendetes
+  Training sonst zurückkam. Beim Öffnen entscheiden die Trainingsdaten (`resumeWorkout`): Beendetes und Verworfenes ist vorbei, gespeicherte Sätze sind abgehakt.
+  Der alte Schlüssel `kilo_active_workout_v1` wird einmal gelesen und entfernt.
+- `localStorage`: nur ausgeblendete Hinweise (`kilo.hints`) und, gemeinsam mit den anderen Apps, der Stand der Nextcloud-Sicherung (`nextcloud-sicherung`, schreibt nur Klarheit).
+
+## 2. Berechnungen (`src/engine`)
+
+### Ausgangspunkt für den Vorschlag (`lastSession.ts`)
+Eine Regel für Vorschlag, „steigt“-Anzeige und Fortschritt: das letzte abgeschlossene Training mit der Übung.
+- Eine **Entlastung ist ein Umweg**: Danach geht es beim letzten normalen Training weiter, außer das liegt mindestens 28 Tage zurück.
+- Kommt eine Übung an zwei Plantagen mit verschiedenen Wiederholungsbereichen vor, behält jeder Tag seine eigenen Gewichte.
+- Sätze mit 0 Wiederholungen zählen nicht.
+
+### Steigerung (`progression.ts`)
+| Art | Regel | Vorgabe für |
+| :--- | :--- | :--- |
+| `standard_dp` | Erst wenn alle Arbeitssätze die obere Wiederholungszahl erreichen, steigt das Gewicht um eine Stufe, die Wiederholungen beginnen wieder unten. Es zählt das meistgenutzte Gewicht (`sharedWeight`). | Isolationsübungen |
+| `dynamic_dp` | Jeder Satz steigt und sinkt für sich. Unter der unteren Grenze: eine Stufe leichter, außer die Reserve zeigt, dass mehr gegangen wäre. | Verbundübungen |
+| `rir_auto` | Wie `dynamic_dp`. Weicht die eingetragene Reserve vom Ziel ab, ändert sich das Gewicht um 3 % je Wiederholung Abweichung. | wählbar |
+
+- **Reserve ist in jeder Art freiwillig.** Ohne Eintrag gilt das Ziel als getroffen (+1 Wiederholung). Mindestens 2 über dem Ziel: +2. Unter dem Ziel: halten.
+- **Gerätestufen:** Zuerst zählt das Studio, dann die Übung. Eine Liste echter Stufen geht vor einem festen Schritt. Eigengewicht mit Zusatzgewicht: 2,5 kg.
+- **Großer Sprung:** Wäre die nächste Stufe mehr als 12 % schwerer, gibt es erst mehr Wiederholungen, bis zu 3 über der Obergrenze (`PIVOT_MAX_EXTRA_REPS`), dann den Sprung.
+- **Gerätelimit** (`maxWeightKg`): Darüber hinaus gibt es nur noch mehr Wiederholungen.
+- **Reines Eigengewicht:** nur Wiederholungen.
+- **Entlastung:** halbe Sätze (mindestens 1, höchstens 2), rund 10 % weniger Gewicht, Ziel-Reserve + 2. Wäre die nächste Stufe über 20 % leichter, bleibt das Gewicht, und der Text sagt es.
+
+### Kraftverlauf (`plateau.ts`, `strengthMap.ts`)
+- Geschätztes Maximum nach Epley mit Reserve: `Gewicht × (1 + (Wiederholungen + Reserve) / 30)`. Ohne Eintrag wird eine Reserve von 2 angenommen. Bevorzugt aus Sätzen bis 10 Wiederholungen.
+- **Bestwert** erst ab 1 % **und** 1 kg mehr. Darunter schwankt die Schätzung von Tag zu Tag.
+- **„Zuletzt kein Fortschritt“:** 3 bis 4 Trainings weder mehr Gewicht noch mehr Wiederholungen. Mehr Gewicht bei weniger Wiederholungen ist Steigerung, kein Stillstand.
+- **Nachlassen:** Kraft gleich oder fallend bei sinkender eingetragener Reserve. Ohne Reserve nur bei zweimal weniger in Folge und zusammen mindestens 3 %. Nie nach mehr Gewicht, nach einer Entlastung oder nach 28 Tagen ohne die Übung.
+- **Kraftlinien:** verbinden Sätze, für die man gleich stark sein muss. Ein Zuwachs wird erst ab zwei Wochen Abstand genannt.
+
+### Sätze pro Muskel (`volume.ts`)
+Nur Arbeitssätze. Der Hauptmuskel zählt 1, mittrainierte je 0,5. Orientierung für elf Hauptmuskeln: 10 bis 16 in sieben Tagen. Unterarme, Waden, Rumpf, Adduktoren und unterer Rücken
+stehen ohne Ziel da. Der Plan warnt, wenn ein Tag mehr als 11 Sätze für denselben Muskel hat. Ab 14 Tagen Pause (`RE_ENTRY_GAP_DAYS`) begrüßt „Heute“ ruhig, ohne Vorwurf.
+
+### Woche (`weekSchedule.ts`)
+`resolveWeekPlacement` legt zuerst, was wirklich trainiert wurde, an seinen Tag und verteilt den Rest danach. „Offen“ ist nur, was diese Woche fehlt. `movePlanDayForWeek` verschiebt nur für diese Woche.
+
+### Tauschen und Reihenfolge (`swap.ts`, `workoutDraft.ts`)
+- Vorschläge zum Tauschen: gleiches Bewegungsmuster, gleiche Art, im Studio vorhanden, nicht gesperrt. Oben steht, was man schon trainiert hat. Nach hartem Sparring zuerst griffschonende Übungen.
+- Dreimal in Folge gegen dieselbe Übung getauscht: Angebot, den Plan zu ändern.
+- „Jetzt machen“ sagt, wenn dadurch ein Muskel vorermüdet, der später gebraucht wird.
+- Erledigte Sätze bleiben beim Tausch bei ihrer Übung. Aufwärmgewichte werden umgerechnet. Ein leeres Feld heißt „wie vorgeschlagen“, nie 0.
+- Wird das Beenden vergessen (mehr als 60 Minuten nach dem letzten Satz), endet das Training mit diesem Satz.
+
+### Zweite Sportart und Erholung (`externalLoad.ts`, `recovery.ts`)
+- Vergangene feste Termine zählen von selbst als hartes Training, bis man „Technik“ oder „Ausgefallen“ sagt. Gefragt wird am Termintag oder am Tag danach, je Tag ein Eintrag.
+- Höchstens ein Hinweis auf „Heute“, in dieser Reihenfolge: schwerer Beintag vor einem Termin, der heute noch kommt oder morgen ist. Drei harte Tage in Folge. Mindestens zwei nachlassende Übungen (mit Angebot: 7 Tage Entlastung).
+
+### Plan-Assistent (`planBuilder.ts`)
+Zwei bis sechs Tage: Ganzkörper, Oberkörper und Unterkörper, dazu Drücken, Ziehen, Beine. Nie zwei gleiche Körperhälften direkt hintereinander, kein Beintag am Tag vor einem festen Termin,
+möglichst nicht am Termintag und nicht drei Tage in Folge.
+
+### Übernahme und Sicherung (`fitnotesImport.ts`)
+- FitNotes-CSV: Pfund werden umgerechnet, bekannte Namen erkannt, unbekannte zugeordnet, leichte erste Sätze (unter 75 % des Tageshöchsten) als Aufwärmen vorgeschlagen, doppelte Tage ausgelassen.
+- Die Sicherung enthält alle sieben Tabellen (`schemaVersion: 1`). Laden ersetzt alles, deshalb mit Rückfrage. Unvollständige Dateien werden abgelehnt. Auch Kilos Teil aus einer Tresor-Datei lässt sich laden.
+
+## 3. Browser
+
+- **Offline:** Workbox speichert alles vorab, keine fremden Anfragen. Neue Versionen übernehmen sich von selbst (`autoUpdate`), das laufende Training bleibt erhalten.
+- **Pausensignal** (`audio.ts`): 3, 2, 1 als Ticks, dann zweimal drei kräftige Töne durch einen Kompressor, damit man es über Musik hört. Vorab auf der Audio-Uhr geplant, also auch pünktlich, wenn der Bildschirm gedimmt ist.
+- **Mitteilung „Pause vorbei“** (`notifications.ts`): läuft über den Service Worker. `new Notification()` wirft in Chrome auf Android einen Fehler. Antippen öffnet Kilo (`public/notification-click.js`).
+- **Bildschirm an** (`wakeLock.ts`): während des Trainings, nach einem Wechsel der App neu angefordert.
+- **Zurück-Geste** (`useBack.ts`): schließt erst Fenster und Einstellungen, dann die App.
