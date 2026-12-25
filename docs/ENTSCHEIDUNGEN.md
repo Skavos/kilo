@@ -23,6 +23,9 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Übungslisten alphabetisch, Übungsnamen deutsch | Suchen dauerte zu lange, Namen waren gemischt. |
 | Sicherung in die eigene Nextcloud über Klarheit, nur in eine Richtung | Nutzer: nichts von Hand sichern müssen. Kein Abgleich, damit nie ein alter Stand einen neuen überschreibt. |
 | Hinweis auf die Sicherung höchstens einmal im Monat, unter einem erledigten Training | Davor stört er. Mit Nextcloud entfällt er. |
+| Am Ende des Trainings schlägt die Scheibe hörbar an | Belohnung mit echtem Material statt Lob: Das Training liegt auf der Stange. Was sich sofort gut anfühlt, sagt besser voraus, ob man dranbleibt, als das ferne Ziel ([Woolley und Fishbach](https://www.chicagobooth.edu/media-relations-and-communications/press-releases/implement-immediate-rewards-as-you-pursue-that-long-term-goal), fünf Untersuchungen, eine im Studio). Zu Tönen in Apps sagen sie nichts. In einem Spiel wirkten mittlere Effekte besser als keine und als übertriebene ([Kao 2020](https://www.researchgate.net/publication/339467686_The_Effects_of_Juiciness_in_an_Action_RPG), 3018 Personen). |
+| Dieser Klang ist gerechnet, keine Aufnahme | Eine freie Aufnahme von Hantelscheiben war nicht zu bekommen. Gerechnet braucht er keine Datei und keine Lizenz. Ob er echt klingt, muss man hören. |
+| Knöpfe antworten sofort auf den Finger (`press.ts`) | Gemessen mit einem Tipp von 60 ms: Vorher war in Chromium und Firefox nichts zu sehen. Am besten wirkt eine Antwort nach 30 bis 85 ms ([Kaaresoja 2016](https://theses.gla.ac.uk/7075/)). Vibrieren hilft hier nicht: Firefox für Android meldet es als möglich, tut aber nichts ([Fehler 1653318](https://bugzilla.mozilla.org/show_bug.cgi?id=1653318)). |
 
 ## Entfernt und warum
 
@@ -54,6 +57,7 @@ Nicht wieder einbauen, außer der Nutzer will es. Alte Daten und Sicherungen ble
 - **Tresor-App:** nicht mehr nötig, seit Klarheit alles sichert. Alte Tresor-Dateien lassen sich weiter laden.
 - **Als APK statt PWA** (Dezember 2026): Die App würde leer starten, Updates kämen nicht mehr von selbst, die Nextcloud-Sicherung über Klarheit ginge nicht mehr, und ab 2027 verlangt Android dafür registrierte Entwickler. Die Rechenlogik bliebe gleich.
 - **Strengere CSP nachrüsten:** vom Nutzer als zu viel Aufwand abgelehnt. Kilo lädt nichts von fremden Servern.
+- **Ein Ton bei jedem Satz:** rund zwanzigmal im Training, über die eigene Musik. Das nervt, und der Haken sagt es schon.
 
 ## Studien und wofür sie stehen
 - **Festhalten hilft:** Wer Fortschritt festhält, erreicht Ziele eher (138 Studien, d = 0,40, [Harkin u. a. 2016](https://eprints.whiterose.ac.uk/id/eprint/87431/)). Deshalb Eintragen mit einem Knopf und ein sichtbarer Verlauf.

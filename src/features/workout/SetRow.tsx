@@ -170,7 +170,7 @@ export function SetRow({
           }}
           aria-label={set.completed ? `${setLabel} wieder öffnen` : `${setLabel} abhaken`}
           aria-pressed={set.completed}
-          className="w-12 h-12 -mr-1.5 justify-self-end flex items-center justify-center rounded-full"
+          className="set-hit w-12 h-12 -mr-1.5 justify-self-end flex items-center justify-center rounded-full"
         >
           <SetCheck done={set.completed} isFocus={isFocus} />
         </button>

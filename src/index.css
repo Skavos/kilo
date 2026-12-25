@@ -67,6 +67,11 @@
   background-color: var(--tag);
   color: var(--on-tag);
   font-weight: 700;
+  transition: scale 130ms ease-out;
+  &[data-down] {
+    scale: 0.965;
+    transition-duration: 0ms;
+  }
 }
 
 /* Equal alternatives: outlined */
@@ -74,6 +79,12 @@
   background-color: transparent;
   color: var(--color-ink);
   box-shadow: inset 0 0 0 1.5px var(--color-line-strong);
+  transition: scale 130ms ease-out;
+  &[data-down] {
+    background-color: var(--color-raised-2);
+    scale: 0.965;
+    transition-duration: 0ms;
+  }
 }
 
 /* Quiet way out / rare action: underlined text */
@@ -166,11 +177,29 @@ input[type='search']::-webkit-search-cancel-button {
 
 /* A finished workout is pushed onto the bar of the week, from the outside in */
 @keyframes load-plate {
-  from { transform: translateX(var(--from, 60px)); opacity: 0; }
-  to { transform: none; opacity: 1; }
+  0% { transform: translateX(var(--from, 60px)); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  25% { opacity: 1; }
+  60% { transform: none; animation-timing-function: ease-out; } /* touches */
+  72% { transform: translateX(3px); animation-timing-function: ease-in; }
+  84% { transform: none; } /* lies still */
+  100% { transform: none; opacity: 1; }
 }
 .animate-load-plate {
-  animation: load-plate 520ms cubic-bezier(0.2, 0.9, 0.3, 1) 180ms both;
+  animation: load-plate 520ms linear 180ms both;
+}
+
+/* Under the finger: at once, only the way back takes a moment (press.ts) */
+[data-down]:not(.btn-primary, .btn-secondary, .set-hit) {
+  opacity: 0.55;
+}
+.w-full[data-down]:not(.btn-primary, .btn-secondary, .seg-on, .seg-off) {
+  opacity: 1;
+  background-color: var(--color-raised);
+  box-shadow: -16px 0 var(--color-raised), 16px 0 var(--color-raised);
+}
+.set-hit[data-down] .set-check[data-done='false'] .set-check-fill {
+  transform: scale(0.42);
+  transition: transform 60ms ease-out;
 }
 
 /* A set is done: the plate fills from the middle, then the tick is drawn. Undo is immediate. */

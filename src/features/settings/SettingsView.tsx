@@ -13,6 +13,7 @@ import { cloudText, cloudWhen } from '../../engine/cloud';
 import { useCloud } from '../../services/cloudSync';
 import { formatDateKeyDe, toLocalDateKey } from '../../engine/externalLoad';
 import { playRestEndPing, unlockAudio } from '../../services/audio';
+import { playPlateClank } from '../../services/plateSound';
 import { isVibrationSupported, vibrateRestEnd } from '../../services/haptics';
 import {
   isNotificationSupported,
@@ -73,6 +74,15 @@ export function SettingsView({
   const todayStr = toLocalDateKey(new Date());
   const cloud = useCloud();
 
+  // Not chosen yet: whoever switched the rest signal off does not want to be surprised by another sound.
+  const finishSound = settings.finishSoundEnabled ?? settings.soundEnabled;
+  const soundWords = settings.soundEnabled
+    ? finishSound
+      ? 'Ton am Ende von Pause und Training'
+      : 'Ton am Ende der Pause'
+    : finishSound
+      ? 'Ton am Ende des Trainings'
+      : 'Ohne Ton';
   const hasVibration = isVibrationSupported();
   const hasWakeLock = isWakeLockSupported();
   const hasNotifications = isNotificationSupported();
@@ -358,7 +368,7 @@ export function SettingsView({
         </section>
 
         <section>
-          {section('timer', 'Pausen und Töne', settings.soundEnabled ? 'Ton am Ende der Pause' : 'Ohne Ton')}
+          {section('timer', 'Pausen und Töne', soundWords)}
           {openSection === 'timer' && (
             <div className="pb-6">
               <ToggleRow
@@ -370,6 +380,17 @@ export function SettingsView({
                   if (next) {
                     unlockAudio();
                     playRestEndPing();
+                  }
+                }}
+              />
+              <ToggleRow
+                title="Ton am Ende des Trainings"
+                checked={finishSound}
+                onToggle={() => {
+                  void updateSettings({ finishSoundEnabled: !finishSound });
+                  if (!finishSound) {
+                    unlockAudio();
+                    playPlateClank();
                   }
                 }}
               />

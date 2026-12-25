@@ -83,6 +83,7 @@ möglichst nicht am Termintag und nicht drei Tage in Folge.
 
 - **Offline:** Workbox speichert alles vorab, keine fremden Anfragen. Neue Versionen übernehmen sich von selbst (`autoUpdate`), das laufende Training bleibt erhalten.
 - **Pausensignal** (`audio.ts`): 3, 2, 1 als Ticks, dann zweimal drei kräftige Töne durch einen Kompressor, damit man es über Musik hört. Vorab auf der Audio-Uhr geplant, also auch pünktlich, wenn der Bildschirm gedimmt ist.
+- **Klang am Ende des Trainings** (`plateSound.ts`): keine Aufnahme, sondern gerechnet aus den Schwingungen einer Scheibe aus Gusseisen (45 cm breit, 3 cm dick). `finishSoundEnabled` ist freiwillig, ohne Eintrag gilt `soundEnabled`.
 - **Mitteilung „Pause vorbei“** (`notifications.ts`): läuft über den Service Worker. `new Notification()` wirft in Chrome auf Android einen Fehler. Antippen öffnet Kilo (`public/notification-click.js`).
 - **Bildschirm an** (`wakeLock.ts`): während des Trainings, nach einem Wechsel der App neu angefordert.
 - **Zurück-Geste** (`useBack.ts`): schließt erst Fenster und Einstellungen, dann die App.

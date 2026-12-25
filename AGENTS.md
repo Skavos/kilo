@@ -44,6 +44,7 @@ Persönliche PWA fürs Krafttraining (Android, GitHub Pages) für **einen** Nutz
 - **Ein beendetes Training kommt nie zurück, ein angefangenes ist nach dem Schließen wieder da** (`resumeWorkout`, eigene Datenbank `kilo-active-workout`).
 - **Die Woche folgt dem, was wirklich trainiert wurde** (`resolveWeekPlacement`), nicht dem Plan. Tage und Einträge der zweiten Sportart dürfen sich dabei nie vermischen oder still verschieben.
 - **Pausensignal** muss über Musik hörbar sein und auch kommen, wenn der Bildschirm aus ist.
+- **Am Ende des Trainings** schlägt die Scheibe hörbar an der Stange an (`plateSound.ts`), einmal und mit eigenem Schalter. Mehr Töne gibt es nicht. Was der Finger trifft, gibt sofort nach (`press.ts`).
 - Im Training kann man Übungen tauschen, „Jetzt machen“, „Später machen“ und einen Aufwärmsatz hinzufügen. Übungslisten sind alphabetisch.
 - **Zweite Sportart** (etwa BJJ): einmal je Termin fragen, drei gleichwertige Antworten, danach nie wieder.
 - **Entlastung** schaltet Kilo nie von selbst ein. Vorgeschlagen wird sie erst, wenn mindestens zwei Übungen nachlassen.

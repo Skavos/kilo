@@ -776,6 +776,7 @@ export default function App() {
   }, []);
 
   const handleFinishWorkout = useCallback(async () => {
+    unlockAudio(); // the plate on the bar is heard a moment later, the tap allows it now
     if (!activeWorkout) return;
     dismissUndo();
     const savedLogs = await db.setLogs.where('sessionId').equals(activeWorkout.sessionId).toArray();

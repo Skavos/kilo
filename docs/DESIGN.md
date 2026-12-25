@@ -73,6 +73,10 @@ Nach Auffälligkeit, Aufwand, Erwartung und Wert (Wickens). Gleiches sieht gleic
   sichtbar. Zuklappen und Scrollen sind eine Bewegung. Gemessen wird erst nach dem Zuklappen (`src/design/focusScroll.ts`),
   sonst scrollt die Seite um die Höhe zu weit, die gerade verschwunden ist.
 - **Innerhalb einer Übung** bewegt sich die Seite nur, wenn der nächste Satz sonst verdeckt wäre.
+- **Unter dem Finger** antwortet alles sofort (`src/services/press.ts`): Knöpfe geben nach, Zeilen werden heller, der Haken
+  beginnt sich von der Mitte zu füllen.
+- **Nach dem Training** fährt die Scheibe auf die Stange der Woche, schlägt an und prallt einmal leicht zurück. Der Klang
+  (`src/services/plateSound.ts`) fällt genau auf den Anschlag, ein Test hält beides zusammen.
 - **Leeres Training:** Ist nichts abgehakt, heißt der Knopf am Ende „Training verwerfen“. Sonst zählte ein leeres Training in der Woche als erledigt.
 
 ## Wörter

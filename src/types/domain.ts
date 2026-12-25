@@ -175,6 +175,8 @@ export interface AppSettings extends BaseEntity {
   pauseRanges: PauseRange[];
   wakeLockEnabled: boolean;
   soundEnabled: boolean;
+  /** The plate that hits the bar after a workout. Not chosen yet = like the rest signal */
+  finishSoundEnabled?: boolean;
   hapticsEnabled: boolean;
   notificationsEnabled: boolean;
   activeGymProfileId?: string;

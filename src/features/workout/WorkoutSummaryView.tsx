@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Plate } from '../../design/Plate';
 import { tagStyle } from '../../design/tags';
@@ -7,8 +7,12 @@ import type { SilverLiningHighlight } from '../../engine/plateau';
 import { formatKgDe, minutesLabel } from '../../engine/progression';
 import type { PermanentSwapSuggestion } from '../../engine/swap';
 import { buildWeekSchedule } from '../../engine/weekSchedule';
+import { playPlateClank } from '../../services/plateSound';
 import type { AppSettings, Exercise, PlanDay, WorkoutSession } from '../../types/domain';
 import { WeekBar } from '../today/WeekBar';
+
+/** When the plate touches the bar: 180 ms delay + 60 % of 520 ms (`load-plate` in index.css). */
+const PLATE_HITS_S = 0.49;
 
 const WEEKDAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
@@ -70,6 +74,15 @@ export function WorkoutSummaryView({
   const weekGymDone = sessions.filter(
     (s) => s.type === 'gym' && s.completedAt && weekKeys.has(toLocalDateKey(new Date(s.dateUtc)))
   ).length;
+
+  // The plate slides onto the bar and is heard when it hits. A workout added to an earlier week has no plate here.
+  const onBar = week.slots.some((s) => s.completedGymSession?.id === sessionId);
+  const sound = settings.finishSoundEnabled ?? settings.soundEnabled;
+  useEffect(() => {
+    if (!onBar || !sound) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return playPlateClank(still ? 0.05 : PLATE_HITS_S);
+  }, [onBar, sound]);
 
   return (
     <div className="flex flex-col flex-1" style={tagStyle(dayOrder.get(planDayId))}>
