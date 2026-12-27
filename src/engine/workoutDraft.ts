@@ -65,6 +65,24 @@ export function restoreExerciseInDraft(
   }));
 }
 
+/**
+ * New order for the given exercises. They share the places they had, all others stay where they
+ * are, so nothing gets lost even if the workout changed in the meantime.
+ */
+export function reorderExercises(
+  exercises: ActiveWorkoutExerciseDraft[],
+  ids: string[]
+): ActiveWorkoutExerciseDraft[] {
+  const byId = new Map(exercises.map((e) => [e.planDayExerciseId, e]));
+  const order = [...new Set(ids)].filter((id) => byId.has(id));
+  const moving = new Set(order);
+  let next = 0;
+  return exercises.map((e, i) => ({
+    ...(moving.has(e.planDayExerciseId) ? byId.get(order[next++])! : e),
+    orderIndex: i,
+  }));
+}
+
 /** Warm-up weights for another exercise: same share of the working weight, on its own steps. */
 export function scaleWarmups<T extends { weightKg: number }>(
   warmups: T[],

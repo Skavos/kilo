@@ -19,6 +19,8 @@ interface ExerciseCardProps {
   allExercises: Exercise[];
   /** Reorder within this workout: "Jetzt machen" (later exercise) or "Später machen" (current one). */
   moveAction?: { label: string; warning?: string; onMove: () => void };
+  /** The list of all open exercises, to put them in another order */
+  onOpenOrder?: () => void;
   gymProfile?: GymProfile;
   historicalExerciseIds: Set<string>;
   lastPerformanceByExerciseId: Map<string, string>;
@@ -59,6 +61,7 @@ export function ExerciseCard({
   isCurrentExercise,
   allExercises,
   moveAction,
+  onOpenOrder,
   gymProfile,
   historicalExerciseIds,
   lastPerformanceByExerciseId,
@@ -333,6 +336,18 @@ export function ExerciseCard({
               {moveAction.warning && (
                 <span className="block text-[0.875rem] font-normal text-ink-2">{moveAction.warning}</span>
               )}
+            </button>
+          )}
+          {onOpenOrder && (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenOrder();
+                setMenu('closed');
+              }}
+              className={action}
+            >
+              Reihenfolge ändern
             </button>
           )}
           {exercise.isBodyweight && !showWeight && (

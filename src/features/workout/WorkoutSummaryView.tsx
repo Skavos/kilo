@@ -67,8 +67,8 @@ export function WorkoutSummaryView({
   onDone,
 }: WorkoutSummaryViewProps) {
   const week = useMemo(
-    () => buildWeekSchedule({ planDays, sessions, settings }),
-    [planDays, sessions, settings]
+    () => buildWeekSchedule({ planDays, sessions, settings, exercisesById }),
+    [planDays, sessions, settings, exercisesById]
   );
   const weekKeys = new Set(week.slots.map((s) => s.dateKey));
   const weekGymDone = sessions.filter(

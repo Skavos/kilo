@@ -9,6 +9,7 @@ import { formatKgDe } from '../../engine/progression';
 import { evaluatePullForwardOptions } from '../../engine/swap';
 import { nextOpenSet } from '../../engine/workoutDraft';
 import { ExerciseCard } from './ExerciseCard';
+import { OrderSheet } from './OrderSheet';
 import { RestTimerBar, type FocusSetInfo, type ReservePromptInfo } from './RestTimerBar';
 import type { RestTimerState } from '../../hooks/useRestTimer';
 import type {
@@ -44,6 +45,7 @@ interface ActiveWorkoutViewProps {
   onRemoveWorkoutExercise: (planDayExerciseId: string) => void;
   onSwapExercise: (planDayExerciseId: string, replacementExerciseId: string) => void;
   onPullForward: (targetPlanDayExerciseId: string, beforePlanDayExerciseId: string) => void;
+  onReorder: (planDayExerciseIds: string[]) => void;
   onSavePinnedNote: (exerciseId: string, note: string) => void;
   onFinishWorkout: () => void;
   onDiscardWorkout: () => void;
@@ -79,6 +81,7 @@ export function ActiveWorkoutView({
   onRemoveWorkoutExercise,
   onSwapExercise,
   onPullForward,
+  onReorder,
   onSavePinnedNote,
   onFinishWorkout,
   onDiscardWorkout,
@@ -86,6 +89,7 @@ export function ActiveWorkoutView({
   const [overflowOpen, setOverflowOpen] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [showAddExercise, setShowAddExercise] = useState(false);
+  const [showOrder, setShowOrder] = useState(false);
   const [lastInteractedId, setLastInteractedId] = useState<string | null>(null);
   // The working set completed last: its reserve can be added with one tap until the next set is done
   const [lastDoneSet, setLastDoneSet] = useState<{ exerciseId: string; setId: string } | null>(null);
@@ -147,7 +151,8 @@ export function ActiveWorkoutView({
         (ex) => ex.planDayExerciseId === lastInteractedId && hasOpenWork(ex)
       )
     : undefined;
-  const firstOpen = workout.exercises.find(hasOpenWork);
+  const openExercises = workout.exercises.filter(hasOpenWork);
+  const firstOpen = openExercises[0];
   const activeExerciseId =
     interactedOpen?.planDayExerciseId ?? firstOpen?.planDayExerciseId ?? null;
 
@@ -419,6 +424,9 @@ export function ActiveWorkoutView({
                 isCurrentExercise={activeExerciseId === draft.planDayExerciseId}
                 allExercises={exercises}
                 moveAction={moveAction}
+                onOpenOrder={
+                  openExercises.length > 1 && hasOpenWork(draft) ? () => setShowOrder(true) : undefined
+                }
                 gymProfile={gymProfile}
                 historicalExerciseIds={historicalExerciseIds}
                 lastPerformanceByExerciseId={lastPerformanceByExerciseId}
@@ -486,6 +494,21 @@ export function ActiveWorkoutView({
           }
         }}
       />
+
+      {showOrder && (
+        <OrderSheet
+          items={openExercises.map((e) => ({
+            id: e.planDayExerciseId,
+            name: exercisesById.get(e.exerciseId)?.name ?? 'Übung',
+          }))}
+          onReorder={(ids) => {
+            onReorder(ids);
+            // Another one on top is the one to do now
+            if (ids[0] !== firstOpen?.planDayExerciseId) setLastInteractedId(ids[0]);
+          }}
+          onClose={() => setShowOrder(false)}
+        />
+      )}
 
       {showAddExercise && (
         <ExercisePickerSheet

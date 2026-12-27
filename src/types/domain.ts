@@ -160,6 +160,15 @@ export interface PauseRange {
 export interface WeekScheduleOverrides {
   weekStartKey: string; // YYYY-MM-DD of Monday (local)
   planDayWeekdays: Record<string, number>; // planDayId -> weekday (0..6)
+  /** The whole week as it was after the last move. Without it (earlier version) the weekdays above count. */
+  arrangement?: {
+    /** Training days from the day of the move on */
+    weekdays: number[];
+    /** Workouts of the week in order (planDayId), done ones included; one can come twice */
+    list: string[];
+    /** weekday -> planDayId that was open on a past day */
+    open: Record<string, string>;
+  };
 }
 
 export interface AppSettings extends BaseEntity {

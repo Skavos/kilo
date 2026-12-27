@@ -31,7 +31,7 @@ farbigen Rand tragen. In Kilo steht die Farbe für den Tag, nicht für ein Gewic
 Eine Frage: Was trainiere ich, und los. Von oben nach unten: die Woche, der Tag mit Scheibe, **ein** Knopf, zwei Nebenwege.
 
 - **Wert und Erwartung:** Der Startknopf steht immer an derselben Stelle. Ein Hinweis steht darunter und schiebt ihn nie weg, höchstens einer auf einmal.
-- **Aufwand:** „Übungen“ zeigt alles zum Training, auch welches Gewicht steigt. „Anpassen“ enthält Verschieben und Entlastung, beides selten.
+- **Aufwand:** „Übungen“ zeigt alles zum Training, auch welches Gewicht steigt. „Anpassen“ enthält Tauschen, Verschieben und Entlastung, alles selten.
 - **Nähe und Ausrichtung:** Tag, Name, Umfang und Dauer sind ein Block neben der Scheibe, eine linke Kante.
 - **Wiederholung:** „Als Nächstes“ sieht genauso aus, nur kleiner und mit Umriss statt Fläche.
 - **Weg sind:** die große Scheibe mit doppelter Zahl, der Satz über steigende Gewichte, drei Nebenknöpfe, Sätze, die nur die Woche wiederholten.
@@ -48,10 +48,17 @@ Die Fläche zwischen erster und heutiger Linie ist der Zuwachs, der gestrichelte
 Berechnung: `src/engine/strengthMap.ts`. Die Linien sind Schätzungen, der Zusammenhang schwankt von Mensch zu Mensch
 und von Übung zu Übung ([Nuzzo u. a. 2024](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10933212/)).
 
-## Die Woche folgt dem Training
+## Die Reihenfolge läuft weiter
 
-Was trainiert wurde, zählt vor dem, was geplant war (`resolveWeekPlacement`). Wer einen Tag vorzieht, macht den geplanten Tag frei.
-Wer zwei Tage vertauscht, sieht sie vertauscht. „Offen“ ist nur, was diese Woche wirklich fehlt.
+Was trainiert wurde, zählt vor dem, was geplant war. Wer etwas auslässt, macht beim nächsten Mal genau dort weiter, auch in der neuen Woche.
+Wer einen Tag vorzieht, macht den geplanten Tag frei. Wer zwei Tage vertauscht, sieht sie vertauscht, aber nur dieses eine Mal.
+„Offen“ steht an einem vergangenen Tag, bis das Training nachgeholt ist. Was diese Woche keinen Platz mehr hat, steht unter „Anpassen“ bei „Kommt erst nächste Woche“.
+An einem freien Tag, an dem ein Training die Woche zurück auf den Plan bringt, steht dort „Dann passt die Woche wieder zum Plan.“
+
+## Reihenfolge im Training
+
+Ein Fenster mit allen offenen Übungen, eine Zeile je Übung, rechts ein Griff. Gezogen wird nur am Griff, damit die Liste normal rollt und nichts aus Versehen wandert.
+Der Griff ist das einzige Zeichen dafür. Die gezogene Zeile ist heller, die anderen rücken zur Seite. Fertige Übungen stehen nicht darin.
 
 ## Im Training: was wo steht (SEEV)
 

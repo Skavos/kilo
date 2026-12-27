@@ -13,6 +13,7 @@ import { resolveEffectiveExternalEvents, toLocalDateKey } from './externalLoad';
 import { latestReferenceLogs, ownHistoryDayId } from './lastSession';
 import { calculateRirAdjustedE1rm, isNewBest } from './plateau';
 import { buildExerciseProgression, formatKgDe } from './progression';
+import { planDayRegion } from './recovery';
 
 export const WEEKDAYS_MON_TO_SUN = [1, 2, 3, 4, 5, 6, 0] as const;
 
@@ -29,7 +30,6 @@ export interface WeekDaySlot {
   externalOverrideSession?: WorkoutSession;
   effectiveExternalIntensity?: 'light_tech' | 'hard_sparring';
   isGymCompletedOnDate: boolean;
-  isPlanDayCompletedThisWeek: boolean;
   isExternalCompleted: boolean;
   isCompleted: boolean;
   shortLabel: string;
@@ -46,13 +46,16 @@ export interface WeekScheduleSummary {
   slots: WeekDaySlot[];
   todaySlot: WeekDaySlot;
   flexiblePlanDays: PlanDay[];
+  /** No day left for them this week: they come on this weekday of the next one */
+  laterPlanDays: { planDay: PlanDay; weekday: number }[];
   todayStatus: TodayStatusBanner;
   nextRecommendedPlanDay?: PlanDay;
-  /** Weekday of that workout (its regular one if it is next week's) */
+  /** Weekday of that workout (the first of next week if this one is through) */
   nextRecommendedWeekday?: number;
-  /** Past plan days of this week that were not trained anywhere this week (oldest first). */
+  /** Past days of this week whose workout is still open (oldest first). */
   missedPlanDaySlots: WeekDaySlot[];
-  effectiveWeekdayByPlanDayId: Map<string, number>;
+  /** Today is free, and one more workout would bring the week back to the weekdays of the plan */
+  catchesUpToday: boolean;
 }
 
 export interface CompletedDayExerciseRow {
@@ -110,161 +113,252 @@ export function derivePlanDayShortLabel(
   return name.slice(0, 5);
 }
 
-/**
- * Resolves the effective weekday (0..6) for each PlanDay in the current Mon–Sun week,
- * honoring current-week overrides without mutating the permanent base plan.
- */
-export function resolveEffectivePlanDayWeekdays(
-  planDays: PlanDay[],
-  settings: AppSettings,
-  weekStartKey: string
-): Map<string, number> {
-  const activeOverrides =
-    settings.weekScheduleOverrides?.weekStartKey === weekStartKey
-      ? settings.weekScheduleOverrides.planDayWeekdays
-      : {};
+const byWeekday = (a: number, b: number) => ((a + 6) % 7) - ((b + 6) % 7); // Mo first, So last
 
-  const map = new Map<string, number>();
+const addDays = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+
+/** Days of the plan with a weekday of their own, Monday first. Their order is the round. */
+function fixedPlanDays(planDays: PlanDay[]): PlanDay[] {
+  const byDay = new Map<number, PlanDay>();
   for (const day of planDays) {
-    const overrideDay = activeOverrides[day.id];
-    if (overrideDay !== undefined && overrideDay >= 0 && overrideDay <= 6) {
-      map.set(day.id, overrideDay);
-    } else if (
-      day.defaultWeekday !== undefined &&
-      day.defaultWeekday !== null &&
-      day.defaultWeekday >= 0 &&
-      day.defaultWeekday <= 6
-    ) {
-      map.set(day.id, day.defaultWeekday);
-    }
+    const wd = day.defaultWeekday;
+    if (wd !== undefined && wd !== null && wd >= 0 && wd <= 6 && !byDay.has(wd)) byDay.set(wd, day);
   }
-  return map;
+  return [...byDay.keys()].sort(byWeekday).map((wd) => byDay.get(wd)!);
+}
+
+interface DoneWorkout {
+  planDayId?: string;
+  weekday: number;
+  dateKey: string;
+  weekStartKey: string;
+}
+
+/** Finished gym workouts, oldest first. The same workout twice on one date counts once. */
+function finishedWorkouts(sessions: WorkoutSession[]): DoneWorkout[] {
+  const seen = new Set<string>();
+  return sessions
+    .filter((s) => !s.isDeleted && s.type === 'gym' && s.completedAt)
+    .sort((a, b) => new Date(a.dateUtc).getTime() - new Date(b.dateUtc).getTime())
+    .flatMap((s) => {
+      const date = new Date(s.dateUtc);
+      const dateKey = toLocalDateKey(date);
+      const key = `${dateKey} ${s.planDayId ?? s.id}`;
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [{ planDayId: s.planDayId, weekday: date.getDay(), dateKey, weekStartKey: getWeekStartKey(date) }];
+    });
+}
+
+/** Takes every finished workout off the list once. `extra` = done after the list was finished. */
+function takeOff(list: string[], done: DoneWorkout[]): { left: string[]; extra: string[] } {
+  const left = [...list];
+  const extra: string[] = [];
+  for (const { planDayId } of done) {
+    if (!planDayId) continue;
+    const i = left.indexOf(planDayId);
+    if (i >= 0) left.splice(i, 1);
+    else if (left.length === 0) extra.push(planDayId);
+  }
+  return { left, extra };
 }
 
 /**
- * Where every plan day really lies this week. What was trained counts first, plan and moves second:
- * - A finished plan day lies on the day it was done.
- * - If it took the day of another plan day, that one moves to the day that became free, otherwise to
- *   the next free day of the week. Nothing gets lost and nothing is "open" that was only swapped.
- * Derived from the sessions every time, so discarding or deleting a workout undoes it by itself.
+ * What a week takes over from the one before: workouts nobody did, as long as they have waited
+ * longest. Whoever skips one on purpose and does the others gets it on its own weekday again.
  */
-export function resolveWeekPlacement(params: {
-  planDays: PlanDay[];
-  sessions: WorkoutSession[];
-  settings: AppSettings;
-  now?: Date;
-}): Map<string, number> {
-  const { planDays, sessions, settings, now = new Date() } = params;
-  const weekStartKey = getWeekStartKey(now);
-  const map = resolveEffectivePlanDayWeekdays(planDays, settings, weekStartKey);
-  const pos = (weekday: number) => (weekday + 6) % 7; // Mo = 0 .. So = 6
+function takenOver(ids: string[], left: string[], age: (id: string) => number): string[] {
+  const wholeRound = ids.every((id) => left.includes(id));
+  const open = [...new Set(left)].filter((id) => !wholeRound || left.indexOf(id) !== left.lastIndexOf(id));
+  const oldestFirst = [...ids].sort((a, b) => age(a) - age(b));
+  const stop = oldestFirst.findIndex((id) => !open.includes(id));
+  const waiting = open.filter((id) => stop < 0 || oldestFirst.indexOf(id) < stop);
+  // The round that follows brings it back soon enough: not twice in a row
+  const nextTime = (id: string, i: number) => waiting.length - i + ids.indexOf(id);
+  return waiting.filter((id, i) => nextTime(id, i) >= Math.max(2, ids.length - 1));
+}
 
-  const trainedWeekdays = new Set<number>();
-  const doneOn = new Map<string, number>();
-  for (const s of sessions) {
-    if (s.isDeleted || s.type !== 'gym' || !s.completedAt) continue;
-    const date = new Date(s.dateUtc);
-    if (getWeekStartKey(date) !== weekStartKey) continue;
-    const weekday = date.getDay();
-    trainedWeekdays.add(weekday);
-    if (!s.planDayId || !planDays.some((d) => d.id === s.planDayId)) continue;
-    const before = doneOn.get(s.planDayId);
-    if (before === undefined || pos(weekday) < pos(before)) doneOn.set(s.planDayId, weekday);
-  }
-
-  const vacated: number[] = [];
-  for (const [id, weekday] of doneOn) {
-    const planned = map.get(id);
-    if (planned !== undefined && planned !== weekday) vacated.push(planned);
-    map.set(id, weekday);
-  }
-
-  const taken = new Set(trainedWeekdays);
-  const displaced: { id: string; weekday: number }[] = [];
-  for (const day of planDays) {
-    const weekday = map.get(day.id);
-    if (doneOn.has(day.id) || weekday === undefined) continue;
-    if (trainedWeekdays.has(weekday)) displaced.push({ id: day.id, weekday });
-    else taken.add(weekday);
-  }
-  const external = new Set(
-    settings.enableExternalLoad ? settings.plannedExternalSchedule.map((x) => x.dayOfWeek) : []
-  );
-  displaced.sort((a, b) => pos(a.weekday) - pos(b.weekday));
-  for (const { id, weekday } of displaced) {
-    const later = WEEKDAYS_MON_TO_SUN.filter((wd) => pos(wd) > pos(weekday) && !taken.has(wd));
-    const next =
-      later.find((wd) => vacated.includes(wd)) ?? later.find((wd) => !external.has(wd));
-    if (next === undefined) {
-      map.delete(id); // week is full: offered without a fixed day
+/**
+ * Everything the week starting on `monday` has to offer, in order: first what is left of the round
+ * before, then the whole round once. Skipped workouts never fall out, they push the rest back.
+ * One more workout on a free day brings the week back to the weekdays of the plan.
+ */
+function workoutsOfWeek(ids: string[], done: DoneWorkout[], monday: Date): string[] {
+  const byWeek = new Map<string, DoneWorkout[]>();
+  for (const d of done) byWeek.set(d.weekStartKey, [...(byWeek.get(d.weekStartKey) ?? []), d]);
+  const last = new Map<string, number>();
+  let count = 0;
+  let list = ids;
+  if (done.length === 0) return list;
+  const [y, m, d] = done[0].weekStartKey.split('-').map(Number);
+  for (let week = new Date(y, m - 1, d); week < monday; week = addDays(week, 7)) {
+    const trained = byWeek.get(toLocalDateKey(week)) ?? [];
+    for (const t of trained) if (t.planDayId) last.set(t.planDayId, count++);
+    const { left, extra } = takeOff(list, trained);
+    if (left.length > 0) {
+      list = [...takenOver(ids, left, (id) => last.get(id) ?? -1), ...ids];
     } else {
-      map.set(id, next);
-      taken.add(next);
+      // Round finished: from the top again, without what was already done early
+      list = ids.filter((id) => !extra.includes(id));
+      if (list.length === 0) list = ids;
     }
   }
-  return map;
+  return list;
 }
 
 /**
- * Moves (or swaps if occupied) a PlanDay to targetWeekday for the current week only.
+ * Lays workouts on the free training days, in order. With room to spare (one was done early) each
+ * keeps its own weekday, so the day that became free stays free. What would train the same half of
+ * the body as the day before lets the next one go first.
  */
-export function movePlanDayForWeek(params: {
-  planDayId: string;
-  targetWeekday: number;
+function layOnDays(
+  list: string[],
+  days: number[],
+  ownDay: (id: string) => number | undefined,
+  tooSoon: (id: string, weekday: number, laid: Map<number, string>) => boolean
+): { laid: Map<number, string>; later: string[] } {
+  const laid = new Map<number, string>();
+  const later = [...list];
+  if (list.length >= days.length) {
+    for (const wd of days) {
+      const fits = later.findIndex((id) => !tooSoon(id, wd, laid));
+      laid.set(wd, later.splice(Math.max(0, fits), 1)[0]);
+    }
+    return { laid, later };
+  }
+  let end = days.length;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const own = days.findIndex((wd) => wd === ownDay(list[i]));
+    end = own >= i && own < end ? own : end - 1;
+    laid.set(days[end], list[i]);
+  }
+  return { laid, later: [] };
+}
+
+interface WeekParams {
   planDays: PlanDay[];
   sessions: WorkoutSession[];
   settings: AppSettings;
+  /** Needed to keep the same half of the body off two days in a row */
+  exercisesById?: Map<string, Exercise>;
   now?: Date;
-}): WeekScheduleOverrides {
-  const { planDayId, targetWeekday, planDays, sessions, settings, now = new Date() } = params;
+}
+
+interface WeekPlacement {
+  /** All workouts of this week in order, done ones included */
+  list: string[];
+  /** Not done yet, in order */
+  left: string[];
+  /** Weekday → workout, today and later */
+  upcoming: Map<number, string>;
+  /** Weekday → workout that was due on a past day and is still not done */
+  open: Map<number, string>;
+  /** No day left this week */
+  later: string[];
+}
+
+/**
+ * What lies on which day of this week. The training days come from the plan, their content from what
+ * was really trained. Derived from the sessions every time, so discarding or deleting a workout
+ * undoes it by itself. Only „Verschieben“ is stored (`weekScheduleOverrides`).
+ */
+function placeWeek({ planDays, sessions, settings, exercisesById, now = new Date() }: WeekParams): WeekPlacement {
   const weekStartKey = getWeekStartKey(now);
-  const currentMap = resolveWeekPlacement({ planDays, sessions, settings, now });
+  const fixed = fixedPlanDays(planDays);
+  const ids = fixed.map((d) => d.id);
+  const all = finishedWorkouts(sessions);
+  const done = all.filter((d) => d.weekStartKey === weekStartKey);
 
-  // Start from what the person sees on the bar right now
-  const nextOverrides: Record<string, number> = Object.fromEntries(currentMap);
-
-  const previousWeekday = currentMap.get(planDayId);
-
-  // If another PlanDay currently occupies targetWeekday, swap them cleanly
-  for (const [otherId, wd] of currentMap.entries()) {
-    if (otherId !== planDayId && wd === targetWeekday) {
-      if (previousWeekday !== undefined) {
-        nextOverrides[otherId] = previousWeekday;
-      }
-      break;
-    }
+  const stored = settings.weekScheduleOverrides;
+  const moved = stored?.weekStartKey === weekStartKey ? stored : undefined;
+  const ownDay = (id: string) =>
+    moved?.planDayWeekdays[id] ?? fixed.find((d) => d.id === id)?.defaultWeekday ?? undefined;
+  const arranged = moved?.arrangement?.list.every((id) => ids.includes(id)) ? moved.arrangement : undefined;
+  let list: string[];
+  let days: number[];
+  if (arranged) {
+    list = arranged.list;
+    days = arranged.weekdays;
+  } else if (moved) {
+    // Moved with an earlier version, or a weekday of the plan was changed since
+    list = [...ids].sort((a, b) => byWeekday(ownDay(a)!, ownDay(b)!));
+    days = [...new Set(list.map((id) => ownDay(id)!))];
+  } else {
+    list = workoutsOfWeek(ids, all, getMondayOfWeek(now));
+    days = fixed.map((d) => d.defaultWeekday!);
   }
 
-  nextOverrides[planDayId] = targetWeekday;
+  const { left } = takeOff(list, done);
+  const isPast = (wd: number) => byWeekday(wd, now.getDay()) < 0;
+  const trainedOn = new Set(done.map((d) => d.weekday));
+  const free = days.filter((wd) => !isPast(wd) && !(wd === now.getDay() && trainedOn.has(wd)));
+
+  // Same rule as the plan builder, unless the plan or the user wants it that way
+  const region = new Map(fixed.map((d) => [d.id, exercisesById && planDayRegion(d, exercisesById)]));
+  const sameRegion = (a?: string, b?: string) => Boolean(a && b && region.get(a) && region.get(a) === region.get(b));
+  const wanted = fixed.some((d) =>
+    fixed.some((e) => e !== d && e.defaultWeekday === (d.defaultWeekday! + 1) % 7 && sameRegion(d.id, e.id))
+  );
+  const sundayKey = toLocalDateKey(addDays(getMondayOfWeek(now), -1));
+  const tooSoon = (id: string, wd: number, laid: Map<number, string>) => {
+    if (moved || wanted) return false;
+    const before = wd === 1 ? all.filter((d) => d.dateKey === sundayKey) : done.filter((d) => d.weekday === (wd + 6) % 7);
+    return sameRegion(laid.get((wd + 6) % 7), id) || before.some((d) => sameRegion(d.planDayId, id));
+  };
+  const { laid: upcoming, later } = layOnDays(left, free, ownDay, tooSoon);
+
+  // A past day without training keeps what lay there after the last workout before it, until that is
+  // done: two days skipped are two different workouts that are open
+  const open = new Map<number, string>();
+  for (const wd of WEEKDAYS_MON_TO_SUN) {
+    if (!isPast(wd) || trainedOn.has(wd)) continue;
+    const before = done.filter((d) => byWeekday(d.weekday, wd) < 0);
+    const since = days.filter((x) => before.every((d) => byWeekday(d.weekday, x) < 0));
+    const due = arranged?.open[wd] ?? layOnDays(takeOff(list, before).left, since, ownDay, tooSoon).laid.get(wd);
+    if (due && left.includes(due)) open.set(wd, due);
+  }
+  return { list, left, upcoming, open, later };
+}
+
+/**
+ * Moves what lies on one day to another, for this week only. Is that day taken, both swap.
+ */
+export function movePlanDayForWeek(
+  params: WeekParams & { fromWeekday: number; targetWeekday: number }
+): WeekScheduleOverrides | undefined {
+  const { fromWeekday, targetWeekday, settings, now = new Date() } = params;
+  const week = placeWeek(params);
+  const moving = week.upcoming.get(fromWeekday);
+  if (!moving || fromWeekday === targetWeekday) return settings.weekScheduleOverrides;
+
+  const days = new Map(week.upcoming);
+  const other = days.get(targetWeekday);
+  days.set(targetWeekday, moving);
+  if (other) days.set(fromWeekday, other);
+  else days.delete(fromWeekday);
+
+  const weekdays = [...days.keys()].sort(byWeekday);
+  const order = weekdays.map((wd) => days.get(wd)!);
+  const without = (list: string[], taken: string[]) => takeOff(list, taken.map((planDayId) => ({ planDayId }) as DoneWorkout)).left;
   return {
-    weekStartKey,
-    planDayWeekdays: nextOverrides,
+    weekStartKey: getWeekStartKey(now),
+    planDayWeekdays: Object.fromEntries(weekdays.map((wd) => [days.get(wd)!, wd])),
+    arrangement: {
+      weekdays,
+      list: [...without(week.list, week.left), ...order, ...without(week.left, order)],
+      open: Object.fromEntries(week.open),
+    },
   };
 }
 
-export function buildWeekSchedule(params: {
-  planDays: PlanDay[];
-  sessions: WorkoutSession[];
-  settings: AppSettings;
-  now?: Date;
-}): WeekScheduleSummary {
+export function buildWeekSchedule(params: WeekParams): WeekScheduleSummary {
   const { planDays, sessions, settings, now = new Date() } = params;
   const monday = getMondayOfWeek(now);
   const weekStartKey = toLocalDateKey(monday);
   const todayKey = toLocalDateKey(now);
 
-  const effectiveWeekdayByPlanDayId = resolveWeekPlacement({ planDays, sessions, settings, now });
-
-  const planDayByWeekday = new Map<number, PlanDay>();
-  const flexiblePlanDays: PlanDay[] = [];
-  for (const day of planDays) {
-    const wd = effectiveWeekdayByPlanDayId.get(day.id);
-    if (wd !== undefined && !planDayByWeekday.has(wd)) {
-      planDayByWeekday.set(wd, day);
-    } else {
-      flexiblePlanDays.push(day);
-    }
-  }
+  const byId = new Map(planDays.map((d) => [d.id, d]));
+  const placed = placeWeek({ ...params, now });
 
   // Collect date keys for Mon..Sun of this week
   const weekDates = WEEKDAYS_MON_TO_SUN.map((weekday, idx) => {
@@ -276,7 +370,7 @@ export function buildWeekSchedule(params: {
 
   // Track completed gym sessions in this week by dateKey and by planDayId
   const gymSessionByDate = new Map<string, WorkoutSession>();
-  const gymCompletedPlanDaysThisWeek = new Set<string>();
+  const doneThisWeek = new Set<string>();
   const externalSessionByDate = new Map<string, WorkoutSession>();
 
   for (const s of sessions) {
@@ -288,7 +382,7 @@ export function buildWeekSchedule(params: {
       if (!gymSessionByDate.has(dk)) {
         gymSessionByDate.set(dk, s);
       }
-      if (s.planDayId) gymCompletedPlanDaysThisWeek.add(s.planDayId);
+      if (s.planDayId) doneThisWeek.add(s.planDayId);
     } else if (s.type === 'external_load') {
       // Latest entry wins (same rule as resolveEffectiveExternalEvents)
       const prev = externalSessionByDate.get(dk);
@@ -320,9 +414,13 @@ export function buildWeekSchedule(params: {
     (settings.externalLoadLabel.trim() || 'BJJ').slice(0, 5);
 
   const slots: WeekDaySlot[] = weekDates.map(({ weekday, dateKey }) => {
-    const planDay = planDayByWeekday.get(weekday);
     const externalSlot = externalScheduleByWeekday.get(weekday);
     const completedGymSession = gymSessionByDate.get(dateKey);
+    const planDay = byId.get(
+      (completedGymSession
+        ? completedGymSession.planDayId
+        : placed.upcoming.get(weekday) ?? placed.open.get(weekday)) ?? ''
+    );
     const externalOverrideSession = externalSessionByDate.get(dateKey);
     const effectiveExternalIntensity = effectiveExternalByDate.get(dateKey);
 
@@ -330,17 +428,13 @@ export function buildWeekSchedule(params: {
     const isPast = dateKey < todayKey;
     const isFuture = dateKey > todayKey;
     const isGymCompletedOnDate = Boolean(completedGymSession);
-    const isPlanDayCompletedThisWeek = Boolean(
-      planDay && gymCompletedPlanDaysThisWeek.has(planDay.id)
-    );
     const isExternalCompleted = Boolean(effectiveExternalIntensity);
 
     let shortLabel = '—';
     if (completedGymSession) {
       // The label names what was done, never what had been planned instead
-      const trained = planDays.find((d) => d.id === completedGymSession.planDayId);
       shortLabel = derivePlanDayShortLabel(
-        trained ?? { name: completedGymSession.planDayName ?? 'Kraft' }
+        planDay ?? { name: completedGymSession.planDayName ?? 'Kraft' }
       );
     } else if (planDay) {
       shortLabel = derivePlanDayShortLabel(planDay);
@@ -368,7 +462,6 @@ export function buildWeekSchedule(params: {
       externalOverrideSession,
       effectiveExternalIntensity,
       isGymCompletedOnDate,
-      isPlanDayCompletedThisWeek,
       isExternalCompleted,
       isCompleted,
       shortLabel,
@@ -397,57 +490,36 @@ export function buildWeekSchedule(params: {
     };
   }
 
-  // Determine next recommended gym PlanDay
-  let nextRecommendedPlanDay: PlanDay | undefined;
-  let nextRecommendedWeekday: number | undefined;
-  if (todaySlot.planDay && !todaySlot.isCompleted && !todaySlot.isPlanDayCompletedThisWeek) {
-    nextRecommendedPlanDay = todaySlot.planDay;
-    nextRecommendedWeekday = todaySlot.weekday;
-  } else {
-    const todayIdx = slots.findIndex((s) => s.isToday);
-    // Rest of this week first (skip plan days already done this week), then next week,
-    // where the regular weekdays of the plan apply again.
-    const laterThisWeek = slots
-      .slice(Math.max(0, todayIdx + 1))
-      .filter((s) => !s.isCompleted && !s.isPlanDayCompletedThisWeek);
-    const upcomingSlot = laterThisWeek.find((s) => s.planDay);
-    const nextWeekDay = WEEKDAYS_MON_TO_SUN.map((wd) =>
-      planDays.find((d) => d.defaultWeekday === wd)
-    ).find(Boolean);
-    if (upcomingSlot?.planDay) {
-      nextRecommendedPlanDay = upcomingSlot.planDay;
-      nextRecommendedWeekday = upcomingSlot.weekday;
-    } else if (nextWeekDay) {
-      nextRecommendedPlanDay = nextWeekDay;
-      nextRecommendedWeekday = nextWeekDay.defaultWeekday ?? undefined;
-    } else if (planDays.length > 0) {
-      const lastCompletedGym = sessions.find(
-        (s) =>
-          !s.isDeleted &&
-          s.type === 'gym' &&
-          Boolean(s.completedAt) &&
-          Boolean(s.planDayId)
-      );
-      const lastIdx = lastCompletedGym?.planDayId
-        ? planDays.findIndex((d) => d.id === lastCompletedGym.planDayId)
-        : -1;
-      nextRecommendedPlanDay =
-        lastIdx === -1 ? planDays[0] : planDays[(lastIdx + 1) % planDays.length];
-    }
+  // What comes next: the next one laid on a day, otherwise the first of next week
+  const fixed = fixedPlanDays(planDays);
+  const firstOf = (days: Map<number, string>) => [...days].sort((a, b) => byWeekday(a[0], b[0]))[0];
+  const next = firstOf(placed.upcoming) ?? firstOf(placeWeek({ ...params, now: addDays(monday, 7) }).upcoming);
+  let nextRecommendedPlanDay = byId.get(next?.[1] ?? '');
+  if (!nextRecommendedPlanDay && planDays.length > 0) {
+    // No day of the plan has a weekday: simply the one after the last
+    const last = finishedWorkouts(sessions).filter((d) => byId.has(d.planDayId ?? '')).pop();
+    nextRecommendedPlanDay = planDays[(planDays.findIndex((d) => d.id === last?.planDayId) + 1) % planDays.length];
   }
 
+  const shown = new Set([...placed.upcoming.values(), ...doneThisWeek]);
   return {
     weekStartKey,
     slots,
     todaySlot,
-    flexiblePlanDays,
+    flexiblePlanDays: planDays.filter((d) => !fixed.includes(d) && !doneThisWeek.has(d.id)),
+    laterPlanDays: placed.later.flatMap((id, i) => {
+      const planDay = byId.get(id);
+      const weekday = fixed[i]?.defaultWeekday;
+      if (!planDay || typeof weekday !== 'number' || shown.has(id)) return [];
+      shown.add(id);
+      return [{ planDay, weekday }];
+    }),
     todayStatus,
     nextRecommendedPlanDay,
-    nextRecommendedWeekday,
-    missedPlanDaySlots: slots.filter(
-      (s) => s.isPast && s.planDay && !s.isPlanDayCompletedThisWeek
-    ),
-    effectiveWeekdayByPlanDayId,
+    nextRecommendedWeekday: next?.[0],
+    missedPlanDaySlots: slots.filter((s) => s.isPast && s.planDay && !s.completedGymSession),
+    catchesUpToday:
+      placed.later.length === 1 && !todaySlot.completedGymSession && !placed.upcoming.has(todaySlot.weekday),
   };
 }
 

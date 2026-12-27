@@ -58,12 +58,18 @@ Nur Arbeitssätze. Der Hauptmuskel zählt 1, mittrainierte je 0,5. Orientierung 
 stehen ohne Ziel da. Der Plan warnt, wenn ein Tag mehr als 11 Sätze für denselben Muskel hat. Ab 14 Tagen Pause (`RE_ENTRY_GAP_DAYS`) begrüßt „Heute“ ruhig, ohne Vorwurf.
 
 ### Woche (`weekSchedule.ts`)
-`resolveWeekPlacement` legt zuerst, was wirklich trainiert wurde, an seinen Tag und verteilt den Rest danach. „Offen“ ist nur, was diese Woche fehlt. `movePlanDayForWeek` verschiebt nur für diese Woche.
+Alles wird jedes Mal aus den Trainings gerechnet (`placeWeek`), gespeichert ist nur, was der Nutzer verschoben hat.
+- **Was ansteht** (`workoutsOfWeek`): von der ersten Woche an, Woche für Woche. Erst der Rest der alten Runde, dann die ganze Runde einmal. Eine fertige Runde beginnt wieder von vorn.
+- **Was mitkommt** (`takenOver`): nur, was am längsten liegt. Wer eines mit Absicht auslässt und den Rest macht, bekommt es wieder an seinem Tag. Eine ganz ausgelassene Woche zählt nicht doppelt.
+- **Wohin** (`layOnDays`): der Reihe nach auf die Trainingstage, die noch kommen. Ist weniger übrig als Tage da sind, behält jedes seinen eigenen Wochentag. Wäre es dieselbe Körperhälfte wie am Tag davor, ist erst das nächste dran. Hat der Plan selbst solche Tage oder hat der Nutzer verschoben, gilt das nicht.
+- **Kein Platz mehr:** `laterPlanDays` mit dem Wochentag der nächsten Woche. `catchesUpToday` heißt: heute ist frei, und ein Training heute bringt die Woche auf den Plan.
+- `movePlanDayForWeek` verschiebt oder tauscht nur für diese Woche und merkt sich die Anordnung (`weekScheduleOverrides.arrangement`). Einträge älterer Fassungen ohne dieses Feld gelten weiter.
 
 ### Tauschen und Reihenfolge (`swap.ts`, `workoutDraft.ts`)
 - Vorschläge zum Tauschen: gleiches Bewegungsmuster, gleiche Art, im Studio vorhanden, nicht gesperrt. Oben steht, was man schon trainiert hat. Nach hartem Sparring zuerst griffschonende Übungen.
 - Dreimal in Folge gegen dieselbe Übung getauscht: Angebot, den Plan zu ändern.
 - „Jetzt machen“ sagt, wenn dadurch ein Muskel vorermüdet, der später gebraucht wird.
+- „Reihenfolge ändern“ (`reorderExercises`, `OrderSheet.tsx`) ordnet nur offene Übungen, fertige bleiben an ihrem Platz. Gespeichert wird bei jedem Loslassen. Ein Ziehen, das unterbrochen wird (Anruf, zweiter Finger, Zurück), ändert nichts.
 - Erledigte Sätze bleiben beim Tausch bei ihrer Übung. Aufwärmgewichte werden umgerechnet. Ein leeres Feld heißt „wie vorgeschlagen“, nie 0.
 - Wird das Beenden vergessen (mehr als 60 Minuten nach dem letzten Satz), endet das Training mit diesem Satz.
 

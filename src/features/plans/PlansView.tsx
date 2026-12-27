@@ -300,7 +300,7 @@ export function PlansView({
     await save(
       [{ id: day.id, defaultWeekday }, ...(other ? [{ id: other.id, defaultWeekday: day.defaultWeekday ?? null }] : [])],
       beforeOverrides && kept.length > 0
-        ? { ...beforeOverrides, planDayWeekdays: Object.fromEntries(kept) }
+        ? { weekStartKey: beforeOverrides.weekStartKey, planDayWeekdays: Object.fromEntries(kept) }
         : undefined
     );
     if (other) onShowUndo(`${day.name} und ${other.name} getauscht`, () => void save(before, beforeOverrides));

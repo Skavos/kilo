@@ -348,7 +348,7 @@ describe('the week never loses a workout', () => {
     ({ id: 'default', weeklyGymTarget: 4, enableExternalLoad: false, externalLoadLabel: 'BJJ', plannedExternalSchedule: [{ dayOfWeek: 4, timeLabel: '17:00' }], ...o }) as AppSettings;
   const planDays = [1, 2, 5, 6].map((wd, i) => day(`d${i}`, { orderIndex: i, defaultWeekday: wd }));
 
-  it('random weeks: every plan day shows up exactly once, done days on their date', () => {
+  it('random weeks: every plan day is done, laid on a day or named for next week, done days on their date', () => {
     let seed = 5;
     const pick = (n: number) => Math.floor(((seed = (seed * 16807) % 2147483647) / 2147483647) * n);
     // Includes both clock changes of 2026 and the turn of the year
@@ -365,10 +365,13 @@ describe('the week never loses a workout', () => {
         }
         const sessions = [...d.sessionsById.values()];
         let s = settings({ enableExternalLoad: pick(2) === 0 });
-        if (pick(2)) s = { ...s, weekScheduleOverrides: movePlanDayForWeek({ planDayId: `d${pick(4)}`, targetWeekday: pick(7), planDays, sessions, settings: s, now }) };
+        if (pick(2)) s = { ...s, weekScheduleOverrides: movePlanDayForWeek({ fromWeekday: pick(7), targetWeekday: pick(7), planDays, sessions, settings: s, now }) };
         const week = buildWeekSchedule({ planDays, sessions, settings: s, now });
-        const shown = [...week.slots.flatMap((x) => (x.planDay ? [x.planDay.id] : [])), ...week.flexiblePlanDays.map((x) => x.id)].sort();
-        expect(shown).toEqual(['d0', 'd1', 'd2', 'd3']);
+        const ahead = week.slots.filter((x) => !x.isPast || x.completedGymSession).flatMap((x) => (x.planDay ? [x.planDay.id] : []));
+        const later = week.laterPlanDays.map((x) => x.planDay.id);
+        expect(new Set([...ahead, ...later, ...sessions.map((x) => x.planDayId)].filter((x) => x !== 'd4')).size).toBe(4);
+        expect(later.filter((x) => ahead.includes(x))).toEqual([]);
+        expect(new Set(later).size).toBe(later.length);
         expect(week.slots).toHaveLength(7);
         expect(new Set(week.slots.map((x) => x.dateKey)).size).toBe(7);
         expect(week.slots.filter((x) => x.isToday)).toHaveLength(1);
@@ -376,7 +379,8 @@ describe('the week never loses a workout', () => {
           expect(week.slots.find((x) => x.dateKey === toLocalDateKey(new Date(ses.dateUtc)))?.isCompleted).toBe(true);
         }
         for (const m of week.missedPlanDaySlots) {
-          expect(sessions.some((x) => x.planDayId === m.planDay!.id)).toBe(false);
+          // Open on a past day = not trained since
+          expect(sessions.some((x) => x.planDayId === m.planDay!.id && toLocalDateKey(new Date(x.dateUtc)) >= m.dateKey)).toBe(false);
         }
       }
     }

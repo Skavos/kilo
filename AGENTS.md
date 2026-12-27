@@ -42,10 +42,10 @@ Persönliche PWA fürs Krafttraining (Android, GitHub Pages) für **einen** Nutz
 - **Reserve ist freiwillig**, gut erreichbar und gehört immer zu genau einem Satz. Ohne Eintrag gilt der Zielwert, die Steigerung bleibt nie stehen.
 - **Wenig Bewegung beim Abhaken:** Innerhalb einer Übung scrollt die Seite nur, wenn der nächste Satz sonst verdeckt wäre. Nach der letzten Wiederholung einer Übung steht die nächste immer an derselben Stelle.
 - **Ein beendetes Training kommt nie zurück, ein angefangenes ist nach dem Schließen wieder da** (`resumeWorkout`, eigene Datenbank `kilo-active-workout`).
-- **Die Woche folgt dem, was wirklich trainiert wurde** (`resolveWeekPlacement`), nicht dem Plan. Tage und Einträge der zweiten Sportart dürfen sich dabei nie vermischen oder still verschieben.
+- **Die Reihenfolge läuft weiter** (`weekSchedule.ts`): Die Trainingstage kommen aus dem Plan, was darauf liegt, folgt dem, was wirklich trainiert wurde. Ausgelassenes fällt nicht still weg, es schiebt den Rest nach hinten. Ein Training an einem freien Tag bringt die Woche zurück auf den Plan. Nie zweimal dieselbe Körperhälfte an zwei Tagen hintereinander, außer der Plan oder der Nutzer will es. Einträge der zweiten Sportart verschieben sich dabei nie.
 - **Pausensignal** muss über Musik hörbar sein und auch kommen, wenn der Bildschirm aus ist.
 - **Am Ende des Trainings** schlägt die Scheibe hörbar an der Stange an (`plateSound.ts`), einmal und mit eigenem Schalter. Mehr Töne gibt es nicht. Was der Finger trifft, gibt sofort nach (`press.ts`).
-- Im Training kann man Übungen tauschen, „Jetzt machen“, „Später machen“ und einen Aufwärmsatz hinzufügen. Übungslisten sind alphabetisch.
+- Im Training kann man Übungen tauschen, „Jetzt machen“, „Später machen“, die ganze Reihenfolge ziehen („Reihenfolge ändern“, nur für heute) und einen Aufwärmsatz hinzufügen. Übungslisten sind alphabetisch.
 - **Zweite Sportart** (etwa BJJ): einmal je Termin fragen, drei gleichwertige Antworten, danach nie wieder.
 - **Entlastung** schaltet Kilo nie von selbst ein. Vorgeschlagen wird sie erst, wenn mindestens zwei Übungen nachlassen.
 

@@ -57,6 +57,13 @@ function bodyRegionOf(muscleSets: Array<[string | undefined, number]>): BodyRegi
   return null;
 }
 
+/** Upper or lower body, as planned. */
+export function planDayRegion(day: PlanDay, exercisesById: Map<string, Exercise>): BodyRegion | null {
+  return bodyRegionOf(
+    day.exercises.map((pe) => [exercisesById.get(pe.exerciseId)?.primaryMuscle, pe.targetSets])
+  );
+}
+
 /**
  * Same rule as the plan builder: never the same body region on two days in a row.
  * Returns the region if a completed gym session yesterday (or today) trained the
@@ -70,9 +77,7 @@ export function findSameRegionTrainedRecently(params: {
   now: Date;
 }): { region: BodyRegion; wasToday: boolean } | null {
   const { planDay, sessions, setLogs, exercisesById, now } = params;
-  const region = bodyRegionOf(
-    planDay.exercises.map((pe) => [exercisesById.get(pe.exerciseId)?.primaryMuscle, pe.targetSets])
-  );
+  const region = planDayRegion(planDay, exercisesById);
   if (!region) return null;
 
   const todayKey = toLocalDateKey(now);

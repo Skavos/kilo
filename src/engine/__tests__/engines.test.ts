@@ -676,18 +676,20 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
       'Di:UK 1',
       'Mi:—',
       'Do:BJJ',
-      'Fr:UK 2',
-      'Sa:OK 2',
+      'Fr:UK 1',
+      'Sa:UK 2',
       'So:BJJ',
     ]);
     expect(wedSched.todayStatus.kind).toBe('rest');
     expect(wedSched.slots[0].isCompleted).toBe(true);
-    // Next upcoming uncompleted gym day from Wed is Fr (UK 2)
-    expect(wedSched.nextRecommendedPlanDay?.id).toBe('d-uk2');
+    // UK 1 was not trained on Di (still open there) and simply comes next
+    expect(wedSched.missedPlanDaySlots.map((s) => s.weekdayLabel)).toEqual(['Di']);
+    expect(wedSched.nextRecommendedPlanDay?.id).toBe('d-uk1');
+    expect(wedSched.laterPlanDays.map((d) => `${d.planDay.id} ${d.weekday}`)).toEqual(['d-ok2 1']);
 
-    // Move UK 1 from Tue (2) to Wed (3) for this week only
+    // Move UK 1 from Fri (5) to Wed (3) for this week only
     const overrides = movePlanDayForWeek({
-      planDayId: 'd-uk1',
+      fromWeekday: 5,
       targetWeekday: 3,
       planDays: days,
       sessions: [monDone],
@@ -700,7 +702,7 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
       settings: { ...settings, weekScheduleOverrides: overrides },
       now: wed,
     });
-    expect(movedSched.slots[1].shortLabel).toBe('—');
+    expect(movedSched.slots[4].shortLabel).toBe('—');
     expect(movedSched.slots[2].planDay?.id).toBe('d-uk1');
     expect(movedSched.todayStatus.kind).toBe('gym');
     expect(movedSched.nextRecommendedPlanDay?.id).toBe('d-uk1');
@@ -834,13 +836,13 @@ describe('Regression: Wochenstreifen, Plan-Assistent & Anlaufphase', () => {
     const sched2 = buildWeekSchedule({ planDays: days, sessions: [lateFriday], settings: baseSettings(), now: sunday });
     expect(sched2.slots.filter((s) => s.isCompleted).map((s) => s.weekdayLabel)).toEqual(['Fr']);
 
-    // Sunday after a full week: next training is next Monday's plan day, not one skipped for "done this week"
+    // Sunday with half the week skipped: it goes on where it stopped
     const fullWeek = [
       gymSession('w1', new Date(2026, 3, 6, 18, 0, 0), { planDayId: 'd-ok1' }),
       gymSession('w2', new Date(2026, 3, 7, 18, 0, 0), { planDayId: 'd-uk1' }),
     ];
     const sched3 = buildWeekSchedule({ planDays: days, sessions: fullWeek, settings: baseSettings(), now: sunday });
-    expect(sched3.nextRecommendedPlanDay?.id).toBe('d-ok1');
+    expect(`${sched3.nextRecommendedPlanDay?.id} ${sched3.nextRecommendedWeekday}`).toBe('d-uk2 1');
 
     // Missed = open, not gone: past plan days of this week without a session, oldest first
     const wednesday = new Date(2026, 3, 8, 10, 0, 0);
@@ -910,10 +912,10 @@ describe('Regression: Wochenstreifen, Plan-Assistent & Anlaufphase', () => {
     const ukMon = gymSession('c', at(6), { planDayId: 'uk1', planDayName: 'Unterkörper 1' });
     expect(show([ukMon], at(7, 9)).week).toBe('UK 1 | — | OK 1 | BJJ | OK 2 | UK 2 | BJJ');
 
-    // OK 1 missed on Mo and done on Mi: UK 1 has no free day left, but stays available
+    // OK 1 missed on Mo and done on Mi: the rest follows in order, UK 2 comes next week
     const okWed = gymSession('d', at(8), { planDayId: 'ok1', planDayName: 'Oberkörper 1' });
     expect(show([okWed], at(9, 9))).toMatchObject({
-      week: '— | — | OK 1 | BJJ | OK 2 | UK 2 | BJJ', missed: [], flexible: ['uk1'],
+      week: '— | — | OK 1 | BJJ | UK 1 | OK 2 | BJJ', missed: [], next: 'uk1 5', flexible: [],
     });
 
     // Everything done: next week starts with its regular weekday, even if it was moved this week
@@ -927,7 +929,7 @@ describe('Regression: Wochenstreifen, Plan-Assistent & Anlaufphase', () => {
 
     // Moving works on what the person sees: OK 2 to Mi swaps with UK 1
     const overrides = movePlanDayForWeek({
-      planDayId: 'ok2', targetWeekday: 3, planDays: days, sessions: [okMon], settings: swapped, now: at(7, 9),
+      fromWeekday: 5, targetWeekday: 3, planDays: days, sessions: [okMon], settings: swapped, now: at(7, 9),
     });
     expect(show([okMon], at(7, 9), { ...swapped, weekScheduleOverrides: overrides }).week).toBe(
       'OK 1 | — | OK 2 | BJJ | UK 1 | UK 2 | BJJ'

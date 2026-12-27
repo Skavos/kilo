@@ -35,11 +35,11 @@ import {
   derivePlanDayShortLabel,
   findPlannedIncrease,
   movePlanDayForWeek,
-  resolveWeekPlacement,
 } from './engine/weekSchedule';
 import {
   enteredValues,
   removeSetFromDraft,
+  reorderExercises,
   restoreExerciseInDraft,
   restoreSetInDraft,
   scaleWarmups,
@@ -768,6 +768,10 @@ export default function App() {
     [activeWorkout]
   );
 
+  const handleReorderExercises = useCallback((ids: string[]) => {
+    setActiveWorkout((cur) => cur && { ...cur, exercises: reorderExercises(cur.exercises, ids) });
+  }, []);
+
   const handleSavePinnedNote = useCallback((exerciseId: string, note: string) => {
     void db.exercises.update(exerciseId, {
       pinnedNote: note || undefined,
@@ -889,6 +893,7 @@ export default function App() {
           planDays: appData.activePlanDays,
           sessions: allSessionsWithCurrent,
           settings: appData.settings,
+          exercisesById: appData.exercisesById,
         })
       : undefined;
     const nextPlanDay = week?.nextRecommendedPlanDay;
@@ -1063,44 +1068,35 @@ export default function App() {
   );
 
   const handleMovePlanDayForWeek = useCallback(
-    async (planDayId: string, targetWeekday: number) => {
+    async (fromWeekday: number, targetWeekday: number) => {
       if (!appData.settings) return;
       const previousOverrides = appData.settings.weekScheduleOverrides;
-      const movedDay = appData.activePlanDays.find((d) => d.id === planDayId);
-      const overrides = movePlanDayForWeek({
-        planDayId,
-        targetWeekday,
+      const week = {
         planDays: appData.activePlanDays,
         sessions: appData.sessions,
         settings: appData.settings,
-      });
+        exercisesById: appData.exercisesById,
+      };
+      const before = buildWeekSchedule(week).slots;
+      const movedDay = before.find((s) => s.weekday === fromWeekday)?.planDay;
+      const occupant = before.find((s) => s.weekday === targetWeekday)?.planDay;
+      if (!movedDay || fromWeekday === targetWeekday) return;
       await db.settings.update('default', {
-        weekScheduleOverrides: overrides,
+        weekScheduleOverrides: movePlanDayForWeek({ ...week, fromWeekday, targetWeekday }),
         updatedAt: nowIso(),
       });
-      if (movedDay) {
-        const wdLabel = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][targetWeekday] ?? '';
-        const before = resolveWeekPlacement({
-          planDays: appData.activePlanDays,
-          sessions: appData.sessions,
-          settings: appData.settings,
+      const wdLabel = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][targetWeekday] ?? '';
+      const message = occupant
+        ? `${derivePlanDayShortLabel(movedDay)} und ${derivePlanDayShortLabel(occupant)} getauscht`
+        : `${movedDay.name} auf ${wdLabel} verschoben`;
+      showUndo(message, () => {
+        void db.settings.update('default', {
+          weekScheduleOverrides: previousOverrides,
+          updatedAt: nowIso(),
         });
-        const occupant = appData.activePlanDays.find(
-          (d) => d.id !== planDayId && before.get(d.id) === targetWeekday
-        );
-        const message =
-          occupant && before.get(planDayId) !== undefined
-            ? `${derivePlanDayShortLabel(movedDay)} und ${derivePlanDayShortLabel(occupant)} getauscht`
-            : `${movedDay.name} auf ${wdLabel} verschoben`;
-        showUndo(message, () => {
-          void db.settings.update('default', {
-            weekScheduleOverrides: previousOverrides,
-            updatedAt: nowIso(),
-          });
-        });
-      }
+      });
     },
-    [appData.settings, appData.activePlanDays, appData.sessions, showUndo]
+    [appData.settings, appData.activePlanDays, appData.sessions, appData.exercisesById, showUndo]
   );
 
   if (!seeded || !workoutLoaded || !appData.isReady || !appData.settings) {
@@ -1145,6 +1141,7 @@ export default function App() {
           onRemoveWorkoutExercise={handleRemoveWorkoutExercise}
           onSwapExercise={handleSwapExercise}
           onPullForward={handlePullForward}
+          onReorder={handleReorderExercises}
           onSavePinnedNote={handleSavePinnedNote}
           onFinishWorkout={handleFinishWorkout}
           onDiscardWorkout={handleDiscardWorkout}

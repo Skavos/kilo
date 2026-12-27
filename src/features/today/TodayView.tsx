@@ -53,7 +53,7 @@ interface TodayViewProps {
   onSetDeloadWeek: (week: DeloadWeek | undefined) => void;
   onStartWorkout: (planDay: PlanDay, isDeload: boolean, dateKey?: string) => void;
   onSetExternalOverrideForDate: (dateKey: string, intensity: ExternalIntensity | null) => void;
-  onMovePlanDayForWeek: (planDayId: string, targetWeekday: number) => void;
+  onMovePlanDayForWeek: (fromWeekday: number, targetWeekday: number) => void;
   onSelectGymProfile: (gymProfileId: string) => void;
   onOpenSettings: () => void;
 }
@@ -97,8 +97,8 @@ export function TodayView({
   const [showAdjust, setShowAdjust] = useState(false);
 
   const week = useMemo(
-    () => buildWeekSchedule({ planDays, sessions, settings }),
-    [planDays, sessions, settings]
+    () => buildWeekSchedule({ planDays, sessions, settings, exercisesById }),
+    [planDays, sessions, settings, exercisesById]
   );
 
   const weekGymDone = useMemo(() => {
@@ -114,8 +114,9 @@ export function TodayView({
 
   const slot: WeekDaySlot =
     week.slots.find((s) => s.dateKey === selectedDateKey) ?? week.todaySlot;
+  const laterDay = week.laterPlanDays.find((d) => d.planDay.id === selectedFlexibleDayId);
   const flexibleDay = selectedFlexibleDayId
-    ? week.flexiblePlanDays.find((d) => d.id === selectedFlexibleDayId)
+    ? laterDay?.planDay ?? week.flexiblePlanDays.find((d) => d.id === selectedFlexibleDayId)
     : undefined;
   const isToday = slot.isToday && !flexibleDay;
   const isPast = slot.isPast && !flexibleDay;
@@ -145,7 +146,6 @@ export function TodayView({
   }, [flexibleDay, slot.completedGymSession, sessions, setLogs, exercisesById, weekGymDone, settings.weeklyGymTarget]);
 
   const openDay: PlanDay | undefined = flexibleDay ?? (done ? undefined : slot.planDay);
-  const openDayWeekday = openDay ? week.effectiveWeekdayByPlanDayId.get(openDay.id) : undefined;
 
   const recovery = useMemo(() => {
     void clock;
@@ -167,8 +167,8 @@ export function TodayView({
   );
   const nextClash = useMemo(() => findClash(nextDay), [findClash, nextDay]);
   const openClash = useMemo(
-    () => (slot.isFuture && !flexibleDay ? findClash(openDay) : null),
-    [findClash, slot.isFuture, flexibleDay, openDay]
+    () => (laterDay || (slot.isFuture && !flexibleDay) ? findClash(openDay) : null),
+    [findClash, slot.isFuture, laterDay, flexibleDay, openDay]
   );
   // Missed = open, not gone: the oldest open workout of this week that fits today's recovery
   const missed = useMemo(() => {
@@ -258,12 +258,15 @@ export function TodayView({
   const moveTargets = week.slots.filter((s) => !s.isPast && !s.completedGymSession);
   const canMove = moveTargets.length > 1;
   const heroDayId = done?.session.planDayId ?? openDay?.id;
+  const catchUpNote = isToday && week.catchesUpToday ? 'Dann passt die Woche wieder zum Plan.' : undefined;
 
-  const when = flexibleDay
-    ? 'Ohne festen Tag'
-    : isToday
-      ? 'Heute'
-      : formatDayLabelDe(dateFromKey(slot.dateKey));
+  const when = laterDay
+    ? `Nächste Woche am ${WEEKDAY_NAMES[laterDay.weekday]}`
+    : flexibleDay
+      ? 'Ohne festen Tag'
+      : isToday
+        ? 'Heute'
+        : formatDayLabelDe(dateFromKey(slot.dateKey));
 
   return (
     <div
@@ -405,9 +408,9 @@ export function TodayView({
             <span>
               {isPast
                 ? `Für ${WEEKDAY_NAMES[slot.weekday]} nachtragen`
-                : isToday || flexibleDay
-                    ? 'Training starten'
-                    : 'Heute schon machen'}
+                : isToday || (flexibleDay && !laterDay)
+                  ? 'Training starten'
+                  : 'Heute schon machen'}
             </span>
             <ArrowRight aria-hidden="true" className="w-6 h-6 shrink-0" />
           </button>
@@ -478,25 +481,49 @@ export function TodayView({
             <div ref={revealRef} className="mt-1 mb-2 space-y-5">
               {!flexibleDay && !isPast && canMove && (
                 <div>
-                  <p className="font-semibold">Verschieben</p>
+                  <p className="font-semibold">Tauschen oder verschieben</p>
                   <p className="text-[0.9375rem] text-ink-2">Nur diese Woche. Ist der Tag belegt, tauschen beide.</p>
                   <div className="mt-2 flex gap-1.5">
                     {moveTargets.map((s) => (
                       <button
                         key={s.dateKey}
                         type="button"
-                        aria-pressed={openDayWeekday === s.weekday}
+                        aria-pressed={slot.weekday === s.weekday}
                         onClick={() => {
-                          onMovePlanDayForWeek(openDay.id, s.weekday);
+                          onMovePlanDayForWeek(slot.weekday, s.weekday);
                           setSelectedDateKey(s.dateKey);
                           setShowAdjust(false);
                         }}
                         className={`flex-1 min-w-0 min-h-[56px] rounded-[3px] flex flex-col items-center justify-center ${
-                          openDayWeekday === s.weekday ? 'seg-on' : 'seg-off'
+                          slot.weekday === s.weekday ? 'seg-on' : 'seg-off'
                         }`}
                       >
                         <span className="font-bold leading-tight">{s.weekdayLabel}</span>
                         <span className="text-[0.8125rem] leading-tight">{s.planDay ? s.shortLabel : 'frei'}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {!isPast && week.laterPlanDays.length > 0 && (
+                <div>
+                  <p className="font-semibold">Kommt erst nächste Woche</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {week.laterPlanDays.map(({ planDay, weekday }) => (
+                      <button
+                        key={planDay.id}
+                        type="button"
+                        aria-pressed={laterDay?.planDay.id === planDay.id}
+                        onClick={() => {
+                          setSelectedFlexibleDayId(planDay.id);
+                          setShowAdjust(false);
+                          setDeloadOnce(false);
+                        }}
+                        className={`min-h-[48px] px-3 rounded-[3px] text-[0.9375rem] font-medium ${
+                          laterDay?.planDay.id === planDay.id ? 'seg-on' : 'seg-off'
+                        }`}
+                      >
+                        {planDay.name} am {WEEKDAY_NAMES[weekday]}
                       </button>
                     ))}
                   </div>
@@ -610,6 +637,7 @@ export function TodayView({
               day={missed.planDay}
               order={dayOrder.get(missed.planDay.id)}
               line={`Seit ${WEEKDAY_NAMES[missed.weekday]} offen`}
+              note={catchUpNote}
               action="Heute nachholen"
               deload={deloadToday}
               onStart={() => onStartWorkout(missed.planDay, deloadToday)}
@@ -627,7 +655,7 @@ export function TodayView({
                       ? `Als Nächstes ${onWeekday(nextWeekday)}`
                       : 'Als Nächstes'
                 }
-                note={nextClash ? clashHint(nextClash) : undefined}
+                note={nextClash ? clashHint(nextClash) : catchUpNote}
                 action={nextClash ? undefined : nextIsToday ? 'Training starten' : 'Heute schon machen'}
                 deload={deloadToday}
                 onStart={() => onStartWorkout(nextDay, deloadToday)}
