@@ -54,6 +54,7 @@ export function DeviceSheet({ exercise, gym, onSave, onClose }: DeviceSheetProps
     const inc = isBodyweight ? NaN : parseKg(minInc);
     const max = parseKg(maxWeight);
     onSave({
+      changedAt: nowIso(),
       available,
       minIncrementKg: Number.isFinite(inc) && inc > 0 ? inc : undefined,
       weightStepsKg: list.length > 0 ? list : undefined,

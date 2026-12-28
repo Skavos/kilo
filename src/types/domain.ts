@@ -78,6 +78,8 @@ export interface GymExerciseOverride {
   minIncrementKg?: number;
   weightStepsKg?: number[];
   maxWeightKg?: number;
+  /** When the steps were entered: weights lifted before that may not exist on this machine */
+  changedAt?: string;
 }
 
 export interface GymProfile extends BaseEntity {

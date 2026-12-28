@@ -9,12 +9,9 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        // Stable vendor chunks (better caching for the offline PWA, no >500 kB bundle)
-        manualChunks: {
-          react: ['react', 'react-dom'],
-          dexie: ['dexie', 'dexie-react-hooks'],
-          icons: ['lucide-react'],
-        },
+        // One file for all libraries: after an update only our own code is loaded anew. Several files can
+        // end up needing each other, depending on the order of imports, and then the app stays white
+        manualChunks: (id) => (/node_modules|commonjsHelpers/.test(id) ? 'vendor' : undefined),
       },
     },
   },

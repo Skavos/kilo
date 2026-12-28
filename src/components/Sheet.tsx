@@ -38,13 +38,13 @@ export function Sheet({ title, subtitle, onClose, children, footer }: SheetProps
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 bg-black/70 flex items-end justify-center"
+      className="fixed inset-0 z-50 bg-black/70 flex items-end justify-center animate-backdrop"
       onClick={onClose}
     >
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="w-full max-w-[480px] max-h-[90dvh] flex flex-col bg-surface border-t-[3px] border-steel overflow-hidden outline-none"
+        className="w-full max-w-[480px] max-h-[90dvh] flex flex-col bg-surface border-t-[3px] border-steel overflow-hidden outline-none animate-sheet"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="pl-4 pr-2 pt-3 pb-3 border-b border-line flex items-start justify-between gap-2 shrink-0">

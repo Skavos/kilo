@@ -24,7 +24,7 @@ export function UndoBanner({ action, aboveBar = false }: UndoBannerProps) {
       className="fixed left-1/2 -translate-x-1/2 w-[calc(100%-1rem)] max-w-[464px] z-[60]"
       style={{ bottom: aboveBar ? 'calc(var(--bottom-bar-h, 90px) + 8px)' : '76px' }}
     >
-      <div className="relative overflow-hidden rounded-[3px] bg-ink text-ground pl-4 pr-1 py-1 flex items-center justify-between gap-3">
+      <div className="animate-banner relative overflow-hidden rounded-[3px] bg-ink text-ground pl-4 pr-1 py-1 flex items-center justify-between gap-3">
         <span className="py-2 leading-snug break-words min-w-0">{action.message}</span>
         <button
           type="button"

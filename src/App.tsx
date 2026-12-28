@@ -880,13 +880,12 @@ export default function App() {
       const targetIdx = list.findIndex(
         (e) => e.planDayExerciseId === targetPlanDayExerciseId
       );
-      const beforeIdx = list.findIndex(
-        (e) => e.planDayExerciseId === beforePlanDayExerciseId
-      );
-      if (targetIdx === -1 || beforeIdx === -1 || targetIdx <= beforeIdx) return;
+      if (targetIdx === -1 || targetPlanDayExerciseId === beforePlanDayExerciseId) return;
 
       const before = list.map((e) => e.planDayExerciseId);
       const [moved] = list.splice(targetIdx, 1);
+      const beforeIdx = list.findIndex((e) => e.planDayExerciseId === beforePlanDayExerciseId);
+      if (beforeIdx === -1) return;
       list.splice(beforeIdx, 0, moved);
       const reordered = list.map((e, i) => ({ ...e, orderIndex: i }));
 

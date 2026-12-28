@@ -354,13 +354,14 @@ export function buildExerciseProgression(params: ProgressionParams): ExercisePro
 /**
  * A weight from another gym (a dumbbell weighs the same there) or from the plan that this gym lacks
  * goes down to the next one, and the text says so. What was lifted in this gym exists here, even
- * off the usual steps (an extra small plate on the stack), and without steps entered for this gym
- * nobody knows what is missing.
+ * off the usual steps (an extra small plate on the stack), unless the steps were entered later than
+ * that. Without steps entered for this gym nobody knows what is missing.
  */
 function fitToGym(plan: ExerciseProgressionPlan, params: ProgressionParams): ExerciseProgressionPlan {
   const { exercise, gymProfile, elsewhere } = params;
   const own = gymProfile?.exerciseOverrides?.[exercise.id];
-  const liftedHere = params.lastSessionWorkLogs.length > 0 && !elsewhere;
+  const liftedHere =
+    !elsewhere && params.lastSessionWorkLogs.some((l) => !own?.changedAt || l.updatedAt > own.changedAt);
   if (liftedHere || (!own?.minIncrementKg && !own?.weightStepsKg?.length)) return plan;
   const spec = resolveDeviceWeightSpec(exercise, gymProfile);
   const reasons: SetReason[] = [];

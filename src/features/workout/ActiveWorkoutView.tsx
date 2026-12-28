@@ -101,6 +101,17 @@ export function ActiveWorkoutView({
   const [showOrder, setShowOrder] = useState(false);
   const [deviceFor, setDeviceFor] = useState<Exercise | null>(null);
   const [lastInteractedId, setLastInteractedId] = useState<string | null>(null);
+  // „Rückgängig“ after another order also gives the exercise back that was up before
+  const order = workout.exercises.map((e) => e.planDayExerciseId).join();
+  const [beforeMove, setBeforeMove] = useState<{ order: string; focus: string | null; moved: string } | null>(null);
+  const moveFocusTo = (id: string) => {
+    setBeforeMove({ order, focus: lastInteractedId, moved: id });
+    setLastInteractedId(id);
+  };
+  if (beforeMove && beforeMove.order === order) {
+    if (lastInteractedId === beforeMove.moved) setLastInteractedId(beforeMove.focus);
+    setBeforeMove(null);
+  }
   // The working set completed last: its reserve can be added with one tap until the next set is done
   const [lastDoneSet, setLastDoneSet] = useState<{ exerciseId: string; setId: string } | null>(null);
   const toggleSetComplete = (planDayExerciseId: string, setId: string) => {
@@ -437,10 +448,10 @@ export function ActiveWorkoutView({
               onMove: () => {
                 glideFromHere();
                 onPullForward(nextOpenAfterCurrent.planDayExerciseId, current.planDayExerciseId);
-                setLastInteractedId(nextOpenAfterCurrent.planDayExerciseId);
+                moveFocusTo(nextOpenAfterCurrent.planDayExerciseId);
               },
             };
-          } else if (current && currentEx && idx > currentIdx && hasOpenWork(draft)) {
+          } else if (current && currentEx && idx !== currentIdx && hasOpenWork(draft)) {
             moveAction = {
               label: 'Jetzt machen',
               warning: evaluatePullForwardOptions({
@@ -449,8 +460,10 @@ export function ActiveWorkoutView({
               })[0]?.preFatigueWarning,
               onMove: () => {
                 glideFromHere();
+                // Right above the current one: nothing has to move, it is simply its turn
+                if (idx === currentIdx - 1) return setLastInteractedId(draft.planDayExerciseId);
                 onPullForward(draft.planDayExerciseId, current.planDayExerciseId);
-                setLastInteractedId(draft.planDayExerciseId);
+                moveFocusTo(draft.planDayExerciseId);
               },
             };
           }
@@ -548,7 +561,7 @@ export function ActiveWorkoutView({
           onReorder={(ids) => {
             onReorder(ids);
             // Another one on top is the one to do now
-            if (ids[0] !== firstOpen?.planDayExerciseId) setLastInteractedId(ids[0]);
+            if (ids[0] !== firstOpen?.planDayExerciseId) moveFocusTo(ids[0]);
           }}
           onClose={() => setShowOrder(false)}
         />

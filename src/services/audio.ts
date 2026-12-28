@@ -3,10 +3,11 @@
  *
  * Built to be heard over music in the gym (Spotify etc. play in parallel; a web page cannot
  * lower other apps):
- * - Rich timbre (square wave, softened by a low-pass) instead of a pure sine: harmonics in the
- *   2–4 kHz range, where hearing is most sensitive, cut through music far better.
- * - A rhythm the ear knows as "timer": three short ticks in the last 3 seconds, then a loud
- *   triple beep, twice. A pattern is recognised even when single beeps get masked.
+ * - Struck, not switched: a tone with two overtones that rings out, like a small bar of steel. Its energy
+ *   lies between 1.7 and 5.3 kHz, where hearing is most sensitive and music is thin, and nothing above
+ *   that hisses. As loud as the square wave it replaced (measured, docs/TECHNIK.md).
+ * - A rhythm the ear knows from a start signal: three short ticks in the last 3 seconds, then
+ *   twice "low, low, high". A pattern is recognised even when single tones get masked.
  * - A compressor in front of the speaker allows a high level without clipping.
  * - Sounds are scheduled on the audio clock in advance, so they come on time even when the
  *   browser slows down JavaScript timers (screen dimmed, app in the background).
@@ -69,24 +70,27 @@ export interface Beep {
   level: number;
 }
 
+/** Fundamental, octave and a little of the fifth above: clear, with nothing harsh on top. */
+const OVERTONES = [1, 0.5, 0.1];
+
 export const COUNTDOWN_TICKS = 3;
 
 /**
  * The signal as data (testable): ticks at −3/−2/−1 s (only if the rest is that long),
- * then two bursts of three loud beeps starting at 0.
+ * then two bursts of three loud tones starting at 0. The last one of a burst is a fifth higher and rings out.
  */
 export function restSignalPattern(secondsUntilEnd: number): Beep[] {
   const beeps: Beep[] = [];
   for (let i = COUNTDOWN_TICKS; i >= 1; i--) {
     const at = secondsUntilEnd - i;
-    if (at >= 0.05) beeps.push({ at, freq: 1318.5, duration: 0.07, level: 0.5 });
+    if (at >= 0.05) beeps.push({ at, freq: 1318.5, duration: 0.09, level: 0.6 });
   }
   for (let burst = 0; burst < 2; burst++) {
     for (let k = 0; k < 3; k++) {
       beeps.push({
         at: Math.max(0, secondsUntilEnd) + burst * 0.75 + k * 0.17,
-        freq: 1760,
-        duration: 0.11,
+        freq: k < 2 ? 1760 : 2637,
+        duration: k < 2 ? 0.16 : 0.4,
         level: 0.9,
       });
     }
@@ -103,21 +107,18 @@ export interface ScheduledSignal {
 function scheduleBeeps(ctx: AudioContext, beeps: Beep[], t0: number): OscillatorNode[] {
   const out = getMaster(ctx);
   const nodes: OscillatorNode[] = [];
+  const timbre = ctx.createPeriodicWave(new Float32Array(OVERTONES.length + 1), Float32Array.from([0, ...OVERTONES]));
   for (const b of beeps) {
     const start = t0 + b.at;
     const osc = ctx.createOscillator();
-    const tone = ctx.createBiquadFilter();
     const gain = ctx.createGain();
-    osc.type = 'square';
+    osc.setPeriodicWave(timbre);
     osc.frequency.setValueAtTime(b.freq, start);
-    tone.type = 'lowpass';
-    tone.frequency.setValueAtTime(4500, start);
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(b.level, start + 0.008);
-    gain.gain.setValueAtTime(b.level, start + b.duration - 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + b.duration);
-    osc.connect(tone);
-    tone.connect(gain);
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(b.level, start + 0.004);
+    gain.gain.setValueAtTime(b.level, start + b.duration * 0.45);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + b.duration);
+    osc.connect(gain);
     gain.connect(out);
     osc.start(start);
     osc.stop(start + b.duration + 0.02);

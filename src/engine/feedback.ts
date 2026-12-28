@@ -48,13 +48,14 @@ export function nextTime(
   gymProfile?: GymProfile
 ): NextTime | undefined {
   if (isDeload || draft.isAdHoc || draft.exerciseId !== draft.plannedExerciseId) return undefined;
+  const now = new Date().toISOString();
   const logs = draft.sets
     .filter((s) => s.setType === 'work' && s.completed)
     .map((s): SetLog => {
       const { weightKg, reps } = enteredValues(s);
       return {
         id: s.id, sessionId: '', exerciseId: draft.exerciseId, plannedExerciseId: draft.plannedExerciseId,
-        setIndex: s.setIndex, setType: 'work', weightKg, reps, rir: s.rir, e1rmEst: 0, updatedAt: '', isDeleted: false,
+        setIndex: s.setIndex, setType: 'work', weightKg, reps, rir: s.rir, e1rmEst: 0, updatedAt: now, isDeleted: false,
       };
     })
     .filter((l) => l.reps > 0);

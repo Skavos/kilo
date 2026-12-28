@@ -279,6 +279,11 @@ describe('situations where trust is lost easily', () => {
     expect(p.summaryExplanation).toBe('60 kg, weil es 62,5 kg in diesem Studio nicht gibt.');
     // Lifted in this very gym (an extra small plate on the stack): then it exists, whatever the steps say
     expect(short(next([[62.5, 9]], {}, barbell, g))).toBe('62.5x10');
+    // The steps were entered at the machine after that: then they are right (sets of the test: updatedAt '')
+    const later = gym('a', {
+      exerciseOverrides: { [barbell.id]: { available: true, weightStepsKg: [50, 55, 61], changedAt: '2026-01-01' } },
+    });
+    expect(short(next([[62.5, 9]], {}, barbell, later))).toBe('61x10');
     // Nobody entered steps for this gym: nobody knows that something is missing
     expect(short(next([[57.5, 9]], {}, press, undefined, true))).toBe('57.5x10');
   });
