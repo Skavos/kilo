@@ -60,6 +60,14 @@ Der Nutzer mag dieses Aussehen sehr, also nicht umbauen. Einzelheiten: `docs/DES
 ## Wörter
 Training (nicht Einheit), Reserve (nicht RIR), geschätztes Maximum (nicht 1RM), Entlastung (nicht Deload), Sätze pro Muskel (nicht Volumen), Kein Fortschritt (nicht Plateau), Arbeitssatz, Aufwärmsatz, flexibel (Training ohne festen Tag), Studio, Sicherung (nicht Backup), Überspringen.
 
+## Programmieren mit Claude Code und Codex
+- **Einstieg.** Zweig, lokale Änderungen, betroffene Aufrufer und Tests prüfen. Fremde Arbeit erhalten. Bei größeren Änderungen vorab knapp festlegen, woran Erfolg und ein möglicher Irrtum erkennbar sind.
+- **Umsetzung.** Bestehende Muster nutzen. Die Ursache mit einer überschaubaren Änderung beheben, einschließlich Fehlerpfad. Umbauten und neue Abhängigkeiten nur mit konkretem Nutzen für die Aufgabe.
+- **Gegenprobe.** Fehler möglichst vorab nachstellen. Sollwert unabhängig bestimmen, gezielt testen, dann die Projektprüfungen ausführen. Tests nie für ein grünes Ergebnis abschwächen. Abschließend den gesamten Diff auf Nebenwirkungen, fremde Dateien und vertrauliche Daten prüfen.
+- **Früh hinweisen.** Bei erheblichen Risiken, widersprüchlichen Anforderungen oder fehlenden Belegen kurz Auswirkung und Empfehlung nennen. Bestehende Fehler von neuen trennen. Nur bei relevanten offenen Entscheidungen oder nötiger Freigabe nachfragen.
+- **Kontext.** Nur relevante Ausschnitte laden. Nach zwei Fehlversuchen am selben Problem die Annahmen neu prüfen und bei Bedarf einen frischen Chat anbieten. Übergabe mit Ziel, Zweig und Commit, lokalen Änderungen, kleinstem Beispiel, Prüfstand und nächstem Schritt. Den Chat nie eigenmächtig leeren.
+- **Beispiel.** Bei Gewichtsänderungen den erwarteten Satz unabhängig bestimmen. Für dasselbe Gerät müssen Anzeige, gespeicherter Satz und nächster Vorschlag zusammenpassen. Als Gegenprobe ein anderes Studio mit abweichenden Gewichten einfügen.
+
 ## Technik
 - React 19, TypeScript strict, Vite, Tailwind 4, Dexie, Lucide, vite-plugin-pwa, Vitest. Neue Abhängigkeiten nur mit Grund.
 - `src/engine` reine Logik ohne React (Tests Pflicht), `src/db` Speicher, `src/services` Browserfunktionen, `src/features` Seiten, `src/design` Scheibe, Stange, Farben. Regeln und Schwellen: `docs/TECHNIK.md`, **vor Änderungen an der Steigerung lesen**.
