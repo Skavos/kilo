@@ -171,6 +171,34 @@ test('another gym in the middle of a workout, with its own machine', async ({ ki
   expect(steps.filter((r) => r.kg % 11 !== 0)).toEqual([]);
 });
 
+test('standing in a gym Kilo does not know yet', async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.open();
+  await kilo.start();
+  const before = await kilo.rows();
+  const create = async (name: string) => {
+    await kilo.button('Menü des Trainings').click();
+    await page.getByRole('combobox', { name: /^Studio/ }).selectOption('Neues Studio');
+    await page.getByLabel('Name des Studios').fill(name);
+    await kilo.button('Speichern').click();
+    await expect(page.getByText(`Dieses Training ist in ${name}`)).toBeVisible();
+  };
+  await create('Urlaub');
+  const there = await kilo.rows();
+  expect(there.map((r) => [r.exercise, r.label])).toEqual(before.map((r) => [r.exercise, r.label]));
+  there.forEach((r, i) => expect(r.kg).toBeLessThanOrEqual(before[i].kg));
+  // Taken back: the old numbers, and no gym is left behind
+  await kilo.undo.click();
+  await expect.poll(() => kilo.rows()).toEqual(before);
+  const gyms = async () => (await table<{ name: string; isDeleted: boolean }>(page, 'gymProfiles')).filter((g) => !g.isDeleted);
+  await expect.poll(async () => (await gyms()).length).toBe(1);
+
+  await create('Urlaub');
+  await kilo.reload();
+  await kilo.button('Menü des Trainings').click();
+  await expect(page.getByRole('combobox', { name: /^Studio/ }).locator('option:checked')).toHaveText('Urlaub');
+});
+
 test('six weeks away: lighter, and it says why', async ({ kilo }) => {
   await kilo.open();
   await kilo.later(42);

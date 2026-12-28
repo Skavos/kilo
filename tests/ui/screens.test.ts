@@ -1,0 +1,124 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Kilo } from './kilo';
+
+/** Every page: fits on the smallest phone, usable with letters twice as big, readable, easy to hit. */
+
+const pages: Record<string, (kilo: Kilo) => Promise<unknown>> = {
+  Heute: async () => undefined,
+  'Heute, Übungen': (k) => k.button('Übungen').click(),
+  'Heute, Anpassen': (k) => k.button('Anpassen').click(),
+  Plan: (k) => k.button(/^Plan$/).click(),
+  'Neuer Plan': async (k) => {
+    await k.button(/^Plan$/).click();
+    await k.button('Plan wechseln').click();
+    await k.button('Neuen Plan erstellen').click();
+    await k.button('Plan ansehen').click();
+    await expect(k.button('Plan nutzen')).toBeVisible();
+  },
+  Fortschritt: (k) => k.button('Fortschritt').click(),
+  Einstellungen: (k) => k.button('Einstellungen').click(),
+  Studios: async (k) => {
+    await k.button('Einstellungen').click();
+    await k.button(/^Studio /).click();
+  },
+  Training: (k) => k.start(),
+  'Training, Pause': async (k) => {
+    await k.start();
+    for (let i = 0; i < 4; i++) await k.big.click();
+    await expect(k.button('Pause überspringen')).toBeVisible();
+  },
+  'Training, Optionen': async (k) => {
+    await k.start();
+    const [first] = await k.names();
+    await k.menu(first, 'Übung tauschen');
+  },
+  'Training, Gewichtsstufen': async (k) => {
+    await k.start();
+    const [first] = await k.names();
+    await k.menu(first, 'Gewichtsstufen ändern');
+    await expect(k.page.getByRole('dialog')).toBeVisible();
+  },
+  Abschluss: async (k) => {
+    await k.start();
+    for (let i = 0; i < 4; i++) await k.big.click();
+    await k.button('Training abschließen').click();
+    await expect(k.page.getByText('Geschafft')).toBeVisible();
+  },
+};
+
+const sizes = [
+  { name: '320 breit', width: 320, height: 568, font: 100 },
+  { name: 'Schrift 200 %', width: 360, height: 640, font: 200 },
+];
+
+for (const [name, go] of Object.entries(pages)) {
+  test(`${name}: fits, reads and hits`, async ({ kilo, browserName }) => {
+    const { page } = kilo;
+    await kilo.open();
+    await go(kilo);
+    await page.waitForTimeout(400);
+    for (const s of sizes) {
+      await page.setViewportSize(s);
+      await page.evaluate((f) => (document.documentElement.style.fontSize = `${f}%`), s.font);
+      await kilo.fits();
+      // 44 px high. Seven days next to each other are narrower on a small phone
+      const small = await page.evaluate(() => {
+        const layer = document.querySelector('[role=dialog]') ?? document;
+        return [...layer.querySelectorAll<HTMLElement>('button, select, a[href], input:not([type=checkbox])')]
+          .filter((el) => el.offsetParent !== null)
+          .map((el) => ({ el, r: el.getBoundingClientRect() }))
+          .filter(({ r }) => r.width > 0 && (r.height < 43.5 || r.width < 32 || r.right > innerWidth + 1 || r.left < -1))
+          .map(({ el, r }) => `${el.ariaLabel ?? el.innerText.slice(0, 30)} ${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)}`);
+      });
+      expect(small, s.name).toEqual([]);
+    }
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+    // The rules are the same in every browser, one is enough
+    if (browserName === 'chromium') {
+      const { violations } = await new AxeBuilder({ page: page as never })
+        // Reads „Do“ and „OK B“ below each other as „DoOK B“ and misses that in the name
+        .disableRules('label-content-name-mismatch')
+        .analyze();
+      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
+    }
+  });
+}
+
+test('the start button stays where it is, whatever hint there is', async ({ kilo }) => {
+  await kilo.open();
+  const place = async () => (await kilo.button('Training starten').boundingBox())!.y;
+  const usual = await place();
+  await kilo.later(42);
+  await expect(kilo.page.getByText(/Letztes Training vor/)).toBeVisible();
+  expect(Math.abs((await place()) - usual)).toBeLessThanOrEqual(2);
+});
+
+test('back closes the window first, and nothing is left behind', async ({ kilo }) => {
+  await kilo.open();
+  await kilo.start();
+  const [first] = await kilo.names();
+  await kilo.menu(first, 'Gewichtsstufen ändern');
+  await expect(kilo.page.getByRole('dialog')).toBeVisible();
+  await kilo.page.goBack();
+  await expect(kilo.page.getByRole('dialog')).toHaveCount(0);
+  await expect(kilo.button('Menü des Trainings')).toBeVisible();
+});
+
+test.describe('without a network', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('the app opens and a set is stored', async ({ kilo, context, browserName }) => {
+    test.skip(browserName === 'firefox', 'Playwright cannot switch off the network for a service worker in Firefox');
+    const { page } = kilo;
+    await page.goto('./');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.waitForTimeout(1500); // everything is stored for later
+    await context.setOffline(true);
+    await kilo.reload();
+    const start = kilo.button(/^(Training starten|Heute schon machen)$/);
+    if (!(await start.isVisible())) await kilo.button(/^(Mo|Di|Mi|Do|Fr)/).last().click();
+    await start.click();
+    await kilo.big.click();
+    await expect.poll(async () => (await kilo.stored()).length).toBe(1);
+  });
+});

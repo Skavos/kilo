@@ -117,7 +117,7 @@ export function RestTimerBar({
               {timer.justFinished && <span className="font-semibold">Pause vorbei</span>}
             </div>
             {timer.isRunning && (
-              <div className="flex items-center gap-2 ml-auto -mr-1.5">
+              <div className="flex flex-wrap items-center justify-end gap-2 ml-auto -mr-1.5">
                 <button type="button" onClick={() => onAdjust(-15)} aria-label="−15 Sekunden" className={quiet}>
                   −15
                 </button>
@@ -177,7 +177,6 @@ export function RestTimerBar({
           <button
             type="button"
             onClick={onCompleteFocusSet}
-            aria-label={`${focusSet.label} fertig: ${focusSet.valueLabel}`}
             className="flex-[1_1_12.5rem] min-w-0 min-h-[60px] px-3.5 py-2 rounded-[3px] btn-primary flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-left"
           >
             <span className="inline-flex min-w-0 items-center gap-2 text-[1.0625rem] break-words hyphens-auto">

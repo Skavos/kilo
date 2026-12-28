@@ -12,7 +12,7 @@
     "test:deep": "CASES=20000 SEED=new vitest run --testTimeout=600000",
     "test:gaps": "vitest run --coverage",
     "test:mutation": "stryker run",
-    "test:ui": "playwright test"
+    "test:ui": "npm run build && playwright test"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MoreVertical } from 'lucide-react';
 import { DeviceSheet } from '../../components/DeviceSheet';
+import { NewGymSheet } from '../../components/NewGymSheet';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
 import { BarSteel } from '../../design/BarPlate';
 import { deltaForExercise, deltaForSet } from '../../design/focusScroll';
@@ -48,7 +49,8 @@ interface ActiveWorkoutViewProps {
   onSwapExercise: (planDayExerciseId: string, replacementExerciseId: string) => void;
   /** More than one: the gym of this workout can be corrected in the menu */
   gymProfiles: GymProfile[];
-  onChangeGym: (gymProfileId: string) => void;
+  onChangeGym: (gym: GymProfile) => void;
+  onNewGym: (name: string) => void;
   onSaveDevice: (exercise: Exercise, override: GymExerciseOverride) => void;
   onPullForward: (targetPlanDayExerciseId: string, beforePlanDayExerciseId: string) => void;
   onReorder: (planDayExerciseIds: string[]) => void;
@@ -88,6 +90,7 @@ export function ActiveWorkoutView({
   onSwapExercise,
   gymProfiles,
   onChangeGym,
+  onNewGym,
   onSaveDevice,
   onPullForward,
   onReorder,
@@ -100,6 +103,7 @@ export function ActiveWorkoutView({
   const [showAddExercise, setShowAddExercise] = useState(false);
   const [showOrder, setShowOrder] = useState(false);
   const [deviceFor, setDeviceFor] = useState<Exercise | null>(null);
+  const [showNewGym, setShowNewGym] = useState(false);
   const [lastInteractedId, setLastInteractedId] = useState<string | null>(null);
   // „Rückgängig“ after another order also gives the exercise back that was up before
   const order = workout.exercises.map((e) => e.planDayExerciseId).join();
@@ -325,25 +329,26 @@ export function ActiveWorkoutView({
               <div className="absolute right-0 top-12 w-64 bg-raised border-t-[3px] border-steel px-4 py-1 z-40">
                 {!confirmDiscard ? (
                   <>
-                    {gymProfiles.length > 1 && (
-                      <label className="min-h-[52px] flex items-center justify-between gap-3 border-b border-line">
-                        <span className="font-medium">Studio</span>
-                        <select
-                          value={workout.gymProfileId}
-                          onChange={(e) => {
-                            setOverflowOpen(false);
-                            onChangeGym(e.target.value);
-                          }}
-                          className="bg-raised min-h-[48px] min-w-0 max-w-[150px] text-right"
-                        >
-                          {gymProfiles.map((g) => (
-                            <option key={g.id} value={g.id}>
-                              {g.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
+                    <label className="min-h-[52px] flex items-center justify-between gap-3 border-b border-line">
+                      <span className="font-medium">Studio</span>
+                      <select
+                        value={workout.gymProfileId}
+                        onChange={(e) => {
+                          setOverflowOpen(false);
+                          const gym = gymProfiles.find((g) => g.id === e.target.value);
+                          if (gym) onChangeGym(gym);
+                          else setShowNewGym(true);
+                        }}
+                        className="bg-raised min-h-[48px] min-w-0 max-w-[150px] text-right"
+                      >
+                        {gymProfiles.map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {g.name}
+                          </option>
+                        ))}
+                        <option value="">Neues Studio</option>
+                      </select>
+                    </label>
                     <button
                       type="button"
                       onClick={() => setConfirmDiscard(true)}
@@ -575,6 +580,8 @@ export function ActiveWorkoutView({
           onClose={() => setDeviceFor(null)}
         />
       )}
+
+      {showNewGym && <NewGymSheet onSave={onNewGym} onClose={() => setShowNewGym(false)} />}
 
       {showAddExercise && (
         <ExercisePickerSheet

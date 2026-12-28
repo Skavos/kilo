@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
 import { DeviceSheet, saveDeviceOverride } from '../../components/DeviceSheet';
-import { createId, db, nowIso } from '../../db/database';
+import { createGym } from '../../components/NewGymSheet';
+import { db, nowIso } from '../../db/database';
 import { formatKgDe } from '../../engine/progression';
 import type { Exercise, GymExerciseOverride, GymProfile } from '../../types/domain';
 
@@ -61,13 +62,7 @@ export function GymProfilesView({
   const handleCreateGym = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
-    await db.gymProfiles.put({
-      id: createId(),
-      name: newName.trim(),
-      exerciseOverrides: {},
-      updatedAt: nowIso(),
-      isDeleted: false,
-    });
+    await createGym(newName);
     setNewName('');
     setShowAdd(false);
   };
@@ -84,8 +79,8 @@ export function GymProfilesView({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[0.9375rem] text-ink-2">Hat dein Studio andere Gewichtsstufen als üblich? Dann trag sie hier ein.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="flex-[1_1_12rem] text-[0.9375rem] text-ink-2">Hat dein Studio andere Gewichtsstufen als üblich? Dann trag sie hier ein.</p>
         {!showAdd && (
           <button
             type="button"

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { saveDeviceOverride } from './components/DeviceSheet';
+import { createGym } from './components/NewGymSheet';
 import { Layout, type NavTab } from './components/Layout';
 import { UNDO_MS, UndoBanner, type UndoAction } from './components/UndoBanner';
 import { APP_CONFIG } from './config/appConfig';
@@ -46,6 +47,7 @@ import {
   movePlanDayForWeek,
 } from './engine/weekSchedule';
 import {
+  cleanInput,
   enteredValues,
   looksLikeTypo,
   refreshOpenSets,
@@ -455,7 +457,8 @@ export default function App() {
 
           const updatedSets = exDraft.sets.map((s) => {
             if (s.id !== setId) return s;
-            return { ...s, [field]: value };
+            const clean = (field === 'weightKg' || field === 'reps') && typeof value === 'string';
+            return { ...s, [field]: clean ? cleanInput(field, value) : value };
           });
 
           const targetSet = updatedSets.find((s) => s.id === setId);
@@ -487,12 +490,12 @@ export default function App() {
       );
       const found = exDraft?.sets.find((s) => s.id === setId);
       if (!exDraft || !found) return;
-      // Ticked with an empty field: it shows what is saved, the suggested value
+      // From now on the fields show exactly what is saved, also for an empty one or „62,5,5“
       const values = enteredValues(found);
       const setDraft = {
         ...found,
-        weightKg: found.weightKg.trim() ? found.weightKg : formatNumberInput(values.weightKg),
-        reps: found.reps.trim() ? found.reps : String(values.reps),
+        weightKg: formatNumberInput(values.weightKg),
+        reps: String(values.reps),
       };
 
       const exMeta = appData.exercisesById.get(exDraft.exerciseId);
@@ -840,9 +843,8 @@ export default function App() {
   );
 
   const handleChangeGym = useCallback(
-    (gymProfileId: string) => {
-      const gym = appData.gymProfiles.find((g) => g.id === gymProfileId);
-      if (!activeWorkout || !gym || gym.id === activeWorkout.gymProfileId) return;
+    (gym: GymProfile, isNew = false) => {
+      if (!activeWorkout || gym.id === activeWorkout.gymProfileId) return;
       const before = activeWorkout;
       const store = (id: string) => {
         void db.workoutSessions.update(before.sessionId, { gymProfileId: id, updatedAt: nowIso() });
@@ -853,9 +855,10 @@ export default function App() {
       showUndo(`Dieses Training ist in ${gym.name}, offene Gewichte neu berechnet`, () => {
         setActiveWorkout(restoreNumbers(before));
         store(before.gymProfileId);
+        if (isNew) void db.gymProfiles.update(gym.id, { isDeleted: true, updatedAt: nowIso() });
       });
     },
-    [activeWorkout, appData.gymProfiles, refreshWorkout, restoreNumbers, showUndo]
+    [activeWorkout, refreshWorkout, restoreNumbers, showUndo]
   );
 
   const handleSaveDevice = useCallback(
@@ -1271,6 +1274,7 @@ export default function App() {
           onSwapExercise={handleSwapExercise}
           gymProfiles={appData.gymProfiles}
           onChangeGym={handleChangeGym}
+          onNewGym={async (name) => handleChangeGym(await createGym(name), true)}
           onSaveDevice={(exercise, override) => void handleSaveDevice(exercise, override)}
           onPullForward={handlePullForward}
           onReorder={handleReorderExercises}

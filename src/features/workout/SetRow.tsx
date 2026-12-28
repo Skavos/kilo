@@ -2,7 +2,7 @@ import { Minus, Plus, Trash2 } from 'lucide-react';
 import type { ActiveWorkoutSetDraft } from '../../types/domain';
 import { revealRef } from '../../design/reveal';
 import { enteredValues } from '../../engine/workoutDraft';
-import { weightGainLabel } from '../../engine/progression';
+import { formatKgDe, weightGainLabel } from '../../engine/progression';
 import { ReserveChoices, reserveLabel } from './ReserveChoices';
 import { SetCheck } from './SetCheck';
 
@@ -60,7 +60,7 @@ export function SetRow({
   const gain =
     prevMain && !set.completed ? weightGainLabel(enteredValues(set).weightKg, set.previousWeightKg) : undefined;
 
-  const input = `w-full min-h-[48px] px-1 rounded-[3px] text-center text-[1.1875rem] tabular-nums border-2 focus:border-ink focus:outline-none ${
+  const input = `w-full min-h-[48px] px-1 rounded-[3px] text-center text-[1.1875rem] tabular-nums border-2 placeholder:text-ink-3 focus:border-ink focus:outline-none ${
     set.completed
       ? 'bg-transparent border-transparent font-bold'
       : isFocus
@@ -138,6 +138,7 @@ export function SetRow({
             inputMode="decimal"
             aria-label={`${setLabel}: Gewicht in kg`}
             value={set.weightKg.replace('.', ',')}
+            placeholder={formatKgDe(set.targetWeightKg)}
             onFocus={(e) => {
               onInteract();
               centerOnFocus(e.currentTarget);
@@ -153,6 +154,7 @@ export function SetRow({
             inputMode="numeric"
             aria-label={`${setLabel}: Wiederholungen`}
             value={set.reps}
+            placeholder={String(set.targetReps)}
             onFocus={(e) => {
               onInteract();
               centerOnFocus(e.currentTarget);
@@ -225,7 +227,7 @@ function Stepper({
   onStep: (direction: 1 | -1) => void;
 }) {
   const what = unit === 'kg' ? 'Gewicht' : 'Wiederholungen';
-  const btn = 'flex-1 min-w-11 max-w-14 h-14 rounded-[3px] btn-secondary flex items-center justify-center active:bg-raised-2';
+  const btn = 'flex-1 min-w-[44px] max-w-14 h-14 rounded-[3px] btn-secondary flex items-center justify-center active:bg-raised-2';
   return (
     <div className="flex items-center justify-between gap-1">
       <button type="button" onClick={() => onStep(-1)} aria-label={`${setLabel}: ${what} weniger`} className={btn}>

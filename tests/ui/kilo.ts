@@ -157,7 +157,11 @@ export class Kilo {
   rows(): Promise<{ exercise: string; label: string; kg: number; reps: number; done: boolean; previous: string }[]> {
     return this.page.locator('[data-set-id]').evaluateAll((list) =>
       list.map((row) => {
-        const field = (what: string) => row.querySelector<HTMLInputElement>(`input[aria-label$="${what}"]`)?.value;
+        // An empty field shows in grey what will count
+        const field = (what: string) => {
+          const input = row.querySelector<HTMLInputElement>(`input[aria-label$="${what}"]`);
+          return input?.value || input?.placeholder;
+        };
         const check = row.querySelector('button[aria-pressed]')!;
         return {
           exercise: row.closest('section')!.getAttribute('aria-label')!,

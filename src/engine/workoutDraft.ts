@@ -42,6 +42,11 @@ export function enteredValues(set: ActiveWorkoutSetDraft): { weightKg: number; r
   };
 }
 
+/** What a field accepts while typing: a minus or letters could be shown but never be saved. */
+export function cleanInput(field: 'weightKg' | 'reps', raw: string): string {
+  return field === 'reps' ? (/\d+/.exec(raw)?.[0] ?? '') : raw.replace(/[^\d.,]/g, '');
+}
+
 /** Undo of a deleted set: puts it back in its place and leaves everything done since then alone. */
 export function restoreSetInDraft(
   sets: ActiveWorkoutSetDraft[],

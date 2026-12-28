@@ -4,7 +4,7 @@ import { BarPlate } from '../../design/BarPlate';
 import { formatKgDe, resolveDeviceWeightSpec, stepWeightKg } from '../../engine/progression';
 import { nextTime, takenOverLine } from '../../engine/feedback';
 import { findSwapCandidates } from '../../engine/swap';
-import { nextOpenSet } from '../../engine/workoutDraft';
+import { enteredValues, nextOpenSet } from '../../engine/workoutDraft';
 import type {
   ActiveWorkoutExerciseDraft,
   ActiveWorkoutSetDraft,
@@ -108,11 +108,12 @@ export function ExerciseCard({
   const weightSpec = resolveDeviceWeightSpec(exercise, gymProfile);
   const stepSet = (set: ActiveWorkoutSetDraft, field: 'weightKg' | 'reps', direction: 1 | -1) => {
     onInteract();
+    const entered = enteredValues(set);
     if (field === 'weightKg') {
-      const next = stepWeightKg(parseWeight(set.weightKg), direction, weightSpec);
+      const next = stepWeightKg(entered.weightKg, direction, weightSpec);
       onUpdateSetField(id, set.id, 'weightKg', String(Math.round(next * 100) / 100));
     } else {
-      onUpdateSetField(id, set.id, 'reps', String(Math.max(0, (parseInt(set.reps, 10) || 0) + direction)));
+      onUpdateSetField(id, set.id, 'reps', String(Math.max(0, entered.reps + direction)));
     }
   };
 
