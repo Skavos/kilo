@@ -41,6 +41,8 @@ interface ExerciseCardProps {
   onRemoveExercise?: (planDayExerciseId: string) => void;
   onSwapExercise: (planDayExerciseId: string, replacementExerciseId: string) => void;
   onSavePinnedNote: (exerciseId: string, note: string) => void;
+  /** The steps of this machine in this gym */
+  onOpenDevice?: () => void;
 }
 
 function parseWeight(raw: string): number {
@@ -78,6 +80,7 @@ export function ExerciseCard({
   onRemoveExercise,
   onSwapExercise,
   onSavePinnedNote,
+  onOpenDevice,
 }: ExerciseCardProps) {
   const id = draft.planDayExerciseId;
   const warmupSets = draft.sets.filter((s) => s.setType === 'warmup');
@@ -390,6 +393,18 @@ export function ExerciseCard({
           >
             {exercise.pinnedNote ? 'Notiz ändern' : 'Notiz schreiben'}
           </button>
+          {onOpenDevice && (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenDevice();
+                setMenu('closed');
+              }}
+              className={action}
+            >
+              Gewichtsstufen ändern
+            </button>
+          )}
           {draft.isAdHoc && onRemoveExercise && (
             <button
               type="button"

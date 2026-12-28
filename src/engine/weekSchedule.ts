@@ -12,7 +12,7 @@ import {
 import { resolveEffectiveExternalEvents, toLocalDateKey } from './externalLoad';
 import {
   dependsOnGym,
-  isFromOtherGym,
+  gymOfLogs,
   isSameGym,
   latestReferenceLogs,
   ownHistoryDayId,
@@ -715,7 +715,7 @@ export function findPlannedIncreases(params: {
       gymProfile,
       isDeload: false,
       breakDays: trainingBreakDays(lastLogs, sessionsById, now),
-      otherGym: isFromOtherGym(lastLogs, sessionsById, ex, gymProfile?.id),
+      ...gymOfLogs(lastLogs, sessionsById, ex, gymProfile?.id),
     });
     const nextMaxWeight = Math.max(...plan.sets.map((s) => s.weightKg));
     if (nextMaxWeight > prevMaxWeight + 1e-6) {

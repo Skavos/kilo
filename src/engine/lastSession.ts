@@ -21,14 +21,49 @@ export function isSameGym(session: WorkoutSession | undefined, gymProfileId: str
   return !session?.gymProfileId || !gymProfileId || session.gymProfileId === gymProfileId;
 }
 
-/** These sets were done in another gym. */
-export function isFromOtherGym(
+/**
+ * Where these sets were done, seen from this gym. `elsewhere`: in another one, so a weight may not
+ * exist here. `otherGym`: on another machine, so the numbers cannot be compared at all.
+ */
+export function gymOfLogs(
   lastLogs: readonly SetLog[],
   sessionsById: Map<string, WorkoutSession>,
   exercise: Pick<Exercise, 'name' | 'isBodyweight'>,
   gymProfileId: string | undefined
-): boolean {
-  return lastLogs.length > 0 && dependsOnGym(exercise) && !isSameGym(sessionsById.get(lastLogs[0].sessionId), gymProfileId);
+): { elsewhere: boolean; otherGym: boolean } {
+  const elsewhere = lastLogs.length > 0 && !isSameGym(sessionsById.get(lastLogs[0].sessionId), gymProfileId);
+  return { elsewhere, otherGym: elsewhere && dependsOnGym(exercise) };
+}
+
+/** The gyms an exercise was really trained in, the latest first. Only for exercises that depend on it. */
+export function gymsOfExercise(
+  exercise: Pick<Exercise, 'id' | 'name' | 'isBodyweight'>,
+  setLogs: readonly SetLog[],
+  sessionsById: Map<string, WorkoutSession>
+): string[] {
+  if (!dependsOnGym(exercise)) return [];
+  const latest = new Map<string, string>();
+  for (const l of setLogs) {
+    if (l.isDeleted || l.setType !== 'work' || l.exerciseId !== exercise.id) continue;
+    const s = sessionsById.get(l.sessionId);
+    if (!s?.gymProfileId || s.isDeleted || s.type !== 'gym') continue;
+    if (s.dateUtc > (latest.get(s.gymProfileId) ?? '')) latest.set(s.gymProfileId, s.dateUtc);
+  }
+  return [...latest].sort((a, b) => b[1].localeCompare(a[1])).map(([id]) => id);
+}
+
+/**
+ * Sets whose numbers can be compared over time: those of one gym, normally the one the exercise was
+ * last done in. Otherwise every change of the gym would look like a jump or a loss of strength.
+ */
+export function comparableLogs(
+  exercise: Pick<Exercise, 'id' | 'name' | 'isBodyweight'>,
+  setLogs: SetLog[],
+  sessionsById: Map<string, WorkoutSession>,
+  gymProfileId = gymsOfExercise(exercise, setLogs, sessionsById)[0]
+): SetLog[] {
+  if (!gymProfileId || !dependsOnGym(exercise)) return setLogs;
+  return setLogs.filter((l) => isSameGym(sessionsById.get(l.sessionId), gymProfileId));
 }
 
 /**

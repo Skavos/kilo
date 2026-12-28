@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
-import { Sheet } from '../../components/Sheet';
+import { DeviceSheet, saveDeviceOverride } from '../../components/DeviceSheet';
 import { createId, db, nowIso } from '../../db/database';
 import { formatKgDe } from '../../engine/progression';
 import type { Exercise, GymExerciseOverride, GymProfile } from '../../types/domain';
@@ -17,21 +17,6 @@ interface GymProfilesViewProps {
 const INPUT =
   'field tabular-nums placeholder:text-ink-3';
 const LABEL = 'block text-[0.875rem] text-ink-2';
-
-function parseKg(raw: string): number {
-  return parseFloat(raw.replace(',', '.'));
-}
-
-function parseSteps(raw: string): number[] {
-  return Array.from(
-    new Set(
-      raw
-        .split(/[;\s]+|,(?=\s)/)
-        .map(parseKg)
-        .filter((n) => Number.isFinite(n) && n > 0)
-    )
-  ).sort((a, b) => a - b);
-}
 
 function describeOverride(ov: GymExerciseOverride, isBodyweight: boolean): string {
   if (!ov.available) return 'Nicht vorhanden';
@@ -61,23 +46,12 @@ export function GymProfilesView({
   const [pickerGymId, setPickerGymId] = useState<string | null>(null);
   const [formGymId, setFormGymId] = useState<string | null>(null);
   const [overrideExId, setOverrideExId] = useState<string>('');
-  const [overrideAvailable, setOverrideAvailable] = useState(true);
-  const [overrideMinInc, setOverrideMinInc] = useState('');
-  const [overrideSteps, setOverrideSteps] = useState('');
-  const [overrideMaxWeight, setOverrideMaxWeight] = useState('');
 
   const exercisesById = new Map(exercises.map((e) => [e.id, e]));
   const selectedExercise = exercisesById.get(overrideExId);
-  const isBodyweight = Boolean(selectedExercise?.isBodyweight);
 
-  /** Opens the adjustment sheet for one exercise in one gym (existing values or empty = defaults). */
   const openOverrideForm = (gym: GymProfile, exId: string) => {
-    const ov = gym.exerciseOverrides?.[exId];
     setOverrideExId(exId);
-    setOverrideAvailable(ov?.available ?? true);
-    setOverrideMinInc(ov?.minIncrementKg ? formatKgDe(ov.minIncrementKg) : '');
-    setOverrideSteps(ov?.weightStepsKg?.map(formatKgDe).join('; ') ?? '');
-    setOverrideMaxWeight(ov?.maxWeightKg ? formatKgDe(ov.maxWeightKg) : '');
     setFormGymId(gym.id);
   };
 
@@ -96,27 +70,6 @@ export function GymProfilesView({
     });
     setNewName('');
     setShowAdd(false);
-  };
-
-  const handleSaveOverride = async (gym: GymProfile) => {
-    if (!overrideExId) return;
-    const steps = isBodyweight ? [] : parseSteps(overrideSteps);
-    const inc = isBodyweight ? NaN : parseKg(overrideMinInc);
-    const max = parseKg(overrideMaxWeight);
-
-    await db.gymProfiles.update(gym.id, {
-      exerciseOverrides: {
-        ...gym.exerciseOverrides,
-        [overrideExId]: {
-          available: overrideAvailable,
-          minIncrementKg: Number.isFinite(inc) && inc > 0 ? inc : undefined,
-          weightStepsKg: steps.length > 0 ? steps : undefined,
-          maxWeightKg: Number.isFinite(max) && max > 0 ? max : undefined,
-        },
-      },
-      updatedAt: nowIso(),
-    });
-    setFormGymId(null);
   };
 
   const handleDeleteOverride = async (gym: GymProfile, exId: string) => {
@@ -292,101 +245,12 @@ export function GymProfilesView({
       )}
 
       {formGym && selectedExercise && (
-        <Sheet
-          title={selectedExercise.name}
-          subtitle={`${formGym.name}, üblich: ${
-            selectedExercise.isBodyweight
-              ? 'Eigengewicht'
-              : `Schritte von ${formatKgDe(selectedExercise.minIncrementKg ?? 2.5)} kg`
-          }${selectedExercise.maxWeightKg ? `, bis ${formatKgDe(selectedExercise.maxWeightKg)} kg` : ''}`}
+        <DeviceSheet
+          exercise={selectedExercise}
+          gym={formGym}
+          onSave={(override) => void saveDeviceOverride(formGym, selectedExercise.id, override)}
           onClose={() => setFormGymId(null)}
-          footer={
-            <button
-              type="button"
-              onClick={() => void handleSaveOverride(formGym)}
-              className="w-full min-h-[56px] px-4 rounded-[3px] btn-primary text-[1.0625rem] text-left"
-            >
-              Speichern
-            </button>
-          }
-        >
-          <div className="p-4 space-y-3">
-            <label className="flex items-center gap-2.5 min-h-[48px] text-[0.9375rem] text-ink cursor-pointer">
-              <input
-                type="checkbox"
-                checked={overrideAvailable}
-                onChange={(e) => setOverrideAvailable(e.target.checked)}
-                className="accent-ink w-5 h-5"
-              />
-              Gibt es in diesem Studio
-            </label>
-            {overrideAvailable && !isBodyweight && (
-              <>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1.5">
-                    <label htmlFor="ov-inc" className={LABEL}>
-                      Kleinster Schritt, kg
-                    </label>
-                    <input
-                      id="ov-inc"
-                      type="text"
-                      inputMode="decimal"
-                      value={overrideMinInc}
-                      onChange={(e) => setOverrideMinInc(e.target.value)}
-                      placeholder="üblich"
-                      className={INPUT}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label htmlFor="ov-max" className={LABEL}>
-                      Höchstes Gewicht, kg
-                    </label>
-                    <input
-                      id="ov-max"
-                      type="text"
-                      inputMode="decimal"
-                      value={overrideMaxWeight}
-                      onChange={(e) => setOverrideMaxWeight(e.target.value)}
-                      placeholder="üblich"
-                      className={INPUT}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="ov-steps" className={LABEL}>
-                    Feste Stufen in kg
-                  </label>
-                  <input
-                    id="ov-steps"
-                    type="text"
-                    inputMode="decimal"
-                    value={overrideSteps}
-                    onChange={(e) => setOverrideSteps(e.target.value)}
-                    placeholder="z. B. 141; 157; 173"
-                    className={INPUT}
-                  />
-                </div>
-              </>
-            )}
-            {overrideAvailable && isBodyweight && (
-              <div className="space-y-1.5">
-                <label htmlFor="ov-max" className={LABEL}>
-                  Höchstes Zusatzgewicht in kg
-                </label>
-                <input
-                  id="ov-max"
-                  type="text"
-                  inputMode="decimal"
-                  value={overrideMaxWeight}
-                  onChange={(e) => setOverrideMaxWeight(e.target.value)}
-                  placeholder="z. B. 20"
-                  className={INPUT}
-                />
-              </div>
-            )}
-            <p className="text-[0.875rem] text-ink-2">Leere Felder bleiben, wie es üblich ist.</p>
-          </div>
-        </Sheet>
+        />
       )}
     </div>
   );

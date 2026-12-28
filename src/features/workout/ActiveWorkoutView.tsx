@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MoreVertical } from 'lucide-react';
+import { DeviceSheet } from '../../components/DeviceSheet';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
 import { BarSteel } from '../../design/BarPlate';
 import { deltaForExercise, deltaForSet } from '../../design/focusScroll';
@@ -15,6 +16,7 @@ import type { RestTimerState } from '../../hooks/useRestTimer';
 import type {
   ActiveWorkoutState,
   Exercise,
+  GymExerciseOverride,
   GymProfile,
 } from '../../types/domain';
 
@@ -44,6 +46,10 @@ interface ActiveWorkoutViewProps {
   onAddAdHocExercise: (exercise: Exercise) => void;
   onRemoveWorkoutExercise: (planDayExerciseId: string) => void;
   onSwapExercise: (planDayExerciseId: string, replacementExerciseId: string) => void;
+  /** More than one: the gym of this workout can be corrected in the menu */
+  gymProfiles: GymProfile[];
+  onChangeGym: (gymProfileId: string) => void;
+  onSaveDevice: (exercise: Exercise, override: GymExerciseOverride) => void;
   onPullForward: (targetPlanDayExerciseId: string, beforePlanDayExerciseId: string) => void;
   onReorder: (planDayExerciseIds: string[]) => void;
   onSavePinnedNote: (exerciseId: string, note: string) => void;
@@ -80,6 +86,9 @@ export function ActiveWorkoutView({
   onAddAdHocExercise,
   onRemoveWorkoutExercise,
   onSwapExercise,
+  gymProfiles,
+  onChangeGym,
+  onSaveDevice,
   onPullForward,
   onReorder,
   onSavePinnedNote,
@@ -90,6 +99,7 @@ export function ActiveWorkoutView({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [showAddExercise, setShowAddExercise] = useState(false);
   const [showOrder, setShowOrder] = useState(false);
+  const [deviceFor, setDeviceFor] = useState<Exercise | null>(null);
   const [lastInteractedId, setLastInteractedId] = useState<string | null>(null);
   // The working set completed last: its reserve can be added with one tap until the next set is done
   const [lastDoneSet, setLastDoneSet] = useState<{ exerciseId: string; setId: string } | null>(null);
@@ -303,13 +313,34 @@ export function ActiveWorkoutView({
             {overflowOpen && (
               <div className="absolute right-0 top-12 w-64 bg-raised border-t-[3px] border-steel px-4 py-1 z-40">
                 {!confirmDiscard ? (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDiscard(true)}
-                    className="w-full min-h-[52px] text-left font-medium"
-                  >
-                    Training verwerfen
-                  </button>
+                  <>
+                    {gymProfiles.length > 1 && (
+                      <label className="min-h-[52px] flex items-center justify-between gap-3 border-b border-line">
+                        <span className="font-medium">Studio</span>
+                        <select
+                          value={workout.gymProfileId}
+                          onChange={(e) => {
+                            setOverflowOpen(false);
+                            onChangeGym(e.target.value);
+                          }}
+                          className="bg-raised min-h-[48px] min-w-0 max-w-[150px] text-right"
+                        >
+                          {gymProfiles.map((g) => (
+                            <option key={g.id} value={g.id}>
+                              {g.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDiscard(true)}
+                      className="w-full min-h-[52px] text-left font-medium"
+                    >
+                      Training verwerfen
+                    </button>
+                  </>
                 ) : (
                   <div className="py-3">
                     <p className="leading-snug">
@@ -451,6 +482,7 @@ export function ActiveWorkoutView({
                   onSwapExercise(planDayExerciseId, replacementExerciseId);
                 }}
                 onSavePinnedNote={onSavePinnedNote}
+                onOpenDevice={gymProfile && !ex.isBodyweight ? () => setDeviceFor(ex) : undefined}
               />
             </div>
           );
@@ -519,6 +551,15 @@ export function ActiveWorkoutView({
             if (ids[0] !== firstOpen?.planDayExerciseId) setLastInteractedId(ids[0]);
           }}
           onClose={() => setShowOrder(false)}
+        />
+      )}
+
+      {deviceFor && gymProfile && (
+        <DeviceSheet
+          exercise={deviceFor}
+          gym={gymProfile}
+          onSave={(override) => onSaveDevice(deviceFor, override)}
+          onClose={() => setDeviceFor(null)}
         />
       )}
 

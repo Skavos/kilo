@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Sheet } from '../../components/Sheet';
 import { tagFor } from '../../design/tags';
-import { buildGuidedPlan } from '../../engine/planBuilder';
+import { buildGuidedPlan, estimateMinutes } from '../../engine/planBuilder';
 import type {
   AppSettings,
   EquipmentPreference,
@@ -26,6 +26,7 @@ export function PlanWizardModal({
 }: PlanWizardModalProps) {
   const [name, setName] = useState('Mein Plan');
   const [daysPerWeek, setDaysPerWeek] = useState<number>(settings.weeklyGymTarget || 4);
+  const [minutes, setMinutes] = useState(60);
   const [equipment, setEquipment] = useState<EquipmentPreference>('maschinen_kabel');
   const [considerExternal, setConsiderExternal] = useState<boolean>(
     settings.enableExternalLoad && settings.plannedExternalSchedule.length > 0
@@ -38,6 +39,7 @@ export function PlanWizardModal({
     const result = buildGuidedPlan({
       name,
       daysPerWeek,
+      minutes,
       equipmentPreference: equipment,
       availableExercises: exercises,
       externalSchedule: considerExternal ? settings.plannedExternalSchedule : [],
@@ -96,6 +98,25 @@ export function PlanWizardModal({
                     }`}
                   >
                     {d}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-[0.875rem] text-ink-2">Minuten je Training, höchstens</span>
+              <div className="grid grid-cols-3 gap-2">
+                {[45, 60, 75].map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setMinutes(m)}
+                    aria-pressed={minutes === m}
+                    className={`min-h-[48px] rounded-[3px] text-[1.0625rem] font-semibold tabular-nums ${
+                      minutes === m ? 'seg-on' : 'seg-off'
+                    }`}
+                  >
+                    {m}
                   </button>
                 ))}
               </div>
@@ -169,10 +190,11 @@ export function PlanWizardModal({
                       <span aria-hidden="true" className="w-[9px] h-6 rounded-[2px]" style={{ background: tagFor(index).fill }} />
                       {day.name}
                     </div>
-                    <span className="text-[0.875rem] font-medium text-ink-2">
+                    <span className="text-[0.875rem] font-medium text-ink-2 text-right">
                       {day.defaultWeekday !== undefined && day.defaultWeekday !== null
                         ? DAY_OF_WEEK_LABELS[day.defaultWeekday]
                         : 'flexibel'}
+                      , etwa {estimateMinutes(day)} Minuten
                     </span>
                   </div>
                   <ul className="space-y-1.5">

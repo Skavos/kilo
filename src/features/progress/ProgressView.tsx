@@ -4,8 +4,10 @@ import { VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { db, nowIso } from '../../db/database';
 import { tagStyle } from '../../design/tags';
 import {
+  comparableLogs,
   dependsOnGym,
-  isFromOtherGym,
+  gymOfLogs,
+  gymsOfExercise,
   latestReferenceLogs,
   ownHistoryDayId,
   trainingBreakDays,
@@ -30,6 +32,7 @@ interface ProgressViewProps {
   planDays: PlanDay[];
   dayOrder: Map<string, number>;
   gymProfile?: GymProfile;
+  gymProfiles: GymProfile[];
   onShowUndo: (message: string, onUndo: () => void) => void;
 }
 
@@ -55,6 +58,7 @@ export function ProgressView({
   planDays,
   dayOrder,
   gymProfile,
+  gymProfiles,
   onShowUndo,
 }: ProgressViewProps) {
   const [area, setArea] = useState<Area>('strength');
@@ -107,6 +111,7 @@ export function ProgressView({
             planDays={planDays}
             dayOrder={dayOrder}
             gymProfile={gymProfile}
+            gymProfiles={gymProfiles}
           />
         )}
 
@@ -152,11 +157,13 @@ function Strength({
   planDays,
   dayOrder,
   gymProfile,
+  gymProfiles,
 }: Pick<
   ProgressViewProps,
-  'exercisesById' | 'sessionsById' | 'setLogs' | 'planDays' | 'dayOrder' | 'gymProfile'
+  'exercisesById' | 'sessionsById' | 'setLogs' | 'planDays' | 'dayOrder' | 'gymProfile' | 'gymProfiles'
 >) {
   const [selectedId, setSelectedId] = useState('');
+  const [selectedGymId, setSelectedGymId] = useState('');
   const [view, setView] = useState<'map' | 'time'>('time');
 
   // Big lifts first (a meaningful default), then by number of sets
@@ -177,8 +184,14 @@ function Strength({
   }, [setLogs, exercisesById]);
 
   const trends = useMemo(
-    () => new Map(trainedIds.map((id) => [id, analyzeExerciseTrend(id, setLogs, sessionsById, new Date())])),
-    [trainedIds, setLogs, sessionsById]
+    () =>
+      new Map(
+        trainedIds.map((id) => {
+          const logs = comparableLogs(exercisesById.get(id)!, setLogs, sessionsById);
+          return [id, analyzeExerciseTrend(id, logs, sessionsById, new Date())];
+        })
+      ),
+    [trainedIds, setLogs, sessionsById, exercisesById]
   );
   const alerts = trainedIds.filter((id) => {
     const status = trends.get(id)!.status;
@@ -187,7 +200,18 @@ function Strength({
 
   const exId = trainedIds.includes(selectedId) ? selectedId : trainedIds[0];
   const exercise = exId ? exercisesById.get(exId) : undefined;
-  const trend = exId ? trends.get(exId) : undefined;
+  // The same machine exercise in two gyms is two curves. Otherwise the choice is not there
+  const gymIds = useMemo(
+    () => (exercise ? gymsOfExercise(exercise, setLogs, sessionsById) : []),
+    [exercise, setLogs, sessionsById]
+  );
+  const gymId = gymIds.includes(selectedGymId) ? selectedGymId : gymIds[0];
+  const trend = useMemo(() => {
+    if (!exercise || gymId === gymIds[0]) return exId ? trends.get(exId) : undefined;
+    return analyzeExerciseTrend(exercise.id, comparableLogs(exercise, setLogs, sessionsById, gymId), sessionsById, new Date());
+  }, [exercise, exId, gymId, gymIds, trends, setLogs, sessionsById]);
+
+  const gym = gymProfiles.find((g) => g.id === gymId) ?? gymProfile;
 
   // The next planned set of this exercise, drawn as a dashed ring on the map
   const planned = useMemo(() => {
@@ -202,19 +226,19 @@ function Strength({
       setLogs,
       sessionsById,
       planDayId: ownHistoryDayId(exercise.id, day.id, planDays),
-      gymProfileId: dependsOnGym(exercise) ? gymProfile?.id : undefined,
+      gymProfileId: dependsOnGym(exercise) ? gym?.id : undefined,
     });
     const first = buildExerciseProgression({
       exercise,
       planExercise,
       lastSessionWorkLogs: lastLogs,
-      gymProfile,
+      gymProfile: gym,
       isDeload: false,
       breakDays: trainingBreakDays(lastLogs, sessionsById),
-      otherGym: isFromOtherGym(lastLogs, sessionsById, exercise, gymProfile?.id),
+      ...gymOfLogs(lastLogs, sessionsById, exercise, gym?.id),
     }).sets[0];
     return first ? { day, set: first } : undefined;
-  }, [exercise, trend, planDays, setLogs, sessionsById, gymProfile]);
+  }, [exercise, trend, planDays, setLogs, sessionsById, gym]);
 
   if (!exercise || !trend || trend.points.length === 0) {
     return (
@@ -267,6 +291,23 @@ function Strength({
         </select>
         <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-1 top-3.5 w-6 h-6 text-ink-2" />
       </label>
+      {gymIds.length > 1 && (
+        <label className="relative block">
+          <span className="sr-only">Studio wählen</span>
+          <select
+            value={gymId}
+            onChange={(e) => setSelectedGymId(e.target.value)}
+            className="appearance-none w-full min-h-[48px] pr-10 bg-ground text-[1rem] text-ink-2 truncate"
+          >
+            {gymIds.map((id) => (
+              <option key={id} value={id}>
+                {gymProfiles.find((g) => g.id === id)?.name ?? 'Früheres Studio'}
+              </option>
+            ))}
+          </select>
+          <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-1.5 top-3.5 w-5 h-5 text-ink-2" />
+        </label>
+      )}
 
       <div className="mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div>

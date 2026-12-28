@@ -118,6 +118,74 @@ export function splitForSwap(draft: ActiveWorkoutExerciseDraft): {
   };
 }
 
+/**
+ * New numbers for a workout that is already running (another gym, other steps of the machine). Only
+ * what is still open and was not typed over changes. Sets that were added stay and go along.
+ */
+export function refreshOpenSets(
+  old: ActiveWorkoutExerciseDraft,
+  fresh: ActiveWorkoutExerciseDraft
+): ActiveWorkoutExerciseDraft {
+  // Begun: what was ticked was lifted, and the open sets belong to it
+  if (old.sets.some((s) => s.completed)) return old;
+  const sets = old.sets.map((s) => {
+    const same = fresh.sets.filter((f) => f.setType === s.setType);
+    const next = same[s.setIndex - 1] ?? same[same.length - 1];
+    const asSuggested = enteredValues(s).weightKg === s.targetWeightKg && enteredValues(s).reps === s.targetReps;
+    return next && asSuggested
+      ? { ...next, id: s.id, setIndex: s.setIndex, isExtra: s.isExtra, rir: s.rir, completed: false, setLogId: s.setLogId }
+      : s;
+  });
+  return {
+    ...old,
+    sets,
+    progressionExplanation: fresh.progressionExplanation,
+    hasReason: fresh.hasReason,
+  };
+}
+
+/**
+ * Undo of a swap: the exercise is back with its open sets. What was ticked in the meantime, with the
+ * old or the new exercise, was really lifted and stays.
+ */
+export function undoSwapInDraft(
+  exercises: ActiveWorkoutExerciseDraft[],
+  before: ActiveWorkoutExerciseDraft,
+  swappedId: string
+): ActiveWorkoutExerciseDraft[] {
+  const position = exercises.findIndex((e) => e.planDayExerciseId === swappedId);
+  if (position < 0) return exercises;
+  const kept = exercises.find((e) => e.planDayExerciseId === before.planDayExerciseId && e.planDayExerciseId !== swappedId);
+  const known = new Set(kept?.sets.map((s) => s.id));
+  const back = kept
+    ? { ...before, sets: reindexSets([...kept.sets, ...before.sets.filter((s) => !s.completed && !known.has(s.id))]) }
+    : before;
+  const swapped = exercises[position];
+  const lifted = swapped.sets.filter((s) => s.completed);
+  const rest =
+    lifted.length > 0
+      ? [{ ...swapped, planDayExerciseId: `${swapped.planDayExerciseId}-kept`, sets: reindexSets(lifted) }]
+      : [];
+  return exercises
+    .flatMap((e) => (e === kept ? [] : e === swapped ? [...rest, back] : [e]))
+    .map((e, i) => ({ ...e, orderIndex: i }));
+}
+
+/**
+ * A slip of the finger rather than a new weight: 600 instead of 60, 8 instead of 80. Only compared
+ * with a weight that was really lifted, because the first one of an exercise is a guess.
+ */
+export function looksLikeTypo(set: ActiveWorkoutSetDraft): boolean {
+  if (set.setType !== 'work') return false;
+  const { weightKg, reps } = enteredValues(set);
+  if (reps > 50 && reps > 2 * set.targetReps) return true;
+  const last = set.previousWeightKg ?? 0;
+  if (last <= 0 || Math.abs(weightKg - last) < 10) return false;
+  // The suggestion itself is never a slip, however far it is from last time
+  if (Math.abs(weightKg - set.targetWeightKg) < 1e-6) return false;
+  return weightKg >= last * 2 || weightKg <= last / 2;
+}
+
 /** Forgotten to finish: from this gap after the last set on, the workout ended with that set. */
 const FORGOTTEN_AFTER_MS = 60 * 60_000;
 

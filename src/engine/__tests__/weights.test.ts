@@ -10,7 +10,7 @@ import type {
   WorkoutSession,
 } from '../../types/domain';
 import { nextTime } from '../feedback';
-import { dependsOnGym, isFromOtherGym, latestReferenceLogs, trainingBreakDays } from '../lastSession';
+import { dependsOnGym, gymOfLogs, latestReferenceLogs, trainingBreakDays } from '../lastSession';
 import {
   buildExerciseProgression,
   formatKgDe,
@@ -82,9 +82,9 @@ describe('every weight Kilo ever suggests', () => {
           exerciseId: exercise.id, setLogs, sessionsById, gymProfileId: dependsOnGym(exercise) ? g.id : undefined,
         });
         const breakDays = trainingBreakDays(last, sessionsById, now);
-        const otherGym = isFromOtherGym(last, sessionsById, exercise, g.id);
+        const { elsewhere, otherGym } = gymOfLogs(last, sessionsById, exercise, g.id);
         const plan = buildExerciseProgression({
-          exercise, planExercise, lastSessionWorkLogs: last, gymProfile: g, isDeload, breakDays, otherGym,
+          exercise, planExercise, lastSessionWorkLogs: last, gymProfile: g, isDeload, breakDays, elsewhere, otherGym,
         });
         const spec = resolveDeviceWeightSpec(exercise, g);
         const where = `${exercise.name}, ${progressionMode}, Training ${i}: ${JSON.stringify(plan)}`;
@@ -96,8 +96,8 @@ describe('every weight Kilo ever suggests', () => {
 
           // A weight that exists on this machine, within its limit
           expect(Number.isFinite(s.weightKg) && s.weightKg >= 0, where).toBe(true);
-          // (no own steps for this gym: a logged weight off the usual steps is the machine's own, and steps start there)
-          const ownSteps = Boolean(g.exerciseOverrides[exercise.id]);
+          // (lifted here before: then it exists here, and the steps start from it)
+          const ownSteps = (elsewhere || last.length === 0) && Boolean(g.exerciseOverrides[exercise.id]);
           const fromLogged = last.some((l) => {
             const steps = (s.weightKg - l.weightKg) / (spec.minIncrementKg || 2.5);
             return Math.abs(steps - Math.round(steps)) < 1e-6;
@@ -221,10 +221,11 @@ describe('situations where trust is lost easily', () => {
     sets: [kg: number, reps: number, rir?: number][],
     o: Partial<PlanDayExercise> = {},
     exercise = press,
-    gymProfile?: GymProfile
+    gymProfile?: GymProfile,
+    elsewhere = false
   ) =>
     buildExerciseProgression({
-      exercise, gymProfile, isDeload: false,
+      exercise, gymProfile, elsewhere, isDeload: false,
       planExercise: {
         id: 'p', exerciseId: exercise.id, warmupSets: [], targetSets: sets.length, repMin: 8, repMax: 12, targetRir: 1,
         progressionMode: 'dynamic_dp', orderIndex: 0, ...o,
@@ -273,11 +274,13 @@ describe('situations where trust is lost easily', () => {
 
   it('a weight this gym does not have is replaced by the next lower one, and that is said', () => {
     const g = gym('a', { exerciseOverrides: { [barbell.id]: { available: true, minIncrementKg: 5 } } });
-    const p = next([[62.5, 9]], {}, barbell, g);
+    const p = next([[62.5, 9]], {}, barbell, g, true);
     expect(short(p)).toBe('60x10');
     expect(p.summaryExplanation).toBe('60 kg, weil es 62,5 kg in diesem Studio nicht gibt.');
-    // Nobody entered steps for this gym: 57,5 kg on a stack of 5 kg steps was an extra plate
-    expect(short(next([[57.5, 9]]))).toBe('57.5x10');
+    // Lifted in this very gym (an extra small plate on the stack): then it exists, whatever the steps say
+    expect(short(next([[62.5, 9]], {}, barbell, g))).toBe('62.5x10');
+    // Nobody entered steps for this gym: nobody knows that something is missing
+    expect(short(next([[57.5, 9]], {}, press, undefined, true))).toBe('57.5x10');
   });
 
   it('a set that was not done has not earned more weight', () => {

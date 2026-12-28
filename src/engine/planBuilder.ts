@@ -8,6 +8,7 @@ import type {
   PlanDay,
   PlanDayExercise,
 } from '../types/domain';
+import { isAssisted } from './progression';
 import { planWarmups, startWeightKg } from './startWeight';
 import { optimizeExerciseOrder } from './swap';
 import { derivePlanDayShortLabel, WEEKDAYS_MON_TO_SUN } from './weekSchedule';
@@ -18,6 +19,8 @@ export interface PlanWizardInput {
   equipmentPreference: EquipmentPreference;
   availableExercises: Exercise[];
   externalSchedule?: ExternalScheduleSlot[];
+  /** How long one workout may take. Not given: as long as it needs */
+  minutes?: number;
 }
 
 export interface GeneratedPlanResult {
@@ -54,6 +57,9 @@ function scoreEquipment(ex: Exercise, pref: EquipmentPreference): number {
     lower.includes('goblet') ||
     lower.includes('hip thrust') ||
     ex.isBodyweight;
+
+  // More kilos are more help there: nobody gets that without having chosen it
+  if (isAssisted(ex)) return -100;
 
   let score = ex.sfrTier === 'high' ? 10 : ex.sfrTier === 'medium' ? 5 : 1;
   if (pref === 'maschinen_kabel') {
@@ -131,6 +137,50 @@ function makeSlot(
     defaultRestSec: ex.defaultRestSec,
     initialWeightKg: startWeightKg(ex),
   };
+}
+
+/** A set takes about this long, and so does getting to the next machine and setting it up. Our own estimate. */
+const SET_SEC = 40;
+const CHANGE_SEC = 90;
+const WARMUP_SEC = 60;
+
+/** Roughly how long this takes. Once a day was trained, „Heute“ shows the real time instead. */
+export function estimateMinutes(day: Pick<PlanDay, 'exercises'>): number {
+  const seconds = day.exercises.reduce(
+    (n, pe) =>
+      n + CHANGE_SEC + pe.warmupSets.length * WARMUP_SEC + pe.targetSets * (SET_SEC + (pe.defaultRestSec ?? 120)),
+    0
+  );
+  return Math.round(seconds / 60 / 5) * 5;
+}
+
+/**
+ * Shortens a day until it fits. What matters least goes first: fourth sets, then the third ones of
+ * small exercises, then the small exercises at the end. The big ones train most muscles in the least
+ * time and lose their third set only when nothing else is left (Iversen et al. 2021).
+ */
+function fitToTime(
+  exercises: PlanDayExercise[],
+  minutes: number | undefined,
+  isCompound: (pe: PlanDayExercise) => boolean
+): PlanDayExercise[] {
+  const fits = (list: PlanDayExercise[]) => minutes === undefined || estimateMinutes({ exercises: list }) <= minutes;
+  let list = [...exercises];
+  const lowerSets = (which: (pe: PlanDayExercise) => boolean, to: number) => {
+    for (let i = list.length - 1; i >= 0 && !fits(list); i--) {
+      if (which(list[i]) && list[i].targetSets > to) {
+        list = list.map((pe, k) => (k === i ? { ...pe, targetSets: to } : pe));
+      }
+    }
+  };
+  const small = (pe: PlanDayExercise) => !isCompound(pe);
+  lowerSets(() => true, 3);
+  lowerSets(small, 2);
+  for (let i = list.length - 1; i >= 0 && !fits(list); i--) {
+    if (small(list[i]) && list.length > 3) list = list.filter((_, k) => k !== i);
+  }
+  lowerSets(isCompound, 2);
+  return list.map((pe, orderIndex) => ({ ...pe, orderIndex }));
 }
 
 interface DayBlueprint {
@@ -221,7 +271,8 @@ function getBlueprints(daysPerWeek: number): DayBlueprint[] {
     kind: 'full',
     slots: [
       { pattern: 'hinge', isCompound: true, sets: 3, repMin: 8, repMax: 10, rir: 2 },
-      { pattern: 'vertical_push', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 2 },
+      // Not an overhead press: with two or three days the chest would have its turn only once a week
+      { pattern: 'horizontal_push', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 2 },
       { pattern: 'horizontal_pull', isCompound: true, sets: 3, repMin: 8, repMax: 12, rir: 1 },
       { pattern: 'isolation_leg', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Oberschenkel vorn' },
       { pattern: 'isolation_arm', isCompound: false, sets: 3, repMin: 10, repMax: 12, rir: 1, muscle: 'Bizeps' },
@@ -429,6 +480,7 @@ export function buildGuidedPlan(input: PlanWizardInput): GeneratedPlanResult {
       const ex = exercisesById.get(pe.exerciseId);
       return ex ? { ...pe, warmupSets: planWarmups(ex, pe.initialWeightKg ?? 0, idx === 0) } : pe;
     });
+    const fitting = fitToTime(optimized, input.minutes, (pe) => Boolean(exercisesById.get(pe.exerciseId)?.isCompound));
 
     return {
       id: createId(),
@@ -437,7 +489,7 @@ export function buildGuidedPlan(input: PlanWizardInput): GeneratedPlanResult {
       orderIndex: dayIdx,
       defaultWeekday: weekday,
       shortLabel: derivePlanDayShortLabel({ name: bp.name }),
-      exercises: optimized,
+      exercises: fitting,
       updatedAt: ts,
       isDeleted: false,
     };

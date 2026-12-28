@@ -1,0 +1,191 @@
+import 'fake-indexeddb/auto';
+import * as fc from 'fast-check';
+import Dexie from 'dexie';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  commitFitNotesImport,
+  describeBackup,
+  exportDatabaseAsJson,
+  exportSetLogsAsCsv,
+  parseFitNotesCsv,
+  restoreDatabaseFromJson,
+} from '../../engine/fitnotesImport';
+import '../../engine/__tests__/arbitraries';
+import type { SetLog, WorkoutSession } from '../../types/domain';
+import { db } from '../database';
+import { seedDatabaseIfEmpty } from '../seed';
+
+/** Nothing gets lost: into a file and back, from a damaged file, from the very first version. */
+
+const RUNS = { numRuns: Math.min(40, Number(process.env.CASES ?? 40)) };
+const TABLES = ['exercises', 'gymProfiles', 'plans', 'planDays', 'workoutSessions', 'setLogs', 'settings'] as const;
+const everything = async () =>
+  Object.fromEntries(
+    await Promise.all(TABLES.map(async (t) => [t, (await db.table(t).toArray()).sort((a, b) => a.id.localeCompare(b.id))]))
+  );
+/** The time of the backup itself is noted in the file, everything else has to be the same */
+const withoutStamp = (all: Record<string, { lastBackupAt?: string }[]>) => ({
+  ...all,
+  settings: all.settings.map((s) => ({ ...s, lastBackupAt: undefined })),
+});
+
+const text = fc.string({ unit: 'grapheme', maxLength: 30 });
+const history = fc.array(
+  fc.record({
+    session: fc.record({
+      id: fc.uuid(), dateUtc: fc.date({ min: new Date(2020, 0), max: new Date(2030, 0), noInvalidDate: true }).map((d) => d.toISOString()),
+      type: fc.constantFrom('gym' as const, 'external_load' as const), planDayName: text, isDeload: fc.boolean(),
+      updatedAt: fc.constant(''), isDeleted: fc.boolean(), completedAt: fc.option(fc.constant('2026-01-01T10:00:00.000Z'), { nil: undefined }),
+    }),
+    sets: fc.array(
+      fc.record({
+        id: fc.uuid(), exerciseId: fc.constantFrom('ex-lat-pulldown', 'ex-leg-press'), setIndex: fc.nat(5),
+        setType: fc.constantFrom('work' as const, 'warmup' as const), weightKg: fc.nat(800).map((n) => n / 4), reps: fc.nat(30),
+        rir: fc.option(fc.nat(3), { nil: undefined }), e1rmEst: fc.nat(300), sessionNote: fc.option(text, { nil: undefined }),
+        updatedAt: fc.constant(''), isDeleted: fc.boolean(),
+      }),
+      { maxLength: 6 }
+    ),
+  }),
+  { maxLength: 8 }
+);
+const fill = async (list: { session: WorkoutSession; sets: Omit<SetLog, 'sessionId' | 'plannedExerciseId'>[] }[]) => {
+  await Promise.all(TABLES.map((t) => db.table(t).clear()));
+  await seedDatabaseIfEmpty();
+  await db.workoutSessions.bulkPut(list.map((x) => x.session));
+  await db.setLogs.bulkPut(
+    list.flatMap((x) => x.sets.map((s) => ({ ...s, sessionId: x.session.id, plannedExerciseId: s.exerciseId })))
+  );
+};
+
+describe('a backup', () => {
+  beforeEach(async () => {
+    await db.open();
+  });
+
+  it('brings back every workout, every set, every note, word for word', () =>
+    fc.assert(
+      fc.asyncProperty(history, async (list) => {
+        await fill(list);
+        const before = await everything();
+        const file = await exportDatabaseAsJson();
+        expect(describeBackup(file)?.workouts).toBe(
+          list.filter((x) => x.session.type === 'gym' && x.session.completedAt && !x.session.isDeleted).length
+        );
+        await fill([]);
+        await restoreDatabaseFromJson(file);
+        expect(withoutStamp(await everything())).toEqual(withoutStamp(before));
+      }),
+      RUNS
+    ));
+
+  it('that is damaged changes nothing', () =>
+    fc.assert(
+      fc.asyncProperty(history, fc.constantFrom(...TABLES), fc.nat(5), async (list, table, kind) => {
+        await fill(list);
+        const file = await exportDatabaseAsJson();
+        const before = await everything();
+        const broken = [
+          () => file.slice(0, Math.floor(file.length / 2)),
+          () => JSON.stringify({ ...JSON.parse(file), [table === 'gymProfiles' ? 'plans' : table]: undefined }),
+          () => JSON.stringify({ ...JSON.parse(file), settings: [] }),
+          () => 'null',
+          () => '',
+          () => JSON.stringify({ ...JSON.parse(file), workoutSessions: 'x' }),
+        ][kind]();
+        await expect(restoreDatabaseFromJson(broken)).rejects.toThrow();
+        expect(await everything()).toEqual(before);
+      }),
+      RUNS
+    ));
+
+  it('with a row that cannot be stored changes nothing either', async () => {
+    await fill([]);
+    const before = await everything();
+    const file = JSON.parse(await exportDatabaseAsJson());
+    file.setLogs = [{ weightKg: 60 }]; // no id
+    await expect(restoreDatabaseFromJson(JSON.stringify(file))).rejects.toThrow();
+    expect(await everything()).toEqual(before);
+  });
+
+  it('starting the app again never changes the plan or the history', async () => {
+    await fill([]);
+    const before = await everything();
+    await seedDatabaseIfEmpty();
+    await seedDatabaseIfEmpty();
+    expect(await everything()).toEqual(before);
+  });
+});
+
+describe('the list as CSV', () => {
+  it('has one line for each set, whatever is written in the notes', () =>
+    fc.assert(
+      fc.asyncProperty(history, async (list) => {
+        await fill(list);
+        const sets = list.flatMap((x) => x.sets).filter((s) => !s.isDeleted).length;
+        // A line break inside quotes belongs to the note
+        const lines = (await exportSetLogsAsCsv()).replace(/"(?:[^"]|"")*"/g, 'x').split('\n');
+        expect(lines).toHaveLength(sets + 1);
+        for (const l of lines) expect(l.split(',')).toHaveLength(12);
+      }),
+      RUNS
+    ));
+});
+
+describe('taking over from FitNotes', () => {
+  const csv = [
+    'Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time,Comment',
+    '2026-01-05,Lat Pulldown,Back,60,kgs,10,,,,"schwer, aber gut"',
+    '2026-01-05,Lat Pulldown,Back,60,kgs,8,,,,',
+    '2026-01-07,Leg Press,Legs,220.5,lbs,12,,,,',
+    '2026-01-07,Leg Press,Legs,100,kgs,0,,,,',
+    'kaputt',
+  ].join('\n');
+
+  it('the same file twice counts once', async () => {
+    await fill([]);
+    const parsed = parseFitNotesCsv(csv, await db.exercises.toArray());
+    expect(parsed.rows).toHaveLength(3);
+    expect(parsed.skippedRows).toBe(2);
+    expect(parsed.rows[2].weightKg).toBe(100);
+    const mapping = Object.fromEntries(parsed.uniqueExerciseNames.map((n) => [n, parsed.autoMapping[n] ?? ('CREATE_CUSTOM' as const)]));
+    const commit = () => commitFitNotesImport({ rows: parsed.rows, mapping, confirmedWarmupRowIndices: new Set() });
+    expect(await commit()).toMatchObject({ sessionsCreated: 2, setsCreated: 3 });
+    const before = await everything();
+    expect(await commit()).toMatchObject({ sessionsCreated: 0, setsCreated: 0 });
+    expect(await everything()).toEqual(before);
+    expect((await db.setLogs.toArray()).some((l) => l.sessionNote === 'schwer, aber gut')).toBe(true);
+  });
+});
+
+describe('from the first version of the database', () => {
+  it('nothing is lost, only names become German', async () => {
+    db.close();
+    await Dexie.delete('kilo-strength-db');
+    const old = new Dexie('kilo-strength-db');
+    old.version(1).stores({
+      exercises: 'id, name, movementPattern, primaryMuscle, isExcluded, isDeleted, updatedAt',
+      gymProfiles: 'id, name, isDeleted, updatedAt',
+      plans: 'id, name, isActive, isDeleted, updatedAt',
+      planDays: 'id, planId, orderIndex, isDeleted, updatedAt',
+      workoutSessions: 'id, dateUtc, type, planDayId, completedAt, isDeleted, updatedAt',
+      setLogs: 'id, sessionId, exerciseId, plannedExerciseId, setType, isDeleted, updatedAt',
+      settings: 'id, updatedAt',
+    });
+    await old.table('exercises').bulkPut([
+      { id: 'ex-lat-pulldown', name: 'Lat Pulldown', primaryMuscle: 'Rücken (Lat)', secondaryMuscles: ['Bizeps'], isCustom: false },
+      { id: 'mine', name: 'Meine Übung', primaryMuscle: 'Quads', secondaryMuscles: ['Glutes'], isCustom: true },
+    ]);
+    await old.table('setLogs').bulkPut([{ id: 'l1', sessionId: 's1', exerciseId: 'mine', weightKg: 62.5, reps: 9 }]);
+    await old.table('workoutSessions').put({ id: 's1', dateUtc: '2025-05-05T10:00:00.000Z', type: 'gym' });
+    await old.table('settings').put({ id: 'default', pauseRanges: [{ id: 'p', reason: 'Deload' }] });
+    old.close();
+
+    await db.open();
+    expect(await db.setLogs.toArray()).toEqual([{ id: 'l1', sessionId: 's1', exerciseId: 'mine', weightKg: 62.5, reps: 9 }]);
+    expect(await db.workoutSessions.count()).toBe(1);
+    expect(await db.exercises.get('mine')).toMatchObject({ name: 'Meine Übung', primaryMuscle: 'Oberschenkel vorn', secondaryMuscles: ['Gesäß'] });
+    expect((await db.exercises.get('ex-lat-pulldown'))?.name).toBe('Latzug');
+    expect((await db.settings.get('default'))?.pauseRanges[0].reason).toBe('Entlastung');
+  });
+});

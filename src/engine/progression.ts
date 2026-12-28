@@ -165,10 +165,15 @@ export function getNextWeightDown(
     if (lowerSteps.length > 0) {
       return lowerSteps[lowerSteps.length - 1];
     }
-    return spec.weightStepsKg[0];
+    // Lighter than the lightest known plate already: stay, never „down“ to something heavier
+    return Math.min(currentWeightKg, spec.weightStepsKg[0]);
   }
 
-  const down = Math.max(spec.minWeightKg ?? 0, currentWeightKg - addedWeightStep(currentWeightKg, spec));
+  const step = addedWeightStep(currentWeightKg, spec);
+  // The limit can lie between two steps (68 kg, steps of 5): below it comes 65, not 63
+  const atLimit = spec.maxWeightKg !== undefined && step > 0 && Math.abs(currentWeightKg - spec.maxWeightKg) < 1e-6;
+  const below = atLimit ? (Math.ceil(currentWeightKg / step - 1e-6) - 1) * step : currentWeightKg - step;
+  const down = Math.max(spec.minWeightKg ?? 0, below);
   // Already below the empty bar (a lighter one was used): there is no next step we know of
   return Number(Math.min(currentWeightKg, down).toFixed(2));
 }
@@ -280,6 +285,9 @@ function lighterWeight(weightKg: number, spec: DeviceWeightSpec, share = 0.9): n
   return down >= weightKg * (share - 0.1) - 1e-6 ? down : weightKg;
 }
 
+/** One repetition more or less in reserve is worth about 3 % of the weight. */
+const SHARE_PER_REP = 0.03;
+
 /** So many repetitions short of the range and one step less is not enough. */
 const FAR_BELOW_REPS = 4;
 
@@ -289,7 +297,11 @@ const FAR_BELOW_REPS = 4;
  * formula as the estimated maximum.
  */
 function weightBelowRange(prev: SetLog, plan: PlanDayExercise, spec: DeviceWeightSpec): number {
-  const down = getNextWeightDown(prev.weightKg, spec);
+  let down = getNextWeightDown(prev.weightKg, spec);
+  // By reserve a set at the limit goes down by a share. Too few repetitions on top never cost less
+  if (plan.progressionMode === 'rir_auto' && prev.rir !== undefined && prev.rir < plan.targetRir) {
+    down = Math.min(down, snapToDeviceWeight(prev.weightKg * (1 + (prev.rir - plan.targetRir) * SHARE_PER_REP), spec));
+  }
   if (plan.repMin - prev.reps < FAR_BELOW_REPS) return down;
   const managed = prev.reps + (prev.rir ?? plan.targetRir);
   const needed = plan.repMin + plan.targetRir;
@@ -340,13 +352,16 @@ export function buildExerciseProgression(params: ProgressionParams): ExercisePro
 }
 
 /**
- * Steps entered for this gym are what there really is. A weight from elsewhere that does not exist
- * here goes down to the next one, and the text says so. Without own steps the usual ones are only a
- * guess: then a logged weight (an extra small plate on the stack) stays as it was.
+ * A weight from another gym (a dumbbell weighs the same there) or from the plan that this gym lacks
+ * goes down to the next one, and the text says so. What was lifted in this gym exists here, even
+ * off the usual steps (an extra small plate on the stack), and without steps entered for this gym
+ * nobody knows what is missing.
  */
-function fitToGym(plan: ExerciseProgressionPlan, { exercise, gymProfile }: ProgressionParams): ExerciseProgressionPlan {
+function fitToGym(plan: ExerciseProgressionPlan, params: ProgressionParams): ExerciseProgressionPlan {
+  const { exercise, gymProfile, elsewhere } = params;
   const own = gymProfile?.exerciseOverrides?.[exercise.id];
-  if (!own?.minIncrementKg && !own?.weightStepsKg?.length) return plan;
+  const liftedHere = params.lastSessionWorkLogs.length > 0 && !elsewhere;
+  if (liftedHere || (!own?.minIncrementKg && !own?.weightStepsKg?.length)) return plan;
   const spec = resolveDeviceWeightSpec(exercise, gymProfile);
   const reasons: SetReason[] = [];
   const missing = new Set<string>();
@@ -384,7 +399,9 @@ interface ProgressionParams {
   breakDays?: number;
   /** `initialWeightKg` was not planned for this exercise, it is only somewhere to begin */
   startIsGuess?: boolean;
-  /** The sets come from another gym (`isFromOtherGym`) */
+  /** The sets were done in another gym (`gymOfLogs`) */
+  elsewhere?: boolean;
+  /** … and on another machine, where the same number can be much heavier or lighter */
   otherGym?: boolean;
 }
 
@@ -441,7 +458,8 @@ function planCarefully(params: ProgressionParams, share: number, because: string
     const cap = Math.min(from[idx], spec.maxWeightKg ?? Infinity, share === 1 ? s.weightKg : Infinity);
     return {
       ...s,
-      weightKg: share === 1 ? cap : lighterWeight(cap, spec, share),
+      // It was too heavy already before the break: then the lighter of the two
+      weightKg: share === 1 ? cap : Math.min(lighterWeight(cap, spec, share), s.weightKg),
       // Repetitions of another weight say nothing about this one
       reps: share < 1 ? asLastTime : cap === prev.weightKg ? prev.reps : s.reps,
     };
@@ -840,28 +858,31 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
 
   const rirSet = (prev: SetLog, idx: number): SetTargetSuggestion => {
     if (prev.rir === undefined || prev.weightKg <= 0) return ddpSet(prev, idx);
+    // Below the range the repetitions decide: one step less, whatever was left in reserve
+    if (prev.reps < planExercise.repMin) return ddpSet(prev, idx);
     const byReserve = prev.rir - planExercise.targetRir;
     if (byReserve === 0) return ddpSet(prev, idx);
-    // Reserve alone is half the story: the next set may ask for more or fewer repetitions than the
-    // last one. More in reserve but below the range is not „too easy“, and less in reserve after
-    // more repetitions than asked for is not „too hard“.
-    const nextReps = Math.min(Math.max(prev.reps, planExercise.repMin), planExercise.repMax);
-    const byCapacity = prev.reps - nextReps + byReserve;
-    const rirDelta =
-      byReserve > 0 ? Math.max(0, Math.min(byReserve, byCapacity)) : Math.min(0, Math.max(byReserve, byCapacity));
+    // Less in reserve after more repetitions than asked for is not „too hard“: they count as reserve
+    const extraReps = Math.max(0, prev.reps - planExercise.repMax);
+    const rirDelta = byReserve > 0 ? byReserve : Math.min(0, byReserve + extraReps);
     if (rirDelta === 0) return ddpSet(prev, idx);
 
-    const snapped = snapToDeviceWeight(prev.weightKg * (1 + rirDelta * 0.03), spec);
+    const snapped = snapToDeviceWeight(prev.weightKg * (1 + rirDelta * SHARE_PER_REP), spec);
     const previousLabel = formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight);
 
     if (rirDelta > 0) {
       // Easier than planned: heavier, if the device allows a sensible step; else more reps
-      if (snapped > prev.weightKg + 1e-6 && !wouldExceedTwelvePercentJump(prev.weightKg, snapped)) {
+      const fullStep = getNextWeightUp(prev.weightKg, spec);
+      const earnedMore =
+        prev.reps >= planExercise.repMax &&
+        fullStep > snapped &&
+        !mustBridgeJump(prev.weightKg, fullStep, prev.reps, planExercise.repMax);
+      if (snapped > prev.weightKg + 1e-6 && !earnedMore && !wouldExceedTwelvePercentJump(prev.weightKg, snapped)) {
         shortReasons.push({ set: idx + 1, text: `${formatKgDe(snapped)} kg, weil letztes Mal noch ${prev.rir} Wiederholungen gegangen wären` });
         return {
           setIndex: idx + 1,
           weightKg: snapped,
-          reps: Math.min(Math.max(prev.reps, planExercise.repMin), planExercise.repMax),
+          reps: Math.min(prev.reps, planExercise.repMax),
           targetRir: planExercise.targetRir,
           previousLabel,
         };
@@ -877,7 +898,7 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
       return {
         setIndex: idx + 1,
         weightKg: lighter,
-        reps: Math.min(Math.max(prev.reps, planExercise.repMin), planExercise.repMax),
+        reps: Math.min(prev.reps, planExercise.repMax),
         targetRir: planExercise.targetRir,
         previousLabel,
       };
@@ -886,7 +907,7 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
     return {
       setIndex: idx + 1,
       weightKg: prev.weightKg,
-      reps: Math.min(Math.max(prev.reps, planExercise.repMin), planExercise.repMax),
+      reps: Math.min(prev.reps, planExercise.repMax),
       targetRir: planExercise.targetRir,
       previousLabel,
     };
