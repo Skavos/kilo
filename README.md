@@ -51,4 +51,5 @@ tests/ui/        Tests, die die fertige App bedienen
 | [docs/DESIGN.md](docs/DESIGN.md) | Gestaltung „Hantelscheibe“ und was wo steht |
 | [docs/TECHNIK.md](docs/TECHNIK.md) | Datenmodell, Steigerung, alle Schwellen |
 | [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md) | was entschieden, entfernt und verworfen wurde, Studien |
-| [docs/PLAN.md](docs/PLAN.md) | alle Ideen mit Stand, Grund und Fundstelle, Weg zur Veröffentlichung |
+| [docs/PLAN.md](docs/PLAN.md) | Prioritäten, offene Punkte und Weg zur Veröffentlichung |
+| [docs/UMSETZUNG.md](docs/UMSETZUNG.md) | Ablauf im Studio, Beispiele und konkrete Prüfungen je Priorität |

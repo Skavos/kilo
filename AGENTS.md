@@ -5,6 +5,10 @@ Persönliche PWA fürs Krafttraining (Android, GitHub Pages) für **einen** Nutz
 ## Leitidee
 **Im Studio nichts überlegen müssen.** Kilo weiß, was dran ist, schlägt beim nächsten Mal von selbst mehr Gewicht vor und zeigt, ob man stärker wird. Alles andere ist Nebensache.
 
+## Weiterarbeiten an Kilo
+Bei Produkt- und Umsetzungsaufträgen zuerst oben in [docs/PLAN.md](docs/PLAN.md) den nächsten offenen Punkt lesen. In [docs/UMSETZUNG.md](docs/UMSETZUNG.md) stehen Vorgehen, Beispiele und Abnahme je Punkt. Nur die passenden Abschnitte laden.
+Eigene bessere Ideen sind willkommen. Die Bedienung kritisch prüfen, bei fachlichen Zweifeln nachrecherchieren und bei echten Alternativen mit Empfehlung kurz fragen. Beispiele sind keine starren Entwürfe. Der Plan allein gibt weder Änderungen an der App noch eine Veröffentlichung frei.
+
 ## Zusammenarbeit (in allen Apps gleich)
 - **Vor jeder Änderung: lohnt sie sich?** Gilt auch, wenn der Nutzer sie selbst vorschlägt, und für eigene Vorschläge. „Never change a running system“: Was läuft, bleibt, wenn der Nutzen nicht klar größer ist.
   1. **Zweck:** Hilft sie dem, wofür die App da ist, oder schadet sie ihm?
@@ -14,7 +18,7 @@ Persönliche PWA fürs Krafttraining (Android, GitHub Pages) für **einen** Nutz
   Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, dann den Nutzer entscheiden lassen. Spricht nichts dagegen: einfach machen, ohne Rückfrage.
 - **Eigenes Urteil:** Nicht sofort zustimmen. Bei einem Einwand neu prüfen und begründen, auch wenn das Ergebnis „bleibt so“ heißt. „Entscheide du“ heißt: entscheiden und kurz begründen.
 - **Fertig ist eine App**, wenn man sie gern öffnet, alles gleich findet, ihr vertraut und nicht mehr über sie nachdenkt. Das dann auch sagen und nicht von selbst den nächsten Umbau vorschlagen.
-- **Belege vor Gefühl:** Studien und Messungen entscheiden, mit Quelle und ehrlicher Grenze. Vorher in `docs/ENTSCHEIDUNGEN.md` nachsehen: Verworfenes nicht wieder vorschlagen.
+- **Belege vor Gefühl:** Studien und Messungen entscheiden, mit Quelle und ehrlicher Grenze. Vorher in `docs/ENTSCHEIDUNGEN.md` nachsehen: Frühere Ablehnungen nur bei neuen Gründen oder geändertem Bedarf wieder öffnen.
 - **Nichts ungefragt entfernen:** Funktionen und gewohnte Abläufe erst nach Rückfrage streichen. Geht es um Logik oder Bedienung, bleibt das Aussehen.
 - **Verlass geht vor:** Daten gehen nie verloren, alte Sicherungen bleiben lesbar, alles läuft offline. Speicherformate nur erweitern.
 - **Firefox für Android:** Dort laufen die Apps, als Symbol auf dem Startbildschirm. Nichts darf nur in Chrome gehen. Wurde nur mit Chromium geprüft, das dazusagen.
@@ -39,7 +43,7 @@ Persönliche PWA fürs Krafttraining (Android, GitHub Pages) für **einen** Nutz
 - **„Heute“ bleibt leer genug:** Woche, Tag mit Scheibe, ein Startknopf, zwei Nebenwege. Der Startknopf steht immer an derselben Stelle, ein Hinweis steht darunter und schiebt ihn nie weg.
 - **Fortschritt mit wenig Text:** zuerst der Zeitverlauf, die Kraftlinien einen Tipp entfernt. Im Plan sind alle Tage zugeklappt.
 - **Mehr Gewicht muss man sehen:** „+10 kg“ am Satz und in der Übungsliste auf „Heute“. Mehr Wiederholungen bekommen keine Marke, das wäre fast immer so.
-- **Reserve ist freiwillig**, gut erreichbar und gehört immer zu genau einem Satz. Ohne Eintrag gilt der Zielwert, die Steigerung bleibt nie stehen.
+- **Reserve ist freiwillig**, gut erreichbar und gehört immer zu genau einem Satz. Ohne Eintrag darf die Rechnung den Zielwert annehmen. Die Reserve selbst bleibt unbekannt.
 - **Wenig Bewegung beim Abhaken:** Innerhalb einer Übung scrollt die Seite nur, wenn der nächste Satz sonst verdeckt wäre. Nach der letzten Wiederholung einer Übung steht die nächste immer an derselben Stelle.
 - **Ein beendetes Training kommt nie zurück, ein angefangenes ist nach dem Schließen wieder da** (`resumeWorkout`, eigene Datenbank `kilo-active-workout`).
 - **Die Reihenfolge läuft weiter** (`weekSchedule.ts`): Die Trainingstage kommen aus dem Plan, was darauf liegt, folgt dem, was wirklich trainiert wurde. Ausgelassenes fällt nicht still weg, es schiebt den Rest nach hinten. Ein Training an einem freien Tag bringt die Woche zurück auf den Plan. Nie zweimal dieselbe Körperhälfte an zwei Tagen hintereinander, außer der Plan oder der Nutzer will es. Einträge der zweiten Sportart verschieben sich dabei nie.
@@ -79,5 +83,6 @@ Training (nicht Einheit), Reserve (nicht RIR), geschätztes Maximum (nicht 1RM),
 - `README.md`: was Kilo kann, Aufbau, Befehle
 - `docs/DESIGN.md`: Aussehen, was wo steht und warum
 - `docs/TECHNIK.md`: Datenmodell, Steigerung, Auswertung, alle Schwellen
-- `docs/PLAN.md`: alle Ideen mit Stand, Grund und Fundstelle, Weg zur Veröffentlichung. **Neue Ideen hier eintragen.**
+- `docs/PLAN.md`: Prioritäten, Stand und Weg zur Veröffentlichung. **Neue Ideen hier eintragen.**
+- `docs/UMSETZUNG.md`: Abläufe, offene Fälle, Prüfkriterien und Spielraum für eigene Lösungen.
 - `docs/ENTSCHEIDUNGEN.md`: Entscheidungen, Entferntes, Studien. **Vor einer Änderung den Abschnitt zum Bereich lesen.**
