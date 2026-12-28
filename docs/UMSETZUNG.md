@@ -12,6 +12,10 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 - **Bei Unsicherheit über die Bedienung** dieselbe Aufgabe mit der bestehenden und einer eigenen, ruhigeren Variante auf kleinem Bildschirm prüfen. Den stärkeren Entwurf empfehlen und auch benennen, was die andere Variante besser kann. Vor größeren sichtbaren Änderungen Bilder nach [AGENTS.md](../AGENTS.md) zeigen. Wenn eine echte Präferenz, ein Eingriff in gewohnte Abläufe oder ein Datenrisiko bleibt, kurz mit konkreten Optionen fragen. Sichere Details selbst entscheiden.
 - **Übergeben** mit einem knappen Vermerk im Plan. Was ist erledigt, welcher Test belegt es, was ist am echten Gerät offen, was folgt? Keine vollständigen Testprotokolle oder privaten Daten einchecken.
 
+**Unabhängig prüfen.** Bei konkurrierenden Ideen je eine kleine Aufgabe mit dem heutigen Stand und dem Entwurf lösen. Vorab festlegen, woran die neue Variante scheitern würde. Beispiel „Ein Tipp weniger, aber eine Person übernimmt unbemerkt das Gewicht der falschen Maschine“ ist eine Verschlechterung. Bei einem Fehler möglichst zuerst einen Gegenversuch zur eigenen Erklärung machen. Besonders bei Berechnungen darf der Test die Implementierung nicht nacherzählen. Die Wünsche im Chat geben das Ziel vor. Ein Vorschlag von Claude oder aus dieser Datei kann sich als unnötig erweisen.
+
+**Frischer Blick.** Bei einer langen, aber schlüssigen Bearbeitung reicht ein Zwischenstand. Wenn zwei Korrekturen dasselbe Problem nicht lösen, frühere Annahmen der aktuellen Aufgabe widersprechen oder ein unabhängiger Blick auf eine riskante Änderung hilft, einen neuen Chat anbieten. Übergabe in höchstens fünf Zeilen mit Ziel und Grenzen, Zweig und Commit samt ungesicherten Änderungen, kleinstem Beispiel mit Soll und Ist, ausgeführten Prüfungen und nächstem offenen Punkt. Für eine unabhängige Prüfung zuerst den Fall beurteilen lassen, bevor die bevorzugte Lösung gezeigt wird. Neue Sitzung liest den aktuellen Stand. Keine Gesprächsprotokolle, Zugangsdaten oder privaten Angaben ins Repository. Hintergrund bei [Anthropic](https://code.claude.com/docs/en/best-practices).
+
 ## P0-1 Eingabe und Speicherung
 
 **Ziel** Auf dem großen Knopf steht genau der Satz, den Kilo dauerhaft speichert. Erst ein erfolgreicher Schreibvorgang darf als gespeichert bestätigt werden.
@@ -50,6 +54,10 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 
 **Befund am geprüften Stand** Der Startplan aus `seed.ts` enthält vier Tage mit 24, 21, 25 und 21 Arbeitssätzen. Das sind 91 Sätze und geschätzt 265 Minuten. Die früheren persönlichen Lasten sind entfernt. Der Umfang eignet sich noch nicht als allgemeiner Einstieg. Bestehende Installationen, eigene Pläne und erreichte Werte unangetastet lassen.
 
+**Herkunft der ersten Zahl.** Im mitgelieferten Viertageplan ergeben Brustpresse, enger Latzug und Schulterpresse ohne Verlauf jeweils 20 kg. In der Rechenlogik mit dem Stand `a4ee91f` nachgestellt. `planBuilder.ts` setzt `initialWeightKg` aus `startWeightKg`. `App.tsx` verwendet `startIsGuess` beim Hinzufügen oder Tauschen, im normalen Plan dagegen nicht. So kann dieselbe grobe Schätzung „aus deinem Plan“ heißen. Das ist keine persönliche Messung. Die Herkunft bis zur Anzeige verfolgen, auch nach einer Änderung der Gerätestufe. Gleicher Zahlenwert sagt nichts über seine Herkunft.
+
+**Abnahme zur Startlast** Dieselbe Übung bei identischen 20 kg mit vier Vorgeschichten prüfen. Vom Generator geschätzt, selbst im Plan eingetragen, am Gerät tatsächlich absolviert und aus alter Sicherung mit unbekannter Herkunft. Nur der dritte Fall zählt als frühere Leistung. Bei alten Daten neutral formulieren und keinen Verlauf erfinden. Wenn nötig das bestehende Datenmodell kompatibel erweitern. Der vorgeschlagene Wert muss sich mit einer Eingabe ersetzen lassen.
+
 **Konkreter Fehler** Übungsliste wie `useAppData` auf Deutsch alphabetisch sortieren. Im Assistenten zwei Tage, 45 Minuten, Freihantel wählen. In diesem Fall erschien „Klimmzug einarmig“ mit drei Sätzen zu 8 bis 12. In anderer Reihenfolge kann „Klimmzug zum Aufwärmen“ als Arbeit auftauchen. `isAssisted` erfasst beides nicht.
 
 **Soll** In `planBuilder.ts` und `swap.ts` zuerst Eignung prüfen, dann sortieren. Reine Aufwärmvarianten, gesperrte Übungen, unbekannte schwierige Varianten und fortgeschrittene Fertigkeiten nicht ungefragt einplanen. Manuelle Auswahl für Erfahrene erhalten. Eine Gerätepräferenz und eine harte Beschränkung unterscheiden. Keine passende Bewegung verfügbar? Eine andere bekannte Übung vorziehen oder die Lücke benennen. Keinen ungeeigneten Treffer erzwingen.
@@ -71,10 +79,33 @@ Ein beobachteter Satz, ein vorgeschlagener Satz und eine Schätzung sind verschi
 
 **Annahme für den Einstieg** Die meisten wollen einen Vorschlag, manche haben schon einen Plan. Beide Wege ohne Konto und offline zugänglich halten. Keine Tour, keine Frage nach Körperdaten oder Maximalgewicht. Wer schon trainiert, landet wie bisher direkt auf „Heute“.
 
-1. **Einmal einrichten.** „Plan vorschlagen“ oder „Eigener Plan“. Im Vorschlag Tage pro Woche, typische Zeit und verfügbare Geräte. Vorhandene Auswahl mit 45, 60 und 75 Minuten als Ausgangspunkt prüfen. Dann einen konkreten Tag mit geschätzter Dauer und Übungen zeigen. Tage, Sätze und Wiederholungen bleiben im Plan anpassbar. Niemand muss erstmal alle Stufen, Sitze und Gewichte kennen. Wer einen Plan mitbringt, kann mit einer Übung starten und später ergänzen.
-2. **Umfang erproben.** Für einen neuen Nutzer mit zwei bis drei Tagen einen überschaubaren Ganzkörperplan gegen den heutigen Einstieg testen. Beispiel für zwei Tage je 45 Minuten mit Maschinen siehe unten. Bekannte Bewegungen über mehrere Wochen behalten. Geräte mit wenig Einrichtungsaufwand und gut dosierbarer Last bevorzugen. Freie Gewichte nach Wunsch. Zeit, Erfahrung und Verträglichkeit gehen vor zusätzlichen Sätzen. Mehr Arbeit erst nach mehreren gut bewältigten Terminen und bei erkennbarem Bedarf anbieten.
-3. **Am Gerät.** Name, knappe Hilfe zur Einrichtung auf Wunsch, heutiges Ziel. Bei unbekannter Last „Leicht anfangen“ und einen freiwilligen Probesatz anbieten. Einen vorhandenen Wert direkt übernehmen lassen. Nach der ersten bestätigten Eingabe die tatsächliche Last verwenden. Gerätestufen vorschlagen, z. B. 5 kg, nur bei Bedarf direkt korrigieren. Auch unregelmäßige Stufen, kg je Hantel und Sitzhöhe berücksichtigen. Keine Zahl als gemessene Kraft verkaufen.
-4. **Beim zweiten Besuch.** Gleiches Gerät wiedererkennen. Vorherigen Satz und heutigen Auftrag klar unterscheiden. Die erste spürbare Erleichterung ist, dass Gewicht und Einstellung stimmen, bevor jemand etwas eintippt. Keine Einrichtung wiederholen. Wer sehen möchte, wie sich Kraft entwickelt, findet vergleichbare Leistungen im Verlauf. Eine Hochrechnung nur ausdrücklich als Schätzung und nur bei brauchbaren Daten zeigen.
+### Einstieg je nach Bedarf
+
+**Entwurf zum Ausprobieren.** Auf einer frischen Installation den ersten normalen Trainingstag zum Einstieg nutzen. Ein vorhandenes Training hat Vorrang. Ein wiederhergestellter oder eigener Plan überspringt die Einrichtung. In `seed.ts` gibt es schon beim ersten Start einen aktiven Plan und Einstellungen. Weder „Plan vorhanden“ noch „noch kein Satz“ reicht zur Erkennung einer frischen Installation. Bei älteren Installationen im Zweifel den bisherigen Start belassen. Keine neue Startseite für Stammnutzer.
+
+| Moment | Textvorschlag | Wirkung der Antwort |
+| --- | --- | --- |
+| Erste Wahl | „Wie möchtest du starten?“ mit „Plan vorschlagen“ und „Ich habe einen Plan“ | Eigener Plan führt direkt zum Anlegen des heutigen Tages. Die Möglichkeit, eine Sicherung zu laden, bleibt dezent erreichbar. Wer sofort trainieren will, darf mit einer Übung beginnen. |
+| Nur beim Vorschlag, falls es den Plan wirklich ändert | „Wie vertraut bist du mit Krafttraining?“ mit „Ich fange an“, „Ich steige wieder ein“, „Ich trainiere regelmäßig“ | Neue erhalten wenige gut einstellbare Übungen mit direkter Hilfe. Beim Wiedereinstieg nach früherem Plan oder Sicherung schauen und die Last neu prüfen. Bei regelmäßigem Training die Einführung überspringen. Kein Rückschluss von Erfahrung auf Kilogramm. |
+| Rahmen | „Wie oft passt es in deine Woche?“ und „Wie viel Zeit hast du meistens?“ | Tage und Dauer auf einer Ansicht wählen. Die bestehenden 45, 60 und 75 Minuten nutzen. Bei Unsicherheit 2 Tage und 45 Minuten als editierbaren Entwurf testen. „Maschinen und Kabel“ als sichtbare, änderbare Präferenz. Fehlende Geräte oder harte Ausschlüsse respektieren. |
+| Vorschau | „Dein erstes Training“ mit tatsächlicher Übungszahl, geschätzter Dauer und erster Übung | Einen Tag aufklappen, restliche Woche auf Wunsch anzeigen. Dauer nicht als garantiertes Maximum bezeichnen. „Plan nutzen“ speichert. „Training starten“ startet die Uhr erst am Gerät. Zurück erhält die Auswahl. |
+
+**Eigener Plan.** Den aktuellen Tag zuerst eintragen lassen. Übung, Sätze und Wiederholungen genügen. Bereits bekannte Last freiwillig. Weitere Tage bei Bedarf ergänzen. Namen und Wochenschema nicht vor dem ersten Satz erzwingen. Falls jemand nur protokollieren will, dürfen Vorschläge keine festen Lasten oder Satzfolgen umschreiben. Eine fehlende Übung direkt am passenden Platz vorschlagen. Wer nur an einem Gerät Hilfe braucht, findet dort „Übung ansehen“, auch nach übersprungener Einführung. Kein zweiter Fragebogen.
+
+**Die kurze Gegenprobe.** Variante A fragt die Erfahrung ab. Variante B schlägt direkt einen einfachen Tag vor und bietet Hilfe am Gerät. Wenn beide Wege gleich gut passen, die Frage streichen. Prüfen, ob ein erfahrener Nutzer an einer unbekannten Maschine die Hilfe findet und ein Anfänger mit Trainerplan sofort seinen eigenen Plan verwenden kann. Das sind zwei voneinander unabhängige Bedürfnisse.
+
+**Anschluss an den Bestand.** `PlanWizardModal.tsx` bietet schon Tage, Minuten, Geräte und Vorschau. Die erste Einrichtung kann denselben Planer mit weniger Feldern nutzen. `PlansView.handleSaveGeneratedPlan` aktiviert den Plan und setzt das Wochenziel. Vorher darf eine abgebrochene Vorschau keines von beiden ändern. Beim Übernehmen beide Auswirkungen kenntlich machen und doppelte Anlage durch zwei schnelle Tipps verhindern.
+
+### Die erste Übung
+
+- **Vor dem Satz** Bei einer unbekannten Maschine beispielsweise „Wähle ein leichtes Gewicht. Du kannst es gleich ändern.“ Bekannte Last direkt eingeben. Wenn ein maschinenbezogener Vorschlag plausibel ist, ihn als „Startwert zum Ausprobieren“ kennzeichnen. Eine schlechte Schätzung lieber weglassen. Gewichtsschritt am Gerät vorschlagen und bei Bedarf ändern lassen. Auch unregelmäßige Stufen, Last je Hantel und Sitzhöhe berücksichtigen.
+- **Beim Eintragen** Ein Probesatz bleibt ein Probesatz. Ein wirklich als Arbeit ausgeführter Satz kann direkt als erster Arbeitssatz erfasst werden. Keine doppelte Eingabe und kein Pflichtfeld zur Reserve. Zusatzhilfe nur auf Wunsch, etwa „Viel zu leicht?“ mit einer passenden nächsten Gerätestufe zur Auswahl. Die Entscheidung bleibt beim Trainierenden.
+- **Nach dem Speichern** Einmal kurz erklären, wie das nächste Training entsteht. Beispiel „25 kg und 10 Wiederholungen gespeichert. Damit planen wir das nächste Mal.“ Nur bei erfolgreich gespeicherter, vergleichbarer Arbeit. Korrektur oder Rücknahme aktualisiert die Grundlage. Im weiteren Training reicht der Haken.
+- **Bei der Rückkehr** Erst die echte Leistung, dann die Änderung. Beispiel „Zuletzt 25 kg mit 10. Heute versuchst du 11.“ Nur wenn die gewählte Regel das ergibt. Sitz und Gerätestufen wiederverwenden. Sind keine früheren Arbeitssätze da, erneut bei der Lastfindung einsteigen. Im Verlauf nur vergleichbare Leistungen hervorheben und eine Hochrechnung der Maximalkraft als Schätzung benennen. Keine vermeintlich persönliche Steigerung allein nach Zeitablauf.
+
+### Umfang und Übungsauswahl
+
+Für einen neuen Nutzer mit zwei bis drei Tagen einen überschaubaren Ganzkörperplan gegen den heutigen Einstieg testen. Beispiel für zwei Tage je 45 Minuten mit Maschinen siehe unten. Bekannte Bewegungen über mehrere Wochen behalten. Geräte mit wenig Einrichtungsaufwand und gut dosierbarer Last bevorzugen. Freie Gewichte nach Wunsch. Zeit, Erfahrung und Verträglichkeit gehen vor zusätzlichen Sätzen. Mehr Arbeit erst nach mehreren gut bewältigten Terminen und bei erkennbarem Bedarf anbieten.
 
 | Beispiel | Tag A | Tag B |
 | --- | --- | --- |
@@ -145,6 +176,14 @@ Eine gute Variante besteht den Blicktest zwischen zwei Sätzen. Was mache ich ge
 - **Hick und vertraute Muster.** Der normale Fall braucht einen Tipp. Erst beim Bearbeiten öffnen sich weitere Möglichkeiten. Keine parallelen Wege für dieselbe Aktion. Zugeklappte Details dürfen geplante oder eingetragene Werte nicht verschleiern.
 - **Rückmeldung.** Druck sofort sichtbar, Haken nach erfolgreichem Speichern. Kurze Bewegung verdeutlicht, wohin eine Übung wandert. Einstellung für reduzierte Bewegung beachten. Keine Animation blockiert die Eingabe. Scheibe und einzelner abschaltbarer Abschlussklang bleiben der besondere Moment.
 
+### Nach einer Unterbrechung
+
+**Blicktest.** Handy nach einem Gespräch wieder entsperren. Die Person soll ohne Scrollen zeigen können, welche Übung läuft, ob der letzte Satz gezählt hat und was als Nächstes dran ist. Den aktuellen Satz an der vertrauten Stelle halten. Beispiel während der Pause „Satz 1 gespeichert“ am Haken der ersten Zeile und „Danach Satz 2 von 3“ mit Gewicht und Wiederholungen am nächsten Satz. Wo Haken und Zeilennummern reichen, Text sparen. Aktuelle Last nicht allein durch Farbe kennzeichnen.
+
+**Fehlbedienung vermeiden.** Nach Satz 1 darf ein zweiter schneller Tipp an derselben Stelle weder Satz 2 abschließen noch die Pause abbrechen. Beim Drücken sofort reagieren, endgültige Aktion beim Loslassen im Ziel. Herausziehen bricht ab. Ein Schließen der Tastatur darf keinen dahinterliegenden Knopf betätigen. Zum Ziehen der Reihenfolge immer eine antippbare Alternative behalten. Korrektur eines erledigten Satzes auch nach Verschwinden von „Rückgängig“ erreichbar halten.
+
+**Wiederaufnahme prüfen.** Bei 120 Sekunden Pause nach 40 Sekunden im Hintergrund sind noch ungefähr 80 Sekunden übrig. Bildschirm aus, App-Wechsel und echtes Neuladen getrennt prüfen. `useRestTimer.ts` hält den Endzeitpunkt im laufenden Prozess. Ein neu gestarteter Prozess braucht eine eigene Wiederaufnahme. Abgelaufene Pause nach langer Abwesenheit nicht nachträglich läuten lassen. Bei einer offenen Eingabe wie „62,“ den Entwurf erhalten, nie automatisch als vollständigen Satz abschließen.
+
 ### Besetztes Gerät
 
 „Jetzt machen“ holt eine Übung vor. „Später machen“ stellt sie zurück. „Tauschen“ nimmt für heute eine andere Übung. Dauerhafte Planänderungen separat und ausdrücklich. Teste, ob die Reihenfolge mit noch weniger sichtbaren Aktionen verständlich bleibt. Bei teilweise absolvierter Übung bleiben Sätze erreichbar und ihrem Original zugeordnet.
@@ -201,6 +240,14 @@ Jeweils die Aufgabe vorlesen, keine Schaltfläche nennen. Notieren, wo jemand z�
 - „Du musst die App kurz schließen. Mach weiter, beende das Training und zeig mir, was beim nächsten Mal dran ist.“
 - „Zurück im ersten Studio hast du heute nur eine halbe Stunde. Was würdest du tun?“
 
+### Kurzer Beobachtungstest im Studio
+
+Eine Person mit Trainerplan und eine ohne Plan starten lassen. Zwei weitere starten mit etwas Erfahrung, eine davon an einer unbekannten Maschine. Aufgaben beobachten, nicht gleichzeitig erklären. Erst nachher fragen „Woher kam das vorgeschlagene Gewicht?“ und „Was hat Kilo sich jetzt gemerkt?“ Prüfen, ob die Antworten mit dem Speicherstand übereinstimmen. Bei mehreren Varianten die Reihenfolge wechseln, für den echten ersten Eindruck verschiedene Personen einsetzen.
+
+- Einen verkehrten Vorschlag nur im Prototyp mit erfundenen Daten einbauen, ohne dass jemand hebt. Beispiel „Du bist heute an Maschine B“ und auf dem Bildschirm steht noch A. Wird das vor der Bestätigung bemerkt und ohne Hilfe korrigiert? Erst danach den Zweck erklären.
+- Nach dem ersten Satz für ein kurzes Gespräch unterbrechen. Bei der Rückkehr den nächsten Schritt und mögliche Doppeleingabe beobachten. Zusätzlich prüfen, ob eine falsche Wiederholungszahl nach Ende des kurzen Rückgängig-Hinweises korrigiert werden kann.
+- Je Aufgabe genügen vier Beobachtungen. Ohne Hilfe geschafft, falsche Übernahme, unnötige Neueingabe und Zeit bis zur richtigen Aktion. Zeit erst bei gleichem Erfolg vergleichen. Beim ersten Start nur Bedienzeit bis zur ersten sinnvollen Übung messen, nie die Zeit zum Heben minimieren. Kleine Pilotgruppen zeigen Probleme, aber keine belastbaren Marktquoten.
+
 ## Prüfstrategie
 
 **Klein anfangen.** Passenden bestehenden Test lesen, eine kaputte Erwartung mit möglichst wenigen Beispielen belegen, dann beheben. Bei gleicher Ursache mehrere Eingaben in einer Tabelle prüfen. Pro neuem Bedienrisiko möglichst einen realistischen Ablauf ergänzen. Keine zweite Sammlung beinahe gleicher Tests. Testfälle hier sind Aufträge, keine Aussage über bereits erfolgte Prüfungen.
@@ -212,6 +259,12 @@ Jeweils die Aufgabe vorlesen, keine Schaltfläche nennen. Notieren, wo jemand z�
 | Empfehlung und Rückmeldung | `progressionRules`, `progressionTable`, `progressRules`, `progressionRir` | Eine Vorschau verspricht eine andere Last, ein Fehlversuch verschwindet oder eine fehlende Reserve wird als echte Null gezählt. |
 | Plan, Austausch und Zeit | `planRules`, `weekRules`, `workoutModel` | Ungeeignete Variante, falsche Reihenfolge oder heutige Kürzung verändert den dauerhaften Plan. |
 | Bedienung und Ton | `tests/ui/workout.test.ts`, `screens.test.ts`, `audio.test.ts` und echtes Handy | Doppeltipp, Tastatur, Zurück, Neuladen oder ein alter Timer löst die falsche Aktion aus. |
+
+**Drei gezielte Ergänzungen bei der jeweiligen Änderung**
+
+1. **Einstieg als Zustandsfolge.** Leere Installation, Vorschlag, zurück, eigener Plan, Schließen und Öffnen. Keine doppelte Anlage. Eine alte Sicherung ohne Trainingsverlauf darf nicht als frische Installation behandelt werden. Zusätzlich mit einem laufenden Training prüfen.
+2. **Nur eine Eingabe variieren.** Zur gültigen A-Historie beliebig viele fremde Maschinensätze in B ergänzen. Für denselben Zeitpunkt, gleiche Unterbrechungsdauer und gleiche sonstige Faktoren bleibt die nächste Maschinenlast an A gleich. Ein zusätzlicher Aufwärmsatz verändert keine Arbeitsleistung. Als kleinen Tabellenfall in bestehende Tests aufnehmen.
+3. **Zwei Schreibvorgänge absichtlich vertauschen.** Satz speichern künstlich verzögern, dann den Satz korrigieren oder zurücknehmen. Das ältere Ergebnis zuletzt eintreffen lassen. Bei serialisiertem Schreiben die Reihenfolge prüfen. Erneut öffnen und echten Speicherstand, genau einen korrigierten Satz oder seine Löschung, Timer und Folgevorschlag vergleichen. Kontrollierte Uhr und auflösbare Promises statt fester Wartezeiten verwenden.
 
 Beispiel für die kurze Schleife bei Gewichten und Studios.
 

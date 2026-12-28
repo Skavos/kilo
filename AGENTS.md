@@ -9,6 +9,10 @@ Persönliche PWA fürs Krafttraining (Android, GitHub Pages) für **einen** Nutz
 Bei Produkt- und Umsetzungsaufträgen zuerst oben in [docs/PLAN.md](docs/PLAN.md) den nächsten offenen Punkt lesen. In [docs/UMSETZUNG.md](docs/UMSETZUNG.md) stehen Vorgehen, Beispiele und Abnahme je Punkt. Nur die passenden Abschnitte laden.
 Eigene bessere Ideen sind willkommen. Die Bedienung kritisch prüfen, bei fachlichen Zweifeln nachrecherchieren und bei echten Alternativen mit Empfehlung kurz fragen. Beispiele sind keine starren Entwürfe. Der Plan allein gibt weder Änderungen an der App noch eine Veröffentlichung frei.
 
+**Gegenprobe für Claude.** Bei folgenreichen Vorschlägen zuerst am aktuellen Stand prüfen, was für das Beibehalten spricht und welcher beobachtbare Fall die eigene Idee widerlegen würde. Nutzervorlieben, Messung und Vermutung auseinanderhalten. Bei Gewicht oder Speicherung das erwartete Ergebnis vor dem Fix unabhängig bestimmen. Keine Checkliste in jede Antwort kopieren.
+
+**Wenn die Arbeit festhängt.** Nach zwei erfolglosen Korrekturen desselben Problems oder bei widersprüchlichem Kontext kurz Bilanz ziehen, Ursache neu prüfen und bei Bedarf einen frischen Chat mit knapper Übergabe empfehlen. Nicht von selbst den Kontext löschen. [Vorgehen und Übergabe](docs/UMSETZUNG.md#vorgehen).
+
 ## Zusammenarbeit (in allen Apps gleich)
 - **Vor jeder Änderung: lohnt sie sich?** Gilt auch, wenn der Nutzer sie selbst vorschlägt, und für eigene Vorschläge. „Never change a running system“: Was läuft, bleibt, wenn der Nutzen nicht klar größer ist.
   1. **Zweck:** Hilft sie dem, wofür die App da ist, oder schadet sie ihm?

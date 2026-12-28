@@ -12,14 +12,14 @@ Bei einem Umsetzungsauftrag mit **P0-1** beginnen, solange dieser Punkt offen is
 
 - [ ] [P0-1 Eingabe und Speicherung](UMSETZUNG.md#p0-1-eingabe-und-speicherung) – angezeigter und gespeicherter Satz stimmen überein, auch bei leerem Feld, Vertipper, Doppeltipp und Speicherfehler.
 - [ ] [P0-2 Studio und Gerät](UMSETZUNG.md#p0-2-studio-und-gerät) – gleicher Verlauf bei der Rückkehr, Wechsel auch nach dem Aufwärmen sicher, neue Maschine erst kennenlernen.
-- [ ] [P0-3 Erster Plan](UMSETZUNG.md#p0-3-erster-plan) – Umfang für Neue prüfen, keine ungeeigneten Klimmzüge oder Aufwärmvarianten im Vorschlag oder Tausch.
+- [ ] [P0-3 Erster Plan](UMSETZUNG.md#p0-3-erster-plan) – Geschätzte Startlast kenntlich machen, Umfang prüfen, keine ungeeigneten Klimmzüge oder Aufwärmvarianten einplanen.
 - [ ] [P0-4 Vertrauen in die Steigerung](UMSETZUNG.md#p0-4-vertrauen-in-die-steigerung) – Fehlversuch, ausgelassenen Satz und fehlende Reserve unterscheiden. Nächsten Vorschlag am echten Folgetermin prüfen.
 
 ### P1 vor der ersten Testrunde mit anderen
 
-- [ ] [P1-1 Einstieg und zweiter Besuch](UMSETZUNG.md#p1-1-vom-ersten-start-bis-zum-zweiten-besuch) – wenige Entscheidungen, einfacher Startplan oder eigener Plan, erste Last verstehen.
+- [ ] [P1-1 Einstieg und zweiter Besuch](UMSETZUNG.md#p1-1-vom-ersten-start-bis-zum-zweiten-besuch) – [Einstieg je nach Bedarf](UMSETZUNG.md#einstieg-je-nach-bedarf), eigene Vorgaben erhalten und die erste Last am Gerät finden.
 - [ ] [P1-2 Am Gerät](UMSETZUNG.md#p1-2-am-gerät) – Aufwärmen, Stufen, einmaliges Übernehmen einer Korrektur, Steigerung und Rückkehr nach Pausen.
-- [ ] [P1-3 Bedienung unter Belastung](UMSETZUNG.md#p1-3-bedienung-unter-belastung) – wichtigste Information pro Moment, Übungswechsel, Reihenfolge und Rückgängig aus einer Hand.
+- [ ] [P1-3 Bedienung unter Belastung](UMSETZUNG.md#p1-3-bedienung-unter-belastung) – [Wiedereinstieg nach Unterbrechungen](UMSETZUNG.md#nach-einer-unterbrechung), Übungswechsel und Rückgängig aus einer Hand.
 - [ ] [P1-4 Zeit und Pausensignal](UMSETZUNG.md#p1-4-zeit-und-pausensignal) – nur heute kürzen, realistische Minuten, automatische Zeitmessung und Hörtest.
 
 ### P2 und P3 nach Bedarf
@@ -33,7 +33,7 @@ Bei einem Umsetzungsauftrag mit **P0-1** beginnen, solange dieser Punkt offen is
 
 | Schritt | Was Kilo tut | Was man selbst tut |
 | :--- | :--- | :--- |
-| Einrichten, einmal | Plan aus Tagen, Minuten und Geräten | drei Antworten |
+| Einrichten, einmal | passender Vorschlag oder eigener Plan | nur fehlende Angaben |
 | Vor dem Training | zeigt den nächsten Tag und die geschätzte Dauer | Start |
 | Aufwärmen | Gewichte wachsen mit dem Arbeitsgewicht mit | abhaken |
 | Satz | bekannte Gewichte und Wiederholungen sind ausgefüllt, mit Grund | heben, abhaken |
