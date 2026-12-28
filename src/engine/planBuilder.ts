@@ -8,6 +8,7 @@ import type {
   PlanDay,
   PlanDayExercise,
 } from '../types/domain';
+import { planWarmups, startWeightKg } from './startWeight';
 import { optimizeExerciseOrder } from './swap';
 import { derivePlanDayShortLabel, WEEKDAYS_MON_TO_SUN } from './weekSchedule';
 
@@ -121,14 +122,14 @@ function makeSlot(
     id: createId(),
     exerciseId: ex.id,
     orderIndex,
-    warmupSets: ex.isCompound ? [{ weightKg: ex.isBodyweight ? 0 : 40, reps: 6 }] : [],
+    warmupSets: [],
     targetSets: sets,
     repMin,
     repMax,
     targetRir,
     progressionMode: ex.isCompound ? 'dynamic_dp' : 'standard_dp',
     defaultRestSec: ex.defaultRestSec,
-    initialWeightKg: ex.isBodyweight ? 0 : ex.weightStepsKg?.[1] ?? (ex.isCompound ? 60 : 20),
+    initialWeightKg: startWeightKg(ex),
   };
 }
 
@@ -423,7 +424,11 @@ export function buildGuidedPlan(input: PlanWizardInput): GeneratedPlanResult {
       }
     });
 
-    const optimized = optimizeExerciseOrder(rawSlots, exercisesById);
+    // Warm-ups depend on the final order: the first exercise of the day gets the most
+    const optimized = optimizeExerciseOrder(rawSlots, exercisesById).map((pe, idx) => {
+      const ex = exercisesById.get(pe.exerciseId);
+      return ex ? { ...pe, warmupSets: planWarmups(ex, pe.initialWeightKg ?? 0, idx === 0) } : pe;
+    });
 
     return {
       id: createId(),

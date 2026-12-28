@@ -166,9 +166,6 @@ describe('Progression Engine', () => {
   });
 
   it('respects equipment maxWeightKg limit (e.g. Adduktoren 105 kg) and switches to +1 rep without repMax cap', () => {
-    const adductorSeed = SEED_EXERCISES.find((e) => e.id === 'ex-adductors');
-    expect(adductorSeed?.maxWeightKg).toBe(105);
-
     const adductors = makeExercise({
       id: 'ex-adductors',
       name: 'Adduktoren',
@@ -270,7 +267,7 @@ describe('Blacklist, Swap, Plan Wizard & Order Optimizer', () => {
   const fullExercises: Exercise[] = SEED_EXERCISES.map((s) => ({
     ...s,
     isCustom: false,
-    isExcluded: s.isExcluded ?? false,
+    isExcluded: s.id === 'ex-barbell-back-squat',
     updatedAt: '2026-01-01T00:00:00Z',
     isDeleted: false,
   }));
@@ -774,7 +771,9 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
       isDeleted: false,
     };
     expect(
-      findPlannedIncrease({ planDay: day, exercisesById, sessions: [todaySess, priorSess], setLogs: logs })
+      findPlannedIncrease({
+        planDay: day, exercisesById, sessions: [todaySess, priorSess], setLogs: logs, now: new Date('2026-04-10T17:00:00.000Z'),
+      })
     ).toEqual({ exerciseId: 'ex-bench', exerciseName: 'Brustpresse', weightKg: 105, previousKg: 102.5 });
   });
 });

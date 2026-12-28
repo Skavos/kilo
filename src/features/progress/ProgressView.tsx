@@ -3,7 +3,13 @@ import { ChevronDown } from 'lucide-react';
 import { VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { db, nowIso } from '../../db/database';
 import { tagStyle } from '../../design/tags';
-import { latestReferenceLogs, ownHistoryDayId } from '../../engine/lastSession';
+import {
+  dependsOnGym,
+  isFromOtherGym,
+  latestReferenceLogs,
+  ownHistoryDayId,
+  trainingBreakDays,
+} from '../../engine/lastSession';
 import { analyzeExerciseTrend } from '../../engine/plateau';
 import { buildExerciseProgression } from '../../engine/progression';
 import { MAP_RESERVE, buildStrengthMap } from '../../engine/strengthMap';
@@ -191,17 +197,21 @@ function Strength({
     );
     const planExercise = day?.exercises.find((pe) => pe.exerciseId === exercise.id && pe.targetSets > 0);
     if (!day || !planExercise) return undefined;
+    const lastLogs = latestReferenceLogs({
+      exerciseId: exercise.id,
+      setLogs,
+      sessionsById,
+      planDayId: ownHistoryDayId(exercise.id, day.id, planDays),
+      gymProfileId: dependsOnGym(exercise) ? gymProfile?.id : undefined,
+    });
     const first = buildExerciseProgression({
       exercise,
       planExercise,
-      lastSessionWorkLogs: latestReferenceLogs({
-        exerciseId: exercise.id,
-        setLogs,
-        sessionsById,
-        planDayId: ownHistoryDayId(exercise.id, day.id, planDays),
-      }),
+      lastSessionWorkLogs: lastLogs,
       gymProfile,
       isDeload: false,
+      breakDays: trainingBreakDays(lastLogs, sessionsById),
+      otherGym: isFromOtherGym(lastLogs, sessionsById, exercise, gymProfile?.id),
     }).sets[0];
     return first ? { day, set: first } : undefined;
   }, [exercise, trend, planDays, setLogs, sessionsById, gymProfile]);

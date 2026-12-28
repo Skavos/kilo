@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronUp, MoreHorizontal } from 'lucide-react';
 import { BarPlate } from '../../design/BarPlate';
 import { formatKgDe, resolveDeviceWeightSpec, stepWeightKg } from '../../engine/progression';
+import { nextTime, takenOverLine } from '../../engine/feedback';
 import { findSwapCandidates } from '../../engine/swap';
 import { nextOpenSet } from '../../engine/workoutDraft';
 import type {
@@ -16,7 +17,9 @@ interface ExerciseCardProps {
   draft: ActiveWorkoutExerciseDraft;
   exercise: Exercise;
   isCurrentExercise: boolean;
-  allExercises: Exercise[];
+  /** What it can be swapped for: everything that is not part of this workout yet */
+  swapPool: Exercise[];
+  isDeload: boolean;
   /** Reorder within this workout: "Jetzt machen" (later exercise) or "Später machen" (current one). */
   moveAction?: { label: string; warning?: string; onMove: () => void };
   /** The list of all open exercises, to put them in another order */
@@ -59,7 +62,8 @@ export function ExerciseCard({
   draft,
   exercise,
   isCurrentExercise,
-  allExercises,
+  swapPool,
+  isDeload,
   moveAction,
   onOpenOrder,
   gymProfile,
@@ -132,6 +136,7 @@ export function ExerciseCard({
   }, [openSetMenu]);
 
   if (allWorkDone && !reopened) {
+    const next = nextTime(draft, exercise, isDeload, gymProfile);
     return (
       <section aria-label={`${exercise.name}, erledigt`}>
         <button
@@ -153,9 +158,18 @@ export function ExerciseCard({
               />
             ))}
           </span>
-          <span className="flex-1 min-w-0 font-medium leading-snug">{exercise.name}</span>
-          <span className="text-[0.9375rem] tabular-nums text-ink-2 shrink-0">
-            {doneSummary(workSets, exercise.isBodyweight)}
+          <span className="flex-1 min-w-0 leading-snug">
+            <span className="flex items-baseline gap-3">
+              <span className="flex-1 min-w-0 font-medium">{exercise.name}</span>
+              <span className="text-[0.9375rem] tabular-nums text-ink-2 shrink-0">
+                {doneSummary(workSets, exercise.isBodyweight)}
+              </span>
+            </span>
+            {next && (
+              <span className={`mt-0.5 block text-[0.9375rem] tabular-nums ${next.heavier ? 'font-semibold' : 'text-ink-2'}`}>
+                {next.text}
+              </span>
+            )}
           </span>
         </button>
       </section>
@@ -166,7 +180,7 @@ export function ExerciseCard({
     menu === 'swap'
       ? findSwapCandidates({
           currentExercise: exercise,
-          allExercises,
+          allExercises: swapPool,
           gymProfile,
           historicalExerciseIds,
           lastPerformanceByExerciseId,
@@ -230,11 +244,14 @@ export function ExerciseCard({
     />
   );
 
-  // Why the weight is another one than last time stands right there, otherwise in the menu
-  const changed = workSets.some(
-    (s) => s.previousWeightKg !== undefined && Math.abs(s.targetWeightKg - s.previousWeightKg) > 1e-6
-  );
-  const showWhy = isCurrentExercise && changed && Boolean(draft.progressionExplanation);
+  // Where the numbers come from always stands at the exercise you are doing: taken over from last
+  // time in one quiet line, or the reason why it is another weight. The whole rule is in the menu.
+  const takenOver = takenOverLine(draft);
+  const showWhy =
+    isCurrentExercise &&
+    workSets.length > 0 &&
+    Boolean(draft.progressionExplanation) &&
+    (draft.hasReason || !takenOver);
 
   const action = 'w-full min-h-[52px] py-2 text-left font-medium leading-snug';
 
@@ -296,7 +313,7 @@ export function ExerciseCard({
               <div className="pb-3">
                 {swapCandidates.length === 0 ? (
                   <p className="text-[0.9375rem] text-ink-2">
-                    Für diese Bewegung gibt es in deinem Studio keine andere Übung.
+                    Für {exercise.primaryMuscle} gibt es in deinem Studio keine andere Übung.
                   </p>
                 ) : (
                   <ul className="border-l-[3px] border-steel max-h-[45vh] overflow-y-auto overscroll-contain">
@@ -426,6 +443,9 @@ export function ExerciseCard({
 
       {showWhy && (
         <p className="mx-4 mb-3 text-[0.9375rem] leading-snug">{draft.progressionExplanation}</p>
+      )}
+      {isCurrentExercise && takenOver && !showWhy && (
+        <p className="mx-4 mb-3 text-[0.9375rem] leading-snug text-ink-2">{takenOver}</p>
       )}
 
       {draft.gripWarning && menu !== 'swap' && (

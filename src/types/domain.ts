@@ -211,6 +211,7 @@ export interface ActiveWorkoutSetDraft {
   previousLabel: string;
   /** Weight of the same set last time, to show how much more it is today */
   previousWeightKg?: number;
+  previousReps?: number;
   rir?: number;
   sessionNote?: string;
   completed: boolean;
@@ -231,6 +232,8 @@ export interface ActiveWorkoutExerciseDraft {
   restSec: number;
   sets: ActiveWorkoutSetDraft[];
   progressionExplanation: string;
+  /** The explanation is the reason for today's numbers, not just the general rule */
+  hasReason?: boolean;
   gripWarning?: boolean;
   isAdHoc?: boolean;
 }

@@ -10,7 +10,14 @@ import {
   type WorkoutSession,
 } from '../types/domain';
 import { resolveEffectiveExternalEvents, toLocalDateKey } from './externalLoad';
-import { latestReferenceLogs, ownHistoryDayId } from './lastSession';
+import {
+  dependsOnGym,
+  isFromOtherGym,
+  isSameGym,
+  latestReferenceLogs,
+  ownHistoryDayId,
+  trainingBreakDays,
+} from './lastSession';
 import { calculateRirAdjustedE1rm, isNewBest } from './plateau';
 import { buildExerciseProgression, formatKgDe } from './progression';
 import { planDayRegion } from './recovery';
@@ -599,6 +606,7 @@ export function computeCompletedDayStats(params: {
       if (l.sessionId === session.id) return false;
       const s = sessionsById.get(l.sessionId);
       if (!s || s.isDeleted || s.type !== 'gym' || !s.completedAt) return false;
+      if (ex && dependsOnGym(ex) && !isSameGym(s, session.gymProfileId)) return false;
       return new Date(s.dateUtc).getTime() < sessionDateMs;
     });
 
@@ -679,8 +687,9 @@ export function findPlannedIncreases(params: {
   gymProfile?: GymProfile;
   /** All days of the plan: the same exercise can have its own range on another day */
   planDays?: PlanDay[];
+  now?: Date;
 }): PlannedIncrease[] {
-  const { planDay, exercisesById, sessions, setLogs, gymProfile, planDays } = params;
+  const { planDay, exercisesById, sessions, setLogs, gymProfile, planDays, now } = params;
   const sessionsById = new Map(sessions.map((s) => [s.id, s]));
 
   const increases: PlannedIncrease[] = [];
@@ -694,6 +703,7 @@ export function findPlannedIncreases(params: {
       setLogs,
       sessionsById,
       planDayId: ownHistoryDayId(ex.id, planDay.id, planDays ?? [planDay]),
+      gymProfileId: dependsOnGym(ex) ? gymProfile?.id : undefined,
     });
     if (lastLogs.length === 0) continue;
 
@@ -704,6 +714,8 @@ export function findPlannedIncreases(params: {
       lastSessionWorkLogs: lastLogs,
       gymProfile,
       isDeload: false,
+      breakDays: trainingBreakDays(lastLogs, sessionsById, now),
+      otherGym: isFromOtherGym(lastLogs, sessionsById, ex, gymProfile?.id),
     });
     const nextMaxWeight = Math.max(...plan.sets.map((s) => s.weightKg));
     if (nextMaxWeight > prevMaxWeight + 1e-6) {

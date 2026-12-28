@@ -1,4 +1,4 @@
-import type { PlanDay, SetLog, WorkoutSession } from '../types/domain';
+import type { Exercise, PlanDay, SetLog, WorkoutSession } from '../types/domain';
 
 /**
  * After a break this long, the light sessions are the new starting point. Before that, a
@@ -7,6 +7,51 @@ import type { PlanDay, SetLog, WorkoutSession } from '../types/domain';
 export const DELOAD_DETOUR_DAYS = 28;
 
 const DAY_MS = 86_400_000;
+
+/**
+ * 100 kg on one chest press can be 60 kg on another. Machines and cables therefore keep a history
+ * per gym. A barbell, a dumbbell or your own body weighs the same everywhere.
+ */
+export function dependsOnGym(exercise: Pick<Exercise, 'name' | 'isBodyweight'>): boolean {
+  return !exercise.isBodyweight && !/langhantel|kurzhantel|sz-stange|bulgarisch/i.test(exercise.name);
+}
+
+/** Numbers from this session can be compared with this gym. Without a gym (old, imported): with all. */
+export function isSameGym(session: WorkoutSession | undefined, gymProfileId: string | undefined): boolean {
+  return !session?.gymProfileId || !gymProfileId || session.gymProfileId === gymProfileId;
+}
+
+/** These sets were done in another gym. */
+export function isFromOtherGym(
+  lastLogs: readonly SetLog[],
+  sessionsById: Map<string, WorkoutSession>,
+  exercise: Pick<Exercise, 'name' | 'isBodyweight'>,
+  gymProfileId: string | undefined
+): boolean {
+  return lastLogs.length > 0 && dependsOnGym(exercise) && !isSameGym(sessionsById.get(lastLogs[0].sessionId), gymProfileId);
+}
+
+/**
+ * The longest time without any gym workout since these sets, in whole days. Not simply the age of
+ * the sets: someone who trains twice a week meets an exercise of a four day plan every two weeks
+ * and has had no break. It still counts in the second and third workout after coming back.
+ */
+export function trainingBreakDays(
+  lastLogs: readonly SetLog[],
+  sessionsById: Map<string, WorkoutSession>,
+  now: Date = new Date()
+): number {
+  const since = lastLogs[0] && sessionsById.get(lastLogs[0].sessionId)?.dateUtc;
+  if (!since) return 0;
+  const times = [now.getTime()];
+  for (const s of sessionsById.values()) {
+    if (!s.isDeleted && s.type === 'gym' && s.completedAt && s.dateUtc >= since) times.push(new Date(s.dateUtc).getTime());
+  }
+  times.sort((a, b) => a - b);
+  let longest = 0;
+  for (let i = 1; i < times.length; i++) longest = Math.max(longest, times[i] - times[i - 1]);
+  return Math.floor(longest / DAY_MS);
+}
 
 /**
  * The plan day whose own history counts for an exercise – only when the same exercise is planned
@@ -41,8 +86,15 @@ export function latestReferenceLogs(params: {
   excludeSessionId?: string;
   /** From `ownHistoryDayId`: prefer sessions of this plan day */
   planDayId?: string;
+  /** Only for exercises that depend on it (`dependsOnGym`): sets of this gym come first */
+  gymProfileId?: string;
 }): SetLog[] {
-  const { exerciseId, setLogs, sessionsById, excludeSessionId, planDayId } = params;
+  const { exerciseId, setLogs, sessionsById, excludeSessionId, planDayId, gymProfileId } = params;
+  if (gymProfileId) {
+    const here = setLogs.filter((l) => isSameGym(sessionsById.get(l.sessionId), gymProfileId));
+    const own = latestReferenceLogs({ ...params, setLogs: here, gymProfileId: undefined });
+    if (own.length > 0) return own;
+  }
   let normal: WorkoutSession | undefined;
   let sameDay: WorkoutSession | undefined;
   let deload: WorkoutSession | undefined;

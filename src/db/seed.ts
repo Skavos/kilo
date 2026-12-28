@@ -1,13 +1,10 @@
+import { buildGuidedPlan } from '../engine/planBuilder';
 import { db, nowIso } from './database';
 import type {
   AppSettings,
   Exercise,
   GymProfile,
   MovementPattern,
-  Plan,
-  PlanDay,
-  PlanDayExercise,
-  ProgressionMode,
   SfrTier,
   GripDemand,
 } from '../types/domain';
@@ -31,7 +28,6 @@ interface SeedExerciseSpec {
 }
 
 export const SEED_EXERCISES: SeedExerciseSpec[] = [
-  // Excluded seed exercise (Injury protection / Blacklist)
   {
     id: 'ex-barbell-back-squat',
     name: 'Kniebeuge (Langhantel)',
@@ -44,11 +40,8 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
     gripDemand: 'low',
     defaultRestSec: 180,
     minIncrementKg: 2.5,
-    isExcluded: true,
-    excludeReason: 'Verletzungshistorie – nicht vorschlagen',
   },
 
-  // Exercises from the default 4-Day OK/UK plan
   {
     id: 'ex-chest-press-machine',
     name: 'Brustpresse (Maschine)',
@@ -139,7 +132,6 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
     gripDemand: 'low',
     defaultRestSec: 60,
     minIncrementKg: 1.25,
-    weightStepsKg: [3.75, 6.25, 8.75, 11.25, 13.75, 16.25],
   },
   {
     id: 'ex-pallof-press',
@@ -153,7 +145,6 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
     gripDemand: 'low',
     defaultRestSec: 60,
     minIncrementKg: 2.5,
-    weightStepsKg: [8.75, 11.25, 13.75, 16.25, 18.75, 21.25],
   },
   {
     id: 'ex-crunch-machine',
@@ -218,8 +209,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
     sfrTier: 'high',
     gripDemand: 'low',
     defaultRestSec: 75,
-    minIncrementKg: 8,
-    weightStepsKg: [141, 157, 173, 189, 205],
+    minIncrementKg: 5,
   },
   {
     id: 'ex-leg-extension',
@@ -246,7 +236,6 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
     gripDemand: 'low',
     defaultRestSec: 60,
     minIncrementKg: 5,
-    maxWeightKg: 105,
   },
   {
     id: 'ex-abductors',
@@ -366,7 +355,6 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
     minIncrementKg: 1.25,
   },
 
-  // Extended German Gym Library (~52 total exercises for 1-Tap Swap & Plan Wizard)
   {
     id: 'ex-incline-chest-press-machine',
     name: 'Schrägbank-Brustpresse (Maschine)',
@@ -798,50 +786,11 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
 ];
 
-function pde(
-  id: string,
-  exerciseId: string,
-  orderIndex: number,
-  spec: {
-    warmupSets?: { weightKg: number; reps: number }[];
-    targetSets: number;
-    repMin: number;
-    repMax: number;
-    targetRir: number;
-    progressionMode: ProgressionMode;
-    initialWeightKg: number;
-    defaultRestSec: number;
-  }
-): PlanDayExercise {
-  return {
-    id,
-    exerciseId,
-    orderIndex,
-    warmupSets: spec.warmupSets ?? [],
-    targetSets: spec.targetSets,
-    repMin: spec.repMin,
-    repMax: spec.repMax,
-    targetRir: spec.targetRir,
-    progressionMode: spec.progressionMode,
-    initialWeightKg: spec.initialWeightKg,
-    defaultRestSec: spec.defaultRestSec,
-  };
-}
-
 export const DEFAULT_GYM_PROFILE_ID = 'gym-default';
-export const DEFAULT_PLAN_ID = 'plan-ok-uk-4d';
 
 export async function seedDatabaseIfEmpty(): Promise<void> {
   const existingSettings = await db.settings.get('default');
   if (existingSettings) {
-    // Non-destructive v1.2 seed enrichment: set Adduktoren default maxWeightKg if unset
-    const adductors = await db.exercises.get('ex-adductors');
-    if (adductors && !adductors.isCustom && adductors.maxWeightKg === undefined) {
-      await db.exercises.update('ex-adductors', {
-        maxWeightKg: 105,
-        updatedAt: nowIso(),
-      });
-    }
     // Non-destructive v1.3 cleanup: merge 0-set Pull Up (Aufwärmen) into One Arm Pullup warmupSets
     for (const dayId of ['day-ok-1', 'day-ok-2']) {
       const day = await db.planDays.get(dayId);
@@ -915,357 +864,19 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
 
   const defaultGymProfile: GymProfile = {
     id: DEFAULT_GYM_PROFILE_ID,
-    name: 'Stamm-Gym',
+    name: 'Mein Studio',
     exerciseOverrides: {},
     updatedAt: ts,
     isDeleted: false,
   };
 
-  const defaultPlan: Plan = {
-    id: DEFAULT_PLAN_ID,
-    name: 'OK / UK 4-Tage-Split',
-    isActive: true,
-    updatedAt: ts,
-    isDeleted: false,
-  };
-
-  const defaultPlanDays: PlanDay[] = [
-    {
-      id: 'day-ok-1',
-      planId: DEFAULT_PLAN_ID,
-      name: 'Oberkörper 1',
-      orderIndex: 0,
-      defaultWeekday: 1,
-      shortLabel: 'OK 1',
-      updatedAt: ts,
-      isDeleted: false,
-      exercises: [
-        pde('pde-ok1-1', 'ex-chest-press-machine', 0, {
-          warmupSets: [{ weightKg: 60, reps: 7 }, { weightKg: 100, reps: 8 }],
-          targetSets: 3,
-          repMin: 8,
-          repMax: 12,
-          targetRir: 2,
-          progressionMode: 'dynamic_dp',
-          initialWeightKg: 140,
-          defaultRestSec: 150,
-        }),
-        pde('pde-ok1-3', 'ex-one-arm-pullup', 1, {
-          warmupSets: [{ weightKg: 0, reps: 5 }],
-          targetSets: 3,
-          repMin: 4,
-          repMax: 6,
-          targetRir: 1,
-          progressionMode: 'dynamic_dp',
-          initialWeightKg: 0,
-          defaultRestSec: 180,
-        }),
-        pde('pde-ok1-4', 'ex-overhead-press', 2, {
-          targetSets: 3,
-          repMin: 8,
-          repMax: 12,
-          targetRir: 2,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 30,
-          defaultRestSec: 120,
-        }),
-        pde('pde-ok1-5', 'ex-lat-pulldown', 3, {
-          targetSets: 3,
-          repMin: 8,
-          repMax: 12,
-          targetRir: 1,
-          progressionMode: 'dynamic_dp',
-          initialWeightKg: 127,
-          defaultRestSec: 120,
-        }),
-        pde('pde-ok1-6', 'ex-db-hammer-curl', 4, {
-          targetSets: 3,
-          repMin: 8,
-          repMax: 12,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 24,
-          defaultRestSec: 75,
-        }),
-        pde('pde-ok1-7', 'ex-lateral-cable-raise', 5, {
-          targetSets: 2,
-          repMin: 10,
-          repMax: 15,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 8.75,
-          defaultRestSec: 60,
-        }),
-        pde('pde-ok1-8', 'ex-pallof-press', 6, {
-          targetSets: 3,
-          repMin: 8,
-          repMax: 12,
-          targetRir: 2,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 16.25,
-          defaultRestSec: 60,
-        }),
-        pde('pde-ok1-9', 'ex-crunch-machine', 7, {
-          targetSets: 3,
-          repMin: 15,
-          repMax: 20,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 127.5,
-          defaultRestSec: 60,
-        }),
-      ],
-    },
-    {
-      id: 'day-uk-1',
-      planId: DEFAULT_PLAN_ID,
-      name: 'Unterkörper 1',
-      orderIndex: 1,
-      defaultWeekday: 2,
-      shortLabel: 'UK 1',
-      updatedAt: ts,
-      isDeleted: false,
-      exercises: [
-        pde('pde-uk1-1', 'ex-romanian-deadlift', 0, {
-          warmupSets: [{ weightKg: 20, reps: 10 }, { weightKg: 60, reps: 8 }],
-          targetSets: 3,
-          repMin: 8,
-          repMax: 10,
-          targetRir: 2,
-          progressionMode: 'dynamic_dp',
-          initialWeightKg: 80,
-          defaultRestSec: 150,
-        }),
-        pde('pde-uk1-2', 'ex-leg-press', 1, {
-          warmupSets: [{ weightKg: 80, reps: 5 }, { weightKg: 160, reps: 10 }],
-          targetSets: 3,
-          repMin: 8,
-          repMax: 12,
-          targetRir: 2,
-          progressionMode: 'dynamic_dp',
-          initialWeightKg: 180,
-          defaultRestSec: 150,
-        }),
-        pde('pde-uk1-3', 'ex-seated-leg-curl', 2, {
-          targetSets: 3,
-          repMin: 10,
-          repMax: 12,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 105,
-          defaultRestSec: 75,
-        }),
-        pde('pde-uk1-4', 'ex-standing-calf-raise', 3, {
-          targetSets: 4,
-          repMin: 10,
-          repMax: 12,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 173,
-          defaultRestSec: 75,
-        }),
-        pde('pde-uk1-5', 'ex-leg-extension', 4, {
-          targetSets: 3,
-          repMin: 10,
-          repMax: 12,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 95,
-          defaultRestSec: 75,
-        }),
-        pde('pde-uk1-6', 'ex-adductors', 5, {
-          targetSets: 2,
-          repMin: 12,
-          repMax: 15,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 105,
-          defaultRestSec: 60,
-        }),
-        pde('pde-uk1-7', 'ex-abductors', 6, {
-          targetSets: 2,
-          repMin: 12,
-          repMax: 15,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 95,
-          defaultRestSec: 60,
-        }),
-        pde('pde-uk1-8', 'ex-crunch', 7, {
-          targetSets: 3,
-          repMin: 10,
-          repMax: 15,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 95,
-          defaultRestSec: 60,
-        }),
-      ],
-    },
-    {
-      id: 'day-uk-2',
-      planId: DEFAULT_PLAN_ID,
-      name: 'Unterkörper 2',
-      orderIndex: 2,
-      defaultWeekday: 5,
-      shortLabel: 'UK 2',
-      updatedAt: ts,
-      isDeleted: false,
-      exercises: [
-        pde('pde-uk2-1', 'ex-hip-thrust', 0, {
-          warmupSets: [{ weightKg: 40, reps: 8 }],
-          targetSets: 3,
-          repMin: 8,
-          repMax: 12,
-          targetRir: 2,
-          progressionMode: 'dynamic_dp',
-          initialWeightKg: 80,
-          defaultRestSec: 150,
-        }),
-        pde('pde-uk2-2', 'ex-leg-press', 1, {
-          warmupSets: [{ weightKg: 160, reps: 6 }],
-          targetSets: 3,
-          repMin: 8,
-          repMax: 12,
-          targetRir: 2,
-          progressionMode: 'dynamic_dp',
-          initialWeightKg: 200,
-          defaultRestSec: 150,
-        }),
-        pde('pde-uk2-3', 'ex-lying-leg-curl', 2, {
-          targetSets: 3,
-          repMin: 10,
-          repMax: 12,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 70,
-          defaultRestSec: 75,
-        }),
-        pde('pde-uk2-4', 'ex-leg-extension', 3, {
-          targetSets: 3,
-          repMin: 10,
-          repMax: 12,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 105,
-          defaultRestSec: 75,
-        }),
-        pde('pde-uk2-5', 'ex-standing-calf-raise', 4, {
-          targetSets: 4,
-          repMin: 10,
-          repMax: 12,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 189,
-          defaultRestSec: 75,
-        }),
-        pde('pde-uk2-6', 'ex-adductors', 5, {
-          targetSets: 2,
-          repMin: 12,
-          repMax: 15,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 105,
-          defaultRestSec: 60,
-        }),
-        pde('pde-uk2-7', 'ex-abductors', 6, {
-          targetSets: 2,
-          repMin: 12,
-          repMax: 15,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 95,
-          defaultRestSec: 60,
-        }),
-        pde('pde-uk2-8', 'ex-crunch', 7, {
-          targetSets: 3,
-          repMin: 10,
-          repMax: 15,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 95,
-          defaultRestSec: 60,
-        }),
-      ],
-    },
-    {
-      id: 'day-ok-2',
-      planId: DEFAULT_PLAN_ID,
-      name: 'Oberkörper 2',
-      orderIndex: 3,
-      defaultWeekday: 6,
-      shortLabel: 'OK 2',
-      updatedAt: ts,
-      isDeleted: false,
-      exercises: [
-        pde('pde-ok2-2', 'ex-one-arm-pullup', 0, {
-          warmupSets: [{ weightKg: 0, reps: 5 }],
-          targetSets: 3,
-          repMin: 4,
-          repMax: 6,
-          targetRir: 1,
-          progressionMode: 'dynamic_dp',
-          initialWeightKg: 0,
-          defaultRestSec: 180,
-        }),
-        pde('pde-ok2-3', 'ex-chest-press-machine', 1, {
-          warmupSets: [{ weightKg: 60, reps: 7 }, { weightKg: 100, reps: 5 }],
-          targetSets: 3,
-          repMin: 8,
-          repMax: 12,
-          targetRir: 2,
-          progressionMode: 'dynamic_dp',
-          initialWeightKg: 120,
-          defaultRestSec: 150,
-        }),
-        pde('pde-ok2-4', 'ex-seated-machine-fly', 2, {
-          targetSets: 3,
-          repMin: 10,
-          repMax: 12,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 70,
-          defaultRestSec: 75,
-        }),
-        pde('pde-ok2-5', 'ex-seated-cable-row', 3, {
-          targetSets: 3,
-          repMin: 10,
-          repMax: 12,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 100,
-          defaultRestSec: 120,
-        }),
-        pde('pde-ok2-6', 'ex-rope-pushdown', 4, {
-          targetSets: 3,
-          repMin: 10,
-          repMax: 12,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 40,
-          defaultRestSec: 75,
-        }),
-        pde('pde-ok2-7', 'ex-wide-pullup', 5, {
-          targetSets: 3,
-          repMin: 12,
-          repMax: 22,
-          targetRir: 1,
-          progressionMode: 'dynamic_dp',
-          initialWeightKg: 0,
-          defaultRestSec: 120,
-        }),
-        pde('pde-ok2-8', 'ex-single-arm-face-pull', 6, {
-          targetSets: 3,
-          repMin: 12,
-          repMax: 15,
-          targetRir: 1,
-          progressionMode: 'standard_dp',
-          initialWeightKg: 7.5,
-          defaultRestSec: 60,
-        }),
-      ],
-    },
-  ];
+  // A neutral plan to begin with, made by the same rules as „Neuer Plan“
+  const { plan: defaultPlan, days: defaultPlanDays } = buildGuidedPlan({
+    name: 'Mein Plan',
+    daysPerWeek: 4,
+    equipmentPreference: 'maschinen_kabel',
+    availableExercises: exercises,
+  });
 
   const defaultSettings: AppSettings = {
     id: 'default',
@@ -1274,17 +885,14 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
     externalLoadLabel: 'BJJ',
     weeklyExternalTarget: 2,
     defaultExternalIntensity: 'hard_sparring',
-    plannedExternalSchedule: [
-      { dayOfWeek: 4, timeLabel: '17:00–19:00' },
-      { dayOfWeek: 0, timeLabel: '12:00–14:00' },
-    ],
+    plannedExternalSchedule: [],
     pauseRanges: [],
     wakeLockEnabled: true,
     soundEnabled: true,
     hapticsEnabled: true,
     notificationsEnabled: false,
     activeGymProfileId: DEFAULT_GYM_PROFILE_ID,
-    activePlanId: DEFAULT_PLAN_ID,
+    activePlanId: defaultPlan.id,
     defaultWarmupRestSec: 45,
     defaultIsolationRestSec: 75,
     defaultCompoundRestSec: 150,

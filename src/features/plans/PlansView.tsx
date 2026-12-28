@@ -5,6 +5,7 @@ import { Sheet } from '../../components/Sheet';
 import { VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { createId, db, nowIso } from '../../db/database';
 import { tagStyle } from '../../design/tags';
+import { startWeightKg } from '../../engine/startWeight';
 import { computePlanVolumeCheck } from '../../engine/volume';
 import { WEEKDAYS_MON_TO_SUN } from '../../engine/weekSchedule';
 import {
@@ -267,7 +268,7 @@ export function PlansView({
       targetRir: ex.isCompound ? 2 : 1,
       progressionMode: ex.isCompound ? 'dynamic_dp' : 'standard_dp',
       defaultRestSec: ex.defaultRestSec,
-      initialWeightKg: ex.isBodyweight ? 0 : ex.weightStepsKg?.[0] ?? 20,
+      initialWeightKg: startWeightKg(ex),
     };
 
     await db.planDays.update(day.id, {

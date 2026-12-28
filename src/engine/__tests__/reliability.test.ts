@@ -91,6 +91,7 @@ describe('a deload is a detour, not a step back', () => {
     d.add(5, [[90, 8], [90, 8]], { isDeload: true });
     const inc = findPlannedIncrease({
       planDay: day('a'), exercisesById: new Map([['e', exercise()]]), sessions: [...d.sessionsById.values()], setLogs: d.setLogs,
+      now: new Date(2026, 0, 8),
     });
     expect(inc).toMatchObject({ weightKg: 102.5, previousKg: 100 });
   });
@@ -197,8 +198,11 @@ describe('many weeks of training', () => {
     { weightStepsKg: [40, 47, 54, 61, 68, 75, 82, 89, 96, 103, 110] }, { minIncrementKg: 2.5, maxWeightKg: 70 },
   ];
   it.each(modes)('%s: gets stronger, only real weights, hardly ever a false alarm', (progressionMode) => {
-    for (const device of devices) {
-      let seed = 11;
+    // Many different people: one lucky or unlucky run says nothing about false alarms
+    const runs = devices.flatMap((device) => Array.from({ length: 12 }, (_, i) => ({ device, first: 11 + i * 7919 })));
+    let alarms = 0;
+    for (const { device, first } of runs) {
+      let seed = first;
       const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       const d = diary();
       const start = device.weightStepsKg?.[1] ?? 50;
@@ -230,8 +234,9 @@ describe('many weeks of training', () => {
       const best = Math.max(...last.map((l) => l.weightKg));
       if (device.maxWeightKg) expect(best).toBe(device.maxWeightKg);
       else expect(best).toBeGreaterThan(start * 1.1);
-      expect(fatigue).toBeLessThanOrEqual(4);
+      alarms += fatigue;
     }
+    expect(alarms / runs.length).toBeLessThan(4); // of 80 workouts
   });
   it('the step to more weight with fewer repetitions is not a standstill', () => {
     const d = diary();

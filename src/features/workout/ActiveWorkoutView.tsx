@@ -106,8 +106,12 @@ export function ActiveWorkoutView({
     onToggleSetComplete(planDayExerciseId, setId);
   };
   const listRef = useRef<HTMLDivElement | null>(null);
-  /** Where everything stood on screen before the finished exercise folded */
+  /** Where everything stood on screen before an exercise folded, moved or was swapped */
   const foldFromRef = useRef<Map<Element, number> | null>(null);
+  // Another exercise is up: same short glide as after a finished one, not a scroll through the page
+  const glideFromHere = () => {
+    foldFromRef.current = readTops(listRef.current);
+  };
   const headerRef = useRef<HTMLElement | null>(null);
   const [headerHeight, setHeaderHeight] = useState<number>(68);
 
@@ -127,6 +131,8 @@ export function ActiveWorkoutView({
     return undefined;
   }, []);
 
+  // Already part of today: no use as a replacement
+  const inWorkout = new Set(workout.exercises.map((e) => e.exerciseId));
   const allWorkSets = workout.exercises.flatMap((ex) =>
     ex.sets.filter((s) => s.setType === 'work')
   );
@@ -398,6 +404,7 @@ export function ActiveWorkoutView({
             moveAction = {
               label: 'Später machen',
               onMove: () => {
+                glideFromHere();
                 onPullForward(nextOpenAfterCurrent.planDayExerciseId, current.planDayExerciseId);
                 setLastInteractedId(nextOpenAfterCurrent.planDayExerciseId);
               },
@@ -410,6 +417,7 @@ export function ActiveWorkoutView({
                 laterExercises: [{ planDayExerciseId: draft.planDayExerciseId, exercise: ex }],
               })[0]?.preFatigueWarning,
               onMove: () => {
+                glideFromHere();
                 onPullForward(draft.planDayExerciseId, current.planDayExerciseId);
                 setLastInteractedId(draft.planDayExerciseId);
               },
@@ -422,7 +430,8 @@ export function ActiveWorkoutView({
                 draft={draft}
                 exercise={ex}
                 isCurrentExercise={activeExerciseId === draft.planDayExerciseId}
-                allExercises={exercises}
+                swapPool={exercises.filter((e) => !inWorkout.has(e.id))}
+                isDeload={workout.isDeload}
                 moveAction={moveAction}
                 onOpenOrder={
                   openExercises.length > 1 && hasOpenWork(draft) ? () => setShowOrder(true) : undefined
@@ -437,7 +446,10 @@ export function ActiveWorkoutView({
                 onAddSet={onAddSet}
                 onRemoveSet={onRemoveSet}
                 onRemoveExercise={onRemoveWorkoutExercise}
-                onSwapExercise={onSwapExercise}
+                onSwapExercise={(planDayExerciseId, replacementExerciseId) => {
+                  glideFromHere();
+                  onSwapExercise(planDayExerciseId, replacementExerciseId);
+                }}
                 onSavePinnedNote={onSavePinnedNote}
               />
             </div>

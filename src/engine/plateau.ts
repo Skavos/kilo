@@ -1,4 +1,5 @@
 import type { Exercise, SetLog, WorkoutSession } from '../types/domain';
+import { dependsOnGym, isSameGym } from './lastSession';
 import { formatE1rmDe, formatKgDe } from './progression';
 import { isSecondaryMuscleGroup } from './volume';
 
@@ -287,7 +288,8 @@ export function generateSilverLinings(params: {
       const s = sessionsById.get(l.sessionId);
       // Compared with real workouts before this one: a deload is lighter on purpose
       return Boolean(
-        s && !s.isDeleted && s.type === 'gym' && !s.isDeload && s.completedAt && s.dateUtc < session.dateUtc
+        s && !s.isDeleted && s.type === 'gym' && !s.isDeload && s.completedAt && s.dateUtc < session.dateUtc &&
+          (!dependsOnGym(ex) || isSameGym(s, session.gymProfileId))
       );
     });
 

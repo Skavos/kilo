@@ -27,7 +27,8 @@ export interface PermanentSwapSuggestion {
 /**
  * 1-Tap Swap candidates:
  * - Never includes excluded (blacklisted) or deleted exercises
- * - Exact same movementPattern AND exact same isCompound type
+ * - Trains the same muscle: compounds with the same movement that work the main muscle, isolations
+ *   for that muscle. Is there no other isolation (leg extension), a compound for it (leg press)
  * - Respects active gymProfile availability override
  * - Prioritizes low gripDemand & high SFR after hard external load (e.g. BJJ sparring)
  */
@@ -48,15 +49,20 @@ export function findSwapCandidates(params: {
     preferLowGrip = false,
   } = params;
 
-  const candidates = allExercises.filter((ex) => {
+  const possible = allExercises.filter((ex) => {
     if (ex.isDeleted || ex.isExcluded) return false;
     if (ex.id === currentExercise.id) return false;
-    if (ex.movementPattern !== currentExercise.movementPattern) return false;
-    if (ex.isCompound !== currentExercise.isCompound) return false;
-    const override = gymProfile?.exerciseOverrides?.[ex.id];
-    if (override && override.available === false) return false;
-    return true;
+    return gymProfile?.exerciseOverrides?.[ex.id]?.available !== false;
   });
+  const muscle = currentExercise.primaryMuscle;
+  let candidates = possible.filter((ex) =>
+    currentExercise.isCompound
+      ? ex.isCompound &&
+        ex.movementPattern === currentExercise.movementPattern &&
+        (ex.primaryMuscle === muscle || ex.secondaryMuscles.includes(muscle))
+      : !ex.isCompound && ex.primaryMuscle === muscle
+  );
+  if (candidates.length === 0) candidates = possible.filter((ex) => ex.isCompound && ex.primaryMuscle === muscle);
 
   const score = (ex: Exercise): number => {
     let s = 0;

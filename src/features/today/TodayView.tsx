@@ -10,7 +10,7 @@ import {
   getRecentScheduledExternalBanner,
   toLocalDateKey,
 } from '../../engine/externalLoad';
-import { minutesLabel, weightGainLabel } from '../../engine/progression';
+import { LIGHTER_AFTER_DAYS, minutesLabel, weightGainLabel } from '../../engine/progression';
 import { deloadSetCount, isDeloadDay, startDeloadWeek, type DeloadWeek } from '../../engine/deload';
 import { evaluateRecoveryStatus, findSameRegionTrainedRecently } from '../../engine/recovery';
 import { RE_ENTRY_GAP_DAYS, daysSinceLastGym, formatGapDe } from '../../engine/volume';
@@ -216,7 +216,9 @@ export function TodayView({
         ? undefined
         : {
             title: `Letztes Training vor ${formatGapDe(backAfter)}`,
-            detail: 'Schön, dass du wieder da bist.',
+            detail: `Schön, dass du wieder da bist. ${
+              backAfter >= LIGHTER_AFTER_DAYS ? 'Kilo fängt mit etwas weniger Gewicht an.' : 'Heute steigt noch kein Gewicht.'
+            }`,
             action: { label: 'Leichter anfangen, mit Entlastung', run: () => setDeloadOnce(true) },
           }
       : nudge && {
