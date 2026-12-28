@@ -70,6 +70,9 @@ Nach Auffälligkeit, Aufwand, Erwartung und Wert (Wickens). Gleiches sieht gleic
 | Nächster Satz | jeder Satz | die einzige helle Zeile, die einzige mit Schrittknöpfen und dickem farbigem Kreis |
 | Reserve | ab und zu | Leiste unten, vom Abhaken bis zum nächsten Satz, auch nach dem allerletzten. Danach steht sie in der Zeile anstelle von „Vorher“ und lässt sich dort antippen. Die Zeile wird dabei nie höher. |
 | Mehr Gewicht als letztes Mal | ab und zu | „+10 kg“ fett unter „Vorher“, bis der Satz erledigt ist, und in der Übungsliste auf „Heute“. Fett statt farbig, weil Farbe den Tag meint. Mehr Wiederholungen bekommen keine Marke: Das ist fast jedes Mal so, und was immer da ist, fällt nicht mehr auf. |
+| Woher die Zahlen kommen | jede Übung | eine ruhige Zeile unter dem Namen: der Grund oder „Wie letztes Mal, eine Wiederholung mehr.“ |
+| Was beim nächsten Mal kommt | je Übung einmal | in der Zeile der fertigen Übung: „Nächstes Mal 70 kg“, heller, wenn es mehr Gewicht ist |
+| Studio, Gewichtsstufen | selten | Studio im Menü des Trainings, Stufen im Menü der Übung |
 | Pause ändern | selten | unterstrichener Text neben der Uhr |
 | Satz, Aufwärmsatz hinzufügen | ab und zu | nebeneinander unter den Sätzen, als unterstrichener Text |
 | Satz löschen | sehr selten | hinter der Satznummer |
@@ -79,12 +82,18 @@ Nach Auffälligkeit, Aufwand, Erwartung und Wert (Wickens). Gleiches sieht gleic
 - **Übung fertig:** Sie klappt zu und die nächste gleitet in 0,26 s an ihren Platz: direkt unter den Kopf, die fertige bleibt als Zeile darüber
   sichtbar. Zuklappen und Scrollen sind eine Bewegung. Gemessen wird erst nach dem Zuklappen (`src/design/focusScroll.ts`),
   sonst scrollt die Seite um die Höhe zu weit, die gerade verschwunden ist.
+- Ist für die fertige Übung kein ganzer Platz (kleine Handys), verschwindet sie ganz. Eine halbe Zeile sieht kaputt aus.
 - **Innerhalb einer Übung** bewegt sich die Seite nur, wenn der nächste Satz sonst verdeckt wäre.
 - **Unter dem Finger** antwortet alles sofort (`src/services/press.ts`): Knöpfe geben nach, Zeilen werden heller, der Haken
   beginnt sich von der Mitte zu füllen.
 - **Nach dem Training** fährt die Scheibe auf die Stange der Woche, schlägt an und prallt einmal leicht zurück. Der Klang
   (`src/services/plateSound.ts`) fällt genau auf den Anschlag, ein Test hält beides zusammen.
 - **Leeres Training:** Ist nichts abgehakt, heißt der Knopf am Ende „Training verwerfen“. Sonst zählte ein leeres Training in der Woche als erledigt.
+
+## Bewegung
+
+Bewegt wird nur, was gerade kommt oder geht, und nur einmal. Fenster gleiten in 0,22 s von unten herein, der Hintergrund wird in 0,16 s dunkel, „Rückgängig“ kommt in 0,18 s.
+Wer auf dem Handy weniger Bewegung eingestellt hat, sieht keine davon.
 
 ## Wörter
 

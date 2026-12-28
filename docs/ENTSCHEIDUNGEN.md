@@ -1,7 +1,7 @@
 # Entscheidungen
 
 Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Regeln stehen in [AGENTS.md](../AGENTS.md), Aussehen in [DESIGN.md](DESIGN.md), Rechenregeln in [TECHNIK.md](TECHNIK.md).
-„Nutzer“ heißt: ausdrücklich so gewünscht.
+„Nutzer“ heißt: ausdrücklich so gewünscht. Alle Ideen mit ihrem Stand, auch die offenen: [PLAN.md](PLAN.md).
 
 ## Was gilt
 
@@ -21,7 +21,20 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Nach einer Entlastung geht es beim letzten normalen Training weiter | Sonst wirft jede Entlastung zurück. |
 | Laufendes Training in IndexedDB | In `localStorage` kam ein beendetes Training nach schnellem Schließen zurück. |
 | Leeres Training heißt am Ende „Training verwerfen“ | Es zählte sonst als erledigt. |
-| Pausensignal als lauter Dreiklang statt Sinuston | Nutzer: war über Musik nicht zu hören. Gemessen rund 20 dB lauter. |
+| Pausensignal laut, aber klar: „tief, tief, hoch“, wie angeschlagener Stahl | Nutzer: Der erste Ton war über Musik nicht zu hören, der zweite (Rechteckwelle) war laut, klang aber schnarrend. Der jetzige ist gleich laut gemessen und hat nichts Scharfes in den Höhen. |
+| Dem Gewicht vertrauen: Grund an der Übung, danach „Nächstes Mal 70 kg“ | Nutzer: wusste nicht, ob Kilo etwas angepasst hat. Beide Sätze kommen aus derselben Rechnung wie der Vorschlag, ein Test prüft, dass das Versprochene beim nächsten Mal wirklich dasteht. |
+| Steigerung nicht gelb | Farbe sagt, welcher Tag es ist. Eine Warnfarbe am schwereren Gewicht könnte verunsichern: Was man von einem Gewicht erwartet, verändert, wie viel man davon hebt (alte, kleine Untersuchungen, siehe unten). Ruhige Worte mit Grund sind das Gegenteil davon. |
+| Nach einer Pause leichter, mit Ansage | Nutzer wollte eine Regel für Pausen. Vorher schlug Kilo nach Monaten Pause noch mehr Gewicht vor. Es zählt die Zeit ganz ohne Training, nicht das Alter der Übung: Wer selten kommt, macht keine Pause. |
+| Maschinen haben je Studio eigene Gewichte, Hanteln überall dieselben | Nutzer trainiert in mehreren Studios. 50 kg an zwei Maschinen sind nicht dasselbe. Ein Wechsel sah vorher aus wie Nachlassen oder ein Bestwert. |
+| „Neues Studio“ fragt nur nach dem Namen | Stufen und Limits kennt man erst am Gerät, dort lassen sie sich ändern. |
+| Tauschen nur gegen Übungen für denselben Muskel, mit „Rückgängig“ | Vorher reichte das gleiche Bewegungsmuster: Für einen Bizepscurl kam Trizeps. |
+| Aufwärmgewichte wachsen mit | Sie blieben sonst beim ersten Plan stehen, während das Arbeitsgewicht steigt. |
+| Vertipper melden sich mit „Rückgängig“, keine Rückfrage | 600 statt 60 zerstört den nächsten Vorschlag. Eine Rückfrage träfe auch alle, die es ernst meinen. |
+| Mitgelieferter Plan neutral, Startgewicht leicht, kein Krafttest | Persönliche Werte gehören nicht in eine App für andere. Kilo kann niemandes Kraft kennen und behauptet es nicht. Zu leicht kostet ein Training, zu schwer das Vertrauen. |
+| Plan-Assistent: Minuten wählen, jeder Muskel zweimal die Woche | Bei zwei und drei Tagen kam die Brust vorher nur einmal dran. Muss etwas weg, dann zuerst vierte Sätze, dann kleine Übungen. |
+| Klimmzüge mit Unterstützung steigern nur Wiederholungen | Mehr Kilo heißt dort mehr Hilfe. Im Plan-Assistenten kommen sie nicht vor. |
+| Fertige Übung ganz oder gar nicht zeigen | Auf kleinen Handys blieb oben eine halbe Textzeile stehen. |
+| Alle Bibliotheken in einer Datei, Bedien-Tests vor dem Veröffentlichen | Aufgeteilt brauchten sich zwei Dateien gegenseitig, die gebaute App blieb weiß. Alle Rechen-Tests und der Bau waren grün. Gefunden hat es nur ein Test, der die fertige App öffnet. |
 | Übungslisten alphabetisch, Übungsnamen deutsch | Suchen dauerte zu lange, Namen waren gemischt. |
 | Sicherung in die eigene Nextcloud über Klarheit, nur in eine Richtung | Nutzer: nichts von Hand sichern müssen. Kein Abgleich, damit nie ein alter Stand einen neuen überschreibt. |
 | Hinweis auf die Sicherung höchstens einmal im Monat, unter einem erledigten Training | Davor stört er. Mit Nextcloud entfällt er. |
@@ -57,7 +70,9 @@ Nicht wieder einbauen, außer der Nutzer will es. Alte Daten und Sicherungen ble
 - **Entlastung von selbst einschalten:** Der Nutzen ist nicht belegt (siehe unten), und nichts soll sich still ändern.
 - **Quote in Prozent über 28 Tage:** sagte dasselbe wie die Woche, nur schwerer zu verstehen, und sah nach einer Pause wochenlang schlecht aus.
 - **Tresor-App:** nicht mehr nötig, seit Klarheit alles sichert. Alte Tresor-Dateien lassen sich weiter laden.
-- **Als APK statt PWA** (Dezember 2026): Die App würde leer starten, Updates kämen nicht mehr von selbst, die Nextcloud-Sicherung über Klarheit ginge nicht mehr, und ab 2027 verlangt Android dafür registrierte Entwickler. Die Rechenlogik bliebe gleich.
+- **Jetzt schon als APK** (Dezember 2026): später ja, siehe [PLAN.md](PLAN.md). Updates löst Obtainium, für bis zu 20 Geräte gibt es ab 2027 ein kostenloses Entwicklerkonto. Dagegen spricht im Moment nur, dass jede Änderung zweimal geprüft werden müsste.
+- **Krafttest am Anfang:** Ein Versuch mit dem Höchstgewicht ist für Neue unnötig riskant. Die ersten Sätze zeigen dasselbe.
+- **Studio am Standort erkennen, „Such dir ein näheres Studio“, Handy sperren in Kilo, KI für Gewichte:** Gründe in [PLAN.md](PLAN.md).
 - **Strengere CSP nachrüsten:** vom Nutzer als zu viel Aufwand abgelehnt. Kilo lädt nichts von fremden Servern.
 - **Ein Ton bei jedem Satz:** rund zwanzigmal im Training, über die eigene Musik. Das nervt, und der Haken sagt es schon.
 
@@ -69,9 +84,17 @@ Nicht wieder einbauen, außer der Nutzer will es. Alte Daten und Sicherungen ble
 - **Kraft wächst anfangs schnell, dann langsamer** ([Latella u. a. 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7448836/)). „Gleich geblieben“ ist kein Fehler.
 - **Entlastung:** In [Coleman u. a. 2024](https://peerj.com/articles/16777) brachte sie keinen Vorteil. Deshalb sagt Kilo nur „kann beim Erholen helfen“.
 - **Kraftlinien sind Schätzungen:** Wie viele Wiederholungen bei welchem Gewicht gehen, schwankt je Mensch und Übung ([Nuzzo u. a. 2024](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10933212/)).
-- **Zurückkommen nach einer Pause** ist der schwerste Schritt (Milkman u. a. 2021). Deshalb steht „Zurück im Training“ auf dem Abschluss ganz oben.
+- **Zurückkommen nach einer Pause** ist der schwerste Schritt. Von 54 Programmen für 61.293 Mitglieder eines Studios wirkte am besten eine kleine Belohnung fürs Zurückkommen nach einem verpassten Training, danach hielten nur 8 % an ([Milkman u. a. 2021](https://www.hks.harvard.edu/publications/megastudies-improve-impact-applied-behavioural-science)). Deshalb steht „Zurück im Training“ auf dem Abschluss ganz oben. Einfach und immer gleich hilft beim Dranbleiben ([Kaushal und Rhodes 2015](https://pubmed.ncbi.nlm.nih.gov/25851609/)).
+- **Kraft nach einer Pause:** Etwa drei Wochen lang bleibt sie ungefähr erhalten, nach im Schnitt sieben Wochen fehlten 14,5 % ([McMaster u. a. 2013](https://pubmed.ncbi.nlm.nih.gov/23529287/), trainierte Sportler). 10 % und 20 % sind unsere vorsichtige Lesart davon, ebenso die 20 % in einem neuen Studio, zu denen es keine Studie gibt.
+- **Wenig Zeit:** mindestens vier Sätze je Muskel und Woche, vor allem große Übungen ([Iversen u. a. 2021](https://pubmed.ncbi.nlm.nih.gov/34125411/)). Jeder Muskel mindestens zweimal die Woche ([ACSM 2026](https://acsm.org/resistance-training-guidelines-update-2026/)).
+- **Aufwärmen:** Wie viel es für die Arbeitssätze bringt, ist umstritten ([Übersicht 2021](https://revistas.rcaap.pt/motricidade/article/view/21143), [Kniebeuge 2024](https://peerj.com/articles/17347): kein Unterschied, nur 14 Männer). Deshalb wenige Sätze und nur bei großen Übungen.
+- **Reserve bei Neuen:** Anfänger schätzen deutlich schlechter ([Steele u. a. 2017](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5712461/)). Deshalb steigt Kilo nach geschafften Wiederholungen, nicht nach der Reserve allein.
+- **Erwartung und Gewicht:** Wer glaubte, mehr zu heben als er tat, schaffte mehr (Wells u. a. 1993, nur aus zweiter Hand gelesen, [Überblick 2020](https://scholarworks.sfasu.edu/etds/293)). Schwacher Beleg.
+- **Handy im Training:** Soziale Medien vor dem Training kosteten in einer kleinen Untersuchung Wiederholungen ([Gantois u. a. 2021](https://pubmed.ncbi.nlm.nih.gov/34000894/)). Schwacher Beleg, und kein Grund, in Kilo etwas zu sperren.
+- **Wie man testet:** Tests mit Zufallsfällen fanden im Schnitt rund 50-mal so viele eingebaute Fehler wie ein gewöhnlicher Test ([OOPSLA 2025](https://doi.org/10.1145/3764068), 40 Projekte in Python). Zwei Bedingungen zusammen lösen rund 96 % der untersuchten Fehler aus ([NIST](https://csrc.nist.gov/projects/automated-combinatorial-testing-for-software/faqs)). Wie viel Code Tests berühren, sagt dagegen wenig darüber, wie gut sie sind ([Inozemtseva und Holmes 2014](https://cs.ubc.ca/~rtholmes/papers/icse_2014_inozemtseva.pdf)). Deshalb Zufall, Tabellen und absichtlich eingebaute Fehler statt einer Prozentzahl als Ziel.
 
 ## Geprüft und nicht geprüft
-- **Geprüft** mit erfundenen Daten (11 Wochen, 879 Sätze) in Chromium: Training von Anfang bis Ende, tauschen, verschieben, nachtragen, Plan ändern, Sicherung in eine leere App laden,
+- **Bei jedem Push** in Chromium und Firefox: ein Training von Anfang bis Ende und eine Woche später, schließen mittendrin, tauschen, umordnen, anderes und neues Studio, Vertipper, sechs Wochen Pause, nachtragen, jede Seite bei 320 px und 200 % Schrift, axe, wahllos tippen (Einzelheiten in [TECHNIK.md](TECHNIK.md), Abschnitt 4).
+- **Einmal geprüft** mit erfundenen Daten (11 Wochen, 879 Sätze) in Chromium: Training von Anfang bis Ende, tauschen, verschieben, nachtragen, Plan ändern, Sicherung in eine leere App laden,
   angefangenes Training aus der alten Version. Dazu 320, 360 und 384 px, 200 % Schrift, axe, offline, etwa zwei Jahre Daten bei vierfach gebremstem Prozessor.
-- **Nicht geprüft:** Vorlesen mit TalkBack am echten Gerät, andere Menschen als Testpersonen.
+- **Nicht geprüft:** Klang mit eigenen Ohren im Studio, Vorlesen mit TalkBack am echten Gerät, andere Menschen als Testpersonen.

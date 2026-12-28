@@ -6,9 +6,9 @@ Krafttraining planen und festhalten, ohne Konto, ohne Server, komplett offline. 
 ## Was Kilo kann
 
 - **Heute:** die Woche als Hantelstange, das nächste Training als Scheibe, ein Knopf zum Starten. Verschieben, nachtragen, leichter trainieren.
-- **Training:** Gewichte sind ausgefüllt und steigen nach Plan. Ein großer Knopf hakt den Satz ab und startet die Pause. Reserve eintragen ist freiwillig. Übungen lassen sich tauschen, vorziehen, später machen und in einer Liste umordnen.
+- **Training:** Gewichte sind ausgefüllt und steigen nach Plan. Ein großer Knopf hakt den Satz ab und startet die Pause. Reserve eintragen ist freiwillig. Bei jeder Übung steht, woher das Gewicht kommt und was beim nächsten Mal dran ist. Übungen lassen sich tauschen, vorziehen, später machen und in einer Liste umordnen, das Studio lässt sich wechseln.
 - **Fortschritt:** Zeitverlauf und Kraftlinien je Übung, Sätze pro Muskel, alle Wochen im Rückblick.
-- **Plan:** mehrere Pläne, Assistent für zwei bis sechs Tage, eigene Übungen.
+- **Plan:** mehrere Pläne, Assistent für zwei bis sechs Tage und 45 bis 75 Minuten, eigene Übungen.
 - **Einstellungen:** Wochenziel, zweite Sportart, Pausen und Töne, Studios, Sicherung, Übernahme aus FitNotes.
 
 **Sicherung:** als Datei in den Einstellungen, Sätze auch als CSV. Ist Klarheit im selben Browser mit der eigenen Nextcloud verbunden, sichert sich Kilo dort von selbst (Symbol oben auf „Heute“),
@@ -23,11 +23,12 @@ Die Adresse öffnen, dann in Chrome **App installieren** (Android) oder in Safar
 ```bash
 npm install
 npm run dev      # Entwicklung
-npm test         # Tests
+npm test         # Rechen-Tests
+npm run test:ui  # bedient die fertige App in Chromium und Firefox
 npm run build    # Typprüfung und fertige App in dist/
 ```
 
-Ein Push auf `main` veröffentlicht über `.github/workflows/deploy.yml` auf GitHub Pages.
+Ein Push auf `main` veröffentlicht über `.github/workflows/deploy.yml` auf GitHub Pages, wenn alle Tests grün sind.
 
 ```text
 src/
@@ -39,6 +40,7 @@ src/
 ├── components/  gemeinsame Bausteine
 ├── hooks/       Daten, Pausenuhr, Zurück-Geste
 └── types/       alle Datentypen
+tests/ui/        Tests, die die fertige App bedienen
 ```
 
 ## Dokumentation
@@ -49,3 +51,4 @@ src/
 | [docs/DESIGN.md](docs/DESIGN.md) | Gestaltung „Hantelscheibe“ und was wo steht |
 | [docs/TECHNIK.md](docs/TECHNIK.md) | Datenmodell, Steigerung, alle Schwellen |
 | [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md) | was entschieden, entfernt und verworfen wurde, Studien |
+| [docs/PLAN.md](docs/PLAN.md) | alle Ideen mit Stand, Grund und Fundstelle, Weg zur Veröffentlichung |

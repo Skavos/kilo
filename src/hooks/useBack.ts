@@ -39,7 +39,7 @@ export function useBack(active: boolean, onBack: () => void) {
     if (!active) return;
     const entry = { close: () => latest.current() };
     open.push(entry);
-    setTimeout(sync, 0);
+    sync(); // at once: a quick back gesture on a slow phone would otherwise leave the app
     return () => {
       open.splice(open.indexOf(entry), 1);
       setTimeout(sync, 0); // one sheet may follow the other: only the result counts

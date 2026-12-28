@@ -31,6 +31,8 @@ Eine Regel für Vorschlag, „steigt“-Anzeige und Fortschritt: das letzte abge
 - Eine **Entlastung ist ein Umweg**: Danach geht es beim letzten normalen Training weiter, außer das liegt mindestens 28 Tage zurück.
 - Kommt eine Übung an zwei Plantagen mit verschiedenen Wiederholungsbereichen vor, behält jeder Tag seine eigenen Gewichte.
 - Sätze mit 0 Wiederholungen zählen nicht.
+- **Studio** (`gymOfLogs`, `dependsOnGym`): Bei Maschinen und Kabeln zählt zuerst das letzte Mal in diesem Studio. Gibt es keins, das letzte Mal woanders, rund 20 % leichter (`OTHER_GYM_SHARE`). Hanteln, Stangen und Eigengewicht gelten überall. Alte Trainings ohne Studio passen zu jedem. Fortschritt vergleicht ebenso nur innerhalb eines Studios (`comparableLogs`).
+- **Pause** (`trainingBreakDays`): die längste Zeit ganz ohne Training seit diesen Sätzen, nicht das Alter der Übung. Ab 14 Tagen keine Steigerung, ab 28 Tagen 90 %, ab 84 Tagen 80 % des Gewichts, immer auf einer echten Stufe und mit Grund im Text (`planCarefully`).
 
 ### Steigerung (`progression.ts`)
 | Art | Regel | Vorgabe für |
@@ -44,6 +46,18 @@ Eine Regel für Vorschlag, „steigt“-Anzeige und Fortschritt: das letzte abge
 - **Großer Sprung:** Wäre die nächste Stufe mehr als 12 % schwerer, gibt es erst mehr Wiederholungen, bis zu 3 über der Obergrenze (`PIVOT_MAX_EXTRA_REPS`), dann den Sprung.
 - **Gerätelimit** (`maxWeightKg`): Darüber hinaus gibt es nur noch mehr Wiederholungen.
 - **Reines Eigengewicht:** nur Wiederholungen.
+- **Klimmzug unterstützt** (`isAssisted`): Mehr Kilo ist mehr Hilfe. Nur die Wiederholungen steigen, die Hilfe stellt man selbst ein.
+- **Stufen des Studios** (`fitToGym`): Gibt es ein Gewicht hier nicht, kommt die nächste leichtere Stufe, und der Text sagt es. Was in diesem Studio schon gehoben wurde, gilt als vorhanden, außer die Stufen wurden danach eingetragen (`changedAt`).
+- **Anderer Wiederholungsbereich:** Fehlen mindestens vier Wiederholungen bis zur unteren Grenze, wird das Gewicht aus dem gemachten Satz neu gerechnet (dieselbe Formel wie beim geschätzten Maximum) statt nur um eine Stufe gesenkt.
+- **Untergrenze:** nie unter der leeren Stange, nie auf 0 kg. Ein ausgelassener Satz bekommt nicht mehr Gewicht.
+
+### Startgewicht und Aufwärmen (`startWeight.ts`)
+- Ohne Verlauf ein leichtes Gewicht nach Art der Übung (`roughStart`), eine eigene Schätzung und keine Aussage über jemandes Kraft.
+- Aufwärmsätze behalten ihren Anteil am Arbeitsgewicht (`warmupsForToday`). Wäre einer so schwer wie der Arbeitssatz, entfällt er.
+
+### Was Kilo dazu sagt (`feedback.ts`)
+- `takenOverLine`: „Wie letztes Mal, eine Wiederholung mehr.“ Ist das Gewicht anders, steht dort der Grund aus der Steigerung.
+- `nextTime`: „Nächstes Mal 70 kg“ nach dem letzten Satz, mit derselben Funktion gerechnet wie der nächste Vorschlag. Nichts nach einer Entlastung, einem Tausch und bei Übungen nur für heute.
 - **Entlastung:** halbe Sätze (mindestens 1, höchstens 2), rund 10 % weniger Gewicht, Ziel-Reserve + 2. Wäre die nächste Stufe über 20 % leichter, bleibt das Gewicht, und der Text sagt es.
 
 ### Kraftverlauf (`plateau.ts`, `strengthMap.ts`)
@@ -66,7 +80,10 @@ Alles wird jedes Mal aus den Trainings gerechnet (`placeWeek`), gespeichert ist 
 - `movePlanDayForWeek` verschiebt oder tauscht nur für diese Woche und merkt sich die Anordnung (`weekScheduleOverrides.arrangement`). Einträge älterer Fassungen ohne dieses Feld gelten weiter.
 
 ### Tauschen und Reihenfolge (`swap.ts`, `workoutDraft.ts`)
-- Vorschläge zum Tauschen: gleiches Bewegungsmuster, gleiche Art, im Studio vorhanden, nicht gesperrt. Oben steht, was man schon trainiert hat. Nach hartem Sparring zuerst griffschonende Übungen.
+- Vorschläge zum Tauschen: Übungen für denselben Muskel, im Studio vorhanden, nicht gesperrt. Verbundübungen nur mit gleichem Bewegungsmuster, kleine Übungen für genau diesen Muskel, notfalls eine Verbundübung dafür. Oben steht, was man schon trainiert hat. Nach hartem Sparring zuerst griffschonende Übungen.
+- „Rückgängig“ nach einem Tausch (`undoSwapInDraft`) behält, was inzwischen abgehakt wurde.
+- Anderes Studio oder andere Stufen mitten im Training (`refreshOpenSets`): Neu gerechnet wird nur, was noch offen und nicht von Hand geändert ist. Angefangene Übungen bleiben.
+- Vertipper (`looksLikeTypo`): mindestens doppelt oder höchstens halb so schwer wie letztes Mal und 10 kg Unterschied, oder über 50 Wiederholungen. Gespeichert wird trotzdem, mit „Rückgängig“.
 - Dreimal in Folge gegen dieselbe Übung getauscht: Angebot, den Plan zu ändern.
 - „Jetzt machen“ sagt, wenn dadurch ein Muskel vorermüdet, der später gebraucht wird.
 - „Reihenfolge ändern“ (`reorderExercises`, `OrderSheet.tsx`) ordnet nur offene Übungen, fertige bleiben an ihrem Platz. Gespeichert wird bei jedem Loslassen. Ein Ziehen, das unterbrochen wird (Anruf, zweiter Finger, Zurück), ändert nichts.
@@ -78,8 +95,10 @@ Alles wird jedes Mal aus den Trainings gerechnet (`placeWeek`), gespeichert ist 
 - Höchstens ein Hinweis auf „Heute“, in dieser Reihenfolge: schwerer Beintag vor einem Termin, der heute noch kommt oder morgen ist. Drei harte Tage in Folge. Mindestens zwei nachlassende Übungen (mit Angebot: 7 Tage Entlastung).
 
 ### Plan-Assistent (`planBuilder.ts`)
-Zwei bis sechs Tage: Ganzkörper, Oberkörper und Unterkörper, dazu Drücken, Ziehen, Beine. Nie zwei gleiche Körperhälften direkt hintereinander, kein Beintag am Tag vor einem festen Termin,
+Zwei bis sechs Tage und höchstens 45, 60 oder 75 Minuten: Ganzkörper, Oberkörper und Unterkörper, dazu Drücken, Ziehen, Beine. Nie zwei gleiche Körperhälften direkt hintereinander, kein Beintag am Tag vor einem festen Termin,
 möglichst nicht am Termintag und nicht drei Tage in Folge.
+- Brust, Rücken, Oberschenkel vorn und Beinbeuger an mindestens zwei Tagen und mit mindestens vier Sätzen in der Woche, in jeder Kombination aus Tagen, Minuten und Geräten (Test).
+- Zu lang (`fitToTime`): erst fallen vierte Sätze weg, dann dritte Sätze kleiner Übungen, dann kleine Übungen, zuletzt dritte Sätze der großen. Die Dauer ist geschätzt (40 s je Satz, 90 s Wechsel, dazu die Pausen).
 
 ### Übernahme und Sicherung (`fitnotesImport.ts`)
 - FitNotes-CSV: Pfund werden umgerechnet, bekannte Namen erkannt, unbekannte zugeordnet, leichte erste Sätze (unter 75 % des Tageshöchsten) als Aufwärmen vorgeschlagen, doppelte Tage ausgelassen.
@@ -88,8 +107,25 @@ möglichst nicht am Termintag und nicht drei Tage in Folge.
 ## 3. Browser
 
 - **Offline:** Workbox speichert alles vorab, keine fremden Anfragen. Neue Versionen übernehmen sich von selbst (`autoUpdate`), das laufende Training bleibt erhalten.
-- **Pausensignal** (`audio.ts`): 3, 2, 1 als Ticks, dann zweimal drei kräftige Töne durch einen Kompressor, damit man es über Musik hört. Vorab auf der Audio-Uhr geplant, also auch pünktlich, wenn der Bildschirm gedimmt ist.
+- **Pausensignal** (`audio.ts`): 3, 2, 1 als Ticks, dann zweimal „tief, tief, hoch“ (1760 und 2637 Hz mit zwei Obertönen) durch einen Kompressor, damit man es über Musik hört. Gemessen in Chromium: −4,6 dB gegen −4,8 dB der Rechteckwelle davor, über 7 kHz 6 dB leiser. Vorab auf der Audio-Uhr geplant, also auch pünktlich, wenn der Bildschirm gedimmt ist.
 - **Klang am Ende des Trainings** (`plateSound.ts`): keine Aufnahme, sondern gerechnet aus den Schwingungen einer Scheibe aus Gusseisen (45 cm breit, 3 cm dick). `finishSoundEnabled` ist freiwillig, ohne Eintrag gilt `soundEnabled`.
 - **Mitteilung „Pause vorbei“** (`notifications.ts`): läuft über den Service Worker. `new Notification()` wirft in Chrome auf Android einen Fehler. Antippen öffnet Kilo (`public/notification-click.js`).
 - **Bildschirm an** (`wakeLock.ts`): während des Trainings, nach einem Wechsel der App neu angefordert.
 - **Zurück-Geste** (`useBack.ts`): schließt erst Fenster und Einstellungen, dann die App.
+
+## 4. Tests
+
+Gewicht und Verlauf müssen stimmen, deshalb vier Arten, die Verschiedenes finden.
+
+| Art | Was sie findet | Wo |
+| :--- | :--- | :--- |
+| Beispiele und Tabellen | Grenzen und jede Kombination der Bedingungen, mit erwartetem Ergebnis | `src/**/__tests__`, vor allem `progressionTable.test.ts`, `weights.test.ts` |
+| Zufallsfälle mit Regeln, die immer gelten | Fälle, an die niemand gedacht hat, zum Beispiel „nie ein Gewicht, das es im Studio nicht gibt“ | `progressionRules`, `historyRules`, `weekRules`, `planRules`, `workoutModel` (ein ganzes Training in beliebiger Reihenfolge) |
+| Absichtlich eingebaute Fehler | Stellen, an denen ein Fehler niemandem auffiele | `npm run test:mutation` |
+| Bedienen der fertigen App | ob das Bild zum Speicher passt, ob alles hinpasst, ob die App überhaupt startet | `tests/ui` |
+
+- `npm test`: alle Rechen-Tests, etwa eine halbe Minute. Zufallsfälle sind jedes Mal dieselben, damit ein Fehler wiederkommt.
+- `npm run test:deep`: dieselben Regeln mit 20.000 neuen Fällen. Nach Änderungen an der Steigerung einmal laufen lassen.
+- `npm run test:ui`: baut die App und bedient sie in Chromium und Firefox (360 × 640). Nur einer: `-- --project=chromium`. `anything.test.ts` tippt wahllos und vergleicht nach jedem Tipp Bild und Speicher.
+- `npm run test:mutation`: ändert die Rechenregeln an über tausend Stellen und prüft, ob ein Test es merkt. Dauert lange, nur nach größeren Änderungen. `ONLY=progressionTable,trust` beschränkt die Tests, die mitlaufen.
+- **Auf GitHub** (`.github/workflows/check.yml`) laufen Rechen- und Bedien-Tests bei jedem Push und vor jedem Veröffentlichen. Schlägt einer fehl, geht nichts online.

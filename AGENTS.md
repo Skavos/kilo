@@ -72,10 +72,12 @@ Training (nicht Einheit), Reserve (nicht RIR), geschätztes Maximum (nicht 1RM),
 
 ## Prüfen
 - Vor jedem Commit: `npm test`, `npm run build`.
-- Nach Änderungen am Training zusätzlich im Browser (Playwright, 360 × 640): Training von Anfang bis Ende, App mittendrin schließen und öffnen, tauschen, nachtragen, 200 % Schrift, axe.
+- Nach Änderungen an der Oberfläche oder am Training zusätzlich `npm run test:ui -- --project=chromium`. Firefox läuft nach dem Push auf GitHub, den Lauf abwarten.
+- Nach Änderungen an der Steigerung zusätzlich `npm run test:deep`, nach größeren `npm run test:mutation` (`docs/TECHNIK.md`, Abschnitt 4).
 
 ## Wo steht was
 - `README.md`: was Kilo kann, Aufbau, Befehle
 - `docs/DESIGN.md`: Aussehen, was wo steht und warum
 - `docs/TECHNIK.md`: Datenmodell, Steigerung, Auswertung, alle Schwellen
+- `docs/PLAN.md`: alle Ideen mit Stand, Grund und Fundstelle, Weg zur Veröffentlichung. **Neue Ideen hier eintragen.**
 - `docs/ENTSCHEIDUNGEN.md`: Entscheidungen, Entferntes, Studien. **Vor einer Änderung den Abschnitt zum Bereich lesen.**
