@@ -3,7 +3,8 @@ import type { Exercise, GymProfile, PlanDayExercise, ProgressionMode, SetLog } f
 
 /**
  * Building blocks for tests that invent their own cases. fast-check shrinks a failing one to the
- * simplest. Normally always the same cases, so a push never fails by chance. New ones every time and
+ * simplest. `fc.assert` returns a promise: always `await` or `return` it, or the test looks green.
+ * Normally always the same cases, so a push never fails by chance. New ones every time and
  * many more of them: `npm run test:deep`.
  */
 const { CASES, SEED } = process.env;
