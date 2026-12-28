@@ -217,6 +217,30 @@ test('six weeks away: lighter, and it says why', async ({ kilo }) => {
   await expect(kilo.page.locator('main').getByText(/Pause/).first()).toBeVisible();
 });
 
+for (const height of [640, 780]) {
+  test(`the next exercise comes up, the finished one is never cut in half (${height})`, async ({ kilo }) => {
+    const { page } = kilo;
+    await page.setViewportSize({ width: 360, height });
+    await kilo.open();
+    await kilo.start();
+    const [first, second] = await kilo.names();
+    const sets = (await kilo.rows()).filter((r) => r.exercise === first).length;
+    for (let i = 0; i < sets; i++) {
+      await kilo.big.click();
+      await expect.poll(async () => (await kilo.stored()).length).toBe(i + 1);
+      await page.waitForTimeout(750); // a double tap is ignored for so long
+    }
+    const at = async (text: string) => (await page.locator('main').getByText(text).first().boundingBox())!;
+    const header = (await page.locator('header').boundingBox())!;
+    const edge = header.y + header.height;
+    const line = await at('Nächstes Mal');
+    // Room for it: it says what comes next time. No room: gone completely
+    if (height > 700) expect(line.y).toBeGreaterThanOrEqual(edge);
+    else expect(line.y + line.height).toBeLessThanOrEqual(edge + 1);
+    expect((await at(second)).y).toBeGreaterThanOrEqual(edge);
+  });
+}
+
 test('added later for a day that was missed', async ({ kilo }) => {
   await kilo.open();
   await kilo.later(1); // Tuesday, Monday is still open

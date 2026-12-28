@@ -29,7 +29,11 @@ describe('deltaForExercise', () => {
     }
   });
   it('goes further only when the next set would hide behind the bar', () => {
-    const delta = deltaForExercise({ ...base, sectionTop: 175, rowTop: 520, rowBottom: 650 });
-    expect(delta).toBe(50);
+    const delta = (rowBottom: number) =>
+      deltaForExercise({ ...base, sectionTop: 175, rowTop: rowBottom - 130, rowBottom });
+    expect(delta(600)).toBe(0);
+    expect(delta(680)).toBe(80);
+    // The finished exercise above is either there or gone, never cut in half
+    expect(delta(610)).toBe(60);
   });
 });

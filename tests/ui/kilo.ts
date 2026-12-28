@@ -200,7 +200,10 @@ export const test = base.extend<{ kilo: Kilo }>({
   kilo: async ({ page }, use) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
-    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('console', (m) => {
+      // Firefox says this when a page is closed while it still waits for the browser: nobody is there any more
+      if (m.type() === 'error' && !m.text().includes('Navigated away from page')) errors.push(m.text());
+    });
     await use(new Kilo(page));
     expect(errors).toEqual([]);
   },

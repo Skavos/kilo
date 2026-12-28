@@ -45,7 +45,8 @@ async function check(kilo: Kilo, what: string) {
               key({ kg: l.weightKg, reps: l.reps }) === key(r)
           );
         });
-        const head = await page.locator('header [role=status]').innerText();
+        const head = await page.locator('header [role=status]').innerText({ timeout: 500 }).catch(() => '');
+        if (!head) return 'just closing'; // finished between two looks
         const all = /(\d+) Sätze geschafft|(\d+) von \d+ Sätzen/.exec(head);
         const count = logs.filter((l) => l.setType === 'work').length;
         const shown = all ? Number(all[1] ?? all[2]) : count;

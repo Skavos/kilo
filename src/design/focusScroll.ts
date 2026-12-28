@@ -19,6 +19,7 @@ export function deltaForSet(p: {
 /**
  * Next exercise: it always starts at the same place, right below the header with the finished
  * exercise still visible above it. Further only if its next set would hide behind the bottom bar.
+ * The finished one is then gone completely: half a line of text looks broken.
  */
 export function deltaForExercise(p: {
   sectionTop: number;
@@ -32,13 +33,11 @@ export function deltaForExercise(p: {
   bottomLimit: number;
 }): number {
   const aligned = p.sectionTop - p.headerBottom - p.peek;
-  return (
-    aligned +
-    deltaForSet({
-      rowTop: p.rowTop - aligned,
-      rowBottom: p.rowBottom - aligned,
-      topLimit: p.headerBottom + p.headHeight,
-      bottomLimit: p.bottomLimit,
-    })
-  );
+  const further = deltaForSet({
+    rowTop: p.rowTop - aligned,
+    rowBottom: p.rowBottom - aligned,
+    topLimit: p.headerBottom + p.headHeight,
+    bottomLimit: p.bottomLimit,
+  });
+  return aligned + (further > 0 ? Math.max(further, p.peek) : further);
 }
