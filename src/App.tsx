@@ -33,7 +33,7 @@ import type { DeloadWeek } from './engine/deload';
 import type { ShortDay } from './engine/dayLength';
 import { undoCarryOver, type CarryOver } from './engine/carryOver';
 import { dateFromKey, formatDayLabelDe, toLocalDateKey } from './engine/externalLoad';
-import { loadActiveWorkout, saveActiveWorkout } from './db/activeWorkoutRepo';
+import { DraftKeeper, type SavedWorkout } from './db/activeWorkoutRepo';
 import { setExternalForDate } from './db/externalLoadRepo';
 import { WriteQueue } from './db/writeQueue';
 import { evaluateRecoveryStatus } from './engine/recovery';
@@ -135,6 +135,8 @@ export default function App() {
   const [dayToFill, setDayToFill] = useState<string>();
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkoutState | null>(null);
   const [workoutLoaded, setWorkoutLoaded] = useState(false);
+  /** The phone does not let Kilo read. Nothing is written then: unknown is not the same as empty */
+  const [unreadable, setUnreadable] = useState(false);
   const [summary, setSummary] = useState<SummaryPayload | null>(null);
   // A running workout is left like any app: it is saved and open again on return.
   useBack(!activeWorkout && (Boolean(summary) || settingsOpen || activeTab !== 'today'), () => {
@@ -147,6 +149,7 @@ export default function App() {
   const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
   // Everything about the running workout is stored one after the other. If the phone refuses, it says so
   const [notStored, setNotStored] = useState(false);
+  const [draftNotStored, setDraftNotStored] = useState(false);
   const writes = useMemo(() => new WriteQueue(setNotStored), []);
   const undoTimerRef = useRef<number | null>(null);
 
@@ -154,7 +157,7 @@ export default function App() {
     document.title = APP_CONFIG.name;
     // All data lives on this device only: ask the browser not to clear it when space runs low
     void navigator.storage?.persist?.().catch(() => false);
-    void seedDatabaseIfEmpty().then(() => setSeeded(true));
+    void seedDatabaseIfEmpty().then(() => setSeeded(true), () => setUnreadable(true));
   }, []);
 
   const appData = useAppData();
@@ -173,22 +176,73 @@ export default function App() {
     notificationsEnabled: appData.settings?.notificationsEnabled ?? false,
   });
 
-  useEffect(() => {
-    void loadActiveWorkout()
-      .then((saved) => {
-        if (!saved) return;
-        setActiveWorkout(saved.workout);
-        if (saved.rest) resumeTimer(saved.rest);
+  /** Shows a stored workout: after opening the app, or because another window has gone on with it */
+  const adopt = useCallback(
+    (saved: SavedWorkout | null) => {
+      setActiveWorkout(saved?.workout ?? null);
+      if (saved) setSummary(null);
+      skipTimer();
+      if (saved?.rest) resumeTimer(saved.rest);
+    },
+    [resumeTimer, skipTimer]
+  );
+
+  // A window in the background waits until it is looked at: two of them would both ring
+  const lookAgain = useRef<() => void>(() => undefined);
+  const draft = useMemo(() => new DraftKeeper(setDraftNotStored, () => lookAgain.current()), []);
+  const looking = useRef<Promise<void> | undefined>(undefined);
+  lookAgain.current = () => {
+    if (!workoutLoaded || document.visibilityState === 'hidden' || looking.current) return;
+    looking.current = writes
+      .flush()
+      .then(async (stored) => {
+        const news = stored ? await draft.news() : undefined;
+        if (news === undefined) return;
+        dismissUndo(); // it would bring back a state that is over
+        adopt(news);
       })
       .catch(() => undefined)
-      .finally(() => setWorkoutLoaded(true));
-  }, [resumeTimer]);
+      .finally(() => {
+        looking.current = undefined;
+      });
+  };
+  useEffect(() => {
+    const look = () => lookAgain.current();
+    document.addEventListener('visibilitychange', look);
+    window.addEventListener('focus', look);
+    return () => {
+      document.removeEventListener('visibilitychange', look);
+      window.removeEventListener('focus', look);
+    };
+  }, []);
+
+  useEffect(() => {
+    let gone = false;
+    const open = async (waits: number[]): Promise<void> => {
+      try {
+        const saved = await draft.load();
+        if (gone) return;
+        adopt(saved);
+        setWorkoutLoaded(true);
+      } catch {
+        if (gone) return;
+        const [wait, ...rest] = waits;
+        if (wait === undefined) return setUnreadable(true);
+        await new Promise((r) => window.setTimeout(r, wait));
+        return open(rest);
+      }
+    };
+    void open([100, 400, 1000]);
+    return () => {
+      gone = true;
+    };
+  }, [draft, adopt]);
 
   // Every change of the running workout is saved at once, so closing the app never loses progress.
   // The rest as well: Android closes apps in the background while somebody looks at something else
   useEffect(() => {
-    if (workoutLoaded) void saveActiveWorkout(activeWorkout, runningRest).catch(() => undefined);
-  }, [activeWorkout, workoutLoaded, runningRest]);
+    if (workoutLoaded) void draft.save(activeWorkout, runningRest);
+  }, [draft, activeWorkout, workoutLoaded, runningRest]);
 
   useEffect(() => setBusy(!workoutLoaded || Boolean(activeWorkout || summary)), [workoutLoaded, activeWorkout, summary]);
 
@@ -455,7 +509,7 @@ export default function App() {
       exDraft: ActiveWorkoutExerciseDraft,
       setDraft: ActiveWorkoutSetDraft
     ) => {
-      const log = toSetLog(sessionId, exDraft, setDraft, setDraft.setLogId ?? createId(), nowIso());
+      const log = toSetLog(sessionId, exDraft, setDraft, setDraft.setLogId ?? setDraft.id, nowIso());
       void writes.add(() => db.setLogs.put(log));
     },
     [writes]
@@ -521,7 +575,8 @@ export default function App() {
 
       const exMeta = appData.exercisesById.get(exDraft.exerciseId);
       const willComplete = !setDraft.completed;
-      const logId = setDraft.setLogId ?? createId();
+      // The same set has the same place in the training data, whichever window it is ticked in
+      const logId = setDraft.setLogId ?? setDraft.id;
 
       if (willComplete) {
         if (appData.settings?.hapticsEnabled) vibrateSetConfirmed();
@@ -960,6 +1015,10 @@ export default function App() {
       closingRef.current = true;
       try {
         if (!(await writes.flush())) return false;
+        if (await draft.isOutdated()) {
+          lookAgain.current();
+          return false;
+        }
         await store();
         return true;
       } catch {
@@ -969,7 +1028,7 @@ export default function App() {
         closingRef.current = false;
       }
     },
-    [writes]
+    [writes, draft]
   );
 
   const handleFinishWorkout = useCallback(async () => {
@@ -995,7 +1054,7 @@ export default function App() {
     const completedLogs = activeWorkout.exercises.flatMap((exDraft) =>
       exDraft.sets
         .filter((s) => s.completed)
-        .map((s) => toSetLog(activeWorkout.sessionId, exDraft, s, s.setLogId ?? createId(), completedAt))
+        .map((s) => toSetLog(activeWorkout.sessionId, exDraft, s, s.setLogId ?? s.id, completedAt))
     );
 
     const finishedSession: WorkoutSession = {
@@ -1269,6 +1328,22 @@ export default function App() {
     [appData.settings, appData.activePlanDays, appData.sessions, appData.exercisesById, showUndo]
   );
 
+  if (unreadable) {
+    return (
+      <main className="min-h-dvh bg-ground text-ink flex flex-col justify-center gap-6 px-4 max-w-md mx-auto">
+        <h1 className="text-xl font-bold">Kilo kann gerade nicht auf deine Daten zugreifen.</h1>
+        <p className="text-ink-2">Es wurde nichts geändert.</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="btn-primary min-h-[60px] rounded-[3px] px-4 font-semibold"
+        >
+          Nochmal versuchen
+        </button>
+      </main>
+    );
+  }
+
   if (!seeded || !workoutLoaded || !appData.isReady || !appData.settings) {
     return (
       <div className="min-h-dvh bg-ground text-ink-2 flex items-center justify-center ">
@@ -1446,12 +1521,15 @@ export default function App() {
 
       <UndoBanner
         action={
-          notStored
+          notStored || draftNotStored
             ? {
                 id: 'not-stored',
                 message: 'Noch nicht gespeichert. Ist der Speicher vom Handy voll?',
                 label: 'Nochmal versuchen',
-                onUndo: () => void writes.flush(),
+                onUndo: () => {
+                  void writes.flush();
+                  void draft.flush();
+                },
               }
             : undoAction
         }

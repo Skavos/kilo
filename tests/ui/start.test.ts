@@ -71,6 +71,8 @@ test("a plan of one's own: written down, trained, and there again next time", as
   await page.waitForTimeout(500); // right after the last set it would be a double tap
   await kilo.button('Training abschließen').click();
   await kilo.button('Fertig').click();
+  // The step back that „Fertig“ takes in the browser history is over; a reload in the middle of it is aborted
+  await expect.poll(() => page.evaluate(() => (history.state as { kilo?: boolean } | null)?.kilo ?? false)).toBe(false);
 
   // The other day still waits for its exercises: it cannot be started empty
   await kilo.later(3);
