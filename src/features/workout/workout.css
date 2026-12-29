@@ -1,0 +1,534 @@
+/*
+ * The workout fills the screen and does not scroll as a page: what to lift in the middle, what to tap at the
+ * bottom. Everything is measured against the screen itself (container „wo“), so it also holds on a short phone
+ * and with very large type.
+ */
+@layer components {
+  .wo {
+    position: fixed;
+    inset: 0;
+    max-width: 480px;
+    margin-inline: auto;
+    container: wo / size;
+    overflow: hidden;
+    background: var(--color-ground);
+  }
+  .wo-v {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    font-size: min(1rem, 7cqw);
+    line-height: 1.35;
+  }
+  .wo-v > * {
+    position: relative;
+    z-index: 1;
+  }
+  .wo-main {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+    padding: 0.3em 16px 0;
+    display: flex;
+    flex-direction: column;
+    scrollbar-width: none;
+  }
+  .wo-foot {
+    flex: none;
+    padding: 4px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  /* Room for „Rückgängig“ is always there: nothing jumps when it comes or goes */
+  .wo-slot {
+    flex: none;
+    min-height: 60px;
+    display: grid;
+    align-items: center;
+  }
+
+  /* The bar of this workout: one plate per working set, one pack per exercise */
+  .wo-bar {
+    --iron: var(--color-iron);
+    --rod: var(--color-rod);
+    flex: none;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    height: calc(56px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 16px 0;
+  }
+  .wo-bar::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: calc(50% + env(safe-area-inset-top, 0px) / 2 - 2.5px);
+    height: 5px;
+    background: var(--rod);
+  }
+  .wo-bar span {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 1 calc(var(--n) * 14px - 2px);
+    min-width: 0;
+  }
+  .wo-bar i {
+    flex: 0 1 12px;
+    min-width: 2px;
+    height: 34px;
+    border-radius: 3.5px;
+    background: var(--iron);
+    transition: background-color 200ms;
+  }
+  .wo-bar .is-done {
+    background: var(--color-lit);
+  }
+  .wo-bar .is-now {
+    background: var(--color-ink);
+  }
+  .wo-bar .is-skipped {
+    height: 14px;
+  }
+  .wo-rest .wo-bar {
+    --iron: color-mix(in srgb, var(--color-blood) 55%, white);
+    --rod: color-mix(in srgb, var(--color-blood) 75%, white);
+  }
+  .wo-rest .wo-bar .is-now {
+    background: var(--iron);
+  }
+  .wo-rest .wo-bar .is-done {
+    background: var(--color-ink);
+  }
+  .wo-rest .wo-bar .is-fresh {
+    animation: wo-load 320ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  /* A name with an arrow opens the list */
+  .wo-name {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    padding: 0.12em 0;
+    font-size: min(1.75em, 8.4cqw);
+    line-height: 1.1;
+    text-align: left;
+    overflow-wrap: break-word;
+    hyphens: auto;
+    hyphenate-limit-chars: 13 5 5;
+  }
+  .wo-name.is-long {
+    font-size: min(1.35em, 6.6cqw);
+  }
+  .wo-rest .wo-name {
+    font-size: min(1.45em, 7cqw);
+  }
+  .wo-arrow {
+    display: inline-block;
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    opacity: 0.62;
+  }
+  .wo-name .wo-arrow {
+    width: 0.78em;
+    height: 0.78em;
+    margin-left: 0.25em;
+    vertical-align: -0.08em;
+  }
+  .wo-about {
+    margin-top: -0.2em;
+    color: var(--color-ink-2);
+  }
+
+  /* The sets of this exercise: done carries its numbers, the one that is up carries its name */
+  .wo-sets {
+    flex: none;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(max-content, 1fr);
+    gap: 8px;
+    margin: 0.55em -16px 0;
+    padding: 3px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .wo-sets button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35em;
+    min-height: 44px;
+    padding: 0.2em 0.55em;
+    border-radius: var(--radius-md);
+    background: var(--color-track);
+    color: var(--color-ink-2);
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .wo-sets .is-done {
+    background: var(--color-blood);
+    color: #fff;
+    font-weight: 700;
+  }
+  .wo-sets .is-now {
+    padding-inline: 0.8em;
+    background: var(--color-ink);
+    color: var(--color-ground);
+    font-weight: 700;
+  }
+  .wo-sets small {
+    font-size: max(13px, 0.82em);
+    font-weight: 400;
+  }
+
+  /* What to lift: weight and repetitions, as large as the screen allows */
+  .wo-hero {
+    flex: 1 1 13rem;
+    min-height: 11rem;
+    container-type: size;
+  }
+  .wo-hero > button {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4.5cqh;
+    width: 100%;
+    height: 100cqh;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .wo-hero span {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4em;
+    font-size: min(1em, 6.2cqw);
+  }
+  .wo-hero > button > span > span {
+    font-size: min(1.2em, 6cqw);
+  }
+  .wo-hero b {
+    line-height: 0.74;
+    /* A large digit brings its own margin: it starts where the text above starts */
+    margin-left: -0.045em;
+  }
+  /* 6.6em: „kg“ and the arrow. A digit is half as wide as it is tall */
+  .wo-kg b {
+    font-size: min(calc((100cqw - 6.6em) / (0.5 * var(--n))), 50cqh);
+  }
+  .wo-kg .wo-arrow {
+    align-self: flex-end;
+    margin-left: -0.2em;
+    width: 1.35em;
+    height: 1.35em;
+  }
+  .wo-reps b {
+    font-size: min(35cqw, 37cqh);
+  }
+  .wo-hero .wo-times {
+    display: none;
+  }
+  .wo-reps.is-alone b {
+    font-size: min(50cqw, 54cqh);
+  }
+  .wo-why {
+    flex: none;
+    margin-top: 0.3em;
+    line-height: 1.3;
+    color: var(--color-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .wo-why b {
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+
+  /* How many it were: five numbers around the goal, always in the same place */
+  .wo-keys {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    padding: 4px;
+    margin-bottom: 10px;
+    border-radius: var(--radius-xl);
+    background: var(--color-track);
+  }
+  .wo-keys button {
+    height: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    line-height: 1;
+  }
+  .wo-keys b {
+    font-size: min(1.45em, 8cqw);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .wo-keys small {
+    margin-top: 3px;
+    font-size: min(max(13px, 0.76em), 3.7cqw);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .wo-keys button:last-child small {
+    font-weight: 400;
+  }
+  .wo-go {
+    width: 100%;
+    min-height: 64px;
+    padding: 0.45em 0.8em;
+    font-size: min(1.1em, 6.4cqw);
+    line-height: 1.2;
+  }
+  /* The thumb still lies here from the last tap: for a moment nothing counts, and that shows */
+  .is-held .wo-go {
+    opacity: 0.5;
+  }
+
+  /* The rest fills the screen with the colour of the day and runs out with the time */
+  .wo-rest {
+    background: var(--color-blood-dark);
+  }
+  .wo-v > .wo-level {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    background: var(--color-blood);
+    transform-origin: 50% 100%;
+    transition: transform 1s linear;
+  }
+  .wo-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.45em;
+    width: 100%;
+    min-height: 52px;
+    text-align: left;
+  }
+  .wo-line > span {
+    flex: 1 0 auto;
+    max-width: calc(100% - 2.2em);
+    font-weight: 400;
+  }
+  .wo-line b {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    margin-left: auto;
+    font-size: min(1.35em, 6.6cqw);
+    line-height: 1.1;
+  }
+  .wo-line .wo-arrow {
+    width: 0.8em;
+    height: 0.8em;
+  }
+  .wo-then .wo-line .wo-arrow {
+    width: 0.62em;
+    height: 0.62em;
+  }
+  .wo-then .wo-line > span {
+    font-weight: 700;
+    font-size: 1.1em;
+  }
+  .wo-then .wo-line b {
+    font-size: min(1.9em, 8.6cqw);
+  }
+  .wo-then {
+    padding-bottom: 0.4em;
+  }
+  .wo-then > p {
+    opacity: 0.78;
+  }
+  .wo-ok {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-ink);
+    color: var(--color-blood);
+  }
+  .wo-review .wo-ok {
+    background: var(--color-blood);
+    color: #fff;
+  }
+  .wo-reserve {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3em 0.5em;
+    margin-top: 0.15em;
+  }
+  .wo-reserve > p {
+    flex: 1 1 5.2em;
+    font-weight: 400;
+  }
+  .wo-reserve > div {
+    flex: 5 1 11em;
+  }
+  .wo-clock {
+    flex: 1 0 4.6em;
+    container-type: size;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.25em;
+  }
+  .wo-clock p {
+    font-size: min(1.45em, 14cqh);
+    line-height: 1;
+  }
+  /* „2:30“ is 1.8 times as wide as it is tall */
+  .wo-clock b {
+    font-size: min(calc(91cqw / 1.8), 72cqh);
+    line-height: 0.9;
+    margin-left: -0.04em;
+  }
+  .wo-trio {
+    display: flex;
+    gap: 8px;
+  }
+  .wo-trio button:not(.wo-go) {
+    flex: 0 0 min(3.9em, 19cqw);
+    min-height: 64px;
+  }
+
+  @keyframes wo-load {
+    from {
+      transform: translateX(18px);
+      opacity: 0;
+    }
+  }
+  @keyframes wo-come {
+    from {
+      transform: translateY(14px);
+      opacity: 0;
+    }
+  }
+  @keyframes wo-fill {
+    from {
+      transform: scaleY(0.12);
+    }
+  }
+  .wo-main {
+    animation: wo-come 260ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .wo-rest .wo-level {
+    animation: wo-fill 320ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  /* Little height: no room kept in reserve, „Rückgängig“ lies over the reason */
+  @container wo (max-height: 43em) {
+    .wo-slot {
+      min-height: 0;
+    }
+    .wo-keys button {
+      height: 54px;
+    }
+    .wo-go,
+    .wo-trio button:not(.wo-go) {
+      min-height: 58px;
+    }
+    .wo-line {
+      min-height: 46px;
+    }
+  }
+  @container wo (max-height: 37em) {
+    .wo-hero {
+      min-height: 9.5rem;
+    }
+    .wo-bar {
+      height: calc(50px + env(safe-area-inset-top, 0px));
+    }
+    .wo-main {
+      padding-top: 0;
+    }
+  }
+  @container wo (max-width: 340px) {
+    .wo-keys small {
+      font-size: 13px;
+    }
+  }
+  /* Hardly any: weight and repetitions share a line */
+  @container wo (max-height: 31em) {
+    .wo-hero {
+      flex: 1 0 auto;
+      min-height: 0;
+      container-type: normal;
+      margin: 0.5em 0 0;
+      display: flex;
+      align-items: center;
+    }
+    .wo-hero > button {
+      --fs: min(calc((100cqw - 132px) / (0.5 * (var(--n) + 2))), 9rem);
+      height: auto;
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 0.2em 0.6em;
+    }
+    .wo-hero b,
+    .wo-reps.is-alone b {
+      font-size: var(--fs);
+      line-height: 0.9;
+    }
+    .wo-hero > button > span > span {
+      font-size: min(1em, 20px);
+    }
+    .wo-hero .wo-word {
+      display: none;
+    }
+    .wo-hero .wo-times {
+      display: inline;
+    }
+    .wo-keys button {
+      height: 50px;
+    }
+    .wo-keys {
+      margin-bottom: 6px;
+    }
+    .wo-go,
+    .wo-trio button:not(.wo-go) {
+      min-height: 54px;
+    }
+    .wo-foot {
+      padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    .wo-clock {
+      flex: 1 0 min(27cqw, 8rem);
+    }
+  }
+  /* Sideways, or a tiny window: nothing stays fixed, everything scrolls */
+  @container wo (max-height: 14.5em) or (max-height: 416px) {
+    .wo-v {
+      height: auto;
+      min-height: 100%;
+    }
+    .wo-main {
+      flex: 1 0 auto;
+      overflow: visible;
+    }
+  }
+}
+@media (max-height: 416px) {
+  .wo {
+    overflow-y: auto !important;
+  }
+}
+/* On the colour of the day a calm surface is a shade of that colour. Outside the layer: it has to win over the
+   utilities these parts wear everywhere else */
+.wo-rest .choice,
+.wo-rest .btn-secondary {
+  background: rgb(0 0 0 / 0.24);
+}

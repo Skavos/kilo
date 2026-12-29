@@ -267,11 +267,11 @@ export function CustomExerciseForm({
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-[48px] rounded-[3px] btn-secondary text-[1rem] font-semibold"
+          className="min-h-[48px] btn-secondary text-[1rem] font-semibold"
         >
           Abbrechen
         </button>
-        <button type="submit" className="min-h-[48px] rounded-[3px] btn-primary text-[1rem]">
+        <button type="submit" className="min-h-[48px] btn-primary text-[1rem]">
           {submitLabel}
         </button>
       </div>

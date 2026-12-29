@@ -63,7 +63,7 @@ export function ExercisePickerSheet({
                   setCreateName(query.trim());
                   setMode('create');
                 }}
-                className="w-full min-h-[48px] px-3 rounded-[3px] bg-raised text-[0.9375rem] font-medium text-ink flex items-center gap-2"
+                className="w-full min-h-[48px] px-3 bg-raised text-[0.9375rem] font-medium text-ink flex items-center gap-2"
               >
                 <span>Eigene Übung anlegen</span>
               </button>

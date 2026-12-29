@@ -11,13 +11,8 @@ export interface UndoAction {
 /** Long enough to read and reach it, as in the other apps; the bar in index.css runs just as long */
 export const UNDO_MS = 7000;
 
-interface UndoBannerProps {
-  action: UndoAction | null;
-  /** During a workout the bottom bar changes its height, so the banner sits right above it */
-  aboveBar?: boolean;
-}
-
-export function UndoBanner({ action, aboveBar = false }: UndoBannerProps) {
+/** Sits right above whatever stands at the bottom: a sheet's buttons, the big button, the navigation */
+export function UndoBanner({ action }: { action: UndoAction | null }) {
   // One that stays must not cover the last button of the page: the page gets longer by its height
   const ref = useRef<HTMLDivElement | null>(null);
   const stays = Boolean(action?.label);
@@ -36,20 +31,20 @@ export function UndoBanner({ action, aboveBar = false }: UndoBannerProps) {
       key={action.id}
       role="status"
       aria-live="polite"
-      className="fixed left-1/2 -translate-x-1/2 w-[calc(100%-1rem)] max-w-[464px] z-[60]"
-      style={{ bottom: aboveBar ? 'calc(var(--bottom-bar-h, 90px) + 8px)' : '76px' }}
+      className="fixed left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[448px] z-[60]"
+      style={{ bottom: 'calc(var(--sheet-bar-h, calc(var(--bottom-bar-h, 0px) + var(--nav-h, 0px))) + 8px)' }}
     >
-      <div className="animate-banner relative overflow-hidden rounded-[3px] bg-ink text-ground pl-4 pr-1 py-1 flex items-center justify-between gap-3">
+      <div className="animate-banner relative overflow-hidden rounded-xl bg-raised-2 text-ink pl-4 pr-1.5 py-1.5 flex items-center justify-between gap-3">
         <span className="py-2 leading-snug break-words min-w-0">{action.message}</span>
         <button
           type="button"
           onClick={action.onUndo}
-          className="shrink-0 px-3 min-h-[48px] font-bold underline underline-offset-4 focus-visible:outline-ground"
+          className="shrink-0 px-3.5 min-h-[44px] rounded-md bg-ink text-ground font-bold"
         >
           {action.label ?? 'Rückgängig'}
         </button>
         {!action.label && (
-          <div aria-hidden="true" className="absolute bottom-0 inset-x-0 h-[4px] bg-ground/70 animate-undo-bar" />
+          <div aria-hidden="true" className="absolute bottom-0 inset-x-0 h-[3px] bg-steel animate-undo-bar" />
         )}
       </div>
     </div>

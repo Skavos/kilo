@@ -235,6 +235,8 @@ export interface ActiveWorkoutSetDraft {
   rir?: number;
   sessionNote?: string;
   completed: boolean;
+  /** Left out on purpose: no longer comes up, but stands there and can still be done */
+  skipped?: boolean;
   setLogId?: string;
   isExtra?: boolean;
 }
@@ -269,7 +271,9 @@ export interface RunningRest {
 export interface WorkoutPlace {
   /** The exercise in hand (`planDayExerciseId`), also out of order */
   exerciseId?: string;
-  /** The working set ticked last: its reserve can still be added with one tap */
+  /** The set chosen out of order in that exercise */
+  setId?: string;
+  /** The set entered last: it can be corrected during the rest, a working set also gets its reserve */
   lastDone?: { exerciseId: string; setId: string } | null;
 }
 

@@ -69,7 +69,7 @@ export function TrendChart({ points, unit, label }: { points: TrendPoint[]; unit
             cx={x(p.dateUtc)}
             cy={y(p.value)}
             r={p === shown ? 6.5 : 3.5}
-            fill={p === shown ? 'var(--tag)' : 'var(--color-ink)'}
+            fill={p === shown ? 'var(--color-lit)' : 'var(--color-ink)'}
             stroke={p === shown ? 'var(--color-ink)' : 'var(--color-ground)'}
             strokeWidth={p === shown ? 2 : 1.5}
           />

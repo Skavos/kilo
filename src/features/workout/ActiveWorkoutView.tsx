@@ -1,33 +1,34 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { MoreVertical } from 'lucide-react';
 import { DeviceSheet } from '../../components/DeviceSheet';
 import { NewGymSheet } from '../../components/NewGymSheet';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
-import { BarSteel } from '../../design/BarPlate';
-import { deltaForExercise, deltaForSet } from '../../design/focusScroll';
-import { tagStyle } from '../../design/tags';
 import { formatDayLabelDe } from '../../engine/externalLoad';
-import { entryIssue, enteredValues, type EntryField } from '../../engine/entry';
-import { formatKgDe, resolveDeviceWeightSpec } from '../../engine/progression';
-import { evaluatePullForwardOptions } from '../../engine/swap';
+import { entryIssue, type EntryField, type SetChange } from '../../engine/entry';
+import { nextTime } from '../../engine/feedback';
+import { noteOf } from '../../engine/lastSession';
+import { resolveDeviceWeightSpec } from '../../engine/progression';
+import { evaluatePullForwardOptions, findSwapCandidates } from '../../engine/swap';
 import type { CarryOver } from '../../engine/carryOver';
-import { currentExercise, hasOpenWork, nextOpenSet } from '../../engine/workoutDraft';
-import { ExerciseCard } from './ExerciseCard';
-import { OrderSheet } from './OrderSheet';
-import { RestTimerBar, type FocusSetInfo, type ReservePromptInfo } from './RestTimerBar';
+import { currentExercise, currentSet, hasOpenWork, isOpenSet } from '../../engine/workoutDraft';
 import type { RestTimerState } from '../../hooks/useRestTimer';
 import type {
   ActiveWorkoutExerciseDraft,
-  ActiveWorkoutSetDraft,
   ActiveWorkoutState,
   WorkoutPlace,
   Exercise,
   GymExerciseOverride,
   GymProfile,
 } from '../../types/domain';
-
-/** Height of the offer under a set (`SetRow`) */
-const CARRY_OVER_ROW_PX = 48;
+import { ExercisesSheet, type ExerciseEntry } from './ExercisesSheet';
+import { LiftView } from './LiftView';
+import { NoteSheet } from './NoteSheet';
+import { RestView, type SetInHand } from './RestView';
+import { ReviewView } from './ReviewView';
+import { RepsSheet, SetSheet } from './SetSheet';
+import { SwapSheet } from './SwapSheet';
+import { setName } from './labels';
+import { WorkoutBar } from './parts';
+import { useHold } from './useHold';
 
 interface ActiveWorkoutViewProps {
   workout: ActiveWorkoutState;
@@ -35,7 +36,6 @@ interface ActiveWorkoutViewProps {
   place: WorkoutPlace;
   onPlace: (change: WorkoutPlace) => void;
   /** Position of the training day in its plan: decides the plate colour */
-  dayOrder?: number;
   exercises: Exercise[];
   exercisesById: Map<string, Exercise>;
   gymProfile?: GymProfile;
@@ -43,25 +43,26 @@ interface ActiveWorkoutViewProps {
   lastPerformanceByExerciseId: Map<string, string>;
   preferLowGrip: boolean;
   timer: RestTimerState;
-  onStartTimer: (sec: number, label?: string) => void;
+  onStartTimer: (sec: number) => void;
   onAdjustTimer: (deltaSec: number) => void;
   onSkipTimer: () => void;
-  onUpdateSetField: (
+  /** `confirmed`: surprising numbers that were asked about and are meant */
+  onUpdateSet: (planDayExerciseId: string, setId: string, change: SetChange, confirmed?: EntryField[]) => void;
+  onSkipSets: (planDayExerciseId: string, setIds: string[], skipped: boolean, message?: string) => void;
+  onToggleSetComplete: (planDayExerciseId: string, setId: string, startsRest?: boolean) => void;
+  onCarryOver: (
     planDayExerciseId: string,
     setId: string,
-    field: EntryField | 'rir',
-    value: string | number | undefined,
-    confirmed?: boolean
+    change: SetChange,
+    confirmed: EntryField[],
+    offer: CarryOver
   ) => void;
-  /** `confirmed`: this surprising number was asked about and is meant */
-  onToggleSetComplete: (planDayExerciseId: string, setId: string, confirmed?: EntryField) => void;
-  onCarryOver: (planDayExerciseId: string, offer: CarryOver) => void;
   onAddSet: (planDayExerciseId: string, setType: 'work' | 'warmup') => void;
   onRemoveSet: (planDayExerciseId: string, setId: string) => void;
   onAddAdHocExercise: (exercise: Exercise) => void;
   onRemoveWorkoutExercise: (planDayExerciseId: string) => void;
   onSwapExercise: (planDayExerciseId: string, replacementExerciseId: string) => void;
-  /** More than one: the gym of this workout can be corrected in the menu */
+  /** More than one: the gym of this workout can be corrected in the list */
   gymProfiles: GymProfile[];
   onChangeGym: (gym: GymProfile) => void;
   onNewGym: (name: string) => void;
@@ -73,29 +74,24 @@ interface ActiveWorkoutViewProps {
   onDiscardWorkout: () => void;
 }
 
-/** Screen position of every block in the list (exercises and the buttons below them) */
-function readTops(list: HTMLElement | null): Map<Element, number> {
-  return new Map(Array.from(list?.children ?? [], (el) => [el, el.getBoundingClientRect().top]));
-}
-
-/** One short glide, however tall the finished exercise was */
-const GLIDE_MS = 260;
-const GLIDE_MAX_PX = 240;
+/** What lies on top. The list stays open below the others, so closing them leads back to it */
+type OnTop =
+  | { kind: 'set'; exerciseId: string; setId: string; startWith?: EntryField }
+  | { kind: 'reps' }
+  | { kind: 'swap'; exerciseId: string }
+  | { kind: 'note'; exerciseId: string }
+  | { kind: 'device'; exerciseId: string }
+  | { kind: 'add' }
+  | { kind: 'gym' };
 
 /**
- * Under the thumb the next set appears where the last one was: a second tap this soon is a double
- * tap and must not tick it as well (Android itself counts 300 ms as one).
+ * The workout. Three pictures and never two at once: lift (iron), rest (the colour of the day, running out) and a
+ * last look at everything. Which one it is follows from what is entered and from the clock, nothing is stored.
  */
-const DOUBLE_TAP_MS = 400;
-
-/** The question belongs to exactly these numbers: another number is another question */
-const askKey = (s: ActiveWorkoutSetDraft) => `${s.id} ${s.weightKg} ${s.reps}`;
-
 export function ActiveWorkoutView({
   workout,
   place,
   onPlace,
-  dayOrder,
   exercises,
   exercisesById,
   gymProfile,
@@ -106,7 +102,8 @@ export function ActiveWorkoutView({
   onStartTimer,
   onAdjustTimer,
   onSkipTimer,
-  onUpdateSetField,
+  onUpdateSet,
+  onSkipSets,
   onToggleSetComplete,
   onCarryOver,
   onAddSet,
@@ -124,529 +121,469 @@ export function ActiveWorkoutView({
   onFinishWorkout,
   onDiscardWorkout,
 }: ActiveWorkoutViewProps) {
-  const [overflowOpen, setOverflowOpen] = useState(false);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [showAddExercise, setShowAddExercise] = useState(false);
-  const [showOrder, setShowOrder] = useState(false);
-  const [deviceFor, setDeviceFor] = useState<Exercise | null>(null);
-  const [showNewGym, setShowNewGym] = useState(false);
-  const inHandId = place.exerciseId;
-  const takeInHand = (exerciseId: string | undefined) => onPlace({ exerciseId });
+  const [listOpen, setListOpen] = useState(false);
+  const [onTop, setOnTop] = useState<OnTop | null>(null);
+  const [asksDiscard, setAsksDiscard] = useState(false);
+  /** Wants to finish although something is open */
+  const [isReviewing, setIsReviewing] = useState(false);
+
+  const nameOf = (draft: ActiveWorkoutExerciseDraft) => exercisesById.get(draft.exerciseId)?.name ?? 'Übung';
+  // An exercise nobody knows any more has nothing to show
+  const known = workout.exercises.filter((e) => exercisesById.has(e.exerciseId));
+  const draftOf = (id: string) => known.find((e) => e.planDayExerciseId === id);
+
+  const current = currentExercise(known, place.exerciseId);
+  const set = current && currentSet(current.sets, place.setId);
+  const currentId = current?.planDayExerciseId;
+
+  const workSets = known.flatMap((e) => e.sets.filter((s) => s.setType === 'work'));
+  const doneSets = workSets.filter((s) => s.completed).length;
+  const openSets = workSets.filter(isOpenSet).length;
+  // Nothing done: an empty workout must not count as done in the week
+  const anyDone = known.some((e) => e.sets.some((s) => s.completed));
+
+  const phase = !set || !current || isReviewing ? 'review' : timer.isRunning ? 'rest' : 'lift';
+
+  // Nothing left to rest for
+  const timerActive = timer.isRunning || timer.justFinished;
+  useEffect(() => {
+    if (phase === 'review' && timerActive) onSkipTimer();
+  }, [phase, timerActive, onSkipTimer]);
+  // Something new to do while looking at it, or the last open set is done after all
+  const openBefore = useRef(openSets);
+  useEffect(() => {
+    if (openSets > openBefore.current || openSets === 0) setIsReviewing(false);
+    openBefore.current = openSets;
+  }, [openSets]);
+
   // „Rückgängig“ after another order also gives the exercise back that was up before
   const order = workout.exercises.map((e) => e.planDayExerciseId).join();
   const [beforeMove, setBeforeMove] = useState<{ order: string; focus: string | undefined; moved: string } | null>(null);
+  const takeInHand = (exerciseId: string, setId?: string) => onPlace({ exerciseId, setId });
   const moveFocusTo = (id: string) => {
-    setBeforeMove({ order, focus: inHandId, moved: id });
+    setBeforeMove({ order, focus: currentId, moved: id });
     takeInHand(id);
   };
   useLayoutEffect(() => {
     if (!beforeMove || beforeMove.order !== order) return;
-    if (inHandId === beforeMove.moved) onPlace({ exerciseId: beforeMove.focus });
+    if (place.exerciseId === beforeMove.moved) onPlace({ exerciseId: beforeMove.focus, setId: undefined });
     setBeforeMove(null);
-  }, [beforeMove, order, inHandId, onPlace]);
-  // The working set completed last: its reserve can be added with one tap until the next set is done
-  const lastDoneSet = place.lastDone;
-  const listRef = useRef<HTMLDivElement | null>(null);
-  // A number that contradicts everything Kilo knows is asked about once, before it counts
-  const [asked, setAsked] = useState<string | null>(null);
-  const issueOf = (draft: ActiveWorkoutExerciseDraft, set: ActiveWorkoutSetDraft) => {
-    const ex = exercisesById.get(draft.exerciseId);
-    return entryIssue(set, draft.sets, ex && resolveDeviceWeightSpec(ex, gymProfile).maxWeightKg);
-  };
-  const lastTapRef = useRef(-DOUBLE_TAP_MS);
-  /** The field a set is waiting for, also if it is not on the screen */
-  const goToField = (setId: string, field: EntryField) =>
-    listRef.current
-      ?.querySelector<HTMLElement>(`[data-set-id="${setId}"] input[aria-label$="${field === 'weightKg' ? 'kg' : 'Wiederholungen'}"]`)
-      ?.focus();
-  const toggleSetComplete = (planDayExerciseId: string, setId: string, confirmed = false) => {
-    const now = performance.now();
-    if (!confirmed && now - lastTapRef.current < DOUBLE_TAP_MS) return;
-    lastTapRef.current = now;
+  }, [beforeMove, order, place.exerciseId, onPlace]);
 
-    const draft = workout.exercises.find((e) => e.planDayExerciseId === planDayExerciseId);
-    const sets = draft?.sets;
-    const set = sets?.find((s) => s.id === setId);
-    const issue = draft && set && !set.completed ? issueOf(draft, set) : undefined;
-    if (issue && set && (issue.kind === 'unclear' || !confirmed)) {
-      // The first tap asks. Another one is no answer, it only leads to the number
-      if (issue.kind === 'unclear' || asked === askKey(set)) goToField(setId, issue.field);
-      else setAsked(askKey(set));
-      return;
-    }
-    setAsked(null);
-    if (sets && set && !set.completed) {
-      onPlace({ lastDone: set.setType === 'work' ? { exerciseId: planDayExerciseId, setId } : null });
-      const finishesExercise =
-        set.setType === 'work' &&
-        sets.every((s) => s.setType !== 'work' || s.completed || s.id === setId);
-      foldFromRef.current = finishesExercise ? readTops(listRef.current) : null;
-    }
-    onToggleSetComplete(planDayExerciseId, setId, issue?.field);
-  };
-  /** Where everything stood on screen before an exercise folded, moved or was swapped */
-  const foldFromRef = useRef<Map<Element, number> | null>(null);
-  // Another exercise is up: same short glide as after a finished one, not a scroll through the page
-  const glideFromHere = () => {
-    foldFromRef.current = readTops(listRef.current);
-  };
-  const headerRef = useRef<HTMLElement | null>(null);
-  const [headerHeight, setHeaderHeight] = useState<number>(68);
-
-  useEffect(() => {
-    const el = headerRef.current;
-    if (!el) return;
-    const updateHeight = () => {
-      const h = Math.round(el.getBoundingClientRect().height);
-      if (h > 0) setHeaderHeight(h);
-    };
-    updateHeight();
-    if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(updateHeight);
-      ro.observe(el);
-      return () => ro.disconnect();
-    }
-    return undefined;
-  }, []);
-
-  // Already part of today: no use as a replacement
-  const inWorkout = new Set(workout.exercises.map((e) => e.exerciseId));
-  const allWorkSets = workout.exercises.flatMap((ex) =>
-    ex.sets.filter((s) => s.setType === 'work')
-  );
-  const totalWorkSets = allWorkSets.length;
-  const doneWorkSets = allWorkSets.filter((s) => s.completed).length;
-  const remainingWorkSets = Math.max(0, totalWorkSets - doneWorkSets);
-  // Nothing ticked: an empty workout must not count as done in the week
-  const anyDone = workout.exercises.some((ex) => ex.sets.some((s) => s.completed));
-  const allWorkSetsDone = totalWorkSets > 0 && remainingWorkSets === 0;
-
-  const openExercises = workout.exercises.filter(hasOpenWork);
-  const firstOpen = openExercises[0];
-  // The one set the big bottom button completes (same as the highlighted row)
-  const activeDraft = currentExercise(workout.exercises, inHandId);
-  const activeExerciseId = activeDraft?.planDayExerciseId ?? null;
-  const activeMeta = activeDraft ? exercisesById.get(activeDraft.exerciseId) : undefined;
-  const focusSetDraft = activeDraft ? nextOpenSet(activeDraft.sets) : undefined;
-  let focusSet: FocusSetInfo | null = null;
-  if (activeDraft && activeMeta && focusSetDraft) {
-    // Exactly what will be stored, also for a field that was left empty
-    const { weightKg: kg, reps } = enteredValues(focusSetDraft);
-    const issue = issueOf(activeDraft, focusSetDraft);
-    const set = focusSetDraft.setType === 'warmup' ? 'Aufwärmsatz' : `Satz ${focusSetDraft.setIndex}`;
-    focusSet = {
-      label: issue && asked === askKey(focusSetDraft) ? (issue.field === 'weightKg' ? 'Gewicht prüfen' : 'Wiederholungen prüfen') : `${set} fertig`,
-      valueLabel:
-        issue?.kind === 'unclear'
-          ? issue.field === 'weightKg'
-            ? 'Gewicht fehlt'
-            : 'Wiederholungen fehlen'
-          : activeMeta.isBodyweight && kg === 0
-            ? `${reps} Wdh.`
-            : `${formatKgDe(kg)} kg × ${reps}`,
-    };
-  }
-
-  const lastDoneDraft = lastDoneSet
-    ? workout.exercises.find((e) => e.planDayExerciseId === lastDoneSet.exerciseId)
-    : undefined;
-  const lastDone = lastDoneDraft?.sets.find((s) => s.id === lastDoneSet?.setId);
-  const reservePrompt: ReservePromptInfo | null =
-    lastDoneDraft && lastDone && lastDone.completed && lastDone.setType === 'work'
-      ? {
-          setLabel: `Satz ${lastDone.setIndex}`,
-          exerciseName: exercisesById.get(lastDoneDraft.exerciseId)?.name ?? '',
-          otherExercise: lastDoneDraft.planDayExerciseId !== activeExerciseId,
-          value: lastDone.rir,
-        }
-      : null;
-
-  // After a set is done: keep the next one in view. A layout effect, because a finished exercise
-  // folds in the same render: measuring earlier would scroll by the height that just disappeared.
-  const focusSetId = focusSetDraft?.id ?? null;
-  const mayCarryOver =
-    focusSetDraft?.setType === 'work' && (activeDraft?.sets.filter((s) => s.setType === 'work' && !s.completed).length ?? 0) > 1;
-  // Opened again in the middle: straight to the next set, nobody should have to look for it
-  const cameBackRef = useRef(anyDone);
-  const prevFocusSetIdRef = useRef<string | null>(anyDone ? null : focusSetId);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const picture = `${phase} ${phase === 'review' ? '' : set?.id}`;
+  const { held, isBusy } = useHold(picture);
+  // The button that was just tapped is gone: a screen reader goes on here and not at the top of the page
   useLayoutEffect(() => {
-    const from = foldFromRef.current;
-    foldFromRef.current = null;
-    const cameBack = cameBackRef.current;
-    cameBackRef.current = false;
-    if (prevFocusSetIdRef.current === focusSetId) return;
-    prevFocusSetIdRef.current = focusSetId;
-    if (!focusSetId || document.activeElement instanceof HTMLInputElement) return; // never yank the page while typing
-    const list = listRef.current;
-    const row = list?.querySelector<HTMLElement>(`[data-set-id="${focusSetId}"]`);
-    const block = Array.from(list?.children ?? []).find((el) => el.contains(row ?? null));
-    const headerBottom = headerRef.current?.getBoundingClientRect().bottom;
-    if (!list || !row || !block || headerBottom === undefined) return;
+    if (document.activeElement === document.body) stageRef.current?.focus({ preventScroll: true });
+  }, [picture]);
 
-    const { top: rowTop, bottom } = row.getBoundingClientRect();
-    // „60 kg auch für Satz 2 und 3“ may appear below: room for it now, instead of moving the page
-    // under the finger later
-    const rowBottom = bottom + (mayCarryOver ? CARRY_OVER_ROW_PX : 0);
-    const headHeight = block.querySelector<HTMLElement>('[data-exercise-head]')?.offsetHeight ?? 0;
-    const bar = document.querySelector('[data-bottom-bar]');
-    const bottomLimit = (bar?.getBoundingClientRect().top ?? window.innerHeight) - 12;
+  const closeAll = () => {
+    setListOpen(false);
+    setOnTop(null);
+    setAsksDiscard(false);
+  };
+  /** Back to the workout, with something else in hand */
+  const goOnWith = (go: () => void) => {
+    go();
+    setIsReviewing(false);
+    closeAll();
+  };
+  const editSet = (exerciseId: string, setId: string, startWith?: EntryField) =>
+    setOnTop({ kind: 'set', exerciseId, setId, startWith });
 
-    if (!from) {
-      const delta = deltaForSet({ rowTop, rowBottom, topLimit: headerBottom + headHeight, bottomLimit });
-      if (Math.abs(delta) >= 4) window.scrollBy({ top: delta, behavior: cameBack ? 'instant' : 'smooth' });
-      return;
+  /** Enters a set, or takes it back. A number that contradicts everything Kilo knows is asked about first */
+  const toggle = (draft: ActiveWorkoutExerciseDraft, setId: string, startsRest: boolean) => {
+    const id = draft.planDayExerciseId;
+    const found = draft.sets.find((s) => s.id === setId);
+    const ex = exercisesById.get(draft.exerciseId);
+    if (!found) return;
+    if (found.completed) {
+      onPlace({ exerciseId: id, setId, ...(place.lastDone?.setId === setId ? { lastDone: null } : {}) });
+      if (timer.isRunning && place.lastDone?.setId === setId) onSkipTimer();
+      setIsReviewing(false);
+      return onToggleSetComplete(id, setId);
     }
+    const issue = entryIssue(found, draft.sets, ex && resolveDeviceWeightSpec(ex, gymProfile).maxWeightKg);
+    if (issue) return editSet(id, setId, issue.field);
+    onPlace({ lastDone: { exerciseId: id, setId }, ...(startsRest ? { exerciseId: id, setId: undefined } : {}) });
+    onToggleSetComplete(id, setId, startsRest);
+  };
 
-    // Exercise finished: go to the final place at once and let everything glide there from where
-    // it was. Folding and scrolling become one movement with a fixed length.
-    const above = block.previousElementSibling?.getBoundingClientRect().height ?? 0;
-    window.scrollBy({
-      top: deltaForExercise({
-        sectionTop: block.getBoundingClientRect().top,
-        headerBottom,
-        peek: above <= 96 ? above : 0,
-        headHeight,
-        rowTop,
-        rowBottom,
-        bottomLimit,
-      }),
-      behavior: 'instant',
-    });
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    readTops(list).forEach((top, el) => {
-      const shift = Math.max(-GLIDE_MAX_PX, Math.min(GLIDE_MAX_PX, (from.get(el) ?? top) - top));
-      if (Math.abs(shift) < 2) return;
-      el.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], {
-        duration: GLIDE_MS,
-        easing: 'cubic-bezier(0.2, 0, 0, 1)',
-      });
-    });
+  const inHand = (exerciseId: string, setId: string): SetInHand | undefined => {
+    const draft = draftOf(exerciseId);
+    const found = draft?.sets.find((s) => s.id === setId);
+    return draft && found ? { draft, set: found, name: nameOf(draft) } : undefined;
+  };
+  const lastDone = place.lastDone ? inHand(place.lastDone.exerciseId, place.lastDone.setId) : undefined;
+  const last = lastDone?.set.completed ? lastDone : undefined;
+  const setReserve = (value: number | undefined) =>
+    last && onUpdateSet(last.draft.planDayExerciseId, last.set.id, { rir: value });
+
+  /** What a finished exercise leads to the next time */
+  const promiseOf = (draft: ActiveWorkoutExerciseDraft) => {
+    const ex = exercisesById.get(draft.exerciseId);
+    return ex && !hasOpenWork(draft) ? nextTime(draft, ex, workout.isDeload, gymProfile) : undefined;
+  };
+
+  const finish = () => {
+    if (isBusy()) return;
+    if (anyDone) onFinishWorkout();
+    else onDiscardWorkout();
+  };
+
+  const currentEx = current && exercisesById.get(current.exerciseId);
+  const entries: ExerciseEntry[] = known.map((draft, index) => {
+    const id = draft.planDayExerciseId;
+    const ex = exercisesById.get(draft.exerciseId)!;
+    const isOpen = hasOpenWork(draft);
+    const currentIndex = known.findIndex((e) => e.planDayExerciseId === currentId);
+    const after = known.slice(currentIndex + 1).find(hasOpenWork);
+    let move: ExerciseEntry['move'];
+    if (current && id === currentId && after) {
+      move = {
+        label: 'Später machen',
+        onMove: () =>
+          goOnWith(() => {
+            onPullForward(after.planDayExerciseId, current.planDayExerciseId);
+            moveFocusTo(after.planDayExerciseId);
+          }),
+      };
+    } else if (current && currentEx && id !== currentId && isOpen) {
+      move = {
+        label: 'Jetzt machen',
+        warning: evaluatePullForwardOptions({
+          skippedExercise: currentEx,
+          laterExercises: [{ planDayExerciseId: id, exercise: ex }],
+        })[0]?.preFatigueWarning,
+        onMove: () =>
+          goOnWith(() => {
+            // Right above the current one: nothing has to move, it is simply its turn
+            if (index === currentIndex - 1) return takeInHand(id);
+            onPullForward(id, current.planDayExerciseId);
+            moveFocusTo(id);
+          }),
+      };
+    }
+    const openIds = draft.sets.filter(isOpenSet).map((s) => s.id);
+    const note = noteOf(ex, gymProfile);
+    return {
+      draft,
+      name: ex.name,
+      move,
+      promise: promiseOf(draft)?.text,
+      explanation: `${
+        draft.sets.some((s) => s.setType === 'work')
+          ? `${draft.repMin} bis ${draft.repMax} Wiederholungen, ${draft.targetRir} in Reserve. `
+          : ''
+      }${draft.progressionExplanation}`,
+      onSwap: isOpen ? () => setOnTop({ kind: 'swap', exerciseId: id }) : undefined,
+      onAddSet: () => onAddSet(id, 'work'),
+      more: [
+        ...(isOpen ? [{ label: 'Aufwärmsatz hinzufügen', onDo: () => onAddSet(id, 'warmup') }] : []),
+        ...(ex.isBodyweight && isOpen && openIds.length > 0
+          ? [{ label: 'Zusatzgewicht hinzufügen', onDo: () => editSet(id, openIds[0], 'weightKg') }]
+          : []),
+        { label: note ? 'Notiz ändern' : 'Notiz schreiben', onDo: () => setOnTop({ kind: 'note', exerciseId: id }) },
+        ...(gymProfile && !ex.isBodyweight
+          ? [{ label: 'Gewichtsstufen ändern', onDo: () => setOnTop({ kind: 'device', exerciseId: id }) }]
+          : []),
+        ...(id === currentId && phase === 'lift'
+          ? [{ label: 'Pause starten', onDo: () => goOnWith(() => onStartTimer(draft.restSec)) }]
+          : []),
+        ...(isOpen
+          ? [
+              {
+                label: draft.sets.some((s) => s.setType === 'work' && s.completed)
+                  ? 'Rest der Übung überspringen'
+                  : 'Übung überspringen',
+                onDo: () => onSkipSets(id, openIds, true, `${ex.name} übersprungen`),
+              },
+            ]
+          : []),
+        ...(draft.isAdHoc ? [{ label: 'Übung entfernen', onDo: () => onRemoveWorkoutExercise(id) }] : []),
+      ],
+    };
   });
 
-  const progressText =
-    totalWorkSets === 0
-      ? 'Nur Aufwärmen'
-      : allWorkSetsDone
-        ? `Alle ${totalWorkSets} Sätze geschafft`
-        : remainingWorkSets === 1
-          ? 'Noch ein Satz'
-          : `${doneWorkSets} von ${totalWorkSets} Sätzen`;
-  const maxSets = Math.max(
-    1,
-    ...workout.exercises.map((e) => e.sets.filter((x) => x.setType === 'work').length)
-  );
+  const firstOpen = known.find(hasOpenWork)?.planDayExerciseId;
+  const reorder = (ids: string[]) => {
+    onReorder(ids);
+    // Another one on top is the one to do now
+    const top = ids.find((id) => id && hasOpenWork(draftOf(id)!));
+    if (top && top !== firstOpen) moveFocusTo(top);
+  };
 
-  // At 100 % the rest timer is pointless: stop it so "Training abschließen" is the only CTA
-  const timerActive = timer.isRunning || timer.justFinished;
-  useEffect(() => {
-    if (allWorkSetsDone && timerActive) onSkipTimer();
-  }, [allWorkSetsDone, timerActive, onSkipTimer]);
+  const editing = onTop?.kind === 'set' ? inHand(onTop.exerciseId, onTop.setId) : undefined;
+  const editingEx = editing && exercisesById.get(editing.draft.exerciseId);
+  const topDraft = onTop && 'exerciseId' in onTop ? draftOf(onTop.exerciseId) : undefined;
+  const topEx = topDraft && exercisesById.get(topDraft.exerciseId);
+  const inWorkout = new Set(workout.exercises.map((e) => e.exerciseId));
+  const closeTop = () => setOnTop(null);
+
+  const progressText =
+    workSets.length === 0
+      ? 'Nur Aufwärmen'
+      : doneSets === workSets.length
+        ? `Alle ${workSets.length} Sätze geschafft`
+        : openSets === 1 && doneSets === workSets.length - 1
+          ? 'Noch ein Satz'
+          : `${doneSets} von ${workSets.length} Sätzen`;
+  const about = [
+    workout.planDayName,
+    workout.isDeload ? 'Entlastung' : '',
+    workout.sessionDateUtc ? `nachgetragen für ${formatDayLabelDe(new Date(workout.sessionDateUtc))}` : '',
+  ].filter(Boolean);
 
   return (
-    <div
-      className="flex flex-col flex-1"
-      style={
-        { ...tagStyle(dayOrder), '--workout-header-h': `${headerHeight}px` } as React.CSSProperties
-      }
-    >
-      <header ref={headerRef} className="sticky top-0 z-30 bg-ground border-b border-line pl-4 pr-2 pt-safe pb-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 pt-1">
-            <h1 className="cast text-[min(1.25rem,8.6vw)] leading-tight break-words">{workout.planDayName}</h1>
-            <p role="status" className="mt-0.5 text-[0.9375rem] tabular-nums text-ink-2">
-              {progressText}
-              {workout.isDeload && ', Entlastung'}
-              {workout.sessionDateUtc &&
-                `, nachgetragen für ${formatDayLabelDe(new Date(workout.sessionDateUtc))}`}
-            </p>
-          </div>
+    <div className="wo">
+      <header className="sr-only">
+        <h1>{about.join(', ')}</h1>
+        <p role="status">{timer.isRunning ? progressText : timer.justFinished ? `Pause vorbei. ${progressText}` : progressText}</p>
+      </header>
+      <div
+        ref={stageRef}
+        tabIndex={-1}
+        role="region"
+        aria-label={phase === 'review' ? 'Überblick' : phase === 'rest' ? 'Pause' : current && nameOf(current)}
+        className={`wo-v outline-none ${phase === 'rest' ? 'wo-rest' : ''} ${held ? 'is-held' : ''}`}
+      >
+        <WorkoutBar
+          exercises={known}
+          currentId={currentId}
+          currentSetId={set?.id}
+          freshId={phase === 'rest' ? last?.set.id : undefined}
+          onOpen={() => setListOpen(true)}
+        />
+        {phase === 'review' || !current || !set ? (
+          <ReviewView
+            exercises={known.map((draft) => ({ draft, name: nameOf(draft) }))}
+            last={last}
+            openSets={openSets}
+            anyDone={anyDone}
+            held={held}
+            onEditSet={editSet}
+            onReserve={setReserve}
+            onGoOn={set ? () => setIsReviewing(false) : undefined}
+            onAddExercise={() => setOnTop({ kind: 'add' })}
+            onFinish={finish}
+          />
+        ) : phase === 'rest' ? (
+          <RestView
+            timer={timer}
+            last={last}
+            next={{ draft: current, set, name: nameOf(current) }}
+            promise={
+              last && last.draft !== current && promiseOf(last.draft)?.heavier ? promiseOf(last.draft)?.text : undefined
+            }
+            held={held}
+            onOpenList={() => setListOpen(true)}
+            onEditSet={editSet}
+            onReserve={setReserve}
+            onAdjust={onAdjustTimer}
+            onEnd={() => {
+              if (!isBusy()) onSkipTimer();
+            }}
+          />
+        ) : (
+          <LiftView
+            key={set.id}
+            draft={current}
+            set={set}
+            exercise={currentEx!}
+            note={noteOf(currentEx!, gymProfile)}
+            held={held}
+            onOpenList={() => setListOpen(true)}
+            onEditSet={(setId) => editSet(current.planDayExerciseId, setId)}
+            onPickReps={(reps) => onUpdateSet(current.planDayExerciseId, set.id, { reps: String(reps) })}
+            onOtherReps={() => setOnTop({ kind: 'reps' })}
+            onDone={() => {
+              if (!isBusy()) toggle(current, set.id, true);
+            }}
+          />
+        )}
+      </div>
 
-          <div className="relative shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setOverflowOpen((prev) => !prev);
-                setConfirmDiscard(false);
-              }}
-              aria-label="Menü des Trainings"
-              aria-expanded={overflowOpen}
-              className="w-12 h-12 flex items-center justify-center text-ink-2"
-            >
-              <MoreVertical className="w-6 h-6" />
-            </button>
-
-            {overflowOpen && (
-              <div className="absolute right-0 top-12 w-64 bg-raised border-t-[3px] border-steel px-4 py-1 z-40">
-                {!confirmDiscard ? (
-                  <>
-                    <label className="min-h-[52px] flex items-center justify-between gap-3 border-b border-line">
-                      <span className="font-medium">Studio</span>
-                      <select
-                        value={workout.gymProfileId}
-                        onChange={(e) => {
-                          setOverflowOpen(false);
-                          const gym = gymProfiles.find((g) => g.id === e.target.value);
-                          if (gym) onChangeGym(gym);
-                          else setShowNewGym(true);
-                        }}
-                        className="bg-raised min-h-[48px] min-w-0 max-w-[150px] text-right"
-                      >
-                        {gymProfiles.map((g) => (
-                          <option key={g.id} value={g.id}>
-                            {g.name}
-                          </option>
-                        ))}
-                        <option value="">Neues Studio</option>
-                      </select>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDiscard(true)}
-                      className="w-full min-h-[52px] text-left font-medium"
-                    >
-                      Training verwerfen
-                    </button>
-                  </>
-                ) : (
-                  <div className="py-3">
+      {listOpen && (
+        <ExercisesSheet
+          title="Übungen"
+          subtitle={about.join(', ')}
+          entries={entries}
+          currentId={currentId}
+          // Entered afterwards: the rest belongs to the big button, none begins here
+          onTick={(id, setId) => toggle(draftOf(id)!, setId, false)}
+          onEditSet={editSet}
+          onRemoveSet={onRemoveSet}
+          onReorder={reorder}
+          onClose={closeAll}
+          rare={
+            <>
+              <label className="min-h-[52px] flex items-center justify-between gap-3">
+                <span className="font-semibold">Studio</span>
+                <select
+                  value={workout.gymProfileId}
+                  onChange={(e) => {
+                    const gym = gymProfiles.find((g) => g.id === e.target.value);
+                    if (gym) onChangeGym(gym);
+                    else setOnTop({ kind: 'gym' });
+                  }}
+                  className="bg-surface min-h-[48px] min-w-0 max-w-[60%] text-right text-ink-2"
+                >
+                  {gymProfiles.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                  <option value="">Neues Studio</option>
+                </select>
+              </label>
+              {anyDone &&
+                (asksDiscard ? (
+                  <div className="py-2">
                     <p className="leading-snug">
-                      {doneWorkSets > 0
-                        ? `Wirklich verwerfen? ${doneWorkSets === 1 ? 'Ein Satz geht' : `${doneWorkSets} Sätze gehen`} verloren.`
+                      {doneSets > 0
+                        ? `Wirklich verwerfen? ${doneSets === 1 ? 'Ein Satz geht' : `${doneSets} Sätze gehen`} verloren.`
                         : 'Wirklich verwerfen?'}
                     </p>
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setConfirmDiscard(false);
-                          setOverflowOpen(false);
-                        }}
-                        className="min-h-[48px] rounded-[3px] btn-secondary font-semibold"
-                      >
+                    <div className="tiles mt-2">
+                      <button type="button" onClick={() => setAsksDiscard(false)}>
                         Behalten
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOverflowOpen(false);
-                          onDiscardWorkout();
-                        }}
-                        className="min-h-[48px] rounded-[3px] btn-secondary font-semibold"
-                      >
+                      <button type="button" onClick={onDiscardWorkout}>
                         Verwerfen
                       </button>
                     </div>
                   </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* The bar of this workout: one group per exercise, one thin plate per working set */}
-        {totalWorkSets > 0 && (
-          <div aria-hidden="true" className="relative mt-2.5 mr-2 h-[26px] flex items-center">
-            <BarSteel thickness={5} />
-            <div className="relative w-full flex items-center justify-between px-1.5 gap-1.5">
-              {workout.exercises.map((e) => {
-                const work = e.sets.filter((x) => x.setType === 'work');
-                if (work.length === 0) return null;
-                const plate = Math.max(3, Math.min(7, 190 / totalWorkSets));
-                return (
-                  <span key={e.planDayExerciseId} className="flex items-center gap-[2px] bg-ground px-[2px]">
-                    {work.map((x) => (
-                      <span
-                        key={x.id}
-                        className="block rounded-[1px]"
-                        style={{
-                          width: plate,
-                          height: Math.round(16 + (work.length / maxSets) * 10),
-                          backgroundColor: x.completed ? 'var(--tag)' : 'var(--color-ground)',
-                          boxShadow: x.completed
-                            ? undefined
-                            : `inset 0 0 0 1.5px ${
-                                e.planDayExerciseId === activeExerciseId
-                                  ? 'var(--color-ink)'
-                                  : 'var(--color-steel)'
-                              }`,
-                        }}
-                      />
-                    ))}
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </header>
-
-      {/* Middle Zone: Flat full-width exercises separated by 1px dividers */}
-      <div ref={listRef} className="divide-y divide-line flex-1 [overflow-anchor:none]">
-        {workout.exercises.map((draft, idx) => {
-          const ex = exercisesById.get(draft.exerciseId);
-          if (!ex) return null;
-
-          // Reorder on the exercise you mean: open later exercise → "Jetzt machen",
-          // current exercise (machine busy) → "Später machen" (swaps with the next open one).
-          const currentIdx = workout.exercises.findIndex(
-            (e) => e.planDayExerciseId === activeExerciseId
-          );
-          const current = currentIdx >= 0 ? workout.exercises[currentIdx] : undefined;
-          const currentEx = current ? exercisesById.get(current.exerciseId) : undefined;
-          const nextOpenAfterCurrent = workout.exercises
-            .slice(currentIdx + 1)
-            .find(hasOpenWork);
-          let moveAction: { label: string; warning?: string; onMove: () => void } | undefined;
-          if (current && draft.planDayExerciseId === current.planDayExerciseId && nextOpenAfterCurrent) {
-            moveAction = {
-              label: 'Später machen',
-              onMove: () => {
-                glideFromHere();
-                onPullForward(nextOpenAfterCurrent.planDayExerciseId, current.planDayExerciseId);
-                moveFocusTo(nextOpenAfterCurrent.planDayExerciseId);
-              },
-            };
-          } else if (current && currentEx && idx !== currentIdx && hasOpenWork(draft)) {
-            moveAction = {
-              label: 'Jetzt machen',
-              warning: evaluatePullForwardOptions({
-                skippedExercise: currentEx,
-                laterExercises: [{ planDayExerciseId: draft.planDayExerciseId, exercise: ex }],
-              })[0]?.preFatigueWarning,
-              onMove: () => {
-                glideFromHere();
-                // Right above the current one: nothing has to move, it is simply its turn
-                if (idx === currentIdx - 1) return takeInHand(draft.planDayExerciseId);
-                onPullForward(draft.planDayExerciseId, current.planDayExerciseId);
-                moveFocusTo(draft.planDayExerciseId);
-              },
-            };
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setAsksDiscard(true)}
+                    className="w-full min-h-[52px] text-left font-semibold"
+                  >
+                    Training verwerfen
+                  </button>
+                ))}
+            </>
           }
-
-          return (
-            <div key={draft.planDayExerciseId}>
-              <ExerciseCard
-                draft={draft}
-                exercise={ex}
-                isCurrentExercise={activeExerciseId === draft.planDayExerciseId}
-                swapPool={exercises.filter((e) => !inWorkout.has(e.id))}
-                isDeload={workout.isDeload}
-                moveAction={moveAction}
-                onOpenOrder={
-                  openExercises.length > 1 && hasOpenWork(draft) ? () => setShowOrder(true) : undefined
-                }
-                gymProfile={gymProfile}
-                historicalExerciseIds={historicalExerciseIds}
-                lastPerformanceByExerciseId={lastPerformanceByExerciseId}
-                preferLowGrip={preferLowGrip}
-                onInteract={() => takeInHand(draft.planDayExerciseId)}
-                onUpdateSetField={(...change) => {
-                  lastTapRef.current = -DOUBLE_TAP_MS; // whoever changes a number in between means the next tap
-                  onUpdateSetField(...change);
-                }}
-                onToggleSetComplete={toggleSetComplete}
-                onConfirmSet={(planDayExerciseId, setId) => toggleSetComplete(planDayExerciseId, setId, true)}
-                issueOf={(set) => issueOf(draft, set)}
-                isAsked={(set) => asked === askKey(set)}
-                onCarryOver={onCarryOver}
-                onAddSet={onAddSet}
-                onRemoveSet={onRemoveSet}
-                onRemoveExercise={onRemoveWorkoutExercise}
-                onSwapExercise={(planDayExerciseId, replacementExerciseId) => {
-                  glideFromHere();
-                  onSwapExercise(planDayExerciseId, replacementExerciseId);
-                }}
-                onSavePinnedNote={onSavePinnedNote}
-                onOpenDevice={gymProfile && !ex.isBodyweight ? () => setDeviceFor(ex) : undefined}
-              />
-            </div>
-          );
-        })}
-
-        <div className="px-4 py-6 space-y-3">
-          <button
-            type="button"
-            onClick={() => setShowAddExercise(true)}
-            className="btn-text min-h-[48px] text-[0.9375rem]"
-          >
-            Übung für heute hinzufügen
-          </button>
-
-          {/* Finishing early. Once everything is done, the big button at the bottom does it */}
-          {!allWorkSetsDone && (
-            <button
-              type="button"
-              onClick={anyDone ? onFinishWorkout : onDiscardWorkout}
-              className="w-full min-h-[60px] px-4 py-2 rounded-[3px] text-left flex flex-wrap items-center justify-between gap-x-4 btn-secondary font-semibold"
-            >
-              <span>{anyDone ? 'Training abschließen' : 'Training verwerfen'}</span>
-              {/* Say what finishing now means instead of asking again afterwards */}
-              {anyDone && remainingWorkSets > 0 && (
-                <span className="text-[0.9375rem] font-medium text-ink-2 tabular-nums">
-                  {remainingWorkSets === 1 ? '1 Satz offen' : `${remainingWorkSets} Sätze offen`}
-                </span>
+          footer={
+            <div className="tiles pb-1 [&>*]:min-h-[58px] [&>*]:rounded-xl">
+              <button type="button" onClick={() => setOnTop({ kind: 'add' })}>
+                Hinzufügen
+              </button>
+              {phase !== 'review' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!anyDone) return onDiscardWorkout();
+                    setIsReviewing(true);
+                    closeAll();
+                  }}
+                >
+                  {anyDone ? 'Training abschließen' : 'Training verwerfen'}
+                </button>
               )}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Sticky thumb zone: rest, reserve and the one big button */}
-      <RestTimerBar
-        timer={timer}
-        onFinish={allWorkSetsDone ? onFinishWorkout : undefined}
-        restSec={activeDraft?.restSec ?? 90}
-        focusSet={focusSet}
-        onCompleteFocusSet={() => {
-          if (activeDraft && focusSetDraft) {
-            takeInHand(activeDraft.planDayExerciseId);
-            toggleSetComplete(activeDraft.planDayExerciseId, focusSetDraft.id);
+            </div>
           }
-        }}
-        onStart={onStartTimer}
-        onAdjust={onAdjustTimer}
-        onSkip={onSkipTimer}
-        reservePrompt={reservePrompt}
-        onSetReserve={(value) => {
-          if (lastDoneDraft && lastDone) {
-            onUpdateSetField(lastDoneDraft.planDayExerciseId, lastDone.id, 'rir', value);
-          }
-        }}
-      />
+        />
+      )}
 
-      {showOrder && (
-        <OrderSheet
-          items={openExercises.map((e) => ({
-            id: e.planDayExerciseId,
-            name: exercisesById.get(e.exerciseId)?.name ?? 'Übung',
-          }))}
-          onReorder={(ids) => {
-            onReorder(ids);
-            // Another one on top is the one to do now
-            if (ids[0] !== firstOpen?.planDayExerciseId) moveFocusTo(ids[0]);
+      {onTop?.kind === 'set' && editing && editingEx && (
+        <SetSheet
+          key={editing.set.id}
+          draft={editing.draft}
+          set={editing.set}
+          exercise={editingEx}
+          gymProfile={gymProfile}
+          startWith={onTop.startWith}
+          isCurrent={phase !== 'review' && editing.set.id === set?.id}
+          onChange={(change, confirmed) =>
+            onUpdateSet(editing.draft.planDayExerciseId, editing.set.id, change, confirmed)
+          }
+          onCarryOver={(change, confirmed, offer) =>
+            onCarryOver(editing.draft.planDayExerciseId, editing.set.id, change, confirmed, offer)
+          }
+          onJump={() =>
+            goOnWith(() => {
+              if (editing.set.skipped) onSkipSets(editing.draft.planDayExerciseId, [editing.set.id], false);
+              takeInHand(editing.draft.planDayExerciseId, editing.set.id);
+              if (timer.isRunning) onSkipTimer();
+            })
+          }
+          onSkip={() => {
+            onSkipSets(
+              editing.draft.planDayExerciseId,
+              [editing.set.id],
+              true,
+              `${setName(editing.set, editing.draft.sets)} übersprungen`
+            );
+            closeTop();
           }}
-          onClose={() => setShowOrder(false)}
+          onReopen={() => goOnWith(() => toggle(editing.draft, editing.set.id, false))}
+          onRemove={() => {
+            onRemoveSet(editing.draft.planDayExerciseId, editing.set.id);
+            closeTop();
+          }}
+          onClose={closeTop}
         />
       )}
 
-      {deviceFor && gymProfile && (
+      {onTop?.kind === 'reps' && set && current && (
+        <RepsSheet
+          target={set.targetReps}
+          reps={Number(set.reps) || set.targetReps}
+          onPick={(reps) => onUpdateSet(current.planDayExerciseId, set.id, { reps: String(reps) })}
+          onClose={closeTop}
+        />
+      )}
+
+      {onTop?.kind === 'swap' && topDraft && topEx && (
+        <SwapSheet
+          exercise={topEx}
+          candidates={findSwapCandidates({
+            currentExercise: topEx,
+            // Already part of today: no use as a replacement
+            allExercises: exercises.filter((e) => !inWorkout.has(e.id)),
+            gymProfile,
+            historicalExerciseIds,
+            lastPerformanceByExerciseId,
+            preferLowGrip,
+          })}
+          onSwap={(exerciseId) =>
+            goOnWith(() => {
+              onSwapExercise(topDraft.planDayExerciseId, exerciseId);
+            })
+          }
+          onClose={closeTop}
+        />
+      )}
+
+      {onTop?.kind === 'note' && topEx && (
+        <NoteSheet
+          name={topEx.name}
+          note={noteOf(topEx, gymProfile)}
+          onSave={(note) => onSavePinnedNote(topEx.id, note)}
+          onClose={closeTop}
+        />
+      )}
+
+      {onTop?.kind === 'device' && topEx && gymProfile && (
         <DeviceSheet
-          exercise={deviceFor}
+          exercise={topEx}
           gym={gymProfile}
-          onSave={(override) => onSaveDevice(deviceFor, override)}
-          onClose={() => setDeviceFor(null)}
+          onSave={(override) => onSaveDevice(topEx, override)}
+          onClose={closeTop}
         />
       )}
 
-      {showNewGym && <NewGymSheet onSave={onNewGym} onClose={() => setShowNewGym(false)} />}
+      {onTop?.kind === 'gym' && <NewGymSheet onSave={onNewGym} onClose={closeTop} />}
 
-      {showAddExercise && (
+      {onTop?.kind === 'add' && (
         <ExercisePickerSheet
           title="Übung hinzufügen"
           subtitle="Nur für heute. Dein Plan bleibt, wie er ist."
           exercises={exercises}
           onSelectExercise={onAddAdHocExercise}
-          onClose={() => setShowAddExercise(false)}
+          onClose={closeTop}
         />
       )}
     </div>

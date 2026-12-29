@@ -1,76 +1,68 @@
-import { useId } from 'react';
-
 interface PlateProps {
-  /** Diameter in px */
-  size: number;
-  /** One rim segment per working set */
+  /** Working sets: one rim segment each */
   sets: number;
-  /** Planned = iron with a coloured rim, done = full colour */
+  /** The same sets by exercise: a small gap between two exercises */
+  groups?: number[];
+  /** Planned = iron with a coloured rim, done = full colour with the number of sets on it */
   done?: boolean;
-  /** Large enough for the number of sets on its face */
-  labelled?: boolean;
   className?: string;
 }
 
-/**
- * Front view of a weight plate. The rim has exactly one segment per working set, the number
- * cast on the face is that count: the "weight" of the day. Decorative for screen readers,
- * the same facts stand next to it as text.
- */
-export function Plate({ size, sets, done = false, labelled = false, className }: PlateProps) {
-  const id = useId();
-  const r = 100;
-  const rim = 93.5;
+const R = 100;
+const RIM = 93.5;
+
+const at = (deg: number, radius: number) => {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return `${(R + radius * Math.cos(a)).toFixed(2)} ${(R + radius * Math.sin(a)).toFixed(2)}`;
+};
+
+/** Front view of a weight plate. Decorative for screen readers, the same facts stand next to it as text. */
+export function Plate({ sets, groups = [sets], done = false, className }: PlateProps) {
   const n = Math.max(1, sets);
-  const gap = n === 1 ? 0 : Math.min(2.4, 90 / n);
-  const at = (deg: number, radius: number) => {
-    const a = ((deg - 90) * Math.PI) / 180;
-    return `${(r + radius * Math.cos(a)).toFixed(2)} ${(r + radius * Math.sin(a)).toFixed(2)}`;
-  };
-  const ink = done ? 'var(--on-tag)' : 'var(--color-ink)';
+  const parts = groups.reduce((sum, g) => sum + g, 0) === n ? groups.filter((g) => g > 0) : [n];
+  const between = parts.length > 1 ? 7 : 0;
+  const one = (360 - between * parts.length) / n;
+  const gap = Math.min(2.4, one / 4);
+  const starts: number[] = [];
+  let pos = between / 2;
+  for (const part of parts) {
+    for (let i = 0; i < part; i++, pos += one) starts.push(pos);
+    pos += between;
+  }
   const groove = done ? 'rgb(0 0 0 / 0.22)' : 'var(--color-line)';
+  const rim = done ? groove : 'var(--color-lit)';
 
   return (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 200 200"
-      className={className}
-    >
-      <circle cx={r} cy={r} r={r} fill={done ? 'var(--tag)' : 'var(--color-raised)'} />
+    <svg aria-hidden="true" viewBox="0 0 200 200" className={className}>
+      <circle cx={R} cy={R} r={R} fill={done ? 'var(--color-blood)' : 'var(--color-raised)'} />
       {n === 1 ? (
-        <circle cx={r} cy={r} r={rim} fill="none" stroke={done ? groove : 'var(--tag)'} strokeWidth="9" />
+        <circle cx={R} cy={R} r={RIM} fill="none" stroke={rim} strokeWidth="9" />
       ) : (
-        Array.from({ length: n }, (_, i) => (
+        starts.map((start) => (
           <path
-            key={i}
-            d={`M${at((i / n) * 360 + gap / 2, rim)}A${rim} ${rim} 0 0 1 ${at(((i + 1) / n) * 360 - gap / 2, rim)}`}
+            key={start}
+            d={`M${at(start + gap / 2, RIM)}A${RIM} ${RIM} 0 0 1 ${at(start + one - gap / 2, RIM)}`}
             fill="none"
-            stroke={done ? groove : 'var(--tag)'}
+            stroke={rim}
             strokeWidth="9"
           />
         ))
       )}
-      <circle cx={r} cy={r} r="84" fill="none" stroke={groove} strokeWidth="1.5" />
-      {!labelled && <circle cx={r} cy={r} r="56" fill="none" stroke={groove} strokeWidth="1.5" />}
-      <circle cx={r} cy={r} r="19" fill="none" stroke={groove} strokeWidth="4" />
-      <circle cx={r} cy={r} r="14" fill="var(--color-ground)" />
-      {labelled && (
+      <circle cx={R} cy={R} r="84" fill="none" stroke={groove} strokeWidth="1.5" />
+      {done ? (
+        <g fill="#fff" textAnchor="middle">
+          <text x="100" y="110" className="digits" style={{ fontSize: 82, fontStretch: '100%', fontWeight: 720 }}>
+            {sets}
+          </text>
+          <text x="100" y="146" style={{ fontSize: 27, fontWeight: 600 }}>
+            {sets === 1 ? 'Satz' : 'Sätze'}
+          </text>
+        </g>
+      ) : (
         <>
-          <defs>
-            <path id={`${id}b`} d={`M${r - 75} ${r}A75 75 0 0 0 ${r + 75} ${r}`} />
-          </defs>
-          <g fill={ink} textAnchor="middle" style={{ fontStretch: '125%', fontWeight: 800 }}>
-            <text fontSize="19" letterSpacing="1.6">
-              <textPath href={`#${id}b`} startOffset="50%">
-                {sets === 1 ? 'SATZ' : 'SÄTZE'}
-              </textPath>
-            </text>
-            <text x="100" y="72" fontSize="46" letterSpacing="-1.5">
-              {sets}
-            </text>
-          </g>
+          <circle cx={R} cy={R} r="56" fill="none" stroke={groove} strokeWidth="1.5" />
+          <circle cx={R} cy={R} r="19" fill="none" stroke={groove} strokeWidth="4" />
+          <circle cx={R} cy={R} r="14" fill="var(--color-ground)" />
         </>
       )}
     </svg>

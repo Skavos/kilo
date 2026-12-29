@@ -48,7 +48,7 @@ export function SessionSheet({
     >
       <div className="px-4 pb-6">
         {isGym ? (
-          <ul className="divide-y divide-line">
+          <ul>
             {Array.from(byExercise.entries()).map(([exerciseId, sets]) => {
               const ex = exercisesById.get(exerciseId);
               const ordered = [...sets].sort(
@@ -81,12 +81,12 @@ export function SessionSheet({
         )}
         {/* The wrong gym mixes up the numbers of two machines, so it can be put right later */}
         {isGym && gymProfiles.length > 1 && (
-          <label className="mt-2 min-h-[52px] flex items-center justify-between gap-3 border-t border-line">
+          <label className="mt-2 min-h-[52px] flex items-center justify-between gap-3 ">
             <span className="font-medium">Studio</span>
             <select
               value={gymId}
               onChange={(e) => onChangeGym(e.target.value)}
-              className="bg-surface min-h-[48px] min-w-0 max-w-[60%] text-right"
+              className="field max-w-[60%]"
             >
               {gymProfiles.map((g) => (
                 <option key={g.id} value={g.id}>
@@ -100,7 +100,7 @@ export function SessionSheet({
         <button
           type="button"
           onClick={onDelete}
-          className="btn-text min-h-[48px] mt-2 text-[0.9375rem]"
+          className="btn-text mt-4 w-full min-h-[52px]"
         >
           {isGym ? 'Training löschen' : 'Eintrag löschen'}
         </button>

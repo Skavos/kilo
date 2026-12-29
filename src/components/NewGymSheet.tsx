@@ -20,7 +20,7 @@ export function NewGymSheet({ onSave, onClose }: { onSave: (name: string) => voi
         <button
           type="submit"
           form="new-gym"
-          className="w-full min-h-[56px] px-4 rounded-[3px] btn-primary text-[1.0625rem] text-left"
+          className="w-full min-h-[56px] px-4 btn-primary text-[1.0625rem]"
         >
           Speichern
         </button>

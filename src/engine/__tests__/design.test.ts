@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { plateHeight } from '../../design/bar';
-import { PLAIN_TAG, TAGS, tagFor } from '../../design/tags';
 import type { SetLog, WorkoutSession } from '../../types/domain';
 import { calculateRirAdjustedE1rm, type ExerciseSessionPoint } from '../plateau';
 import { buildStrengthMap, normalisedReps, weightForReps } from '../strengthMap';
@@ -32,20 +31,11 @@ describe('Gestaltung: Kontraste', () => {
       }
     }
   });
-  it('plate colours: text on the fill ≥ 4.5:1, fill against the ground ≥ 3:1', () => {
-    for (const tag of [...TAGS, PLAIN_TAG]) {
-      expect(contrast(tag.on, tag.fill), tag.name).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(tag.fill, token('ground')), tag.name).toBeGreaterThanOrEqual(3);
-    }
-  });
   it('outlines of controls are at least 3:1', () => {
     expect(contrast(token('line-strong'), token('ground'))).toBeGreaterThanOrEqual(3);
     expect(contrast(token('line-strong'), token('surface'))).toBeGreaterThanOrEqual(3);
   });
-  it('each training day keeps its colour, unknown days are plain iron', () => {
-    expect(tagFor(0)).toBe(TAGS[0]);
-    expect(tagFor(6)).toBe(TAGS[0]);
-    expect(tagFor(undefined)).toBe(PLAIN_TAG);
+  it('more sets make a taller plate', () => {
     expect(plateHeight(23)).toBeGreaterThan(plateHeight(10));
     expect(plateHeight(99)).toBe(1);
   });

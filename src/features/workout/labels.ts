@@ -1,0 +1,44 @@
+import { enteredValues } from '../../engine/entry';
+import { formatKgDe, isAssisted } from '../../engine/progression';
+import type { ActiveWorkoutExerciseDraft, ActiveWorkoutSetDraft, Exercise } from '../../types/domain';
+
+/** „Satz 2“, „Aufwärmen“, and „Aufwärmen 2“ only if there are several */
+export function setName(set: ActiveWorkoutSetDraft, sets: readonly ActiveWorkoutSetDraft[]): string {
+  if (set.setType === 'work') return `Satz ${set.setIndex}`;
+  return sets.filter((s) => s.setType === 'warmup').length > 1 ? `Aufwärmen ${set.setIndex}` : 'Aufwärmen';
+}
+
+/** „130 × 8“, without any weight „8 Wdh.“ */
+export function setValue({ weightKg, reps }: { weightKg: number; reps: number }, unit = false): string {
+  return weightKg > 0 ? `${formatKgDe(weightKg)}${unit ? '\u00a0kg' : ''}\u00a0×\u00a0${reps}` : `${reps}\u00a0Wdh.`;
+}
+
+export function setState(set: ActiveWorkoutSetDraft): string {
+  return set.completed ? 'eingetragen' : set.skipped ? 'übersprungen' : 'offen';
+}
+
+/**
+ * Where today's numbers come from, in one line below them. Less weight than last time always comes with its
+ * reason, more weight speaks for itself. The whole rule stands behind a tap on the weight.
+ */
+export function whyLine(
+  draft: ActiveWorkoutExerciseDraft,
+  set: ActiveWorkoutSetDraft,
+  exercise: Exercise
+): { text: string; strong?: string } | undefined {
+  if (set.setType === 'warmup') return undefined;
+  const { weightKg } = enteredValues(set);
+  const { previousWeightKg: before, previousReps: reps } = set;
+  if (before === undefined || reps === undefined) {
+    return set.isExtra || !draft.progressionExplanation ? undefined : { text: draft.progressionExplanation };
+  }
+  const asPlanned = Math.abs(weightKg - (set.carriedKg ?? set.targetWeightKg)) < 1e-6;
+  if (asPlanned && set.targetWeightKg < before - 1e-6 && draft.hasReason) return { text: draft.progressionExplanation };
+
+  const last = `Letztes Mal ${setValue({ weightKg: before, reps })}`;
+  if (!asPlanned) return { text: `${last}, Vorschlag ${formatKgDe(set.targetWeightKg)}\u00a0kg` };
+  const more = weightKg - before;
+  if (Math.abs(more) < 1e-6) return { text: last };
+  const what = isAssisted(exercise) ? ' Hilfe' : '';
+  return { text: `${last}, heute `, strong: `${formatKgDe(Math.abs(more))}\u00a0kg ${more > 0 ? 'mehr' : 'weniger'}${what}` };
+}

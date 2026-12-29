@@ -51,7 +51,15 @@ import {
   findPlannedIncrease,
   movePlanDayForWeek,
 } from './engine/weekSchedule';
-import { cleanInput, confirmEntry, enteredValues, looksLikeTypo, type EntryField } from './engine/entry';
+import {
+  asShown,
+  changeSet,
+  enteredValues,
+  formatNumberInput,
+  looksLikeTypo,
+  type EntryField,
+  type SetChange,
+} from './engine/entry';
 import {
   refreshOpenSets,
   restoreOpenSets,
@@ -64,6 +72,7 @@ import {
   toSetLog,
   undoSwapInDraft,
   currentExercise,
+  isOpenSet,
   workoutEnd,
 } from './engine/workoutDraft';
 import { PlansView } from './features/plans/PlansView';
@@ -73,7 +82,6 @@ import { StartView } from './features/start/StartView';
 import { TodayView } from './features/today/TodayView';
 import { ActiveWorkoutView } from './features/workout/ActiveWorkoutView';
 import { WorkoutSummaryView } from './features/workout/WorkoutSummaryView';
-import { tagStyle } from './design/tags';
 import { useBack } from './hooks/useBack';
 import { useClock } from './hooks/useClock';
 import { useAppData } from './hooks/useAppData';
@@ -92,6 +100,7 @@ import type {
   GymExerciseOverride,
   GymProfile,
   PlanDay,
+  PlanDayExercise,
   SetLog,
   WorkoutSession,
 } from './types/domain';
@@ -118,15 +127,6 @@ function completedLogIds(draft: ActiveWorkoutExerciseDraft): string[] {
 
 function workSetsCountFor(logs: SetLog[]): number {
   return logs.filter((l) => l.setType === 'work').length;
-}
-
-function formatNumberInput(value: number): string {
-  if (!Number.isFinite(value)) return '0';
-  return String(Math.round(value * 100) / 100);
-}
-
-function asShown({ weightKg, reps }: { weightKg: number; reps: number }) {
-  return { weightKg: formatNumberInput(weightKg), reps: String(reps) };
 }
 
 export default function App() {
@@ -542,39 +542,59 @@ export default function App() {
     [writes]
   );
 
-  const handleUpdateSetField = useCallback(
+  /** New numbers for one set, all at once: weight, repetitions and reserve belong together */
+  const handleUpdateSet = useCallback(
     (
       planDayExerciseId: string,
       setId: string,
-      field: EntryField | 'rir',
-      value: string | number | undefined,
-      /** A surprising number that was asked about and is meant */
-      confirmed = false
+      change: SetChange,
+      /** Surprising numbers that were asked about and are meant */
+      confirmed: EntryField[] = []
     ) => {
       if (!activeWorkout) return;
       const exDraft = activeWorkout.exercises.find((e) => e.planDayExerciseId === planDayExerciseId);
       const found = exDraft?.sets.find((s) => s.id === setId);
       if (!exDraft || !found) return;
 
-      const clean = field !== 'rir' && typeof value === 'string' ? cleanInput(field, value) : value;
-      let changed: ActiveWorkoutSetDraft = { ...found, [field]: clean };
-      if (found.completed) {
-        // A finished set always shows exactly what is stored
-        changed = { ...changed, ...asShown(enteredValues(changed)) };
-        persistSetLog(activeWorkout.sessionId, exDraft, changed);
-      }
-      const sets = exDraft.sets.map((s) => (s.id === setId ? changed : s));
-      const known = confirmed && field !== 'rir' ? confirmEntry(sets, enteredValues(changed), field) : sets;
+      const sets = changeSet(exDraft.sets, setId, change, confirmed);
+      const changed = sets.find((s) => s.id === setId)!;
+      if (changed.completed) persistSetLog(activeWorkout.sessionId, exDraft, changed);
       setActiveWorkout({
         ...activeWorkout,
-        exercises: activeWorkout.exercises.map((e) => (e === exDraft ? { ...e, sets: known } : e)),
+        exercises: activeWorkout.exercises.map((e) => (e === exDraft ? { ...e, sets } : e)),
       });
     },
     [activeWorkout, persistSetLog]
   );
 
+  /** Left out on purpose, one set or the rest of an exercise. Nothing of it was stored, so nothing is deleted */
+  const handleSkipSets = useCallback(
+    (planDayExerciseId: string, setIds: string[], skipped: boolean, message?: string) => {
+      const change = (to: boolean) =>
+        setActiveWorkout(
+          (cur) =>
+            cur && {
+              ...cur,
+              exercises: cur.exercises.map((ed) =>
+                ed.planDayExerciseId !== planDayExerciseId
+                  ? ed
+                  : {
+                      ...ed,
+                      sets: ed.sets.map((s) =>
+                        setIds.includes(s.id) && !s.completed ? { ...s, skipped: to || undefined } : s
+                      ),
+                    }
+              ),
+            }
+        );
+      change(skipped);
+      if (message) showUndo(message, () => change(!skipped));
+    },
+    [showUndo]
+  );
+
   const handleToggleSetComplete = useCallback(
-    (planDayExerciseId: string, setId: string, confirmed?: EntryField) => {
+    (planDayExerciseId: string, setId: string, startsRest = true) => {
       if (!activeWorkout) return;
       unlockAudio();
 
@@ -598,9 +618,9 @@ export default function App() {
         const warmupRest = appData.settings?.defaultWarmupRestSec ?? 45;
         const restToStart = setDraft.setType === 'warmup' ? warmupRest : exDraft.restSec;
         const openWorkAfter = activeWorkout.exercises.some((ed) =>
-          ed.sets.some((s) => s.setType === 'work' && !s.completed && s.id !== setId)
+          ed.sets.some((s) => s.setType === 'work' && isOpenSet(s) && s.id !== setId)
         );
-        if (restToStart > 0 && openWorkAfter) {
+        if (startsRest && restToStart > 0 && openWorkAfter) {
           startTimer(restToStart);
         }
       }
@@ -609,9 +629,9 @@ export default function App() {
       const nextExercises = activeWorkout.exercises.map((ed) => {
         if (ed.planDayExerciseId !== planDayExerciseId) return ed;
         const updatedSets = ed.sets.map((s) =>
-          s.id === setId ? { ...setDraft, completed: willComplete, setLogId: logId } : s
+          s.id === setId ? { ...setDraft, completed: willComplete, skipped: undefined, setLogId: logId } : s
         );
-        return { ...ed, sets: confirmed ? confirmEntry(updatedSets, values, confirmed) : updatedSets };
+        return { ...ed, sets: updatedSets };
       });
 
       setActiveWorkout({ ...activeWorkout, exercises: nextExercises });
@@ -623,7 +643,7 @@ export default function App() {
           setLogId: logId,
         });
         // Saved like any other set, only said out loud: a wrong number would decide the next workout
-        if (!confirmed && looksLikeTypo(setDraft, exDraft.sets)) {
+        if (looksLikeTypo(setDraft, exDraft.sets)) {
           const what = values.weightKg > 0 ? `${formatKgDe(values.weightKg)} kg × ${values.reps}` : `${values.reps} Wdh.`;
           const last = setDraft.previousWeightKg === undefined ? '' : `, letztes Mal ${setDraft.previousLabel}`;
           showUndo(`${what} gespeichert${last}`, () => {
@@ -655,12 +675,17 @@ export default function App() {
     ]
   );
 
-  /** Another weight for the open sets as well. Nothing of it is stored before they are ticked. */
+  /**
+   * Another weight for the open sets as well. Nothing of them is stored before they are done. `offer` was
+   * worked out for this exercise with `change` already in it.
+   */
   const handleCarryOver = useCallback(
-    (planDayExerciseId: string, offer: CarryOver) => {
-      const before = activeWorkout?.exercises.find((e) => e.planDayExerciseId === planDayExerciseId)?.sets;
-      if (!before) return;
-      const change = (to: (sets: ActiveWorkoutSetDraft[]) => ActiveWorkoutSetDraft[]) =>
+    (planDayExerciseId: string, setId: string, change: SetChange, confirmed: EntryField[], offer: CarryOver) => {
+      const draft = activeWorkout?.exercises.find((e) => e.planDayExerciseId === planDayExerciseId);
+      const found = draft?.sets.find((s) => s.id === setId);
+      if (!draft || !found) return;
+      handleUpdateSet(planDayExerciseId, setId, change, confirmed);
+      const put = (to: (sets: ActiveWorkoutSetDraft[]) => ActiveWorkoutSetDraft[]) =>
         setActiveWorkout(
           (cur) =>
             cur && {
@@ -670,10 +695,12 @@ export default function App() {
               ),
             }
         );
-      change(() => offer.sets);
-      showUndo('Gewicht übernommen', () => change((now) => undoCarryOver(now, before, offer.sets)));
+      put(() => offer.sets);
+      // What was lifted stays corrected, only the open sets go back
+      const before = found.completed ? changeSet(draft.sets, setId, change, confirmed) : draft.sets;
+      showUndo('Gewicht übernommen', () => put((now) => undoCarryOver(now, before, offer.sets)));
     },
-    [activeWorkout, showUndo]
+    [activeWorkout, handleUpdateSet, showUndo]
   );
 
   const handleAddSet = useCallback(
@@ -1232,37 +1259,44 @@ export default function App() {
     []
   );
 
+  /** Another exercise takes this place in the plan. The weights of the old one mean nothing on it */
+  const replaceInPlan = useCallback(
+    async (planDayId: string, isMeant: (pe: PlanDayExercise) => boolean, replacementId: string) => {
+      const day = await db.planDays.get(planDayId);
+      const replacement = appData.exercisesById.get(replacementId);
+      if (!day || !replacement) return;
+      const lastWeight = (exerciseId: string, repMin: number) => {
+        const logs = latestReferenceLogs({
+          exerciseId,
+          setLogs: appData.setLogs,
+          sessionsById: appData.sessionsById,
+        }).filter(wasLifted);
+        return logs.length > 0 ? sharedWeight(logs, repMin) : undefined;
+      };
+      const spec = resolveDeviceWeightSpec(replacement, appData.activeGymProfile);
+      const exercises = day.exercises.map((pe) => {
+        if (!isMeant(pe)) return pe;
+        const from = lastWeight(pe.exerciseId, pe.repMin) ?? pe.initialWeightKg ?? 0;
+        const lifted = lastWeight(replacementId, pe.repMin);
+        const to = lifted ?? startWeightKg(replacement);
+        return {
+          ...pe,
+          exerciseId: replacementId,
+          defaultRestSec: replacement.defaultRestSec,
+          initialWeightKg: to,
+          startIsGuess: lifted === undefined,
+          warmupSets: scaleWarmups(pe.warmupSets, from, to, (kg) => snapToDeviceWeight(kg, spec)),
+        };
+      });
+      await db.planDays.update(day.id, { exercises, updatedAt: nowIso() });
+    },
+    [appData.setLogs, appData.sessionsById, appData.exercisesById, appData.activeGymProfile]
+  );
+
   const handleAcceptPermanentSwap = useCallback(
     async (plannedExerciseId: string, replacementExerciseId: string) => {
       if (!summary) return;
-      const day = await db.planDays.get(summary.planDayId);
-      if (day) {
-        const lastWeight = (exerciseId: string, repMin: number) => {
-          const logs = latestReferenceLogs({
-            exerciseId,
-            setLogs: appData.setLogs,
-            sessionsById: appData.sessionsById,
-          }).filter(wasLifted);
-          return logs.length > 0 ? sharedWeight(logs, repMin) : undefined;
-        };
-        const replacement = appData.exercisesById.get(replacementExerciseId);
-        const updated = day.exercises.map((pe) => {
-          if (pe.exerciseId !== plannedExerciseId || !replacement) return pe;
-          // The weights of the old exercise mean nothing on the new one
-          const from = lastWeight(plannedExerciseId, pe.repMin) ?? pe.initialWeightKg ?? 0;
-          const to = lastWeight(replacementExerciseId, pe.repMin) ?? 0;
-          const spec = resolveDeviceWeightSpec(replacement, appData.activeGymProfile);
-          return {
-            ...pe,
-            exerciseId: replacementExerciseId,
-            defaultRestSec: replacement.defaultRestSec,
-            initialWeightKg: to,
-            startIsGuess: false,
-            warmupSets: scaleWarmups(pe.warmupSets, from, to, (kg) => snapToDeviceWeight(kg, spec)),
-          };
-        });
-        await db.planDays.update(day.id, { exercises: updated, updatedAt: nowIso() });
-      }
+      await replaceInPlan(summary.planDayId, (pe) => pe.exerciseId === plannedExerciseId, replacementExerciseId);
       setSummary((prev) =>
         prev
           ? {
@@ -1274,7 +1308,7 @@ export default function App() {
           : null
       );
     },
-    [summary, appData.setLogs, appData.sessionsById, appData.exercisesById, appData.activeGymProfile]
+    [summary, replaceInPlan]
   );
 
   const handleSelectGymProfile = useCallback(async (gymProfileId: string) => {
@@ -1393,14 +1427,12 @@ export default function App() {
       }}
       hideBottomNav={Boolean(activeWorkout || summary || settingsOpen)}
       restOver={timer.justFinished}
-      areaStyle={activeWorkout ? tagStyle(appData.dayOrder.get(activeWorkout.planDayId)) : undefined}
     >
       {activeWorkout ? (
         <ActiveWorkoutView
           workout={activeWorkout}
           place={place}
           onPlace={changePlace}
-          dayOrder={appData.dayOrder.get(activeWorkout.planDayId)}
           exercises={appData.exercises}
           exercisesById={appData.exercisesById}
           gymProfile={workoutGym}
@@ -1411,7 +1443,8 @@ export default function App() {
           onStartTimer={startTimer}
           onAdjustTimer={adjustTimer}
           onSkipTimer={skipTimer}
-          onUpdateSetField={handleUpdateSetField}
+          onUpdateSet={handleUpdateSet}
+          onSkipSets={handleSkipSets}
           onToggleSetComplete={handleToggleSetComplete}
           onCarryOver={handleCarryOver}
           onAddSet={handleAddSet}
@@ -1432,11 +1465,9 @@ export default function App() {
       ) : summary ? (
         <WorkoutSummaryView
           sessionId={summary.sessionId}
-          planDayId={summary.planDayId}
           planDays={appData.activePlanDays}
           sessions={appData.sessions}
           settings={appData.settings}
-          dayOrder={appData.dayOrder}
           setsBySession={appData.setsBySession}
           planDayName={summary.planDayName}
           isDeload={summary.isDeload}
@@ -1482,7 +1513,6 @@ export default function App() {
           clock={clock}
           settings={appData.settings}
           planDays={appData.activePlanDays}
-          dayOrder={appData.dayOrder}
           setsBySession={appData.setsBySession}
           activeGymProfile={appData.activeGymProfile}
           gymProfiles={appData.gymProfiles}
@@ -1510,10 +1540,10 @@ export default function App() {
           exercises={appData.exercises}
           exercisesById={appData.exercisesById}
           settings={appData.settings}
-          dayOrder={appData.dayOrder}
           gymProfile={appData.activeGymProfile}
           setLogs={appData.setLogs}
           openDayId={dayToFill}
+          onReplaceExercise={(day, pe, to) => void replaceInPlan(day.id, (p) => p.id === pe.id, to.id)}
           onSelectPlan={handleSelectPlan}
           onShowUndo={showUndo}
         />
@@ -1527,7 +1557,6 @@ export default function App() {
           setLogs={appData.setLogs}
           settings={appData.settings}
           planDays={appData.activePlanDays}
-          dayOrder={appData.dayOrder}
           gymProfile={appData.activeGymProfile}
           gymProfiles={appData.gymProfiles}
           onShowUndo={showUndo}
@@ -1548,7 +1577,6 @@ export default function App() {
               }
             : undoAction
         }
-        aboveBar={Boolean(activeWorkout)}
       />
     </Layout>
   );

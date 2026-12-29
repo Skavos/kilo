@@ -1,99 +1,131 @@
 @import "tailwindcss";
+@import './features/workout/workout.css';
 
 /*
  * Design system "Hantelscheibe" (see docs/DESIGN.md)
- *  - One typeface in two widths: Archivo expanded = cast lettering (numbers, names),
- *    Archivo normal = everything you read.
- *  - One ink on iron. Colour only ever means "this training day" (--tag), set per area.
- *  - Planned = iron with a coloured rim. Done = full colour.
+ *  - One typeface, TeX Gyre Heros (the free Helvetica), in two weights. Large and tight for numbers.
+ *  - One ink on iron and one colour, blood red: done, now, the one main action. Large surfaces are exactly
+ *    #660000 (blood). Thin and small parts would vanish on the iron in it, they are lit: the same red, brighter.
+ *  - What something does shows in its shape:
+ *      filled with colour      the one main action (btn-primary)
+ *      calm surface            any other action (btn-secondary, btn-text)
+ *      strip, one part light   a choice (choice)
+ *      arrow down              opens something
+ *      round                   done
+ *  - Plates: a coloured rim is planned, full colour is done.
  */
 @font-face {
-  font-family: 'Archivo Variable';
-  font-style: normal;
+  font-family: 'Heros';
   font-display: swap;
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
-  src: url('@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2') format('woff2-variations');
+  font-weight: 400;
+  ascent-override: 94%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+  src: url('./fonts/texgyreheros-regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Heros';
+  font-display: swap;
+  font-weight: 700;
+  ascent-override: 94%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+  src: url('./fonts/texgyreheros-bold.woff2') format('woff2');
 }
 
 @theme {
-  --font-sans: 'Archivo Variable', Roboto, Arial, sans-serif;
+  --font-sans: 'Heros', Helvetica, Arial, sans-serif;
 
   --color-ground: #191816;
-  --color-surface: #24231f;
+  --color-surface: #22211e;
+  --color-track: #2a2824;
   --color-raised: #312f2a;
   --color-raised-2: #3d3a34;
   --color-line: #3d3a34;
   --color-line-strong: #8e897d;
   --color-steel: #8e897d;
+  --color-iron: #6b665b;
+  --color-rod: #57524a;
+  --color-blood: #660000;
+  --color-blood-dark: #260404;
+  --color-lit: #c22626;
   --color-ink: #f2eee4;
   --color-ink-2: #bdb8ab;
   --color-ink-3: #aaa598;
 
-  /* Cut iron, not soft plastic: one small radius everywhere */
-  --radius-sm: 2px;
-  --radius-md: 3px;
-  --radius-lg: 3px;
-  --radius-xl: 3px;
-}
-
-/* inline: resolved where it is used, so an area can set its own --tag */
-@theme inline {
-  --color-tag: var(--tag);
-  --color-on-tag: var(--on-tag);
+  /* The larger the surface, the rounder: inside a strip, small key, key, button, sheet */
+  --radius-sm: 8px;
+  --radius-md: 9px;
+  --radius-lg: 10px;
+  --radius-xl: 11px;
+  --radius-2xl: 18px;
 }
 
 :root {
   color-scheme: dark;
-  /* Outside a training day the accent is simply the ink */
-  --tag: #f2eee4;
-  --on-tag: #191816;
 }
 
 * {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Cast lettering */
+/* Names */
 @utility cast {
-  font-stretch: 125%;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
 }
 
-/* The one main action of a screen, in the colour of the training day */
-@utility btn-primary {
-  background-color: var(--tag);
-  color: var(--on-tag);
+/* Weights, repetitions, the clock */
+@utility digits {
   font-weight: 700;
-  transition: scale 130ms ease-out;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The one main action of a screen, in colour */
+@utility btn-primary {
+  border-radius: var(--radius-xl);
+  background-color: var(--color-blood);
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+  transition: scale 130ms ease-out, opacity 130ms;
   &[data-down] {
-    scale: 0.965;
+    scale: 0.975;
     transition-duration: 0ms;
+  }
+  &:disabled {
+    background-color: var(--color-track);
+    color: var(--color-steel);
   }
 }
 
-/* Equal alternatives: outlined */
+/* Every other action: a calm surface */
 @utility btn-secondary {
-  background-color: transparent;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-raised);
   color: var(--color-ink);
-  box-shadow: inset 0 0 0 1.5px var(--color-line-strong);
+  font-weight: 700;
+  text-align: center;
   transition: scale 130ms ease-out;
   &[data-down] {
     background-color: var(--color-raised-2);
-    scale: 0.965;
+    scale: 0.975;
     transition-duration: 0ms;
+  }
+  &:disabled {
+    opacity: 0.55;
   }
 }
 
-/* Quiet way out / rare action: underlined text */
+/* The same, smaller: rare things and ways out */
 @utility btn-text {
+  border-radius: var(--radius-lg);
+  background-color: var(--color-track);
   color: var(--color-ink);
-  text-decoration: underline;
-  text-decoration-color: var(--color-steel);
-  text-underline-offset: 5px;
-  text-decoration-thickness: 1px;
+  font-weight: 700;
+  padding-inline: 14px;
 }
 
 /* Text fields and selects */
@@ -102,8 +134,8 @@
   min-width: 0;
   min-height: 48px;
   padding-inline: 12px;
-  border-radius: 3px;
-  border: 2px solid var(--color-steel);
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--color-steel);
   background-color: var(--color-ground);
   color: var(--color-ink);
   &:focus {
@@ -112,7 +144,24 @@
   }
 }
 
-/* Choosing a value: selected = ink, unselected = outline */
+/* A choice is one strip, what is chosen lies light in it (seg-on, seg-off) */
+@utility choice {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 4px;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-track);
+  & > * {
+    flex: 1 1 44px;
+    min-width: max-content;
+    min-height: 44px;
+    padding-inline: 0.35em;
+    border-radius: var(--radius-sm);
+    line-height: 1.1;
+    text-align: center;
+  }
+}
+
 @utility seg-on {
   background-color: var(--color-ink);
   color: var(--color-ground);
@@ -122,7 +171,54 @@
 @utility seg-off {
   background-color: transparent;
   color: var(--color-ink);
-  box-shadow: inset 0 0 0 1px var(--color-steel);
+  font-weight: 700;
+}
+
+/* Actions of equal weight side by side. What does not fit slides into the next line */
+@utility tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  & > * {
+    flex: 1 1 auto;
+    max-width: 100%;
+    min-height: 52px;
+    padding: 0.3em 0.5em;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-raised);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+  }
+  & > [aria-expanded='true'] {
+    background-color: var(--color-ink);
+    color: var(--color-ground);
+  }
+}
+
+/* Numbers to choose from: one surface, only what is chosen stands out */
+@utility pad {
+  display: grid;
+  grid-auto-rows: 1fr;
+  padding: 4px;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-track);
+  font-variant-numeric: tabular-nums;
+  & > * {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    border-radius: var(--radius-sm);
+    font-size: 1.15em;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  & > [aria-pressed='true'] {
+    background-color: var(--color-ink);
+    color: var(--color-ground);
+  }
 }
 
 html,
@@ -176,10 +272,73 @@ input[type='search']::-webkit-search-cancel-button {
   animation: slide-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
-/* Rest is over: the frame lights up twice in the colour of the day */
+/* The plate of a day takes the room that is left */
+.stage {
+  flex: 1 1 0;
+  min-height: 120px;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.stage svg {
+  width: min(100cqw, 100cqh, 300px);
+  height: auto;
+}
+
+/* Lists that unfold, can be put in order and wiped away, the same everywhere */
+.hub {
+  position: relative;
+}
+.hub > li {
+  position: relative;
+  background: var(--row-bg, var(--color-surface));
+}
+.hub.is-moving {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hub.is-moving .hub-body {
+  display: none;
+}
+.hub > .is-held-row {
+  background: var(--color-raised);
+  outline: 8px solid var(--color-raised);
+  border-radius: 4px;
+}
+.swipe {
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.swipe-under {
+  position: absolute;
+  inset: 1px 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline: 1em;
+  border-radius: var(--radius-lg);
+  background: var(--color-raised);
+  color: var(--color-ink-2);
+  font-weight: 700;
+}
+.swipe[data-ready] .swipe-under {
+  background: var(--color-ink);
+  color: var(--color-ground);
+}
+.swipe-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--row-bg, var(--color-surface));
+}
+
+/* Rest is over: the frame lights up twice */
 @keyframes rest-over {
-  0%, 45%, 100% { box-shadow: inset 0 0 0 0 var(--tag); }
-  18%, 70% { box-shadow: inset 0 0 0 6px var(--tag); }
+  0%, 45%, 100% { box-shadow: inset 0 0 0 0 var(--color-lit); }
+  18%, 70% { box-shadow: inset 0 0 0 6px var(--color-lit); }
 }
 .animate-rest-over {
   animation: rest-over 1.8s ease-out 2;
@@ -208,49 +367,14 @@ input[type='search']::-webkit-search-cancel-button {
 }
 
 /* Under the finger: at once, only the way back takes a moment (press.ts) */
-[data-down]:not(.btn-primary, .btn-secondary, .set-hit) {
+[data-down]:not(.btn-primary, .btn-secondary) {
   opacity: 0.55;
 }
-.w-full[data-down]:not(.btn-primary, .btn-secondary, .seg-on, .seg-off) {
+.w-full[data-down]:not(.btn-primary, .btn-secondary, .btn-text, .seg-on, .seg-off, .plain) {
   opacity: 1;
   background-color: var(--color-raised);
   box-shadow: -16px 0 var(--color-raised), 16px 0 var(--color-raised);
 }
-.set-hit[data-down] .set-check[data-done='false'] .set-check-fill {
-  transform: scale(0.42);
-  transition: transform 60ms ease-out;
-}
-
-/* A set is done: the plate fills from the middle, then the tick is drawn. Undo is immediate. */
-.set-check-fill {
-  transform: scale(0);
-  transform-origin: center;
-  transition: transform 120ms ease-in;
-}
-.set-check-mark {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  opacity: 0;
-}
-.set-check[data-done='true'] .set-check-fill {
-  transform: scale(1);
-  transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-.set-check[data-done='true'] .set-check-mark {
-  stroke-dashoffset: 0;
-  opacity: 1;
-  transition: stroke-dashoffset 180ms ease-out 110ms, opacity 1ms linear 110ms;
-}
-
-/* The last set of a finished exercise: its plate fills in the folded row */
-@keyframes fill-plate {
-  from { transform: scaleY(0); }
-  to { transform: none; }
-}
-.animate-fill-plate {
-  animation: fill-plate 240ms cubic-bezier(0.2, 0.9, 0.3, 1) 120ms both;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

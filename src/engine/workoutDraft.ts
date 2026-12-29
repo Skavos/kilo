@@ -31,7 +31,19 @@ export function removeSetFromDraft(
  */
 export function nextOpenSet(sets: ActiveWorkoutSetDraft[]): ActiveWorkoutSetDraft | undefined {
   const pastWarmup = sets.some((s) => s.setType === 'work' && s.completed);
-  return sets.find((s) => !s.completed && (!pastWarmup || s.setType === 'work'));
+  return sets.find((s) => isOpenSet(s) && (!pastWarmup || s.setType === 'work'));
+}
+
+/** Still to do: neither done nor left out on purpose */
+export const isOpenSet = (s: Pick<ActiveWorkoutSetDraft, 'completed' | 'skipped'>): boolean =>
+  !s.completed && !s.skipped;
+
+/** The set that is up: the one chosen out of order as long as it is open, otherwise the next one. */
+export function currentSet(
+  sets: ActiveWorkoutSetDraft[],
+  inHandId: string | undefined
+): ActiveWorkoutSetDraft | undefined {
+  return sets.find((s) => s.id === inHandId && isOpenSet(s)) ?? nextOpenSet(sets);
 }
 
 /**
@@ -40,8 +52,8 @@ export function nextOpenSet(sets: ActiveWorkoutSetDraft[]): ActiveWorkoutSetDraf
  */
 export function hasOpenWork(ex: Pick<ActiveWorkoutExerciseDraft, 'sets'>): boolean {
   const work = ex.sets.filter((s) => s.setType === 'work');
-  if (work.length > 0 && work.every((s) => s.completed)) return false;
-  return ex.sets.some((s) => !s.completed);
+  if (work.length > 0 && !work.some(isOpenSet)) return false;
+  return ex.sets.some(isOpenSet);
 }
 
 /** The one exercise that is up: the one in hand as long as it is open, otherwise the first open one. */
@@ -157,6 +169,7 @@ export function refreshOpenSets(
         isExtra: s.isExtra,
         rir: s.rir,
         completed: false,
+        skipped: s.skipped,
         setLogId: s.setLogId,
         ...(isAsSuggested(s) ? {} : { weightKg: s.weightKg, reps: s.reps }),
         ...(s.isExtra

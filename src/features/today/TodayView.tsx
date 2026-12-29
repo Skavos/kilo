@@ -1,19 +1,18 @@
-import { useCallback, useMemo, useState } from 'react';
-import { ArrowRight, Settings, X } from 'lucide-react';
-import { APP_CONFIG } from '../../config/appConfig';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
+import { Hint } from '../../components/Hint';
+import { PageHead } from '../../components/PageHead';
 import { Plate } from '../../design/Plate';
-import { revealRef } from '../../design/reveal';
-import { tagStyle } from '../../design/tags';
+import { useBottomBar } from '../../hooks/useBottomBar';
 import {
   dateFromKey,
   formatDayLabelDe,
   getRecentScheduledExternalBanner,
   toLocalDateKey,
 } from '../../engine/externalLoad';
-import { LIGHTER_AFTER_DAYS, minutesLabel, weightGainLabel } from '../../engine/progression';
+import { LIGHTER_AFTER_DAYS, minutesLabel } from '../../engine/progression';
 import { estimateMinutes, shortenDay, type ShortDay } from '../../engine/dayLength';
 import { deloadSetCount, isDeloadDay, startDeloadWeek, type DeloadWeek } from '../../engine/deload';
-import { listDe } from '../../engine/listDe';
 import { evaluateRecoveryStatus, findSameRegionTrainedRecently } from '../../engine/recovery';
 import { RE_ENTRY_GAP_DAYS, daysSinceLastGym, formatGapDe } from '../../engine/volume';
 import {
@@ -34,13 +33,14 @@ import type {
 import { closeHint, isHintClosed } from '../../services/hints';
 import { CloudSign } from '../../components/CloudSign';
 import { BackupHint } from './BackupHint';
-import { DayExternalControl, EXTERNAL_CHOICES, intensityLabel } from './ExternalControls';
+import { AdjustSheet } from './AdjustSheet';
+import { DayExercisesSheet } from './DayExercisesSheet';
+import { DayExternalControl, ExternalQuestion } from './ExternalControls';
 import { WeekBar } from './WeekBar';
 
 interface TodayViewProps {
   settings: AppSettings;
   planDays: PlanDay[];
-  dayOrder: Map<string, number>;
   setsBySession: Map<string, number>;
   freshSessionId?: string;
   activeGymProfile?: GymProfile;
@@ -80,7 +80,6 @@ function clashHint(clash: { region: string; wasToday: boolean }): string {
 export function TodayView({
   settings,
   planDays,
-  dayOrder,
   setsBySession,
   freshSessionId,
   activeGymProfile,
@@ -103,8 +102,9 @@ export function TodayView({
   const [selectedFlexibleDayId, setSelectedFlexibleDayId] = useState<string | null>(null);
   /** Only this once, one or the other. Belongs to one workout: whatever comes to lie on its day stays whole */
   const [onlyNow, setOnlyNow] = useState<{ planDayId: string; kind: 'deload' | 'short' }>();
-  const [showExercises, setShowExercises] = useState(false);
-  const [showAdjust, setShowAdjust] = useState(false);
+  const [sheet, setSheet] = useState<'exercises' | 'adjust' | null>(null);
+  const footRef = useRef<HTMLDivElement | null>(null);
+  useBottomBar(footRef);
 
   const week = useMemo(
     () => buildWeekSchedule({ planDays, sessions, settings, exercisesById }),
@@ -212,7 +212,6 @@ export function TodayView({
     externalQuestion && isToday && !(externalQuestion.isToday && !done && !openDay)
       ? externalQuestion
       : null;
-  const [answered, setAnswered] = useState<string | null>(null);
 
   // One hint at most: a question that is open or a return after a break come first
   const nudge =
@@ -250,8 +249,6 @@ export function TodayView({
   const select = (s: WeekDaySlot) => {
     setSelectedDateKey(s.dateKey);
     setSelectedFlexibleDayId(null);
-    setShowAdjust(false);
-    setShowExercises(false);
     setOnce('normal');
   };
 
@@ -279,65 +276,96 @@ export function TodayView({
   const minutesToday = short?.minutes ?? usualMinutes ?? (openDay && !isEmpty(openDay) ? estimateMinutes(openDay) : undefined);
   const moveTargets = week.slots.filter((s) => !s.isPast && !s.completedGymSession);
   const canMove = moveTargets.length > 1;
-  const heroDayId = done?.session.planDayId ?? openDay?.id;
   const catchUpNote = isToday && week.catchesUpToday ? 'Dann passt die Woche wieder zum Plan.' : undefined;
 
+  // Today goes without saying, every other day is named
   const when = laterDay
     ? `Nächste Woche am ${WEEKDAY_NAMES[laterDay.weekday]}`
     : flexibleDay
       ? 'Ohne festen Tag'
       : isToday
-        ? 'Heute'
+        ? null
         : formatDayLabelDe(dateFromKey(slot.dateKey));
+  const line = (parts: (string | null | undefined)[]) => {
+    const text = parts.filter(Boolean).join(', ');
+    return text && text[0].toUpperCase() + text.slice(1);
+  };
+
+  // A day without a workout of its own shows what comes next, or what is still open
+  const rest = !done && !openDay;
+  const upNext = rest ? (missed?.planDay ?? (isPast ? undefined : nextDay)) : undefined;
+  const upNextLine = !upNext
+    ? ''
+    : missed
+      ? `Seit ${WEEKDAY_NAMES[missed.weekday]} offen`
+      : nextIsToday
+        ? 'Heute dran'
+        : nextWeekday !== undefined
+          ? `Als Nächstes ${onWeekday(nextWeekday)}`
+          : 'Als Nächstes';
+  const upNextClash = upNext && !missed ? nextClash : null;
+  const upNextSets = upNext?.exercises.map((pe) => (deloadToday ? deloadSetCount(pe.targetSets) : pe.targetSets)) ?? [];
+
+  const canAdjust = Boolean(openDay);
+  const backup = isToday && done ? sessions.filter((s) => s.completedAt).length : 0;
 
   return (
-    <div
-      className="flex flex-col pb-8"
-      style={tagStyle(heroDayId ? dayOrder.get(heroDayId) : undefined)}
-    >
-      <header className="px-4 pt-safe flex items-center justify-between gap-2">
-        <span className="cast text-[min(1.625rem,8.6vw)] leading-none">{APP_CONFIG.name}</span>
-        <div className="flex items-center min-w-0">
-          {gymProfiles.length > 1 && (
-            <select
-              aria-label="Studio wechseln"
-              value={activeGymProfile?.id ?? ''}
-              onChange={(e) => onSelectGymProfile(e.target.value)}
-              className="bg-ground text-[0.9375rem] text-ink-2 text-right min-h-[48px] max-w-[150px]"
-            >
-              {gymProfiles.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          )}
-          <CloudSign onOpen={onOpenSettings} className="-mr-1 text-ink-2" />
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            aria-label="Einstellungen"
-            className="w-12 h-12 -mr-3 flex items-center justify-center text-ink-2"
-          >
-            <Settings className="w-[22px] h-[22px]" />
-          </button>
-        </div>
-      </header>
+    <div className="flex-1 flex flex-col">
+      <PageHead
+        title={
+          done
+            ? done.session.planDayName || 'Training'
+            : openDay
+              ? openDay.name
+              : slot.externalSlot || slot.isExternalCompleted
+                ? settings.externalLoadLabel
+                : 'Ruhetag'
+        }
+        sub={
+          done
+            ? line([
+                when,
+                done.durationMinutes > 0 ? `geschafft in ${minutesLabel(done.durationMinutes)}` : 'geschafft',
+                done.session.isDeload ? 'mit Entlastung' : null,
+              ])
+            : openDay
+              ? line([
+                  when,
+                  exercises.length === 0 ? 'noch keine Übungen' : null,
+                  minutesToday && !deload ? `etwa ${minutesToday} Minuten` : null,
+                  deload
+                    ? inDeloadWeek && deloadWeek
+                      ? `Entlastung bis ${formatDayLabelDe(dateFromKey(deloadWeek.end))}`
+                      : 'mit Entlastung'
+                    : null,
+                ])
+              : line([
+                  when,
+                  slot.externalSlot
+                    ? slot.externalSlot.timeLabel.replace('–', ' bis ')
+                    : backAfter !== undefined
+                      ? 'schön, dass du wieder da bist'
+                      : null,
+                ])
+        }
+      >
+        <CloudSign onOpen={onOpenSettings} className="text-ink-2" />
+        <button type="button" onClick={onOpenSettings} aria-label="Einstellungen" className="w-12 h-12 grid place-items-center">
+          <SlidersHorizontal aria-hidden="true" className="w-6 h-6" strokeWidth={2} />
+        </button>
+      </PageHead>
 
       <section className="px-4 pt-3">
         <WeekBar
           slots={week.slots}
           selectedDateKey={flexibleDay ? null : slot.dateKey}
-          dayOrder={dayOrder}
           setsBySession={setsBySession}
           externalLabel={settings.externalLoadLabel}
-          weekGymDone={weekGymDone}
-          weeklyTarget={settings.weeklyGymTarget}
           freshSessionId={freshSessionId}
           onSelect={select}
         />
         {week.flexiblePlanDays.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div role="group" aria-label="Trainings ohne festen Tag" className="choice mt-3">
             {week.flexiblePlanDays.map((day) => (
               <button
                 key={day.id}
@@ -345,12 +373,9 @@ export function TodayView({
                 aria-pressed={selectedFlexibleDayId === day.id}
                 onClick={() => {
                   setSelectedFlexibleDayId(day.id);
-                  setShowAdjust(false);
                   setOnce('normal');
                 }}
-                className={`min-h-[48px] px-3 rounded-[3px] text-[0.9375rem] font-medium ${
-                  selectedFlexibleDayId === day.id ? 'seg-on' : 'seg-off'
-                }`}
+                className={selectedFlexibleDayId === day.id ? 'seg-on' : 'seg-off'}
               >
                 {day.name}
               </button>
@@ -359,484 +384,198 @@ export function TodayView({
         )}
       </section>
 
-      {/* 1. Done: the plate of this day in full colour */}
-      {done && (
-        <section aria-label="Erledigtes Training" className="px-4 pt-6">
-          <DayHead
-            when={when}
-            name={done.session.planDayName || 'Training'}
-            sets={done.workSetsCount}
-            exercises={done.exercisesCount}
-            extra={[
-              done.durationMinutes > 0 ? minutesLabel(done.durationMinutes) : null,
-              done.session.isDeload ? 'mit Entlastung' : null,
-            ]}
-            done
+      {/* The plate of this day: a coloured rim is planned, full colour is done. One part of the rim is one set */}
+      <section
+        aria-label={done ? 'Erledigtes Training' : openDay ? 'Geplantes Training' : 'Tag ohne Krafttraining'}
+        className="flex-1 flex flex-col px-4 pt-5"
+      >
+        {rest && settings.enableExternalLoad && !slot.isFuture && (
+          <DayExternalControl
+            key={slot.dateKey}
+            label={settings.externalLoadLabel}
+            slot={slot}
+            defaultIntensity={settings.defaultExternalIntensity ?? 'hard_sparring'}
+            onSetOverride={(intensity) => onSetExternalOverrideForDate(slot.dateKey, intensity)}
           />
-          {done.motivationLine && <p className="mt-4 text-[1.0625rem]">{done.motivationLine}</p>}
-
-          {done.exerciseRows.length > 0 && (
-            <>
-              <button
-                type="button"
-                aria-expanded={showExercises}
-                onClick={() => setShowExercises((v) => !v)}
-                className="btn-text mt-2 min-h-[48px] text-[0.9375rem]"
-              >
-                {showExercises ? 'Übungen ausblenden' : 'Übungen ansehen'}
-              </button>
-              {showExercises && (
-                <ul ref={revealRef} className="border-t border-line divide-y divide-line">
-                  {done.exerciseRows.map((row) => (
-                    <li key={row.exerciseId} className="py-3 flex items-baseline justify-between gap-4">
-                      <span>{row.name}</span>
-                      <span className="text-ink-2 tabular-nums text-right shrink-0">{row.topSetLabel}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-          {isToday && nextDay && (
-            <p className="mt-3 pt-4 border-t border-line text-ink-2">
-              Als Nächstes{' '}
-              <span className="text-ink font-semibold">{nextDay.name}</span>
-              {nextWeekday !== undefined ? ` ${onWeekday(nextWeekday)}` : ''}
+        )}
+        {done || (openDay && setCount > 0) ? (
+          <div className="stage" role="img" aria-label={sizeLabel(done ? done.exercisesCount : exercises.length, done ? done.workSetsCount : setCount)}>
+            {done ? (
+              <Plate sets={done.workSetsCount} done />
+            ) : (
+              <Plate sets={setCount} groups={exercises.map(setsToday)} />
+            )}
+          </div>
+        ) : upNext ? (
+          <div className="flex-1 flex flex-col">
+            {upNextSets.some(Boolean) ? (
+              <div className="stage opacity-90">
+                <Plate sets={upNextSets.reduce((n, x) => n + x, 0)} groups={upNextSets} />
+              </div>
+            ) : (
+              <div className="flex-1" />
+            )}
+            <p className="mt-2 text-ink-2">
+              {upNextLine}
+              {deloadToday && ', mit Entlastung'}
             </p>
-          )}
-          {isToday && <BackupHint onOpenSettings={onOpenSettings} completedSessions={sessions.filter((s) => s.completedAt).length} />}
-        </section>
-      )}
+            <p className="cast text-[1.3rem] leading-tight">{upNext.name}</p>
+            {(upNextClash || catchUpNote) && (
+              <p className="mt-1 text-[0.9375rem] leading-snug text-ink-2">{upNextClash ? clashHint(upNextClash) : catchUpNote}</p>
+            )}
+          </div>
+        ) : (
+          <div className="flex-1" />
+        )}
 
-      {/* 2. Open workout: iron with a coloured rim, one main action */}
-      {openDay && (
-        <section aria-label="Geplantes Training" className="px-4 pt-6">
-          <DayHead
-            when={when}
-            name={openDay.name}
-            sets={setCount}
-            exercises={exercises.length}
-            extra={[
-              minutesToday && !deload ? `etwa ${minutesToday} Minuten` : null,
-              deload ? (inDeloadWeek && deloadWeek ? `Entlastung bis ${formatDayLabelDe(dateFromKey(deloadWeek.end))}` : 'mit Entlastung') : null,
-            ]}
-          />
+        {done?.motivationLine && <p className="mt-2 font-semibold leading-snug">{done.motivationLine}</p>}
+        {done && isToday && nextDay && (
+          <p className="mt-1 leading-snug text-ink-2">
+            Als Nächstes {nextDay.name}
+            {nextWeekday !== undefined ? ` ${onWeekday(nextWeekday)}` : ''}
+          </p>
+        )}
+        {done && isToday && <BackupHint onOpenSettings={onOpenSettings} completedSessions={backup} />}
+        {hint && (
+          <div className="mt-3">
+            <Hint action={hint.action} onClose={hint.onClose}>
+              <strong className="text-ink font-semibold">{hint.title}.</strong> {hint.detail}
+            </Hint>
+          </div>
+        )}
+        <ExternalQuestion
+          label={settings.externalLoadLabel}
+          question={askExternal}
+          onAnswer={onSetExternalOverrideForDate}
+        />
+      </section>
 
+      {/* Always at the bottom, always in the same place */}
+      <div ref={footRef} className="px-4 pt-3 pb-2 grid gap-2">
+        {openClash && <p className="text-[0.9375rem] leading-snug text-ink-2">{clashHint(openClash)}</p>}
+        {(done ? done.exerciseRows.length > 0 : canAdjust) && (
+          <div className="tiles">
+            {(done || exercises.length > 0) && (
+              <button type="button" onClick={() => setSheet('exercises')}>
+                Übungen
+              </button>
+            )}
+            {canAdjust && (
+              <button type="button" onClick={() => setSheet('adjust')}>
+                Anpassen
+              </button>
+            )}
+          </div>
+        )}
+        {openDay && isPast && !isEmpty(openDay) && (
+          <button
+            type="button"
+            onClick={() => onStartWorkout(openDay, deloadToday || deloadOnce)}
+            className="btn-secondary w-full min-h-[52px] px-4"
+          >
+            Heute nachholen
+          </button>
+        )}
+        {openDay && (
           <button
             type="button"
             onClick={() => (isEmpty(openDay) ? onFillDay(openDay.id) : onStartWorkout(openDay, deload, isPast ? slot.dateKey : undefined, short))}
-            className={`${openClash ? 'btn-secondary font-semibold' : 'btn-primary'} mt-6 w-full min-h-[60px] px-4 rounded-[3px] text-[1.1875rem] text-left flex items-center justify-between gap-3`}
+            className={`${openClash ? 'btn-secondary' : 'btn-primary'} w-full min-h-[64px] px-4 text-[1.125rem]`}
           >
-            <span>
-              {isEmpty(openDay)
-                ? FILL
-                : isPast
+            {isEmpty(openDay)
+              ? FILL
+              : isPast
                 ? `Für ${WEEKDAY_NAMES[slot.weekday]} nachtragen`
                 : isToday || (flexibleDay && !laterDay)
                   ? 'Training starten'
                   : 'Heute schon machen'}
-            </span>
-            <ArrowRight aria-hidden="true" className="w-6 h-6 shrink-0" />
           </button>
+        )}
+        {upNext && !upNextClash && (
+          <button
+            type="button"
+            onClick={() => (isEmpty(upNext) ? onFillDay(upNext.id) : onStartWorkout(upNext, deloadToday))}
+            className="btn-secondary w-full min-h-[64px] px-4 text-[1.0625rem]"
+          >
+            {isEmpty(upNext) ? FILL : missed ? 'Heute nachholen' : nextIsToday ? 'Training starten' : 'Heute schon machen'}
+          </button>
+        )}
+      </div>
 
-          {openClash && <p className="mt-2 text-[0.9375rem] text-ink-2">{clashHint(openClash)}</p>}
-          {isPast && !isEmpty(openDay) && (
-            <button
-              type="button"
-              onClick={() => onStartWorkout(openDay, deloadToday || deloadOnce)}
-              className="btn-secondary mt-2 w-full min-h-[52px] px-4 rounded-[3px] font-semibold text-left"
-            >
-              Heute nachholen
-            </button>
-          )}
-
-          <div className="mt-1 flex flex-wrap items-center gap-x-6 text-[0.9375rem]">
-            <button
-              type="button"
-              aria-expanded={showExercises}
-              onClick={() => {
-                setShowExercises((v) => !v);
-                setShowAdjust(false);
-              }}
-              className="btn-text min-h-[48px]"
-            >
-              Übungen
-            </button>
-            <button
-              type="button"
-              aria-expanded={showAdjust}
-              onClick={() => {
-                setShowAdjust((v) => !v);
-                setShowExercises(false);
-              }}
-              className="btn-text min-h-[48px]"
-            >
-              Anpassen
-            </button>
-          </div>
-
-          {/* At most one hint, below the button so that the button never moves */}
-          {hint && !showAdjust && !showExercises && (
-            <div className="mt-3 pt-3 border-t border-line flex items-start justify-between gap-2">
-              <div className="min-w-0 text-[0.9375rem] leading-snug text-ink-2">
-                <p>
-                  <strong className="text-ink font-semibold">{hint.title}.</strong> {hint.detail}
-                </p>
-                {hint.action && (
-                  <button type="button" onClick={hint.action.run} className="btn-text min-h-[44px]">
-                    {hint.action.label}
-                  </button>
-                )}
-              </div>
-              {hint.onClose && (
-                <button
-                  type="button"
-                  onClick={hint.onClose}
-                  aria-label="Hinweis ausblenden"
-                  className="w-12 h-12 -mt-3 -mr-3 shrink-0 flex items-center justify-center text-ink-2"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              )}
-            </div>
-          )}
-
-          {showAdjust && (
-            <div ref={revealRef} className="mt-1 mb-2 space-y-5">
-              {!flexibleDay && !isPast && canMove && (
-                <div>
-                  <p className="font-semibold">Tauschen oder verschieben</p>
-                  <p className="text-[0.9375rem] text-ink-2">Nur diese Woche. Ist der Tag belegt, tauschen beide.</p>
-                  <div className="mt-2 flex gap-1.5">
-                    {moveTargets.map((s) => (
-                      <button
-                        key={s.dateKey}
-                        type="button"
-                        aria-pressed={slot.weekday === s.weekday}
-                        onClick={() => {
-                          onMovePlanDayForWeek(slot.weekday, s.weekday);
-                          setSelectedDateKey(s.dateKey);
-                          setShowAdjust(false);
-                        }}
-                        className={`flex-1 min-w-0 min-h-[56px] rounded-[3px] flex flex-col items-center justify-center ${
-                          slot.weekday === s.weekday ? 'seg-on' : 'seg-off'
-                        }`}
-                      >
-                        <span className="font-bold leading-tight">{s.weekdayLabel}</span>
-                        <span className="text-[0.8125rem] leading-tight">{s.planDay ? s.shortLabel : 'frei'}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {!isPast && week.laterPlanDays.length > 0 && (
-                <div>
-                  <p className="font-semibold">Kommt erst nächste Woche</p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {week.laterPlanDays.map(({ planDay, weekday }) => (
-                      <button
-                        key={planDay.id}
-                        type="button"
-                        aria-pressed={laterDay?.planDay.id === planDay.id}
-                        onClick={() => {
-                          setSelectedFlexibleDayId(planDay.id);
-                          setShowAdjust(false);
-                          setOnce('normal');
-                        }}
-                        className={`min-h-[48px] px-3 rounded-[3px] text-[0.9375rem] font-medium ${
-                          laterDay?.planDay.id === planDay.id ? 'seg-on' : 'seg-off'
-                        }`}
-                      >
-                        {planDay.name} am {WEEKDAY_NAMES[weekday]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {shorter && (
-                <div>
-                  <p id="short-title" className="font-semibold">Wenig Zeit</p>
-                  <p className="text-[0.9375rem] text-ink-2">
-                    Etwa {shorter.minutes} statt {shorter.fullMinutes} Minuten,{' '}
-                    {[
-                      shorter.leftOut.length > 0 &&
-                        `ohne ${listDe(shorter.leftOut.map((pe) => exercisesById.get(pe.exerciseId)?.name ?? 'eine Übung'))}`,
-                      shorter.fewerSets && 'mit weniger Sätzen',
-                    ]
-                      .filter(Boolean)
-                      .join(' und ')}
-                    .
-                  </p>
-                  <div role="group" aria-labelledby="short-title" className="mt-2 flex gap-1.5">
-                    {([['Aus', 'normal'], ['Nur jetzt', 'short']] as const).map(([label, to]) => (
-                      <button
-                        key={to}
-                        type="button"
-                        aria-pressed={(once === 'short') === (to === 'short')}
-                        onClick={() => setOnce(to)}
-                        className={`flex-1 min-h-[48px] px-1 rounded-[3px] text-[0.9375rem] font-medium ${
-                          (once === 'short') === (to === 'short') ? 'seg-on' : 'seg-off'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <div>
-                <p id="deload-title" className="font-semibold">Entlastung</p>
-                <p className="text-[0.9375rem] text-ink-2">
-                  {inDeloadWeek && deloadWeek
-                    ? `Bis ${formatDayLabelDe(dateFromKey(deloadWeek.end))}, danach geht es normal weiter.`
-                    : 'Etwa halb so viele Sätze und etwas weniger Gewicht.'}
-                </p>
-                <div role="group" aria-labelledby="deload-title" className="mt-2 flex gap-1.5">
-                  {[
-                    {
-                      label: 'Aus',
-                      on: !deload,
-                      run: () => {
-                        if (deloadOnce) setOnce('normal');
-                        if (inDeloadWeek) onSetDeloadWeek(undefined);
-                      },
-                    },
-                    ...(inDeloadWeek
-                      ? []
-                      : [{ label: isPast ? 'Dieses Mal' : 'Nur jetzt', on: deloadOnce, run: () => setOnce('deload') }]),
-                    ...(isPast && !inDeloadWeek
-                      ? []
-                      : [
-                          {
-                            label: '7 Tage',
-                            on: inDeloadWeek,
-                            run: () => {
-                              if (inDeloadWeek) return;
-                              setOnce('normal');
-                              onSetDeloadWeek(startDeloadWeek());
-                            },
-                          },
-                        ]),
-                  ].map((c) => (
-                    <button
-                      key={c.label}
-                      type="button"
-                      aria-pressed={c.on}
-                      onClick={c.run}
-                      className={`flex-1 min-h-[48px] px-1 rounded-[3px] text-[0.9375rem] font-medium ${c.on ? 'seg-on' : 'seg-off'}`}
-                    >
-                      {c.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {showExercises && (
-            <ul ref={revealRef} className="mt-1 border-t border-line divide-y divide-line">
-              {exercises.map((pe) => {
-                const ex = exercisesById.get(pe.exerciseId);
-                if (!ex) return null;
-                const up = increases.find((i) => i.exerciseId === pe.exerciseId);
-                return (
-                  <li key={pe.id} className="py-3 flex items-baseline justify-between gap-4">
-                    <span>{ex.name}</span>
-                    <span className="text-ink-2 tabular-nums shrink-0 text-right">
-                      {up && (
-                        <strong className="mr-2 font-bold text-ink">
-                          {weightGainLabel(up.weightKg, up.previousKg)}
-                        </strong>
-                      )}
-                      <span className="inline-block min-w-[5.25rem]">
-                        {setsToday(pe)} × {pe.repMin}–{pe.repMax}
-                      </span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+      {sheet === 'exercises' && (
+        <DayExercisesSheet
+          rows={
+            done
+              ? done.exerciseRows.map((row) => ({ id: row.exerciseId, name: row.name, value: row.topSetLabel }))
+              : exercises.flatMap((pe) => {
+                  const ex = exercisesById.get(pe.exerciseId);
+                  return ex
+                    ? [{ id: pe.id, name: ex.name, plan: { ...pe, targetSets: setsToday(pe) }, up: increases.find((i) => i.exerciseId === pe.exerciseId) }]
+                    : [];
+                })
+          }
+          onClose={() => setSheet(null)}
+        />
       )}
-
-      {/* 3. Rest day or BJJ day */}
-      {!done && !openDay && (
-        <section aria-label="Tag ohne Krafttraining" className="px-4 pt-8 space-y-5">
-          <div>
-            <p className="text-ink-2">{when}</p>
-            <h1 className="cast mt-1 text-[min(1.875rem,8.6vw)] leading-[1.1]">
-              {slot.externalSlot || slot.isExternalCompleted ? settings.externalLoadLabel : 'Ruhetag'}
-            </h1>
-            {(slot.externalSlot || backAfter !== undefined) && (
-              <p className="mt-2 text-[1.0625rem] text-ink-2">
-                {slot.externalSlot
-                  ? slot.externalSlot.timeLabel.replace('–', ' bis ')
-                  : 'Schön, dass du wieder da bist.'}
-              </p>
-            )}
-          </div>
-
-          {settings.enableExternalLoad && !slot.isFuture && (
-            <DayExternalControl
-              key={slot.dateKey}
-              label={settings.externalLoadLabel}
-              slot={slot}
-              defaultIntensity={settings.defaultExternalIntensity ?? 'hard_sparring'}
-              onSetOverride={(intensity) => onSetExternalOverrideForDate(slot.dateKey, intensity)}
-            />
-          )}
-
-          {missed ? (
-            <NextWorkout
-              day={missed.planDay}
-              order={dayOrder.get(missed.planDay.id)}
-              line={`Seit ${WEEKDAY_NAMES[missed.weekday]} offen`}
-              note={catchUpNote}
-              action={isEmpty(missed.planDay) ? FILL : 'Heute nachholen'}
-              deload={deloadToday}
-              onStart={() => (isEmpty(missed.planDay) ? onFillDay(missed.planDay.id) : onStartWorkout(missed.planDay, deloadToday))}
-            />
-          ) : (
-            nextDay &&
-            !isPast && (
-              <NextWorkout
-                day={nextDay}
-                order={dayOrder.get(nextDay.id)}
-                line={
-                  nextIsToday
-                    ? 'Heute dran'
-                    : nextWeekday !== undefined
-                      ? `Als Nächstes ${onWeekday(nextWeekday)}`
-                      : 'Als Nächstes'
+      {sheet === 'adjust' && openDay && (
+        <AdjustSheet
+          days={
+            !flexibleDay && !isPast && canMove
+              ? {
+                  slots: moveTargets,
+                  current: slot.weekday,
+                  onMove: (target) => {
+                    onMovePlanDayForWeek(slot.weekday, target.weekday);
+                    setSelectedDateKey(target.dateKey);
+                  },
                 }
-                note={nextClash ? clashHint(nextClash) : catchUpNote}
-                action={isEmpty(nextDay) ? FILL : nextClash ? undefined : nextIsToday ? 'Training starten' : 'Heute schon machen'}
-                deload={deloadToday}
-                onStart={() => (isEmpty(nextDay) ? onFillDay(nextDay.id) : onStartWorkout(nextDay, deloadToday))}
-              />
-            )
-          )}
-        </section>
-      )}
-
-      {/* Asked once per date, gone as soon as it is answered */}
-      {answered && (
-        <p role="status" className="mx-4 mt-6 pt-4 border-t border-line">
-          {answered}
-        </p>
-      )}
-      {askExternal && !answered && (
-        <section
-          aria-label={`${settings.externalLoadLabel} eintragen`}
-          className="mx-4 mt-6 pt-4 border-t border-line"
-        >
-          <p className="font-semibold">
-            Wie war {settings.externalLoadLabel} {askExternal.isToday ? 'heute' : 'gestern'}?
-          </p>
-          <div className="mt-2 flex gap-2">
-            {EXTERNAL_CHOICES.map((choice) => (
-              <button
-                key={choice.id}
-                type="button"
-                onClick={() => {
-                  onSetExternalOverrideForDate(askExternal.dateKey, choice.id);
-                  const text = `${settings.externalLoadLabel} ${askExternal.isToday ? 'heute' : 'gestern'}: ${choice.label}`;
-                  setAnswered(text);
-                  window.setTimeout(() => setAnswered((cur) => (cur === text ? null : cur)), 2500);
-                }}
-                className="seg-off flex-1 min-h-[48px] px-1 rounded-[3px] text-[0.9375rem] font-medium"
-              >
-                {choice.label}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-[0.875rem] text-ink-2">
-            Ohne Antwort zählt {intensityLabel(askExternal.defaultIntensity)}.
-          </p>
-        </section>
+              : undefined
+          }
+          later={
+            isPast
+              ? []
+              : week.laterPlanDays.map(({ planDay, weekday }) => ({
+                  id: planDay.id,
+                  label: `${planDay.name} am ${WEEKDAY_NAMES[weekday]}`,
+                  on: laterDay?.planDay.id === planDay.id,
+                  onPick: () => {
+                    setSelectedFlexibleDayId(planDay.id);
+                    setOnce('normal');
+                  },
+                }))
+          }
+          short={
+            shorter && {
+              plan: shorter,
+              leftOut: shorter.leftOut.map((pe) => exercisesById.get(pe.exerciseId)?.name ?? 'eine Übung'),
+              on: once === 'short',
+              onChange: (on) => setOnce(on ? 'short' : 'normal'),
+            }
+          }
+          deload={{
+            value: inDeloadWeek ? 'week' : deloadOnce ? 'once' : 'off',
+            until: inDeloadWeek && deloadWeek ? formatDayLabelDe(dateFromKey(deloadWeek.end)) : undefined,
+            onceLabel: isPast ? 'Dieses Mal' : 'Nur jetzt',
+            allowsWeek: !isPast || inDeloadWeek,
+            onChange: (to) => {
+              if (to === 'once') return setOnce('deload');
+              setOnce('normal');
+              if (to === 'week') {
+                if (!inDeloadWeek) onSetDeloadWeek(startDeloadWeek());
+              } else if (inDeloadWeek) onSetDeloadWeek(undefined);
+            },
+          }}
+          gym={
+            gymProfiles.length > 1
+              ? { value: activeGymProfile?.id ?? '', all: gymProfiles, onChange: onSelectGymProfile }
+              : undefined
+          }
+          onClose={() => setSheet(null)}
+        />
       )}
     </div>
   );
 }
 
-/** Plate on the left, next to it the day, its name and its size: the same picture as „Als Nächstes“. */
-function DayHead({
-  when,
-  name,
-  sets,
-  exercises,
-  extra,
-  done = false,
-}: {
-  when: string;
-  name: string;
-  sets: number;
-  exercises: number;
-  extra: (string | null)[];
-  done?: boolean;
-}) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-      <Plate size={92} sets={sets} done={done} className="shrink-0" />
-      <div className="min-w-[min(9rem,100%)] flex-1">
-        <p className="text-[0.9375rem] text-ink-2">{when}</p>
-        <h1 className="cast mt-0.5 text-[min(1.5rem,7vw)] leading-[1.1] break-words hyphens-auto">{name}</h1>
-        <p className="mt-1.5 text-[0.9375rem] leading-snug text-ink-2">
-          {exercises === 0
-            ? 'Noch keine Übungen'
-            : `${exercises} ${exercises === 1 ? 'Übung' : 'Übungen'}, ${sets} ${sets === 1 ? 'Satz' : 'Sätze'}`}
-          {extra.filter(Boolean).map((x) => (
-            <span key={x} className="block">
-              {x}
-            </span>
-          ))}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function NextWorkout({
-  day,
-  order,
-  line,
-  note,
-  action,
-  deload,
-  onStart,
-}: {
-  day: PlanDay;
-  order: number | undefined;
-  line: string;
-  note?: string;
-  action?: string;
-  deload: boolean;
-  onStart: () => void;
-}) {
-  const sets = day.exercises.reduce((n, pe) => n + (deload ? deloadSetCount(pe.targetSets) : pe.targetSets), 0);
-  return (
-    <div style={tagStyle(order)} className="pt-5 border-t border-line">
-      <div className="flex items-center gap-4">
-        <Plate size={76} sets={sets} className="shrink-0" />
-        <div className="min-w-0">
-          <p className="text-[0.9375rem] text-ink-2">
-            {line}
-            {deload && ', mit Entlastung'}
-          </p>
-          <p className="mt-0.5 text-[1.1875rem] font-bold leading-tight">{day.name}</p>
-          {note && <p className="mt-1 text-[0.9375rem] text-ink-2">{note}</p>}
-        </div>
-      </div>
-      {action && (
-        <button
-          type="button"
-          onClick={onStart}
-          className="btn-secondary mt-4 w-full min-h-[52px] px-4 rounded-[3px] font-semibold text-left"
-        >
-          {action}
-        </button>
-      )}
-    </div>
-  );
-}
+const sizeLabel = (exercises: number, sets: number) =>
+  `${exercises} ${exercises === 1 ? 'Übung' : 'Übungen'}, ${sets} ${sets === 1 ? 'Satz' : 'Sätze'}`;

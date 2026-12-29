@@ -89,7 +89,7 @@ export function GymProfilesView({
               setShowAdd(true);
               setEditingGymId(null);
             }}
-            className="min-h-[48px] px-3.5 rounded-[3px] btn-secondary text-[0.9375rem] font-medium inline-flex items-center gap-1 shrink-0"
+            className="min-h-[48px] px-3.5 btn-secondary text-[0.9375rem] font-medium inline-flex items-center gap-1 shrink-0"
           >
             Neues Studio
           </button>
@@ -120,11 +120,11 @@ export function GymProfilesView({
                 setShowAdd(false);
                 setNewName('');
               }}
-              className="min-h-[48px] rounded-[3px] btn-secondary text-[1rem] font-semibold"
+              className="min-h-[48px] btn-secondary text-[1rem] font-semibold"
             >
               Abbrechen
             </button>
-            <button type="submit" className="min-h-[48px] rounded-[3px] btn-primary text-[1rem]">
+            <button type="submit" className="min-h-[48px] btn-primary text-[1rem]">
               Speichern
             </button>
           </div>
@@ -159,7 +159,7 @@ export function GymProfilesView({
                   <button
                     type="button"
                     onClick={() => onSelectGymProfile(gym.id)}
-                    className="min-h-[48px] px-3 rounded-[3px] btn-secondary text-[0.9375rem] font-semibold"
+                    className="min-h-[48px] px-3 btn-secondary text-[0.9375rem] font-semibold"
                   >
                     Hier trainiere ich
                   </button>
@@ -216,7 +216,7 @@ export function GymProfilesView({
                   <button
                     type="button"
                     onClick={() => setPickerGymId(gym.id)}
-                    className="w-full min-h-[48px] px-3 rounded-[3px] btn-secondary text-[0.9375rem] font-medium inline-flex items-center justify-center gap-1.5"
+                    className="w-full min-h-[48px] px-3 btn-secondary text-[0.9375rem] font-medium inline-flex items-center justify-center gap-1.5"
                   >
                             <span>Gerät hinzufügen</span>
                   </button>

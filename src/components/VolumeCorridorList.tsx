@@ -1,23 +1,24 @@
 import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import type { MuscleVolumeSummary } from '../engine/volume';
 
 interface VolumeCorridorListProps {
   items: MuscleVolumeSummary[];
   emptyText: string;
+  /** Sets of the plan have a rim, sets really done are full */
+  planned?: boolean;
 }
 
 const SLOTS = 20;
 const MIN = 10;
 const MAX = 16;
-const PITCH = 10;
-const PLATE = 7.5;
 const pct = (v: number) => `${(v / SLOTS) * 100}%`;
 
 /**
  * Weekly sets per muscle, one thin plate per set (a set that only helps along counts half).
  * The lighter field between 10 and 16 is the range that works well for most people.
  */
-export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps) {
+export function VolumeCorridorList({ items, emptyText, planned = false }: VolumeCorridorListProps) {
   const [showSecondary, setShowSecondary] = useState(false);
   if (items.length === 0) return <p className="text-ink-2">{emptyText}</p>;
 
@@ -28,18 +29,18 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
     <div>
       {main.length > 0 && (
         <>
-          <div aria-hidden="true" className="relative h-5 text-[0.875rem] text-ink-2 tabular-nums">
-            <span className="absolute right-[calc(50%+4px)]">Ziel</span>
-            <span className="absolute" style={{ left: pct(MIN) }}>
+          <div aria-hidden="true" className="relative h-6 text-[0.875rem] text-ink-2 tabular-nums">
+            <span className="absolute right-[calc(50%+6px)]">Ziel</span>
+            <span className="absolute" style={{ left: `calc(${pct(MIN)} + 2px)` }}>
               {MIN}
             </span>
-            <span className="absolute -translate-x-full" style={{ left: pct(MAX) }}>
+            <span className="absolute -translate-x-full" style={{ left: `calc(${pct(MAX)} - 4px)` }}>
               {MAX}
             </span>
           </div>
           <ul className="space-y-4">
             {main.map((item) => (
-              <Muscle key={item.muscle} item={item} zone />
+              <Muscle key={item.muscle} item={item} planned={planned} zone />
             ))}
           </ul>
         </>
@@ -51,14 +52,15 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
             type="button"
             aria-expanded={showSecondary}
             onClick={() => setShowSecondary((v) => !v)}
-            className="btn-text mt-3 min-h-[48px] text-[0.9375rem]"
+            className="plain mt-4 w-full min-h-[52px] flex items-center justify-between gap-3 text-left font-semibold"
           >
-            {showSecondary ? 'Kleinere Muskeln ausblenden' : 'Kleinere Muskeln zeigen'}
+            Kleinere Muskeln
+            <ChevronDown aria-hidden="true" className={`w-5 h-5 shrink-0 text-steel ${showSecondary ? 'rotate-180' : ''}`} strokeWidth={2.6} />
           </button>
           {showSecondary && (
-            <ul className="mt-1 space-y-4">
+            <ul className="mt-2 space-y-4">
               {secondary.map((item) => (
-                <Muscle key={item.muscle} item={item} />
+                <Muscle key={item.muscle} item={item} planned={planned} />
               ))}
             </ul>
           )}
@@ -68,10 +70,8 @@ export function VolumeCorridorList({ items, emptyText }: VolumeCorridorListProps
   );
 }
 
-function Muscle({ item, zone = false }: { item: MuscleVolumeSummary; zone?: boolean }) {
+function Muscle({ item, planned, zone = false }: { item: MuscleVolumeSummary; planned: boolean; zone?: boolean }) {
   const shown = Math.min(SLOTS, item.sets);
-  const full = Math.floor(shown + 1e-6);
-  const rest = shown - full;
   const note = !zone ? '' : item.status === 'optimal' ? 'im Ziel' : item.status === 'high' ? 'über 16' : '';
   return (
     <li>
@@ -83,19 +83,31 @@ function Muscle({ item, zone = false }: { item: MuscleVolumeSummary; zone?: bool
           <span className="sr-only"> Sätze</span>
         </span>
       </div>
-      <svg
-        aria-hidden="true"
-        viewBox={`0 0 ${SLOTS * PITCH} 14`}
-        preserveAspectRatio="none"
-        className="block w-full h-[20px] mt-1"
-      >
-        {zone && <rect x={MIN * PITCH - 1.2} width={(MAX - MIN) * PITCH} height="14" fill="var(--color-raised-2)" />}
-        <rect x="0" y="6.2" width={SLOTS * PITCH} height="1.6" fill="var(--color-steel)" />
-        {Array.from({ length: full }, (_, i) => (
-          <rect key={i} x={i * PITCH} y="1" width={PLATE} height="12" fill="var(--color-ink)" />
-        ))}
-        {rest > 0.05 && <rect x={full * PITCH} y="1" width={PLATE * rest} height="12" fill="var(--color-ink)" />}
-      </svg>
+      <span aria-hidden="true" className="relative mt-1 block h-[22px]">
+        {zone && (
+          <span
+            className="absolute inset-y-0 -ml-0.5 rounded-sm bg-raised-2"
+            style={{ left: pct(MIN), width: `calc(${pct(MAX - MIN)} + 1px)` }}
+          />
+        )}
+        <span className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 bg-rod" />
+        {Array.from({ length: Math.ceil(shown - 0.05) }, (_, i) => {
+          const part = Math.min(1, shown - i);
+          return (
+            <span
+              key={i}
+              className="absolute top-[2px] h-[18px] rounded-[2.5px]"
+              style={{
+                left: pct(i),
+                width: `calc(${pct(part)} - 3px)`,
+                ...(planned
+                  ? { background: 'var(--color-ground)', boxShadow: 'inset 0 0 0 1.75px var(--color-lit)' }
+                  : { background: 'var(--color-lit)' }),
+              }}
+            />
+          );
+        })}
+      </span>
     </li>
   );
 }

@@ -91,7 +91,7 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
             <button
               type="button"
               onClick={onClose}
-              className="w-full min-h-[56px] px-4 rounded-[3px] btn-primary text-[1.0625rem] text-left"
+              className="w-full min-h-[56px] px-4 btn-primary text-[1.0625rem]"
             >
               Fertig
             </button>
@@ -102,7 +102,7 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
               Wähle die CSV-Datei, die FitNotes exportiert hat. Pfund rechnet Kilo in Kilogramm um.
             </p>
 
-            <label className="w-full min-h-[52px] px-4 rounded-[3px] btn-secondary font-semibold focus-within:outline-3 focus-within:outline-ink flex items-center justify-center gap-2 cursor-pointer">
+            <label className="w-full min-h-[52px] px-4 btn-secondary font-semibold focus-within:outline-3 focus-within:outline-ink flex items-center justify-center gap-2 cursor-pointer">
               <span>CSV-Datei auswählen</span>
               <input
                 type="file"
@@ -134,7 +134,7 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
               type="button"
               disabled={!csvText.trim()}
               onClick={() => analyzeCsv(csvText)}
-              className="w-full min-h-[56px] px-4 rounded-[3px] btn-primary text-[1.0625rem] text-left disabled:opacity-40"
+              className="w-full min-h-[56px] px-4 btn-primary text-[1.0625rem] disabled:opacity-40"
             >
               Prüfen
             </button>
@@ -242,14 +242,14 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
               <button
                 type="button"
                 onClick={() => setParsed(null)}
-                className="min-h-[48px] rounded-[3px] btn-secondary text-[1rem] font-semibold"
+                className="min-h-[48px] btn-secondary text-[1rem] font-semibold"
               >
                 Zurück
               </button>
               <button
                 type="button"
                 onClick={() => void handleCommit()}
-                className="min-h-[48px] rounded-[3px] btn-primary text-[1rem]"
+                className="min-h-[48px] btn-primary text-[1rem]"
               >
                 Übernehmen
               </button>

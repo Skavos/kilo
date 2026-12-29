@@ -4,36 +4,31 @@ interface BarPlateProps {
   width: number;
   height: number;
   state: 'planned' | 'done' | 'open';
+  /** Another sport: light instead of red */
+  quiet?: boolean;
   style?: CSSProperties;
   className?: string;
 }
 
 /**
  * Side view of a plate on the bar. planned = coloured rim, done = full colour,
- * open = planned but the day is over (thin iron rim, never red).
+ * open = planned but the day is over (thin steel rim, never red).
  */
-export function BarPlate({ width, height, state, style, className = '' }: BarPlateProps) {
+export function BarPlate({ width, height, state, quiet = false, style, className = '' }: BarPlateProps) {
+  const colour = quiet ? 'var(--color-ink)' : 'var(--color-lit)';
   return (
     <span
       aria-hidden="true"
-      className={`relative block rounded-[3px] ${className}`}
+      className={`relative block ${className}`}
       style={{
         width,
         height,
+        borderRadius: Math.min(7, width * 0.28),
         ...(state === 'done'
-          ? {
-              backgroundColor: 'var(--tag)',
-              backgroundImage:
-                width >= 16
-                  ? 'linear-gradient(90deg, transparent 22%, rgb(0 0 0 / .22) 22% 30%, transparent 30% 70%, rgb(0 0 0 / .22) 70% 78%, transparent 78%)'
-                  : undefined,
-            }
+          ? { backgroundColor: colour }
           : {
               backgroundColor: 'var(--color-ground)',
-              boxShadow:
-                state === 'planned'
-                  ? 'inset 0 0 0 3px var(--tag)'
-                  : 'inset 0 0 0 1.5px var(--color-steel)',
+              boxShadow: state === 'planned' ? `inset 0 0 0 ${width < 20 ? 2.5 : 3}px ${colour}` : 'inset 0 0 0 1.5px var(--color-steel)',
             }),
         ...style,
       }}
@@ -41,13 +36,7 @@ export function BarPlate({ width, height, state, style, className = '' }: BarPla
   );
 }
 
-/** The steel bar itself, laid behind the plates (parent must be `relative`). */
-export function BarSteel({ thickness = 7 }: { thickness?: number }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-steel"
-      style={{ height: thickness, boxShadow: 'inset 0 2px 0 #c9c4b7' }}
-    />
-  );
+/** The bar itself, laid behind the plates (parent must be `relative`). */
+export function BarSteel({ className = '' }: { className?: string }) {
+  return <span aria-hidden="true" className={`absolute inset-x-0 top-1/2 -translate-y-1/2 h-[5px] bg-rod ${className}`} />;
 }

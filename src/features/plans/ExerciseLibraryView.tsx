@@ -71,7 +71,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
           type="button"
           aria-label="Eigene Übung anlegen"
           onClick={() => setShowCreate(true)}
-          className="min-h-[48px] px-3.5 rounded-[3px] btn-secondary text-[0.9375rem] font-medium inline-flex items-center gap-1.5 shrink-0"
+          className="min-h-[48px] px-3.5 btn-secondary text-[0.9375rem] font-medium inline-flex items-center gap-1.5 shrink-0"
         >
           Neu
         </button>
@@ -161,14 +161,14 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
               <button
                 type="button"
                 onClick={() => setOpenExerciseId(null)}
-                className="min-h-[48px] rounded-[3px] btn-secondary text-[1rem] font-semibold"
+                className="min-h-[48px] btn-secondary text-[1rem] font-semibold"
               >
                 Abbrechen
               </button>
               <button
                 type="button"
                 onClick={() => void setLocked(openExercise, !openExercise.isExcluded)}
-                className="min-h-[48px] rounded-[3px] btn-secondary text-[1rem] font-semibold text-ink"
+                className="min-h-[48px] btn-secondary text-[1rem] font-semibold text-ink"
               >
                 {openExercise.isExcluded ? 'Freigeben' : 'Sperren'}
               </button>

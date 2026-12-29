@@ -71,7 +71,7 @@ export function DeviceSheet({ exercise, gym, onSave, onClose }: DeviceSheetProps
         <button
           type="button"
           onClick={save}
-          className="w-full min-h-[56px] px-4 rounded-[3px] btn-primary text-[1.0625rem] text-left"
+          className="w-full min-h-[56px] px-4 btn-primary text-[1.0625rem]"
         >
           Speichern
         </button>

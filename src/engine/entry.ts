@@ -177,3 +177,47 @@ export function confirmEntry(
     ...(field === 'weightKg' ? { checkedKg: values.weightKg } : { checkedReps: values.reps }),
   }));
 }
+
+/** A number the way the fields of a set hold it */
+export function formatNumberInput(value: number): string {
+  if (!Number.isFinite(value)) return '0';
+  return String(Math.round(value * 100) / 100);
+}
+
+/** Exactly what is stored, also for a field that was left empty */
+export const asShown = ({ weightKg, reps }: { weightKg: number; reps: number }) => ({
+  weightKg: formatNumberInput(weightKg),
+  reps: String(reps),
+});
+
+export interface SetChange {
+  weightKg?: string;
+  reps?: string;
+  /** Named but undefined: the reserve is taken away again */
+  rir?: number;
+}
+
+/** One set with new numbers. `confirmed`: surprising ones somebody was asked about and means. */
+export function changeSet(
+  sets: ActiveWorkoutSetDraft[],
+  setId: string,
+  change: SetChange,
+  confirmed: readonly EntryField[] = []
+): ActiveWorkoutSetDraft[] {
+  const found = sets.find((s) => s.id === setId);
+  if (!found) return sets;
+  const { weightKg, reps } = change;
+  let changed: ActiveWorkoutSetDraft = {
+    ...found,
+    ...(weightKg === undefined ? {} : { weightKg: cleanInput('weightKg', weightKg) }),
+    ...(reps === undefined ? {} : { reps: cleanInput('reps', reps) }),
+    ...('rir' in change ? { rir: change.rir } : {}),
+  };
+  // A finished set always shows exactly what is stored
+  if (found.completed) changed = { ...changed, ...asShown(enteredValues(changed)) };
+  const values = enteredValues(changed);
+  return confirmed.reduce(
+    (list, field) => confirmEntry(list, values, field),
+    sets.map((s) => (s.id === setId ? changed : s))
+  );
+}

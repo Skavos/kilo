@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { Hint } from '../../components/Hint';
 import { db } from '../../db/database';
 import { isBackupDue } from '../../engine/backupHint';
 import { cloudCares } from '../../engine/cloud';
@@ -23,21 +23,13 @@ export function BackupHint({ completedSessions, onOpenSettings }: { completedSes
   if (!settings || cloudCares(cloud) || !isBackupDue({ ...settings, completedSessions })) return null;
 
   return (
-    <div className="mt-4 pt-3 border-t border-line flex items-start justify-between gap-2">
-      <div className="min-w-0 text-[0.9375rem] leading-snug text-ink-2">
-        <p>{settings.lastBackupAt ? 'Letzte Sicherung vor über einem Monat.' : 'Deine Trainings liegen nur auf diesem Handy.'}</p>
-        <button type="button" onClick={onOpenSettings} className="btn-text min-h-[48px] inline-flex items-center">
-          Sicherung ansehen
-        </button>
-      </div>
-      <button
-          type="button"
-          aria-label="Hinweis ausblenden"
-          onClick={() => void db.settings.update('default', { backupSnoozedAt: new Date().toISOString() })}
-          className="w-12 h-12 -mt-3 -mr-3 shrink-0 flex items-center justify-center text-ink-2"
-        >
-          <X className="w-5 h-5" />
-        </button>
+    <div className="mt-4">
+      <Hint
+        action={{ label: 'Sicherung ansehen', run: onOpenSettings }}
+        onClose={() => void db.settings.update('default', { backupSnoozedAt: new Date().toISOString() })}
+      >
+        {settings.lastBackupAt ? 'Letzte Sicherung vor über einem Monat.' : 'Deine Trainings liegen nur auf diesem Handy.'}
+      </Hint>
     </div>
   );
 }

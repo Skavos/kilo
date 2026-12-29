@@ -1,7 +1,7 @@
 /**
  * The finger sees at once that it has hit something. `:active` is not enough: Firefox on the phone waits to see
  * whether the page will be scrolled, and by then a quick tap is over (measured: nothing to see at all).
- * A main action and the tick of a set answer on touch. Everything else also lies where one scrolls: it waits a
+ * A main action and the numbers next to it answer on touch. Everything else also lies where one scrolls: it waits a
  * moment and stays still if the page moves instead.
  */
 const HOLD_MS = 70;
@@ -30,7 +30,7 @@ export function setUpPress(): void {
     const el = e.target.closest<HTMLElement>('button, a, label');
     if (!el || el.matches(':disabled') || e.target.matches('input, select, textarea')) return;
     down = el;
-    if (el.matches('.btn-primary, .set-hit')) show(el);
+    if (el.matches('.btn-primary, .wo-go, .wo-keys button')) show(el);
     else wait = window.setTimeout(() => show(el), WAIT_MS);
   });
   document.addEventListener('pointerup', () => release(true));

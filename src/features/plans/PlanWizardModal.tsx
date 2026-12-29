@@ -132,7 +132,7 @@ export function PlanWizardModal({
             <button
               type="button"
               onClick={handleGeneratePreview}
-              className="w-full min-h-[56px] px-4 rounded-[3px] btn-primary text-[1.0625rem] text-left"
+              className="w-full min-h-[56px] px-4 btn-primary text-[1.0625rem]"
             >
               Plan ansehen
             </button>
@@ -145,14 +145,14 @@ export function PlanWizardModal({
               <button
                 type="button"
                 onClick={() => setPreview(null)}
-                className="min-h-[48px] rounded-[3px] btn-secondary text-[1rem] font-semibold"
+                className="min-h-[48px] btn-secondary text-[1rem] font-semibold"
               >
                 Zurück
               </button>
               <button
                 type="button"
                 onClick={handleConfirm}
-                className="min-h-[48px] rounded-[3px] btn-primary text-[1rem]"
+                className="min-h-[48px] btn-primary text-[1rem]"
               >
                 Plan nutzen
               </button>

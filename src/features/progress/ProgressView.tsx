@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Choice } from '../../components/Choice';
+import { NameWithArrow } from '../../components/NameWithArrow';
+import { Sheet } from '../../components/Sheet';
 import { VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { db, nowIso } from '../../db/database';
-import { tagStyle } from '../../design/tags';
 import {
   comparableLogs,
   dependsOnGym,
@@ -31,17 +32,16 @@ interface ProgressViewProps {
   setLogs: SetLog[];
   settings: AppSettings;
   planDays: PlanDay[];
-  dayOrder: Map<string, number>;
   gymProfile?: GymProfile;
   gymProfiles: GymProfile[];
   onShowUndo: (message: string, onUndo: () => void) => void;
 }
 
 type Area = 'strength' | 'muscles' | 'weeks';
-const AREAS: { id: Area; label: string }[] = [
-  { id: 'strength', label: 'Kraft' },
-  { id: 'muscles', label: 'Muskeln' },
-  { id: 'weeks', label: 'Wochen' },
+const AREAS: { value: Area; label: string }[] = [
+  { value: 'strength', label: 'Kraft' },
+  { value: 'muscles', label: 'Muskeln' },
+  { value: 'weeks', label: 'Wochen' },
 ];
 
 const longDate = (iso: string) =>
@@ -57,7 +57,6 @@ export function ProgressView({
   setLogs,
   settings,
   planDays,
-  dayOrder,
   gymProfile,
   gymProfiles,
   onShowUndo,
@@ -85,32 +84,19 @@ export function ProgressView({
   };
 
   return (
-    <div className="flex flex-col pb-8">
-      <header className="px-4 pt-safe">
-        <h1 className="cast text-[min(1.625rem,8.6vw)] leading-none min-h-[48px] flex items-center">Fortschritt</h1>
-        <div role="group" aria-label="Bereich" className="mt-1 grid grid-cols-3 gap-1.5">
-          {AREAS.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              aria-pressed={area === a.id}
-              onClick={() => setArea(a.id)}
-              className={`min-h-[48px] rounded-[3px] text-[min(1rem,4.6vw)] font-medium ${area === a.id ? 'seg-on' : 'seg-off'}`}
-            >
-              {a.label}
-            </button>
-          ))}
-        </div>
-      </header>
+    <div className="flex flex-col pb-6">
+      <h1 className="sr-only">Fortschritt</h1>
+      <div className="px-4 pt-safe">
+        <Choice label="Bereich" value={area} options={AREAS} onChange={setArea} />
+      </div>
 
-      <div className="px-4 pt-6">
+      <div className="px-4 pt-4">
         {area === 'strength' && (
           <Strength
             exercisesById={exercisesById}
             sessionsById={sessionsById}
             setLogs={setLogs}
             planDays={planDays}
-            dayOrder={dayOrder}
             gymProfile={gymProfile}
             gymProfiles={gymProfiles}
           />
@@ -118,7 +104,7 @@ export function ProgressView({
 
         {area === 'muscles' && (
           <section aria-label="Muskeln">
-            <h2 className="mb-5 font-bold text-[1.0625rem]">Sätze in den letzten 7 Tagen</h2>
+            <h2 className="mb-4 text-ink-2">Sätze in den letzten 7 Tagen</h2>
             <VolumeCorridorList items={weeklyVolume} emptyText="In den letzten 7 Tagen keine Sätze." />
           </section>
         )}
@@ -128,9 +114,7 @@ export function ProgressView({
             <WeekRack
               sessions={sessions}
               setLogs={setLogs}
-              dayOrder={dayOrder}
-              weeklyTarget={settings.weeklyGymTarget}
-              externalLabel={settings.externalLoadLabel}
+                externalLabel={settings.externalLoadLabel}
               onOpenSession={setOpenSession}
             />
           </section>
@@ -160,16 +144,16 @@ function Strength({
   sessionsById,
   setLogs,
   planDays,
-  dayOrder,
   gymProfile,
   gymProfiles,
 }: Pick<
   ProgressViewProps,
-  'exercisesById' | 'sessionsById' | 'setLogs' | 'planDays' | 'dayOrder' | 'gymProfile' | 'gymProfiles'
+  'exercisesById' | 'sessionsById' | 'setLogs' | 'planDays' | 'gymProfile' | 'gymProfiles'
 >) {
   const [selectedId, setSelectedId] = useState('');
   const [selectedGymId, setSelectedGymId] = useState('');
   const [view, setView] = useState<'map' | 'time'>('time');
+  const [picking, setPicking] = useState(false);
 
   // Big lifts first (a meaningful default), then by number of sets
   const trainedIds = useMemo(() => {
@@ -242,7 +226,7 @@ function Strength({
       breakDays: trainingBreakDays(lastLogs, sessionsById),
       ...gymOfLogs(lastLogs, sessionsById, exercise, gym?.id),
     }).sets[0];
-    return first ? { day, set: first } : undefined;
+    return first ? { set: first } : undefined;
   }, [exercise, trend, planDays, setLogs, sessionsById, gym]);
 
   if (!exercise || !trend || trend.points.length === 0) {
@@ -280,65 +264,47 @@ function Strength({
   const hasAlert = alerts.includes(exercise.id);
   const otherAlerts = alerts.filter((id) => id !== exercise.id);
 
+  const unit = byReps ? 'Wdh.' : 'kg';
+
   return (
-    <section
-      aria-label="Kraft"
-      style={tagStyle(planned ? dayOrder.get(planned.day.id) : undefined)}
-    >
-      <label className="relative block">
-        <span className="sr-only">Übung wählen</span>
-        <select
-          value={exercise.id}
-          onChange={(e) => setSelectedId(e.target.value)}
-          className="appearance-none w-full min-h-[52px] pr-10 bg-ground border-b-2 border-steel text-[1.1875rem] font-bold truncate"
+    <section aria-label="Kraft">
+      <h2 className="cast text-[min(1.55rem,7.4vw)] leading-[1.15]">
+        <button
+          type="button"
+          aria-label={`${exercise.name}. Andere Übung wählen`}
+          aria-expanded={picking}
+          onClick={() => setPicking(true)}
+          className="plain min-h-[48px] py-1 text-left break-words hyphens-auto"
         >
-          {trainedIds.map((id) => (
-            <option key={id} value={id}>
-              {exercisesById.get(id)?.name}
-            </option>
-          ))}
-        </select>
-        <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-1 top-3.5 w-6 h-6 text-ink-2" />
-      </label>
+          <NameWithArrow name={exercise.name} />
+        </button>
+      </h2>
       {gymIds.length > 1 && (
-        <label className="relative block">
-          <span className="sr-only">Studio wählen</span>
-          <select
-            value={gymId}
-            onChange={(e) => setSelectedGymId(e.target.value)}
-            className="appearance-none w-full min-h-[48px] pr-10 bg-ground text-[1rem] text-ink-2 truncate"
-          >
-            {gymIds.map((id) => (
-              <option key={id} value={id}>
-                {gymName(id, gymProfiles)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-1.5 top-3.5 w-5 h-5 text-ink-2" />
-        </label>
+        <Choice
+          label="Studio wählen"
+          value={gymId}
+          options={gymIds.map((id) => ({ value: id, label: gymName(id, gymProfiles) }))}
+          onChange={setSelectedGymId}
+          className="mt-2"
+        />
       )}
 
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-        <div>
-          <p className="cast text-[2.5rem] leading-none whitespace-nowrap">
-            {byHelp ? formatKgDe(latest.value) : Math.round(latest.value)}
-            <span className="text-[1.25rem]"> {byReps ? 'Wdh.' : 'kg'}</span>
-          </p>
-          <p className="mt-2 text-[0.9375rem] text-ink-2">{byHelp ? 'Hilfe, weniger ist schwerer' : byReps ? 'bester Satz' : 'geschätztes Maximum'}</p>
-        </div>
+      <p className="digits mt-4 -ml-[0.03em] text-[min(6.4rem,29vw)] leading-[0.9] whitespace-nowrap">
+        {byHelp ? formatKgDe(latest.value) : Math.round(latest.value)}
+        <span className="ml-[0.4em] text-[0.24em] font-normal tracking-normal text-ink-2">{unit}</span>
+      </p>
+      <p className="mt-3 text-ink-2">
+        {byHelp ? 'Hilfe, weniger ist schwerer' : byReps ? 'bester Satz' : 'geschätztes Maximum'}
         {showGain && (
-          <div className="text-right">
-            <p className="text-[1.1875rem] font-bold leading-tight tabular-nums whitespace-nowrap">
-              {byHelp ? `${formatKgDe(diff)} kg weniger` : `+${diff} ${byReps ? 'Wdh.' : 'kg'}`}
-            </p>
-            <p className="mt-1 text-[0.9375rem] text-ink-2">seit {longDate(first.dateUtc)}</p>
-          </div>
+          <>
+            {', '}
+            <strong className="text-ink">{byHelp ? `${formatKgDe(diff)} kg weniger` : `+${diff} ${unit}`}</strong> seit{' '}
+            {longDate(first.dateUtc)}
+          </>
         )}
-      </div>
+      </p>
 
-      {hasAlert && trend.message && (
-        <p className="mt-4 pl-3 border-l-[3px] border-ink leading-snug">{trend.message}</p>
-      )}
+      {hasAlert && trend.message && <p className="mt-3 font-semibold leading-snug">{trend.message}</p>}
 
       <div className="mt-5">
         {showMap ? (
@@ -347,7 +313,7 @@ function Strength({
           <TrendChart
             key={exercise.id}
             points={series}
-            unit={byReps ? 'Wdh.' : 'kg'}
+            unit={unit}
             label={byHelp ? 'Hilfe' : byReps ? 'Bester Satz' : 'Geschätztes Maximum'}
           />
         ) : (
@@ -356,19 +322,22 @@ function Strength({
       </div>
 
       {map && series.length > 1 && (
-        <button
-          type="button"
-          onClick={() => setView(showMap ? 'time' : 'map')}
-          className="btn-text mt-1 min-h-[48px] text-[0.9375rem]"
-        >
-          {showMap ? 'Als Zeitverlauf zeigen' : 'Als Kraftlinien zeigen'}
-        </button>
+        <Choice
+          label="Darstellung"
+          value={showMap ? 'map' : 'time'}
+          options={[
+            { value: 'time' as const, label: 'Zeitverlauf' },
+            { value: 'map' as const, label: 'Kraftlinien' },
+          ]}
+          onChange={setView}
+          className="mt-4"
+        />
       )}
 
       {otherAlerts.length > 0 && (
-        <div className="mt-8">
-          <h2 className="font-bold text-[1.0625rem]">Zuletzt kein Fortschritt</h2>
-          <ul className="mt-2 border-t border-line divide-y divide-line">
+        <div className="mt-6">
+          <h3 className="text-ink-2">Zuletzt kein Fortschritt</h3>
+          <ul>
             {otherAlerts.slice(0, 3).map((id) => (
               <li key={id}>
                 <button
@@ -377,9 +346,9 @@ function Strength({
                     setSelectedId(id);
                     window.scrollTo({ top: 0 });
                   }}
-                  className="w-full min-h-[56px] py-2 flex items-center justify-between gap-3 text-left"
+                  className="w-full min-h-[52px] py-2 flex items-center justify-between gap-3 text-left"
                 >
-                  <span className="min-w-0 leading-snug">{exercisesById.get(id)?.name}</span>
+                  <span className="min-w-0 font-semibold leading-snug">{exercisesById.get(id)?.name}</span>
                   {trends.get(id)!.status === 'fatigue_regression' && (
                     <span className="text-[0.9375rem] text-ink-2 shrink-0">lässt nach</span>
                   )}
@@ -388,6 +357,29 @@ function Strength({
             ))}
           </ul>
         </div>
+      )}
+
+      {picking && (
+        <Sheet title="Übung wählen" onClose={() => setPicking(false)}>
+          <ul className="px-4 pb-4">
+            {trainedIds.map((id) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  aria-current={id === exercise.id ? 'true' : undefined}
+                  onClick={() => {
+                    setSelectedId(id);
+                    setPicking(false);
+                    window.scrollTo({ top: 0 });
+                  }}
+                  className={`w-full min-h-[54px] py-2 text-left text-[1.0625rem] leading-tight ${id === exercise.id ? 'font-bold' : 'text-ink-2'}`}
+                >
+                  {exercisesById.get(id)?.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
       )}
     </section>
   );
