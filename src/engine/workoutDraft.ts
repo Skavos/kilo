@@ -34,6 +34,25 @@ export function nextOpenSet(sets: ActiveWorkoutSetDraft[]): ActiveWorkoutSetDraf
   return sets.find((s) => !s.completed && (!pastWarmup || s.setType === 'work'));
 }
 
+/**
+ * Something left to do. Once all working sets are done the exercise is finished: a forgotten
+ * warm-up must not hold on to it.
+ */
+export function hasOpenWork(ex: Pick<ActiveWorkoutExerciseDraft, 'sets'>): boolean {
+  const work = ex.sets.filter((s) => s.setType === 'work');
+  if (work.length > 0 && work.every((s) => s.completed)) return false;
+  return ex.sets.some((s) => !s.completed);
+}
+
+/** The one exercise that is up: the one in hand as long as it is open, otherwise the first open one. */
+export function currentExercise(
+  exercises: readonly ActiveWorkoutExerciseDraft[],
+  inHandId: string | undefined
+): ActiveWorkoutExerciseDraft | undefined {
+  const open = exercises.filter(hasOpenWork);
+  return open.find((ex) => ex.planDayExerciseId === inHandId) ?? open[0];
+}
+
 /** Undo of a deleted set: puts it back in its place and leaves everything done since then alone. */
 export function restoreSetInDraft(
   sets: ActiveWorkoutSetDraft[],

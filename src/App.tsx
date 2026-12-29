@@ -63,6 +63,7 @@ import {
   splitForSwap,
   toSetLog,
   undoSwapInDraft,
+  currentExercise,
   workoutEnd,
 } from './engine/workoutDraft';
 import { PlansView } from './features/plans/PlansView';
@@ -85,6 +86,7 @@ import type {
   ActiveWorkoutExerciseDraft,
   ActiveWorkoutSetDraft,
   ActiveWorkoutState,
+  WorkoutPlace,
   Exercise,
   ExternalIntensity,
   GymExerciseOverride,
@@ -134,6 +136,7 @@ export default function App() {
   /** Day of the plan that was sent here for its exercises */
   const [dayToFill, setDayToFill] = useState<string>();
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkoutState | null>(null);
+  const [place, setPlace] = useState<WorkoutPlace>({});
   const [workoutLoaded, setWorkoutLoaded] = useState(false);
   /** The phone does not let Kilo read. Nothing is written then: unknown is not the same as empty */
   const [unreadable, setUnreadable] = useState(false);
@@ -163,6 +166,7 @@ export default function App() {
   const appData = useAppData();
   const clock = useClock();
 
+  const upNext = activeWorkout && currentExercise(activeWorkout.exercises, place.exerciseId);
   const {
     timer,
     running: runningRest,
@@ -174,12 +178,16 @@ export default function App() {
     soundEnabled: appData.settings?.soundEnabled ?? true,
     hapticsEnabled: appData.settings?.hapticsEnabled ?? true,
     notificationsEnabled: appData.settings?.notificationsEnabled ?? false,
+    nextExercise: upNext ? appData.exercisesById.get(upNext.exerciseId)?.name : undefined,
   });
+
+  const changePlace = useCallback((change: WorkoutPlace) => setPlace((now) => ({ ...now, ...change })), []);
 
   /** Shows a stored workout: after opening the app, or because another window has gone on with it */
   const adopt = useCallback(
     (saved: SavedWorkout | null) => {
       setActiveWorkout(saved?.workout ?? null);
+      setPlace(saved?.workout.place ?? {});
       if (saved) setSummary(null);
       skipTimer();
       if (saved?.rest) resumeTimer(saved.rest);
@@ -241,8 +249,8 @@ export default function App() {
   // Every change of the running workout is saved at once, so closing the app never loses progress.
   // The rest as well: Android closes apps in the background while somebody looks at something else
   useEffect(() => {
-    if (workoutLoaded) void draft.save(activeWorkout, runningRest);
-  }, [draft, activeWorkout, workoutLoaded, runningRest]);
+    if (workoutLoaded) void draft.save(activeWorkout && { ...activeWorkout, place }, runningRest);
+  }, [draft, activeWorkout, place, workoutLoaded, runningRest]);
 
   useEffect(() => setBusy(!workoutLoaded || Boolean(activeWorkout || summary)), [workoutLoaded, activeWorkout, summary]);
 
@@ -487,6 +495,7 @@ export default function App() {
       // Optimistic start (< 100ms)
       setSummary(null);
       dismissUndo();
+      setPlace({});
       setActiveWorkout({
         sessionId,
         planDayId: planDay.id,
@@ -573,7 +582,6 @@ export default function App() {
       const values = enteredValues(found);
       const setDraft = { ...found, ...asShown(values) };
 
-      const exMeta = appData.exercisesById.get(exDraft.exerciseId);
       const willComplete = !setDraft.completed;
       // The same set has the same place in the training data, whichever window it is ticked in
       const logId = setDraft.setLogId ?? setDraft.id;
@@ -588,7 +596,7 @@ export default function App() {
           ed.sets.some((s) => s.setType === 'work' && !s.completed && s.id !== setId)
         );
         if (restToStart > 0 && openWorkAfter) {
-          startTimer(restToStart, exMeta?.name);
+          startTimer(restToStart);
         }
       }
 
@@ -1385,6 +1393,8 @@ export default function App() {
       {activeWorkout ? (
         <ActiveWorkoutView
           workout={activeWorkout}
+          place={place}
+          onPlace={changePlace}
           dayOrder={appData.dayOrder.get(activeWorkout.planDayId)}
           exercises={appData.exercises}
           exercisesById={appData.exercisesById}

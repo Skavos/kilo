@@ -14,7 +14,6 @@ export interface RestTimerState {
   isRunning: boolean;
   totalSec: number;
   remainingSec: number;
-  label?: string;
   justFinished: boolean;
 }
 
@@ -22,6 +21,8 @@ export interface UseRestTimerOptions {
   soundEnabled: boolean;
   hapticsEnabled: boolean;
   notificationsEnabled: boolean;
+  /** Who is up when the rest ends. Asked only then: it may have changed during the rest */
+  nextExercise?: string;
 }
 
 export function useRestTimer(options: UseRestTimerOptions) {
@@ -30,13 +31,11 @@ export function useRestTimer(options: UseRestTimerOptions) {
     isRunning: false,
     totalSec: 0,
     remainingSec: 0,
-    label: undefined,
     justFinished: false,
   });
 
   const endTimeRef = useRef<number | null>(null);
   const totalSecRef = useRef<number>(0);
-  const labelRef = useRef<string | undefined>(undefined);
   const firedCompletionRef = useRef<boolean>(false);
   const pulseTimeoutRef = useRef<number | null>(null);
 
@@ -57,7 +56,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
     [clearSignal]
   );
 
-  const triggerCompletionEffects = useCallback((exerciseLabel?: string) => {
+  const triggerCompletionEffects = useCallback(() => {
     if (optionsRef.current.soundEnabled) {
       // Already sounded from the plan? Then nothing more – otherwise (audio was not running,
       // or the plan was delayed by the system) play it now and drop the stale plan.
@@ -72,7 +71,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
       vibrateRestEnd();
     }
     if (optionsRef.current.notificationsEnabled) {
-      void notifyRestEndedInBackground(exerciseLabel);
+      void notifyRestEndedInBackground(optionsRef.current.nextExercise);
     }
 
     if (pulseTimeoutRef.current) {
@@ -98,10 +97,9 @@ export function useRestTimer(options: UseRestTimerOptions) {
             isRunning: false,
             totalSec: totalSecRef.current,
             remainingSec: 0,
-            label: labelRef.current,
             justFinished: true,
           });
-          triggerCompletionEffects(labelRef.current);
+          triggerCompletionEffects();
         }
       } else {
         setState((prev) => {
@@ -111,7 +109,6 @@ export function useRestTimer(options: UseRestTimerOptions) {
             isRunning: true,
             remainingSec: rem,
             totalSec: totalSecRef.current,
-            label: labelRef.current,
             justFinished: false,
           };
         });
@@ -143,20 +140,18 @@ export function useRestTimer(options: UseRestTimerOptions) {
     };
   }, []);
 
-  const start = useCallback((seconds: number, label?: string) => {
+  const start = useCallback((seconds: number) => {
     unlockAudio();
     if (seconds <= 0) return;
     planSignal(seconds);
     firedCompletionRef.current = false;
     totalSecRef.current = seconds;
-    labelRef.current = label;
     endTimeRef.current = Date.now() + seconds * 1000;
-    setRunning({ endsAt: endTimeRef.current, totalSec: seconds, label });
+    setRunning({ endsAt: endTimeRef.current, totalSec: seconds });
     setState({
       isRunning: true,
       totalSec: seconds,
       remainingSec: seconds,
-      label,
       justFinished: false,
     });
   }, [planSignal]);
@@ -168,17 +163,16 @@ export function useRestTimer(options: UseRestTimerOptions) {
     planSignal((rest.endsAt - Date.now()) / 1000);
     firedCompletionRef.current = false;
     totalSecRef.current = rest.totalSec;
-    labelRef.current = rest.label;
     endTimeRef.current = rest.endsAt;
-    setRunning(rest);
-    setState({ isRunning: true, totalSec: rest.totalSec, remainingSec: rem, label: rest.label, justFinished: false });
+    setRunning({ endsAt: rest.endsAt, totalSec: rest.totalSec });
+    setState({ isRunning: true, totalSec: rest.totalSec, remainingSec: rem, justFinished: false });
   }, [planSignal]);
 
   const adjust = useCallback((deltaSec: number) => {
     unlockAudio();
     if (endTimeRef.current === null) {
       if (deltaSec > 0) {
-        start(deltaSec, labelRef.current);
+        start(deltaSec);
       }
       return;
     }
@@ -202,7 +196,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
     if (rem > totalSecRef.current) {
       totalSecRef.current = rem;
     }
-    setRunning({ endsAt: newEnd, totalSec: totalSecRef.current, label: labelRef.current });
+    setRunning({ endsAt: newEnd, totalSec: totalSecRef.current });
     setState((prev) => ({
       ...prev,
       isRunning: true,
@@ -221,7 +215,6 @@ export function useRestTimer(options: UseRestTimerOptions) {
       isRunning: false,
       totalSec: 0,
       remainingSec: 0,
-      label: undefined,
       justFinished: false,
     });
   }, [clearSignal]);

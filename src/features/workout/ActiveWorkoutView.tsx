@@ -11,7 +11,7 @@ import { entryIssue, enteredValues, type EntryField } from '../../engine/entry';
 import { formatKgDe, resolveDeviceWeightSpec } from '../../engine/progression';
 import { evaluatePullForwardOptions } from '../../engine/swap';
 import type { CarryOver } from '../../engine/carryOver';
-import { nextOpenSet } from '../../engine/workoutDraft';
+import { currentExercise, hasOpenWork, nextOpenSet } from '../../engine/workoutDraft';
 import { ExerciseCard } from './ExerciseCard';
 import { OrderSheet } from './OrderSheet';
 import { RestTimerBar, type FocusSetInfo, type ReservePromptInfo } from './RestTimerBar';
@@ -20,6 +20,7 @@ import type {
   ActiveWorkoutExerciseDraft,
   ActiveWorkoutSetDraft,
   ActiveWorkoutState,
+  WorkoutPlace,
   Exercise,
   GymExerciseOverride,
   GymProfile,
@@ -30,6 +31,9 @@ const CARRY_OVER_ROW_PX = 48;
 
 interface ActiveWorkoutViewProps {
   workout: ActiveWorkoutState;
+  /** Kept with the workout, so it goes on at the same set after an interruption */
+  place: WorkoutPlace;
+  onPlace: (change: WorkoutPlace) => void;
   /** Position of the training day in its plan: decides the plate colour */
   dayOrder?: number;
   exercises: Exercise[];
@@ -89,6 +93,8 @@ const askKey = (s: ActiveWorkoutSetDraft) => `${s.id} ${s.weightKg} ${s.reps}`;
 
 export function ActiveWorkoutView({
   workout,
+  place,
+  onPlace,
   dayOrder,
   exercises,
   exercisesById,
@@ -124,20 +130,22 @@ export function ActiveWorkoutView({
   const [showOrder, setShowOrder] = useState(false);
   const [deviceFor, setDeviceFor] = useState<Exercise | null>(null);
   const [showNewGym, setShowNewGym] = useState(false);
-  const [lastInteractedId, setLastInteractedId] = useState<string | null>(null);
+  const inHandId = place.exerciseId;
+  const takeInHand = (exerciseId: string | undefined) => onPlace({ exerciseId });
   // „Rückgängig“ after another order also gives the exercise back that was up before
   const order = workout.exercises.map((e) => e.planDayExerciseId).join();
-  const [beforeMove, setBeforeMove] = useState<{ order: string; focus: string | null; moved: string } | null>(null);
+  const [beforeMove, setBeforeMove] = useState<{ order: string; focus: string | undefined; moved: string } | null>(null);
   const moveFocusTo = (id: string) => {
-    setBeforeMove({ order, focus: lastInteractedId, moved: id });
-    setLastInteractedId(id);
+    setBeforeMove({ order, focus: inHandId, moved: id });
+    takeInHand(id);
   };
-  if (beforeMove && beforeMove.order === order) {
-    if (lastInteractedId === beforeMove.moved) setLastInteractedId(beforeMove.focus);
+  useLayoutEffect(() => {
+    if (!beforeMove || beforeMove.order !== order) return;
+    if (inHandId === beforeMove.moved) onPlace({ exerciseId: beforeMove.focus });
     setBeforeMove(null);
-  }
+  }, [beforeMove, order, inHandId, onPlace]);
   // The working set completed last: its reserve can be added with one tap until the next set is done
-  const [lastDoneSet, setLastDoneSet] = useState<{ exerciseId: string; setId: string } | null>(null);
+  const lastDoneSet = place.lastDone;
   const listRef = useRef<HTMLDivElement | null>(null);
   // A number that contradicts everything Kilo knows is asked about once, before it counts
   const [asked, setAsked] = useState<string | null>(null);
@@ -168,7 +176,7 @@ export function ActiveWorkoutView({
     }
     setAsked(null);
     if (sets && set && !set.completed) {
-      setLastDoneSet(set.setType === 'work' ? { exerciseId: planDayExerciseId, setId } : null);
+      onPlace({ lastDone: set.setType === 'work' ? { exerciseId: planDayExerciseId, setId } : null });
       const finishesExercise =
         set.setType === 'work' &&
         sets.every((s) => s.setType !== 'work' || s.completed || s.id === setId);
@@ -213,27 +221,11 @@ export function ActiveWorkoutView({
   const anyDone = workout.exercises.some((ex) => ex.sets.some((s) => s.completed));
   const allWorkSetsDone = totalWorkSets > 0 && remainingWorkSets === 0;
 
-  // SEEV focus: determine the single active exercise so its next open working set gets high salience.
-  // Once all working sets are done the exercise is finished (and collapsed): a forgotten warm-up
-  // must not hold the focus in a hidden row. Which set is next: nextOpenSet.
-  const hasOpenWork = (ex: ActiveWorkoutState['exercises'][number]) => {
-    const work = ex.sets.filter((s) => s.setType === 'work');
-    if (work.length > 0 && work.every((s) => s.completed)) return false;
-    return ex.sets.some((s) => !s.completed);
-  };
-
-  const interactedOpen = lastInteractedId
-    ? workout.exercises.find(
-        (ex) => ex.planDayExerciseId === lastInteractedId && hasOpenWork(ex)
-      )
-    : undefined;
   const openExercises = workout.exercises.filter(hasOpenWork);
   const firstOpen = openExercises[0];
-  const activeExerciseId =
-    interactedOpen?.planDayExerciseId ?? firstOpen?.planDayExerciseId ?? null;
-
   // The one set the big bottom button completes (same as the highlighted row)
-  const activeDraft = workout.exercises.find((e) => e.planDayExerciseId === activeExerciseId);
+  const activeDraft = currentExercise(workout.exercises, inHandId);
+  const activeExerciseId = activeDraft?.planDayExerciseId ?? null;
   const activeMeta = activeDraft ? exercisesById.get(activeDraft.exerciseId) : undefined;
   const focusSetDraft = activeDraft ? nextOpenSet(activeDraft.sets) : undefined;
   let focusSet: FocusSetInfo | null = null;
@@ -252,7 +244,6 @@ export function ActiveWorkoutView({
           : activeMeta.isBodyweight && kg === 0
             ? `${reps} Wdh.`
             : `${formatKgDe(kg)} kg × ${reps}`,
-      exerciseName: activeMeta.name,
     };
   }
 
@@ -525,7 +516,7 @@ export function ActiveWorkoutView({
               onMove: () => {
                 glideFromHere();
                 // Right above the current one: nothing has to move, it is simply its turn
-                if (idx === currentIdx - 1) return setLastInteractedId(draft.planDayExerciseId);
+                if (idx === currentIdx - 1) return takeInHand(draft.planDayExerciseId);
                 onPullForward(draft.planDayExerciseId, current.planDayExerciseId);
                 moveFocusTo(draft.planDayExerciseId);
               },
@@ -548,7 +539,7 @@ export function ActiveWorkoutView({
                 historicalExerciseIds={historicalExerciseIds}
                 lastPerformanceByExerciseId={lastPerformanceByExerciseId}
                 preferLowGrip={preferLowGrip}
-                onInteract={() => setLastInteractedId(draft.planDayExerciseId)}
+                onInteract={() => takeInHand(draft.planDayExerciseId)}
                 onUpdateSetField={(...change) => {
                   lastTapRef.current = -DOUBLE_TAP_MS; // whoever changes a number in between means the next tap
                   onUpdateSetField(...change);
@@ -608,7 +599,7 @@ export function ActiveWorkoutView({
         focusSet={focusSet}
         onCompleteFocusSet={() => {
           if (activeDraft && focusSetDraft) {
-            setLastInteractedId(activeDraft.planDayExerciseId);
+            takeInHand(activeDraft.planDayExerciseId);
             toggleSetComplete(activeDraft.planDayExerciseId, focusSetDraft.id);
           }
         }}

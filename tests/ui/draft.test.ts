@@ -146,3 +146,76 @@ test('two windows: finished in one is finished in the other', async ({ kilo }) =
   await other.reload();
   await expect(other.button('Menü des Trainings')).toHaveCount(0);
 });
+
+test('back after an interruption: the same exercise, the same set, the same reserve', async ({ kilo }) => {
+  await kilo.open();
+  await kilo.start();
+  // The first exercise is left alone, the second one begins without its warm-up
+  const [first, second] = await kilo.names();
+  await kilo.exercise(second).getByRole('button', { name: 'Satz 1 abhaken', exact: true }).click();
+  const reserve = kilo.page.getByRole('group', { name: `${second}, Satz 1: Wie viele Wiederholungen` });
+  await expect(kilo.big).toContainText('Satz 2 fertig');
+  await expect(reserve).toBeVisible();
+  await expect.poll(async () => (await kilo.stored()).length).toBe(1);
+  const before = await kilo.big.textContent();
+
+  await kilo.page.reload();
+  await expect(kilo.button('Menü des Trainings')).toBeVisible();
+  expect(await kilo.big.textContent()).toBe(before);
+  await reserve.getByRole('button').nth(1).click();
+  await expect.poll(async () => (await kilo.stored())[0].rir).toBeDefined();
+  const done = async () => (await kilo.rows()).filter((r) => r.done).map((r) => `${r.exercise}, ${r.label}`);
+  await kilo.tick();
+  expect(await done()).toEqual([`${second}, Satz 1`, `${second}, Satz 2`]);
+
+  // Taken back: there is no reserve to a set that was not done, and it is up again
+  await kilo.exercise(second).getByRole('button', { name: 'Satz 2 wieder öffnen' }).click();
+  await expect(kilo.page.locator('[data-bottom-bar]').getByText('In Reserve')).toHaveCount(0);
+  await expect.poll(async () => (await kilo.stored()).length).toBe(1);
+  await kilo.page.reload();
+  await expect(kilo.big).toContainText('Satz 2 fertig');
+  await expect(kilo.page.locator('[data-bottom-bar]').getByText('In Reserve')).toHaveCount(0);
+
+  // Another one first: this too is still so after closing Kilo
+  await kilo.menu(first, 'Jetzt machen');
+  await expect(kilo.big).toContainText('Aufwärmsatz fertig');
+  await kilo.page.reload();
+  await expect(kilo.big).toContainText('Aufwärmsatz fertig');
+});
+
+test('the rest is over in the background: the message names who is up now, not who was', async ({ kilo }) => {
+  await kilo.page.addInitScript(() => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    class Quiet {
+      static permission = 'granted';
+      static requestPermission = async () => 'granted';
+      constructor(_: string, o: { body: string }) {
+        said.push(o.body);
+      }
+    }
+    Object.assign(window, { Notification: Quiet });
+    ServiceWorkerRegistration.prototype.showNotification = async (_, o) => void said.push(o!.body!);
+  });
+  await kilo.open();
+  await kilo.page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        indexedDB.open('kilo-strength-db').onsuccess = (e) => {
+          const store = (e.target as IDBOpenDBRequest).result.transaction('settings', 'readwrite').objectStore('settings');
+          store.getAll().onsuccess = (r) => {
+            const [row] = (r.target as IDBRequest<object[]>).result;
+            store.put({ ...row, notificationsEnabled: true }).onsuccess = () => done();
+          };
+        };
+      })
+  );
+  await kilo.reload();
+  await kilo.start();
+  const [first, second] = await kilo.names();
+  const finished = kilo.exercise(`${first}, erledigt`);
+  while ((await finished.count()) === 0) await kilo.tick();
+  await kilo.page.evaluate(() => Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true }));
+  await kilo.page.clock.runFor(400_000);
+  expect(await kilo.page.evaluate(() => (window as unknown as { said: string[] }).said)).toEqual([`Weiter mit ${second}`]);
+});

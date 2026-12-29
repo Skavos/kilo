@@ -9,7 +9,6 @@ export interface FocusSetInfo {
   label: string;
   /** e.g. "140 kg × 11": exactly what will be saved */
   valueLabel: string;
-  exerciseName: string;
 }
 
 /** The working set done last: its reserve can be added with one tap until the next set is done (optional). */
@@ -29,7 +28,7 @@ interface RestTimerBarProps {
   onCompleteFocusSet: () => void;
   /** All working sets are done: the big button finishes the workout, at the same place */
   onFinish?: () => void;
-  onStart: (sec: number, label?: string) => void;
+  onStart: (sec: number) => void;
   onAdjust: (deltaSec: number) => void;
   onSkip: () => void;
   reservePrompt?: ReservePromptInfo | null;
@@ -166,7 +165,7 @@ export function RestTimerBar({
         {!isActive && !onFinish && (
           <button
             type="button"
-            onClick={() => onStart(restSec, focusSet?.exerciseName)}
+            onClick={() => onStart(restSec)}
             aria-label="Pause starten"
             className="min-h-[60px] px-3 rounded-[3px] btn-secondary text-[0.9375rem] font-semibold"
           >

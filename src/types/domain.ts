@@ -263,7 +263,14 @@ export interface RunningRest {
   /** Clock time in ms */
   endsAt: number;
   totalSec: number;
-  label?: string;
+}
+
+/** Where somebody is in the workout. A set or exercise that is gone or done simply no longer counts. */
+export interface WorkoutPlace {
+  /** The exercise in hand (`planDayExerciseId`), also out of order */
+  exerciseId?: string;
+  /** The working set ticked last: its reserve can still be added with one tap */
+  lastDone?: { exerciseId: string; setId: string } | null;
 }
 
 export interface ActiveWorkoutState {
@@ -276,6 +283,8 @@ export interface ActiveWorkoutState {
   /** Set when a past day is backfilled ("Für Di nachtragen"): the session is dated to that day. */
   sessionDateUtc?: string;
   exercises: ActiveWorkoutExerciseDraft[];
+  /** Only in the stored draft, missing in older ones */
+  place?: WorkoutPlace;
 }
 
 export const MOVEMENT_PATTERN_LABELS: Record<MovementPattern, string> = {
