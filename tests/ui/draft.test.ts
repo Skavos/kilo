@@ -114,8 +114,18 @@ test('two windows: the same set is one set, and both show the same', async ({ ki
   const other = await second(kilo);
   const first = (await kilo.rows())[0];
   const row = (k: Kilo) => k.exercise(first.exercise).getByRole('button', { name: `${first.label} abhaken` });
-  // Both at the very same moment, before either can hear of the other
-  await Promise.all([row(kilo).click(), row(other).click()]);
+  // The forgotten tab has not heard of the tick when it is ticked there too. Left to chance, it had
+  // heard sometimes: then the same button says „wieder öffnen“ and rightly opens the set again
+  const looked = (state: string) =>
+    other.page.evaluate((s) => {
+      Object.defineProperty(document, 'visibilityState', { get: () => s, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+  await looked('hidden');
+  await row(kilo).click();
+  await expect.poll(async () => (await kilo.stored()).length).toBe(1);
+  await row(other).click();
+  await looked('visible');
   await expect.poll(async () => (await kilo.stored()).length).toBe(1);
   await kilo.page.waitForTimeout(500);
   expect(await kilo.stored()).toHaveLength(1);
@@ -130,6 +140,28 @@ test('two windows: the same set is one set, and both show the same', async ({ ki
   await kilo.reload();
   expect((await kilo.rows()).at(-1)!.reps).toBe(11);
   expect((await kilo.rows()).filter((r) => r.done)).toHaveLength(2);
+});
+
+test('two windows: told again while still reading, the last word counts', async ({ kilo }) => {
+  await kilo.open();
+  await kilo.start();
+  const other = await second(kilo);
+  const last = (k: Kilo) => k.page.locator('[data-set-id] input[aria-label$="Wiederholungen"]').last();
+  // Reading takes a while here, so the second number arrives in the middle of it
+  await kilo.page.evaluate(() => {
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (this: IDBObjectStore, key: IDBValidKey) {
+      if (this.name === 'current') {
+        const until = performance.now() + 150;
+        while (performance.now() < until);
+      }
+      return get.call(this, key);
+    };
+  });
+  await last(other).fill('11');
+  await other.page.waitForTimeout(60);
+  await last(other).fill('12');
+  await expect(last(kilo)).toHaveValue('12');
 });
 
 test('two windows: finished in one is finished in the other', async ({ kilo }) => {

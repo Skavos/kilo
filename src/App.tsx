@@ -199,8 +199,12 @@ export default function App() {
   const lookAgain = useRef<() => void>(() => undefined);
   const draft = useMemo(() => new DraftKeeper(setDraftNotStored, () => lookAgain.current()), []);
   const looking = useRef<Promise<void> | undefined>(undefined);
+  const toldAgain = useRef(false);
   lookAgain.current = () => {
-    if (!workoutLoaded || document.visibilityState === 'hidden' || looking.current) return;
+    if (!workoutLoaded || document.visibilityState === 'hidden') return;
+    // Told while still reading what came before: read once more, or this window stays behind
+    if (looking.current) return void (toldAgain.current = true);
+    toldAgain.current = false;
     looking.current = writes
       .flush()
       .then(async (stored) => {
@@ -212,6 +216,7 @@ export default function App() {
       .catch(() => undefined)
       .finally(() => {
         looking.current = undefined;
+        if (toldAgain.current) lookAgain.current();
       });
   };
   useEffect(() => {
