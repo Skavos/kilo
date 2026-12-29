@@ -9,6 +9,7 @@ import type {
   SetLog,
   WorkoutSession,
 } from '../types/domain';
+import { checkBackup } from './backupCheck';
 import { calculateRirAdjustedE1rm } from './plateau';
 
 export interface ParsedFitNotesRow {
@@ -427,20 +428,7 @@ export function countWorkouts(sessions: readonly WorkoutSession[]): number {
 }
 
 export async function restoreDatabaseFromJson(jsonText: string): Promise<void> {
-  const parsed = readBackupFile(jsonText);
-  if (
-    !parsed ||
-    typeof parsed !== 'object' ||
-    !Array.isArray(parsed.exercises) ||
-    !Array.isArray(parsed.plans) ||
-    !Array.isArray(parsed.planDays) ||
-    // A damaged file must never empty the training history or leave the app without settings
-    !Array.isArray(parsed.workoutSessions) ||
-    !Array.isArray(parsed.setLogs) ||
-    !parsed.settings?.some?.((st) => st?.id === 'default')
-  ) {
-    throw new Error('Ungültige Sicherung: Erforderliche Tabellen fehlen.');
-  }
+  const parsed = checkBackup(readBackupFile(jsonText));
 
   await db.transaction(
     'rw',

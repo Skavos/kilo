@@ -7,8 +7,10 @@ import {
   describeBackup,
   exportDatabaseAsJson,
   exportSetLogsAsCsv,
+  readBackupFile,
   restoreDatabaseFromJson,
 } from '../../engine/fitnotesImport';
+import { BackupError, checkBackup, countLooseEnds } from '../../engine/backupCheck';
 import { cloudText, cloudWhen } from '../../engine/cloud';
 import { useCloud } from '../../services/cloudSync';
 import { formatDateKeyDe, toLocalDateKey } from '../../engine/externalLoad';
@@ -52,6 +54,20 @@ function downloadTextFile(filename: string, content: string, mime: string): void
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+/** Why a file was not loaded. Nothing has changed then: it is checked first and loaded in one step */
+function refusal(error: unknown): string {
+  const problem = error instanceof BackupError ? error.problem : 'other';
+  if (problem === 'newer') return 'Diese Sicherung kommt aus einer neueren Version von Kilo. Öffne Kilo einmal mit Internet und versuche es dann noch einmal.';
+  if (problem === 'damaged') return 'Diese Sicherung ist beschädigt. Hier wurde nichts geändert.';
+  return 'Das hat nicht geklappt. Ist es eine Sicherung aus Kilo?';
+}
+
+function looseEndsNote(text: string): string {
+  const n = countLooseEnds(checkBackup(readBackupFile(text)));
+  if (n === 0) return '';
+  return n === 1 ? ' Ein Eintrag darin ist unvollständig.' : ` ${n} Einträge darin sind unvollständig.`;
 }
 
 export function SettingsView({
@@ -144,10 +160,9 @@ export function SettingsView({
     setPendingRestore(null);
     try {
       await restoreDatabaseFromJson(text);
-      setStatusFeedback('Sicherung geladen.');
-    } catch {
-      // Nothing was changed: the restore runs in one transaction
-      setStatusFeedback('Das hat nicht geklappt. Ist es eine Sicherung aus Kilo?');
+      setStatusFeedback(`Sicherung geladen.${looseEndsNote(text)}`);
+    } catch (error) {
+      setStatusFeedback(refusal(error));
     }
   };
 
@@ -158,6 +173,13 @@ export function SettingsView({
     setStatusFeedback(null);
     const text = await file.text();
     input.value = '';
+    // Looked at before anybody is asked: a question about a file that cannot be loaded is pointless
+    try {
+      checkBackup(readBackupFile(text));
+    } catch (error) {
+      setStatusFeedback(refusal(error));
+      return;
+    }
     const backup = describeBackup(text);
     const here = countWorkouts(await db.workoutSessions.toArray());
     if (!backup || here === 0) {
@@ -168,7 +190,7 @@ export function SettingsView({
     const from = backup.exportedAt ? ` vom ${formatDateKeyDe(toLocalDateKey(new Date(backup.exportedAt)))}` : '';
     setPendingRestore({
       text,
-      question: `Die Sicherung${from} hat ${trainings(backup.workouts)}. Sie ersetzt alles auf diesem Handy, hier sind es ${trainings(here)}.`,
+      question: `Die Sicherung${from} hat ${trainings(backup.workouts)}. Sie ersetzt alles auf diesem Handy, hier sind es ${trainings(here)}.${looseEndsNote(text)}`,
     });
   };
 

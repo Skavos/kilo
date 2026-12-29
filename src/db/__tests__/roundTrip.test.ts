@@ -10,6 +10,7 @@ import {
   parseFitNotesCsv,
   restoreDatabaseFromJson,
 } from '../../engine/fitnotesImport';
+import { countLooseEnds } from '../../engine/backupCheck';
 import '../../engine/__tests__/arbitraries';
 import type { SetLog, WorkoutSession } from '../../types/domain';
 import { db } from '../database';
@@ -106,6 +107,47 @@ describe('a backup', () => {
     file.setLogs = [{ weightKg: 60 }]; // no id
     await expect(restoreDatabaseFromJson(JSON.stringify(file))).rejects.toThrow();
     expect(await everything()).toEqual(before);
+  });
+
+  /** Files that can be read but would quietly cost something. Each one alone, and nothing may change */
+  it('with something missing or doubled is refused, and says what kind of file it is', async () => {
+    await fill([]);
+    const gym = (await db.gymProfiles.toArray())[0].id;
+    const session = { id: 's', dateUtc: '2026-01-05T17:00:00.000Z', type: 'gym' as const, gymProfileId: gym, isDeload: false, updatedAt: '', isDeleted: false };
+    const log = (id: string) => ({
+      id, sessionId: 's', exerciseId: 'ex-leg-press', plannedExerciseId: 'ex-leg-press', setIndex: 1, setType: 'work' as const,
+      weightKg: 60, reps: 8, e1rmEst: 76, updatedAt: '', isDeleted: false,
+    });
+    await db.workoutSessions.put(session);
+    await db.setLogs.bulkPut(['a', 'b', 'c'].map(log));
+    const good = JSON.parse(await exportDatabaseAsJson());
+    const before = await everything();
+    const cases: [string, object, string][] = [
+      ['three sets with one id', { setLogs: [log('a'), log('a'), log('a')] }, 'damaged'],
+      ['no gyms', { gymProfiles: undefined }, 'damaged'],
+      ['an empty list of gyms', { gymProfiles: [] }, 'damaged'],
+      ['a set without a weight', { setLogs: [{ ...log('a'), weightKg: null }] }, 'damaged'],
+      ['a weight as text', { setLogs: [{ ...log('a'), weightKg: '60' }] }, 'damaged'],
+      ['a workout without a date', { workoutSessions: [{ ...session, dateUtc: undefined }] }, 'damaged'],
+      ['a day without its exercises', { planDays: [{ ...good.planDays[0], exercises: undefined }] }, 'damaged'],
+      ['a hole in a list', { plans: [null] }, 'damaged'],
+      ['a later version', { schemaVersion: 2 }, 'newer'],
+    ];
+    for (const [name, change, problem] of cases) {
+      await expect(restoreDatabaseFromJson(JSON.stringify({ ...good, ...change })), name).rejects.toMatchObject({ problem });
+      expect(await everything(), name).toEqual(before);
+    }
+    await expect(restoreDatabaseFromJson('{"format":"tresor-sicherung","apps":{}}')).rejects.toMatchObject({ problem: 'other' });
+
+    // Old files without a number, a common file, and one with a set whose workout is lost: all still load
+    const common = { format: 'tresor-sicherung', version: 1, apps: { kilo: { ...good, schemaVersion: undefined } } };
+    await restoreDatabaseFromJson(JSON.stringify(common));
+    expect(withoutStamp(await everything())).toEqual(withoutStamp(before));
+    expect(countLooseEnds(good)).toBe(0);
+    const lost = { ...good, workoutSessions: [] };
+    expect(countLooseEnds(lost)).toBe(3);
+    await restoreDatabaseFromJson(JSON.stringify(lost));
+    expect(await db.setLogs.count()).toBe(3);
   });
 
   it('starting the app again never changes the plan or the history', async () => {
