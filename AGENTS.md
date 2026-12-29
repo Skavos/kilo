@@ -6,7 +6,7 @@ Derzeit persönliche PWA fürs Krafttraining (Android, GitHub Pages). Oberfläch
 **Im Studio nichts überlegen müssen.** Kilo weiß, was dran ist, schlägt das nächste passende Gewicht vor und zeigt, ob man stärker wird. Alles andere ist Nebensache.
 
 ## Weiterarbeiten an Kilo
-Laufende Arbeit zuerst sichern und im vereinbarten Umfang abschließen. Für „weiter“ gilt der [nächste Schritt im Plan](docs/PLAN.md#nächster-schritt). Nur die zugehörigen Prüfaufgaben in [UMSETZUNG](docs/UMSETZUNG.md) nachschlagen. Die [Gestaltungsrichtung](docs/DESIGN.md#trainingsansicht) steht. Neue Varianten nur bei einem konkreten Problem. Der Plan allein gibt weder Änderungen noch eine Veröffentlichung frei.
+Laufende Arbeit zuerst sichern und im vereinbarten Umfang abschließen. Für „weiter“ gilt der [nächste Schritt im Plan](docs/PLAN.md#nächster-schritt). Nur die zugehörigen Prüfaufgaben in [UMSETZUNG](docs/UMSETZUNG.md) nachschlagen. Die [Gestaltung](docs/DESIGN.md#bausteine) steht. Neue Varianten nur bei einem konkreten Problem. Der Plan allein gibt weder Änderungen noch eine Veröffentlichung frei.
 
 ## Zusammenarbeit (in allen Apps gleich)
 - **Vor jeder Änderung: lohnt sie sich?** Gilt auch, wenn der Nutzer sie selbst vorschlägt, und für eigene Vorschläge. „Never change a running system“: Was läuft, bleibt, wenn der Nutzen nicht klar größer ist.
@@ -39,22 +39,24 @@ Laufende Arbeit zuerst sichern und im vereinbarten Umfang abschließen. Für „
 - **Texte:** kurz, alltägliches Deutsch, keine halben Übersetzungen, kein Zuspruch. Wörter statt Zeichenfolgen. Keine „→“, „…“, „·“, „✓“ oder Gedankenstriche als Satzzeichen. Ein Haken am erledigten Satz oder ein Öffnungspfeil am Namen darf den Text ergänzen.
 
 ## Kilo: was der Nutzer will
-- **„Heute“ bleibt leer genug:** Woche, Tag mit Scheibe, ein Startknopf, zwei Nebenwege. Der Startknopf steht immer an derselben Stelle, ein Hinweis steht darunter und schiebt ihn nie weg.
+- **„Heute“ bleibt leer genug:** Woche, Tag mit Scheibe, ein Startknopf, zwei Nebenwege. Der Startknopf steht immer an derselben Stelle ganz unten, ein Hinweis steht darüber und schiebt ihn nie weg.
 - **Fortschritt mit wenig Text:** Tatsächliche Sätze, Schätzwerte und nächste Vorgabe unterscheiden. Zeitverlauf zuerst, Kraftlinien als Vertiefung. Im Plan die Tagesübersicht kompakt halten.
-- **Mehr Gewicht muss man sehen:** „+10 kg“ am Satz und in der Übungsliste auf „Heute“. Mehr Wiederholungen bekommen keine Marke, das wäre fast immer so.
+- **Mehr Gewicht muss man sehen:** „+10 kg“ vor dem Satz und in der Übungsliste auf „Heute“. Mehr Wiederholungen („+1 Wdh.“) stehen erst nach dem Satz da, weil sie fast immer steigen. Gold bekommt nur ein echter Rekord (`records.ts`). Mehr Auszeichnungen gibt es nicht.
 - **Reserve ist freiwillig**, gut erreichbar und gehört immer zu genau einem Satz. Ohne Eintrag darf die Rechnung den Zielwert annehmen. Die Reserve selbst bleibt unbekannt.
-- **Im Training** bleiben Übung, nächster Satz und Hauptaktion eindeutig, auch nach Unterbrechungen. Bewegung sparsam einsetzen. Details in [DESIGN](docs/DESIGN.md#trainingsansicht).
+- **Im Training** bleiben Übung, nächster Satz und Hauptaktion eindeutig, auch nach Unterbrechungen. Alles Seltene liegt hinter dem Namen der Übung. Details in [DESIGN](docs/DESIGN.md#trainingsansicht).
+- **Pause:** Der Ton ist das Wichtigste, meist mit Kopfhörern, und muss verlässlich kommen, auch in einer späteren APK. Die Uhr ist Stilmittel, sie wird nicht weiter ausgebaut.
+- **Minimum zuerst:** Mehrere Studios funktionieren und bleiben, wie sie sind. Dort nichts ausbauen.
 - **Ein beendetes Training kommt nie zurück, ein angefangenes ist nach dem Schließen wieder da** (`resumeWorkout`, eigene Datenbank `kilo-active-workout`).
 - **Die Reihenfolge läuft weiter** (`weekSchedule.ts`): Die Trainingstage kommen aus dem Plan, was darauf liegt, folgt dem, was wirklich trainiert wurde. Ausgelassenes fällt nicht still weg, es schiebt den Rest nach hinten. Ein Training an einem freien Tag bringt die Woche zurück auf den Plan. Nie zweimal dieselbe Körperhälfte an zwei Tagen hintereinander, außer der Plan oder der Nutzer will es. Einträge der zweiten Sportart verschieben sich dabei nie.
 - **Pausensignal** mit Musik und gesperrtem Bildschirm am echten Handy prüfen. Grenzen der PWA und Hörtest in [UMSETZUNG](docs/UMSETZUNG.md#hörtest-am-handy).
 - **Am Ende des Trainings** schlägt die Scheibe hörbar an der Stange an (`plateSound.ts`), einmal und mit eigenem Schalter. Mehr Töne gibt es nicht. Was der Finger trifft, gibt sofort nach (`press.ts`).
-- Im Training kann man Übungen tauschen, „Jetzt machen“, „Später machen“, die ganze Reihenfolge ziehen („Reihenfolge ändern“, nur für heute) und einen Aufwärmsatz hinzufügen. Übungslisten sind alphabetisch.
+- Im Training kann man Übungen ersetzen, „Jetzt machen“, „Später machen“, die Reihenfolge am Griff ziehen (nur für heute) und Sätze, Aufwärmsätze und Übungen hinzufügen. Was über den Plan hinausging, lässt sich am Ende einzeln übernehmen. Übungslisten sind alphabetisch.
 - **Zweite Sportart** (etwa BJJ): einmal je Termin fragen, drei gleichwertige Antworten, danach nie wieder.
 - **Entlastung** schaltet Kilo nie von selbst ein. Die Empfehlung auf „Heute“ setzt mindestens zwei nachlassende Übungen voraus. Einzelhinweise in „Fortschritt“ gesondert beurteilen.
 
 ## Gestaltung „Hantelscheibe“
 - Trainingstag als Scheibe, Woche als Stange. Tagesname und Zustand auch ohne Farbunterschied verständlich halten. Geplant, erledigt und offen unterscheiden. Keine Warnfarbe für Versäumtes.
-- **Zielbild:** dunkles Eisen, helle Schrift, Weinrot als gemeinsamer Akzent, Navigation mit Wörtern. Die Tagesfarben in `src/design/tags.ts` gehören zum bisherigen Stand. [Gestaltung und Übergang](docs/DESIGN.md#bausteine) beachten.
+- **Dunkles Eisen, helle Schrift, eine Farbe:** Weinrot für alle Tage und die eine Hauptaktion. Schrift Heros (freie Helvetica), Navigation mit drei Wörtern. Jede Form hat eine Bedeutung, Tabelle in [DESIGN](docs/DESIGN.md#bausteine). Der Nutzer mag das sehr, also nicht umbauen.
 - Eine klare Hauptaktion, Änderungen am betreffenden Wert, seltene Aktionen im passenden Menü. Keine Reihe unterstrichener Nebenaktionen. Zahlen lesbar und ruhig, Schrift lokal verfügbar.
 - Dunkle App, helle Entwürfe nur zum Vergleich. Text ≥ 13 px, Tippziele ≥ 44 px, bedienbar auch bei 320 px Breite mit 200 % Schrift. Kontraste und tatsächliche Sichtbarkeit prüfen.
 

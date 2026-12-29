@@ -4,22 +4,17 @@
 
 ## Nächster Schritt
 
-**Stand 29.12.2026.** App-Basis `2743589`, bisherige Übergabe `501a38b` (nur Doku). Der jüngste weinrote Entwurf ist als Bild beurteilt. Ob und wo die bearbeitbare Fassung vorliegt, beim Fortsetzen im Arbeitsverzeichnis prüfen. Ein Bild belegt weder Integration noch Bedienbarkeit.
+**Stand 29.12.2026.** Die neue Trainingsansicht, das weinrote Aussehen auf allen Seiten, Rekorde, die Planübernahme und die vier Fehlerbehebungen sind eingebaut. Geprüft mit Rechen-Tests und in Browsern, auch der Umstieg von der vorigen Fassung mitten in einem Training (Chromium). Noch nicht am echten Handy.
 
-1. **Laufendes P1-3 abschließen.** Aktuellen Zweig, lokale Änderungen und jüngste lauffähige Fassung sichern. Die [gewählte Richtung](DESIGN.md#trainingsansicht) am [normalen Ablauf](UMSETZUNG.md#fassung-1-im-hochformat) prüfen. Keine neue Farbauswahl. Fehlt der Entwurf, zuerst nach dem letzten Arbeitsstand suchen und die Lücke benennen. Keinen älteren Stand darüberkopieren.
-2. **Vor weiteren Funktionen die [vier Befunde](UMSETZUNG.md#gegenproben-zum-bestand) am aktuellen Code prüfen.** Vorrang hat das mögliche Überschreiben eines eigenen Plans. Bei bestätigten Fehlern gezielt absichern und im Rahmen des Auftrags beheben. Die laufende Gestaltungsarbeit getrennt halten.
-3. **Danach P1 vervollständigen.** Planübernahme, erster und zweiter Besuch sowie [Beobachtung ohne Anleitung](UMSETZUNG.md#kurzer-beobachtungstest-im-studio). Für die erste nutzbare Version zählt der verlässliche Weg vom Einrichten bis zum nächsten Training. Die private APK folgt später. Gewohnheitshilfen sind ein Versuch außerhalb des MVP. Keine Ablenkungssperre.
+1. **Zwei bis drei Wochen selbst damit trainieren.** Nur notieren, was wirklich stört. Zuerst den [Hörtest](UMSETZUNG.md#hörtest-am-handy) mit Kopfhörern und gesperrtem Bildschirm.
+2. **Nur beheben, was dabei auffällt.** Falsche Gewichte und verlorene Sätze zuerst. Keine neuen Funktionen auf Verdacht, der MVP ist vollständig.
+3. **Danach andere zuschauen lassen,** wie in der [Beobachtung ohne Anleitung](UMSETZUNG.md#kurzer-beobachtungstest-im-studio), und erst dann über die private APK entscheiden. Ihr stärkster Grund ist ein Pausenton, der auch kommt, wenn Android die App anhält.
 
-**Übergabe hier aktualisieren.** Zweig, Commit oder Pfad zur Fassung, getesteter Ablauf, Ergebnis, offene Geräteprüfung und nächste Aufgabe knapp festhalten. Die Entscheidung für das Aussehen ersetzt keine Freigabe zur Veröffentlichung.
+**Übergabe hier aktualisieren.** Getesteter Ablauf, Ergebnis, offene Geräteprüfung und nächste Aufgabe knapp festhalten.
 
 ### P0 vor weiteren Funktionen
 
-Die Haken beziehen sich auf die genannten Testfälle. Die folgenden Gegenproben sind zusätzlich offen.
-
-- [ ] [Sicherung vor dem ersten Training](UMSETZUNG.md#gegenproben-zum-bestand) – Überschreiben bereits angelegter Daten absichern.
-- [ ] [Plan](UMSETZUNG.md#gegenproben-zum-bestand) – Grenzen für Wiederholungen als Paar prüfen.
-- [ ] [Fortschritt](UMSETZUNG.md#gegenproben-zum-bestand) – Übungswahl ohne Messpunkt erhalten.
-- [ ] [Kraftvergleich](UMSETZUNG.md#gegenproben-zum-bestand) – Wechsel des Referenzsatzes und seine Wirkung auf Entlastungshinweise prüfen.
+- [x] [Vier Fehlerfälle](UMSETZUNG.md#frühere-fehlerfälle) – Sicherung vor dem ersten Training, Wiederholungsbereich, Fortschritt ohne Messpunkt, Wechsel des Vergleichssatzes. Tests: `tests/ui/start.test.ts`, `planEdit.test.ts`, `progressRules.test.ts`.
 - [x] P0-1a Entwurf und Mehrfachzugriff – ein Lese- oder Schreibfehler löscht nichts, zwei Fenster vertragen sich. Tests: `tests/ui/draft.test.ts`, `draftKeeper.test.ts`.
 - [x] P0-1b Wiederherstellung – beschädigte, fremde und zu neue Dateien werden vor dem Ersetzen abgelehnt. Test: `roundTrip.test.ts`.
 - [x] P0-1c Eingabe – eine Korrektur zählt erst nach dem Verlassen des Feldes, Ausreißer nur nach einem eigenen „Ja, 1300 kg“. Test: `tests/ui/workout.test.ts`.
@@ -31,12 +26,12 @@ Die Haken beziehen sich auf die genannten Testfälle. Die folgenden Gegenproben 
 
 ### P1 für die erste Testrunde mit anderen
 
-- [x] P1-1 Einstieg – erste Seite nur auf einem neuen Handy: Tage antippen, dann „Plan vorschlagen“ oder „Eigenen Plan eintragen“. Trainingstage lassen sich hinzufügen, umbenennen und löschen. Ein neuer Plan hat keine versäumten Tage. Tests: `tests/ui/start.test.ts`, `weekRound.test.ts`, `planRules.test.ts`. Offen: Der Nutzer hat das Aussehen noch nicht bestätigt, und noch kein Neuling hat es ausprobiert.
-- [x] P1-2 Gewicht einmal eingeben – auch von Satz 2 auf Satz 3 bei gleicher Vorgabe. Bei der Überarbeitung [Übernahme prüfen](UMSETZUNG.md#gewicht). „kg je Hantel“ und bestehende Aufwärmregel behalten.
-- [ ] [P1-3 Trainingsansicht](DESIGN.md#trainingsansicht) – Bedienung und Übergänge bestätigen, [Belastung](UMSETZUNG.md#belastung) prüfen. Prototyp, Integration und Test am echten Gerät separat festhalten.
+- [x] P1-1 Einstieg – erste Seite nur auf einem neuen Handy: Tage antippen, dann „Plan vorschlagen“ oder „Eigenen Plan eintragen“. Trainingstage lassen sich hinzufügen, umbenennen und löschen. Ein neuer Plan hat keine versäumten Tage. Tests: `tests/ui/start.test.ts`, `weekRound.test.ts`, `planRules.test.ts`. Offen: Noch kein Neuling hat es ausprobiert.
+- [x] P1-2 Gewicht einmal eingeben – auch von Satz 2 auf Satz 3 bei gleicher Vorgabe. Test: `tests/ui/workout.test.ts`. „kg je Hantel“ und bestehende Aufwärmregel behalten.
+- [x] [P1-3 Trainingsansicht](DESIGN.md#trainingsansicht) – eingebaut und mit den [Prüffällen](UMSETZUNG.md#trainingsansicht) durchgespielt. Tests: `tests/ui/workout.test.ts`, `draft.test.ts`, `screens.test.ts`. Offen: echtes Gerät, Licht, Einhandbedienung, TalkBack.
 - [x] P1-4 „Wenig Zeit“ – kürzt einmalig und gehört fest zu einem Training. Tageswechsel, Verschieben mit „Rückgängig“ und alle drei Gerätewünsche sind geprüft. Tests: `planRules.test.ts`, `tests/ui/workout.test.ts`. Offen: Stimmen die Minuten im echten Studio?
-- [ ] [P1-5 Plan anpassen](UMSETZUNG.md#planübernahme) – zusätzliche Übungen und Arbeitssätze im Abschluss einzeln auswählbar machen.
-- [ ] [P1-6 Erstes und zweites Training](UMSETZUNG.md#einstieg) – am Gerät und mit echten Einsteigern prüfen, wie viel Hilfe der Startwert braucht.
+- [x] P1-5 In den Plan übernehmen – zusätzliche Übungen und Arbeitssätze im Abschluss einzeln, nichts vorausgewählt. Tests: `planEdit.test.ts`, `tests/ui/workout.test.ts`.
+- [ ] [P1-6 Erstes und zweites Training](UMSETZUNG.md#einstieg) – der Ablauf vom Einrichten bis zum zweiten Training ist getestet (`tests/ui/start.test.ts`). Offen: mit echten Einsteigern prüfen, wie viel Hilfe der Startwert braucht.
 - [ ] [Hörtest am Handy](UMSETZUNG.md#hörtest-am-handy) – kann nur der Nutzer.
 
 ### P2 und P3 nach Bedarf
@@ -75,10 +70,10 @@ Die Haken beziehen sich auf die genannten Testfälle. Die folgenden Gegenproben 
 | Gewicht je Übung voreingestellt | Startvorschlag, danach Verlauf | `engine/startWeight.ts` |
 | Nach einer Pause | ab 2 Wochen keine Steigerung, ab 4 Wochen rund 10 % leichter, ab 12 Wochen rund 20 % | `engine/lastSession.ts`, `trainingBreakDays` |
 | Mehrere Studios | Maschinen nach Studio getrennt, beim ersten Mal rund 20 % leichter „zum Ausprobieren“ | `engine/lastSession.ts`, `gymOfLogs` |
-| Neues Studio | im Menü des Trainings oder in den Einstellungen, nur ein Name | `NewGymSheet.tsx` |
+| Neues Studio | in der Liste der Übungen im Training oder in den Einstellungen, nur ein Name | `NewGymSheet.tsx` |
 | Gewichtsschritte je Gerät | üblicher Schritt voreingestellt, ändern direkt an der Übung („Gewichtsstufen ändern“) | `DeviceSheet.tsx` |
-| Übung schnell und sinnvoll tauschen | Gleicher Muskel, Bekanntes zuerst, „Rückgängig“ | `engine/swap.ts` |
-| „Jetzt machen“ und andere Reihenfolge | Animation und „Rückgängig“ vorhanden, Ablauf siehe P1-3 | `ActiveWorkoutView.tsx` |
+| Übung schnell und sinnvoll ersetzen | Gleicher Muskel, Bekanntes zuerst, „Rückgängig“ | `engine/swap.ts` |
+| „Jetzt machen“ und andere Reihenfolge | Ziehen am Griff oder im Menü der Übung | `ExercisesSheet.tsx` |
 | Schwer, etwas falsch zu machen | Eingabeprüfung und „Rückgängig“ vorhanden, Grenzen siehe P0-1c | `engine/entry.ts` |
 | Pausenton | „tief, tief, hoch“, Lautstärke gemessen, Hörtest offen | `services/audio.ts` |
 | Bewegungen | Fenster und „Rückgängig“ kommen kurz von unten | `index.css` |
@@ -91,7 +86,8 @@ Die Haken beziehen sich auf die genannten Testfälle. Die folgenden Gegenproben 
 - Keine Tages-Serien, Ranglisten, allgemeinen Push-Erinnerungen oder Ratschläge, das Studio zu wechseln. Weinrot ist ein Akzent. Mehr Gewicht bleibt eine sachliche Angabe ohne Warnfarbe.
 - Keine Standortpflicht, keine Handy-Sperre, kein ungefragter Eingriff in Musik. Kein Pflichtkonto, kein Tracking, keine KI für Gewicht, Schmerzen oder automatische Planänderungen. Ein guter Vorschlag muss offline funktionieren und nachrechenbar sein.
 - Eigene Uhr-App, weitere Sprachen und große Übungsfilm-Bibliothek erst bei belegtem Bedarf. Kurze Hilfe zur Ausführung bei Einsteigern gezielt prüfen.
-- Die gewählte Richtung beibehalten. Bestehende Abläufe nur bei klarem Nutzen ändern. Offene Gestaltungsdetails mit konkreten Aufgaben prüfen.
+- Bestehende Abläufe nur bei klarem Nutzen ändern.
+- Ein eigener Zeichenstil für Übungen oder besondere Momente könnte Kilo langfristig mehr Charakter geben. Erst nach dem MVP, und nur, wenn er aus der Sache kommt und nichts verdeckt.
 
 ## Nachschlagen
 

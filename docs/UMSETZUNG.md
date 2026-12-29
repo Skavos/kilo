@@ -18,75 +18,40 @@ Der [nächste Schritt im Plan](PLAN.md#nächster-schritt) bestimmt die Reihenfol
 
 ## Abnahme der Trainingsrunde
 
-### Fassung 1 im Hochformat
+### Trainingsansicht
 
-**P1-3, Bedienung prüfen.** Die jüngste weinrote Fassung mit gefüllten Scheiben ist die Arbeitsgrundlage. Vor dem Fortsetzen feststellen, wo der bearbeitbare Stand liegt. Lokale Änderungen erhalten. Die Bilder zeigen die Gestaltung, der Stand `2743589` enthält noch die Tabelle. Bei einer Abweichung genau angeben, welche Version geprüft wurde.
+Geprüft in `tests/ui/workout.test.ts`, Bildschirme von 360 × 640 bis 412 × 915. Jeder Test vergleicht Anzeige und Speicher. Bei Änderungen dieselben Fälle wieder grün bekommen.
 
-**Zuerst den normalen Ablauf durchspielen.** 390 × 844 CSS-Pixel, Standardschrift, erfundene Daten. Dieselbe Runde bei 360 × 640 und 412 × 915 wiederholen. Erst ohne Anleitung, beim zweiten Mal mit einer Abweichung. Je Aufgabe tatsächliche Eingabe, gespeicherte Werte und nächsten Vorschlag abgleichen. Eine automatisierte Wiederholung belegt keine Erstverständlichkeit.
-
-| Versuch mit Beispieldaten | Erwartetes Ergebnis |
+| Fall | Erwartung |
 | --- | --- |
-| Beinpresse, drei Arbeitssätze, Vorschlag 130 kg × 8. Erst 7 wählen, dann eintragen. | Vor dem Eintragen ist der Satz offen. Ziel 8 und Auswahl 7 bleiben unterscheidbar. Ein Tipp auf die Hauptaktion speichert genau 130 kg × 7. Bei unverändertem Vorschlag genügt ein Tipp. |
-| Nach dem Eintragen zweimal schnell und nochmals nach einer halben Sekunde an dieselbe Stelle tippen. Anschließend die Pause bewusst beenden. | Kein zweiter Satz, kein ungewolltes Pausenende. Eine absichtliche Eingabe bleibt zeitnah möglich. Prüfen, ob wiederholte Tipps eine Sperre immer weiter verlängern. |
-| Nur Satz 1 auf 140 kg korrigieren, wieder öffnen und erneut eintragen. In der Pause Satz 2 auf 120 kg vorbereiten. | Beim Öffnen bleiben 140 kg und 7 erhalten. Danach steht im Protokoll genau ein Satz. Satz 2 ist offen, Satz 3 bleibt bei 130 kg. Die [Übernahme](#gewicht) getrennt prüfen. |
-| Eine Gewichtsänderung für offene Folgesätze übernehmen, anschließend einen Satz speichern und die frühere Änderung zurücknehmen, falls noch angeboten. | Die spätere Buchung bleibt erhalten. Nach Unterbrechung stimmen Übung, Satz, letzte Leistung und nächste Last. Der Timer allein speichert nichts. |
+| Vorschlag 130 kg × 8, erst 7 wählen, dann eintragen | Auswählen speichert nichts. Danach steht genau 130 × 7 da. |
+| Nach dem Eintragen mehrmals schnell weitertippen | Kein zweiter Satz, kein ungewolltes Ende der Pause. Eine absichtliche Eingabe geht bald wieder. |
+| Satz 1 auf 140 kg korrigieren, in der Pause Satz 2 auf 120 kg vorbereiten | Ein Eintrag je Satz. Satz 2 ist offen, Satz 3 bleibt. |
+| Gewicht für offene Sätze übernehmen, einen Satz eintragen, dann „Rückgängig“ | Der spätere Eintrag bleibt. |
+| Meldung sichtbar | Gewicht, Wiederholungen und Hauptaktion bleiben lesbar und erreichbar. |
+| Mehr gemacht als geplant | Nichts ist vorausgewählt. Übernommen wird genau das Gewählte, auch bei doppeltem Tippen. |
 
-**Dann die seltenen Wege prüfen.** „Das Gerät ist besetzt. Mach etwas anderes und komm danach zurück.“ Erst beobachten, wo die Person tippt. Tausch, Später machen, Sortieren und Zusatzsatz über den Übungsnamen ausprobieren. Eine begonnene Übung behält alle Einträge. Nur offene Übungen am Griff verschieben, dieselbe Aufgabe auch ohne Ziehen lösen. Links und rechts wischen darf keinen Satz speichern oder löschen. [Alternative zum Ziehen](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html).
-
-**Danach nur gezielt verfeinern.**
-
-- **Rückmeldung zuerst.** Die helle Meldung kann große Werte verdecken. Solange sie sichtbar ist, müssen Gewicht, Einheit, Wiederholungen und die Hauptaktion lesbar und erreichbar bleiben. Bei Platzmangel eine verzichtbare Hinweiszeile ersetzen. Die Hauptaktion darf dabei nicht unter dem Daumen wegrutschen.
-- **Werte prüfen.** Gleiche Vorgabe im Normalfall, danach 130 × 8, 120 × 12 und 110 × 10 für drei aufeinanderfolgende Sätze. Wird die Last vor jedem Satz richtig erkannt? Korrektur des letzten Satzes, Änderungen am nächsten und Übernahme für mehrere Sätze unterscheiden. Bei Fehlbuchungen prüfen, ob Werte im Knopf nur bei einer Abweichung helfen.
-- **Übergänge prüfen.** Auf „Heute“ freien, geplanten, nachgeholten und erledigten Tag unterscheiden. Training starten, unterbrechen, zurückkehren, abschließen und im Verlauf wiederfinden. Auf der Stange laufenden Satz, erledigte und offene Sätze erkennen. Kontrast auch bei halb abgelaufener Pause sowie aktiver und vorübergehend gesperrter Taste prüfen.
-
-**Ergebnis festhalten.** Ein bedienbarer Durchlauf mit Satz, Pause, Korrektur und Rückkehr genügt für die Entwurfsabnahme. Bei Problemen die kleinste passende Änderung prüfen. Vor Integration folgt die [Belastungsprüfung](#belastung) mit Dezimalgewicht je Hantel, Eigengewicht ohne irreführende „0 kg“, sechs Sätzen und Querformat. Offene Geräteprüfungen im Plan belassen.
-
-### Belastung
-
-**P1-3** [Entwurfsrichtung](DESIGN.md#trainingsansicht) mit derselben Aufgabe gegen den Bestand prüfen. In Firefox bei 360 × 640 wuchs die untere Leiste von 94 auf 207 px. Bei 320 × 568 mit 200 % Grundschrift belegte sie nach Reload in einer Pause 564 px. Bei simulierten 360 × 360 war das fokussierte Gewicht verdeckt. Das sind Browsermessungen ohne echte Android-Tastatur.
-
-- 320 × 568 und 360 × 640 jeweils mit 100 und 200 %, langem Namen und 2, 3 und 5 Arbeitssätzen. Aufwärmen, Timerende, Reserve, Undo, Abbruch und Rückkehr. Bei knapper Höhe fixierte Bereiche auflösen. Fokussierter Wert, Einheit und Übernahme müssen erreichbar bleiben.
-- Zusätzlich zu Mindestmaßen und Seitenbreite echte Sichtbarkeit und Treffer prüfen, etwa mit `elementFromPoint` nach dem Scrollen. Kein Sprung unter dem Daumen. Einhandbedienung, Licht, TalkBack, Systemtastatur und Bluetooth am Gerät offen. [Beobachtungstest](#kurzer-beobachtungstest-im-studio) mit wechselnder Reihenfolge durchführen.
-
-### Gewicht
-
-**P1-2** Beinpresse mit 40, 40, 40 kg. Satz 1 abhaken, Satz 2 auf 50 ändern und abschließen. „50 kg auch für Satz 3“ funktionierte. Angebot nahe dem aktiven Satz erreichbar halten. Übernehmen ändert nur den offenen Zielwert, erst Abhaken erzeugt das Log. Rückgängig darf spätere eigene Eingaben nicht löschen. Gegenprobe 60, 60, 55 sowie früherer offener Satz, eigene Änderung, Zusatzsatz und Aufwärmen. Keine ungenannten Ziele verändern.
-
-### Planübernahme
-
-**P1-5 · beschlossen** Im Abschluss „Plan anpassen“ nur bei passenden Ergänzungen anbieten. Beispiel „Brustpresse künftig 4 statt 3 Sätze“ und „Rudern mit 2 Sätzen ergänzen“. Beide einzeln wählbar, zunächst nichts markiert. Normales Beenden lässt den Plan unverändert. Bestehenden Vorschlag für wiederholten Tausch erhalten.
-
-- Keine Auswahl, eine oder beide wählen. Danach exakt die gewählten Ergänzungen nur im zugehörigen Plantag. Keine automatischen Kürzungen durch Auslassen, „Wenig Zeit“, Entlastung oder andere Reihenfolge. Keine heutigen Ist-Werte, Fehlversuche oder Reserve als fixe Vorgabe. Die echte Leistung bleibt Grundlage der normalen Progression.
-- Doppeltipp, bereits enthaltene Übung, zwischenzeitlich geänderter Plan, Abbruch und Schreibfehler. Keine Duplikate oder verlorenen Planänderungen. Ein gespeichertes Training bleibt auch bei gescheiterter Planänderung erhalten. Nach Reload Plan, Verlauf und nächste Vorgabe getrennt vergleichen.
+**Offen am Gerät:** Einhandbedienung, helles Licht, TalkBack, Zurück-Geste, sehr große Systemschrift. [Beobachtungstest](#kurzer-beobachtungstest-im-studio) mit wechselnder Reihenfolge.
 
 ### Einstieg
 
 **P1-6 · Vorschlag** Den ersten Geräteversuch ohne Einweisung beobachten. Reicht der geschätzte Startwert oder hilft eine knappe Anleitung zum leichten Ausprobieren? Dauer als Schätzung kennzeichnen. Vier Tage mit 75 Minuten und Maschinenpräferenz ergaben im Rechentest 24, 21, 25 und 21 Arbeitssätze. Zeitbudget allein belegt keinen Bedarf. Kürzeren Einstieg gegen den Bestand bis zum zweiten Besuch prüfen.
 
-### Gegenproben zum Bestand
+### Frühere Fehlerfälle
 
-Alle vier Fälle am App-Stand `2743589` lokal mit erfundenen Daten in Chromium und Firefox nachgestellt. Vor der Korrektur am jeweiligen Arbeitsstand wiederholen. Einen vorhandenen Test möglichst erst am Fehler scheitern lassen, dann die Ursache beheben und die Gegenprobe prüfen.
+Alle vier waren am Stand `2743589` nachstellbar und sind behoben. Die Fälle bleiben als Gegenprobe.
 
-1. **Sicherung ohne Training.** Eigenen Plan mit einer Übung anlegen, noch kein Training abschließen. Unter Einstellungen eine gültige Datei mit anderem Plan auswählen. Der vorhandene Plan wurde ohne zweite Bestätigung ersetzt. Auch eigene Übungen, Studiowerte und andere schützenswerte Änderungen berücksichtigen. Abbrechen muss alles erhalten. Nach dem Import von 74 Trainings erschien beim zweiten Versuch die Rückfrage. Nach Abbrechen blieben 74 Trainings. In `tests/ui/start.test.ts` auch den Planinhalt vergleichen und den Direktimport bei leerer Ersteinrichtung prüfen. Siehe `SettingsView.tsx` und `countWorkouts`.
-2. **Wiederholungsbereich.** Beinpresse von 8 bis 12 auf 15 bis 12 ändern, Feld verlassen, neu laden. Die ungültige Spanne blieb sogar nach Export und Rückspiel erhalten. In `PlansView.tsx` beide Grenzen zusammen prüfen. Das Tippen von 15 bis 20 in beliebiger Reihenfolge muss möglich bleiben. Widersprüche am Feld nennen. Alte Pläne mit solchen Werten müssen weiter lesbar und korrigierbar sein.
-3. **Fehlversuche.** Eine Übung mit gültigen Arbeitssätzen und eine mit ausschließlich null Wiederholungen anlegen. Unter Kraft die zweite wählen. Die Übungswahl verschwand zusammen mit der Kurve, der Text verwies auf das erste Training. In `ProgressView.tsx` einen leeren Verlauf der gewählten Übung von einer leeren Datenbank unterscheiden. Die andere Übung muss erreichbar bleiben. Bei neun erfolglosen Sätzen Beinpresse und drei gültigen Sätzen Brustpresse fehlte die Auswahl schon beim Öffnen. `trainedIds` zählt auch Fehlversuche, bei leerer Zeitreihe endet die Ausgabe vor der Auswahl. Zusätzlich reine Entlastung prüfen.
-4. **Wechselnder Referenzsatz.** Beinpresse im selben Studio, drei normale Termine im Wochenabstand, an jedem Termin 2, 2 und 1 Wiederholungen in Reserve für Satz 1, 2 und 3. Auswertung am 29. Dezember 2026 mit festgesetzter Testuhr wiederholen. Den Vergleich unten mit `plateau.ts`, `strengthMap.ts`, Protokoll und Trainingsvorschlag abgleichen.
+1. **Sicherung ohne Training.** Ein eigener Plan wurde beim Laden ohne Frage ersetzt. Jetzt fragt Kilo immer, sobald etwas eingerichtet ist. Abbrechen lässt alles, wie es war (`tests/ui/start.test.ts`, vergleicht alle Tabellen).
+2. **Wiederholungsbereich.** 15 bis 12 ließ sich speichern. Jetzt gilt der alte Bereich weiter, bis beide Zahlen zusammenpassen, und das steht am Feld. Alte Pläne mit solchen Werten bleiben lesbar (`planEdit.test.ts`, `start.test.ts`).
+3. **Nur Fehlversuche.** Die Übungswahl unter „Kraft“ verschwand. Jetzt bleibt sie, mit einem Satz, warum nichts gezeichnet ist (`start.test.ts`).
+4. **Wechselnder Vergleichssatz.** Drei Termine mit 2, 2 und 1 in Reserve:
 
-| Termin | Satz 1 | Satz 2 | Satz 3 | Verwendeter Satz und Schätzung |
-| --- | --- | --- | --- | --- |
-| 8. und 15. Dezember 2026, jeweils | 120 × 11 | 120 × 10 | 120 × 9 | Satz 2, 168 kg |
-| 22. Dezember 2026 | 120 × 12 | 120 × 11 | 110 × 10 | Satz 3, 150,3 kg |
+| Termin | Satz 1 | Satz 2 | Satz 3 |
+| --- | --- | --- | --- |
+| zweimal | 120 × 11 | 120 × 10 | 120 × 9 |
+| danach | 120 × 12 | 120 × 11 | 110 × 10 |
 
-An den ersten beiden Positionen gelang bei gleicher Last und Reserve je eine Wiederholung mehr. Für die Schätzung bleibt zuletzt nur der leichtere dritte Satz übrig. Kilo meldete „Du schaffst weniger“, die Kraftlinien zeigten „Zuletzt 110 × 9“ und das Training schlug zuerst 130 × 8 vor. Der auf zwei Reservewiederholungen umgerechnete Punkt ist kein Protokolleintrag. Der Wechsel der berücksichtigten Sätze verändert auch die mittlere Reserve.
-
-**Zwei getrennte Gegenproben.** Jeweils nur einen Wert am 22. Dezember gegenüber der Tabelle ändern, die Schätzung für den geänderten Satz neu berechnen.
-
-- Satz 3 auf **120 × 10** setzen. Jetzt ist jeder Satz bei gleicher Last und gleicher Reserve um eine Wiederholung besser. Trotzdem meldete Kilo bei 164 kg „Du schaffst weniger, obwohl du dich mehr anstrengst.“ Der Filter bis zehn Wiederholungen lässt nur noch Satz 3 zu. Dadurch fällt die mittlere berücksichtigte Reserve von 1,5 auf 1.
-- Stattdessen nur Satz 2 auf **120 × 10** setzen, Satz 3 bleibt bei 110 × 10. Die Warnung verschwand, Schätzung 168 kg.
-
-In `progressRules.test.ts` für `analyzeExerciseTrend` die Reserve je Satz mit `log` setzen. Der Helfer `history` verwendet eine Reserve pro Termin. Prüfkriterium für den ersten Fall ist das Ausbleiben der falschen Warnung. Die angezeigten Schätzwerte oben beschreiben den bisherigen Stand.
-
-**Erwartung:** Tatsächliche Werte, Schätzung und Vorschlag erkennbar trennen. Aus dem Wechsel des Referenzsatzes allein keine Ermüdung ableiten. Gegenproben mit wirklichem Leistungsrückgang, fehlender Reserve, zweitem Studio, Unterstützung, Eigengewicht und Entlastung. Den Algorithmus zur Steigerung separat beurteilen.
+Zwei Sätze waren besser, trotzdem hieß es „Du schaffst weniger“: Über zehn Wiederholungen fiel ein Satz heraus, und nur der leichte dritte blieb übrig. Jetzt zählt der beste Satz, und die Reserve wird Satz für Satz verglichen (`progressRules.test.ts`). Ein wirklicher Rückgang muss weiter auffallen.
 
 **Weitere UX-Aufgaben für Plan und Fortschritt.** Einen Dienstag verschieben und erklären lassen, was nächste Woche gilt. Eine Übung im Plan ändern, Gerätedaten finden und die nächste Last begründen lassen. Bei einem, mehreren und sehr vielen Terminen einen Eintrag wiederfinden. Prüfen, ob beim Wechsel Kraft, Wochen, Kraft die gesuchte Übung erhalten bleiben sollte. In der langen Testreihe waren einzelne Trefferflächen des Diagramms bei 360 px nur rund 2,6 px breit. Zeitraumauswahl oder zugängliche Liste gegen den Bestand testen. Bei „Muskeln“ fragen, wie halbe Sätze zustande kommen und ob der Orientierungsbereich als Pflicht verstanden wird.
 
@@ -96,7 +61,7 @@ In `progressRules.test.ts` für `analyzeExerciseTrend` die Reserve je Satz mit `
 
 ## Hörtest am Handy
 
-Das kann nur der Nutzer prüfen. Das vorhandene Signal „tief, tief, hoch“ mit Musik, über Bluetooth, bei leisem Handy, mit gesperrtem Bildschirm und nach einem Wechsel zu einer anderen App anhören. Nach Überspringen oder bei ausgeschaltetem Ton darf nichts nachläuten. Eine PWA kann ein Signal verpassen, wenn Android sie im Hintergrund anhält. Das offen dokumentieren, keine ungefragte Musikpause einbauen.
+Das kann nur der Nutzer prüfen. Das ist die wichtigste offene Prüfung: In der Pause liegt das Handy meist weg. Das vorhandene Signal „tief, tief, hoch“ mit Musik, über Kopfhörer, bei leisem Handy, mit gesperrtem Bildschirm und nach einem Wechsel zu einer anderen App anhören. Nach Überspringen oder bei ausgeschaltetem Ton darf nichts nachläuten. Eine PWA kann ein Signal verpassen, wenn Android sie im Hintergrund anhält. Das offen dokumentieren, keine ungefragte Musikpause einbauen.
 
 ## Leitplanken für Änderungen am Training
 
@@ -109,12 +74,12 @@ Eine gute Variante besteht den Blicktest zwischen zwei Sätzen. Was mache ich ge
 | Heute | Tag, Dauer, Start oder Fortsetzen | Planpflege, seltene Änderungen unter „Anpassen“ |
 | Plan | Wochentage, Umfang beim Öffnen eines Tages | Reserve, Steigerungsart, Stufen und weitere Details am passenden Ort |
 | Vor dem Satz | Übung, Aufwärmen oder Arbeit, aktueller Satz, kg und Wiederholungen | Vorherige Werte leiser, höchstens ein relevanter Grund. Keine zweite Erklärung derselben Zahl. |
-| Pause | Restzeit und bereits der nächste Satz | Zeit ändern oder Pause beenden. Reserve eindeutig dem gerade erledigten Satz zuordnen. |
+| Pause | Der nächste Satz, dazu die Restzeit. Meist schaut niemand hin, der Ton zählt. | Zeit ändern oder Pause beenden. Reserve eindeutig dem gerade erledigten Satz zuordnen. |
 | Übung fertig | Kurz die nächste Vorgabe für diese Übung und dann der nächste Schritt | „Nächster Satz“ und „Nächstes Mal“ sprachlich trennen. Kein zusätzlicher Bestätigungsbildschirm. |
 | Training fertig | Scheibe auf die Stange, tatsächliches Ergebnis | Ein hilfreicher Vergleich oder Ausblick, falls belastbar. Keine Abfrage nach jedem Besuch. |
 | Fortschritt | Eine verständliche Veränderung unter gleichen Bedingungen | Details und geschätztes Maximum nach Öffnen. Ohne Vergleich „Erster Eintrag“ statt Rekord. |
 
-**Gestaltung** [Gewählte Fassung](DESIGN.md#trainingsansicht) als Ausgangspunkt verwenden. Präzise Reaktion, ruhige Übergänge und zuverlässiges Zurücknehmen zählen. Die Tabelle gibt Prioritäten vor und fordert keine zusätzlichen Elemente.
+**Gestaltung** [Bestehende Ansicht](DESIGN.md#trainingsansicht) als Ausgangspunkt verwenden. Präzise Reaktion, ruhige Übergänge und zuverlässiges Zurücknehmen zählen. Die Tabelle gibt Prioritäten vor und fordert keine zusätzlichen Elemente.
 
 - **SEEV und Fitts.** Aktueller Satz und häufigste Aktion im Blick und gut mit einem Daumen erreichbar. Knopf und Werte springen bei offener Tastatur, eingeblendeter Reserve und langer Gerätebezeichnung nicht aus dem Griff. Tippziele mindestens 44 px. Plus und Minus auch einhändig prüfen.
 - **CRAP und Gestalt.** Zahlen spaltenweise ausrichten, kg und Wiederholungen räumlich zu ihrem Wert, Aufwärmen und Arbeit eindeutig unterscheiden. Pro Zustand ein Schwerpunkt. Farbe nie als einziges Signal. Kontrast mindestens 4,5 zu 1 für normalen Text und 3 zu 1 für notwendige visuelle Erkennungsmerkmale vorsehen. Bei hellem Studiolicht prüfen.

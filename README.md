@@ -6,12 +6,12 @@ Krafttraining planen und festhalten, ohne Konto, ohne Server, komplett offline. 
 ## Was Kilo kann
 
 - **Heute:** die Woche als Hantelstange, das nächste Training als Scheibe, ein Knopf zum Starten. Verschieben, nachtragen, kürzer oder leichter trainieren.
-- **Training:** Gewichte sind ausgefüllt und steigen nach Plan. Ein großer Knopf hakt den Satz ab und startet die Pause. Reserve eintragen ist freiwillig. Bei jeder Übung steht, woher das Gewicht kommt und was beim nächsten Mal dran ist. Übungen lassen sich tauschen, vorziehen, später machen und in einer Liste umordnen, das Studio lässt sich wechseln.
+- **Training:** Gewichte sind ausgefüllt und steigen nach Plan. Ein großer Knopf trägt den Satz ein und startet die Pause mit Ton am Ende. Reserve eintragen ist freiwillig. Mehr Gewicht, mehr Wiederholungen und Rekorde stehen gleich nach dem Satz da. Übungen lassen sich ersetzen, vorziehen, später machen und am Griff umordnen, das Studio lässt sich wechseln. Was über den Plan hinausging, kann am Ende hinein.
 - **Fortschritt:** Zeitverlauf und Kraftlinien je Übung, Sätze pro Muskel, alle Wochen im Rückblick.
 - **Plan:** beim ersten Öffnen Tage antippen, dann vorschlagen lassen oder selbst eintragen. Mehrere Pläne, Assistent für zwei bis sechs Tage und 45 bis 75 Minuten, eigene Übungen.
 - **Einstellungen:** Wochenziel, zweite Sportart, Pausen und Töne, Studios, Sicherung, Übernahme aus FitNotes.
 
-**Sicherung:** In den Einstellungen lässt sich eine Sicherungsdatei speichern. Beim Laden ersetzt sie die lokalen Daten. Auch ein eigener Plan ohne abgeschlossenes Training kann dabei ohne Rückfrage überschrieben werden. Vor dem Laden den aktuellen Stand sichern. CSV exportiert nur die Sätze. Ist Klarheit im selben Browser mit der eigenen Nextcloud verbunden, sichert sich Kilo dort von selbst (Symbol oben auf „Heute“),
+**Sicherung:** In den Einstellungen lässt sich eine Sicherungsdatei speichern. Beim Laden ersetzt sie alles auf dem Handy, Kilo fragt vorher. CSV exportiert nur die Sätze. Ist Klarheit im selben Browser mit der eigenen Nextcloud verbunden, sichert sich Kilo dort von selbst (Symbol oben auf „Heute“),
 nur in eine Richtung. Kilo spricht selbst mit keinem Server, das macht Klarheits Seite `sichern.html`.
 
 ## Auf dem Handy
@@ -35,13 +35,17 @@ src/
 ├── engine/      reine Logik ohne Oberfläche, mit Tests: Steigerung, Woche, Kraftverlauf, Plan-Assistent
 ├── db/          Dexie-Schema, mitgelieferte Übungen, laufendes Training
 ├── services/    Ton, Vibration, Bildschirm an, Mitteilung, Nextcloud-Sicherung
-├── design/      Scheibe, Stange, Tagesfarben
+├── design/      Scheibe und Stange
 ├── features/    Seiten: start, today, workout, plans, progress, settings
 ├── components/  gemeinsame Bausteine
 ├── hooks/       Daten, Pausenuhr, Zurück-Geste
 └── types/       alle Datentypen
 tests/ui/        Tests, die die fertige App bedienen
 ```
+
+## Schrift
+
+TeX Gyre Heros, freie Fassung der Helvetica, unter der [GUST Font License](src/fonts/GUST-FONT-LICENSE.txt).
 
 ## Dokumentation
 

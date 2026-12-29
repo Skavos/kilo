@@ -3,33 +3,42 @@
 Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Regeln stehen in [AGENTS.md](../AGENTS.md), Aussehen in [DESIGN.md](DESIGN.md), Rechenregeln in [TECHNIK.md](TECHNIK.md).
 „Nutzer“ heißt: ausdrücklich so gewünscht. Alle Ideen mit ihrem Stand, auch die offenen: [PLAN.md](PLAN.md).
 
-## Trainingsrunde
+## Trainingsrunde und Aussehen (Dezember 2026)
 
-**Stand 29.12.2026.** [Übungsfokus mit großer Pausenuhr](DESIGN.md#trainingsansicht) ist die gewählte Richtung. Die Variantenrunde ist abgeschlossen. Offene Fragen betreffen die zuverlässige Bedienung und die Übernahme in die App. Bilder belegen das Aussehen. Den aktiven Code und den tatsächlich geprüften Stand im [Plan](PLAN.md#nächster-schritt) festhalten.
-
-**Gestaltung.** Weinrot als gemeinsamer Akzent, dunkler Grund und Navigation mit Wörtern. Die kräftigeren gefüllten Satzscheiben sind die bevorzugte Fassung für den Blicktest. Das tiefrote `#660000` ist verworfen. Gegen Eisen `#191816` ergibt sich rechnerisch nur etwa 1,32 zu 1. Wenn allein der Scheibenrand den Zustand erkennbar macht, sind [3 zu 1 zur Umgebung](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) nötig. Heller Text darauf löst die geringe Abgrenzung zum Untergrund nicht. Die genaue Palette und Schrift am bearbeitbaren Entwurf verifizieren. Keine weitere Farbrunde ohne konkretes Problem.
-
-**Bedienung, noch zu prüfen.** Übungsname und Gewicht als sichtbare Zugänge erproben. Die reduzierte Ansicht gewinnt nur, wenn Tausch, Zusatzsatz und Korrektur auffindbar bleiben. Ziehen am Griff mit Tippalternative. Wischen höchstens als Abkürzung zum Öffnen von Optionen. Keine unbeabsichtigte Buchung oder Löschung.
-
-**Planänderungen** Zusätzliche Übungen und Arbeitssätze im Abschluss [einzeln auswählen](UMSETZUNG.md#planübernahme). Der Plan beschreibt die Absicht, die Historie das tatsächlich Geleistete. Eine spontane Änderung kann einmalig sein. [Hevy](https://help.hevyapp.com/hc/en-us/articles/38387296276375-Update-Routine-vs-Keep-Original-Routine) und [Strong](https://help.strongapp.io/article/177-update-template-or-routine) nutzen ebenfalls den Abschluss. Das belegt keine Überlegenheit der Einzelwahl.
-
-**Offene Hypothese** Wiederholungen können je Satz fallen. Erst bei beobachteter Mehrfacheingabe eine ausdrückliche Übernahme als Ziel für offene Sätze prüfen. Reserve und Ist-Leistung nicht kopieren.
+| Entscheidung | Grund |
+| :--- | :--- |
+| Ein Satz groß statt einer Tabelle | Nutzer: „eindeutig besser“. Was gerade dran ist, sieht man auf Armlänge. Alles Seltene liegt hinter dem Namen der Übung. |
+| Eine Farbe, Weinrot `#b33856` | Nutzer: genau diese Farbe. Sechs Tagesfarben waren verwirrend, Name und Platz sagen, welcher Tag es ist. |
+| Blutrot `#660000` verworfen | Gegen das Eisen nur etwa 1,3 zu 1, ein geplanter Rand wäre unsichtbar. Nötig sind [3 zu 1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). |
+| Navigation mit Wörtern, Schrift Heros | Nutzer: Symbole wirkten „KI-generiert“, Helvetica gefällt ihm. Heros ist ihre freie Fassung und liegt in der App. |
+| Gleich große Scheiben auf durchgehender Stange | Zwei Größen sahen zufällig aus. |
+| „Rekord“ in Gold, „+10 kg“, „+1 Wdh.“ nach dem Satz | Nutzer mochte das an Strive. Übernommen ist nur die sofortige Rückmeldung zum eigenen Fortschritt. Den Fortschritt zu beobachten hilft beim Erreichen von Zielen ([Harkin u. a. 2016](https://eprints.whiterose.ac.uk/id/eprint/87431/1/bul%20harkin%20raw%20final.pdf), d = 0,40), bei Belohnungen in Apps sind die Ergebnisse gemischt ([Hosseinpour und Terlutter 2019](https://link.springer.com/article/10.1007/s40279-019-01128-3)). Eine Studie nur zu Bestleistungen im Krafttraining haben wir nicht gefunden. |
+| Rekord nur für das schwerste Gewicht, ab dem vierten Training, einmal je Übung und Training | Am Anfang wäre jedes Gewicht einer. Geschätzte Werte zählen nicht. Was selten ist, bleibt etwas wert. |
+| Nicht von Strive: Grün, Pokale, Serien, Prozentwerte, Kacheln | Eine zweite Signalfarbe schwächt die erste. Der Rest widerspricht der Leitidee. |
+| Das Jahr als volle Stange unter „Wochen“ | Regelmäßigkeit ohne Serie: Eine Lücke löscht nichts. |
+| „Ersetzen“ statt „Tauschen“, Ziehen für die Reihenfolge | Nutzer hielt Tauschen neben dem Ziehen für fast überflüssig. Es sind aber zwei Fragen: welche Übung und wann. Bei einem besetzten Gerät hilft Ziehen nicht immer. Der neue Name macht den Unterschied klar. |
+| Wischen nach links löscht einen Satz, mit „Rückgängig“ | Nutzer wünscht Wischen. Dagegen spricht versehentliches Löschen, darum gibt es keinen Wisch zum Eintragen, denselben Weg durch Antippen und immer „Rückgängig“. |
+| Der große Knopf ruht nach jedem Wechsel 0,7 s | Unter dem Daumen erscheint etwas anderes. Bei anhaltendem Tippen höchstens 2 s, sonst käme man nicht weiter. Die Zeiten sind geschätzt. |
+| Eigene Tasten für Zahlen | Die Handytastatur verdeckte den Satz und den Knopf. |
+| Pausenuhr bleibt, wird nicht ausgebaut | Nutzer: In der Pause lässt fast niemand das Handy offen, der Ton zählt. |
+| Der Ton wird beim Eintragen im Voraus geplant (`audio.ts`) | So hängt er nicht an einer Uhr, die Android im Hintergrund bremst. Hält Android die ganze App an, bleibt er aus, dann kommt höchstens die Mitteilung. Ein stiller Dauerton würde helfen, kann aber Musik anhalten. Ganz verlässlich wird es erst in der [APK](UMSETZUNG.md#p3-android-und-veröffentlichung). |
+| Mehr als geplant: einzeln in den Plan, nichts vorausgewählt | Der Plan ist die Absicht, der Verlauf das Geleistete. Eine Änderung kann einmalig sein. Nur mehr wird angeboten, nie weniger. |
 
 ## Was gilt
 
 | Entscheidung | Grund |
 | :--- | :--- |
-| Jeder Trainingstag ist eine Hantelscheibe, die Woche die Stange | Die Metapher verbindet Einstieg, Training und Abschluss. Der Bestand unterscheidet Tage zusätzlich nach Farbe. Im weinroten Entwurf müssen Beschriftung, Position und Zustand die Orientierung tragen. |
+| Jeder Trainingstag ist eine Hantelscheibe, die Woche die Stange | Die Metapher verbindet Einstieg, Training und Abschluss. Name, Platz und Zustand tragen die Orientierung, nicht die Farbe. |
 | „Heute“ zeigt nur Woche, Tag und Start | Nutzer: war zweimal zu voll. Verschieben und Entlastung sind selten und liegen hinter „Anpassen“. |
-| Hinweise stehen unter dem Startknopf, höchstens einer | Der Knopf soll nie wandern. |
+| Hinweise stehen über dem Startknopf, höchstens einer | Der Knopf soll nie wandern. Er steht ganz unten beim Daumen, den Platz gibt die Scheibe her. |
 | Reserve freiwillig, immer an einem Satz | Vorher gab es zwei Wege, und beim Knopf unten war unklar, welcher Satz gemeint ist. |
 | Für die Steigerung gilt ohne Reserve der Zielwert | Sonst bliebe die Steigerung stehen, sobald man nichts einträgt. |
-| „+10 kg“ am Satz, keine Marke für mehr Wiederholungen | Mehr Wiederholungen gibt es fast jedes Mal. Was immer da ist, fällt nicht mehr auf. |
+| Vor dem Satz nur „+10 kg“, mehr Wiederholungen erst danach | Mehr Wiederholungen gibt es fast jedes Mal. Als Vorgabe fällt das nicht mehr auf, als Ergebnis freut es. |
 | Ausgelassenes wird nachgeholt, die Reihenfolge läuft über die Woche hinaus weiter | Nutzer: „so weitergeht, bis ich alle durch habe“. Vorher begann jede Woche von vorn: Nach zwei ausgelassenen Tagen fiel ein Unterkörpertag still weg, und zwei Oberkörpertage lagen hintereinander. Nachgerechnet über 26 Wochen mit zufälligen Lücken: Das häufigste Training kam vorher im Schnitt 4 bis 13 Mal öfter dran als das seltenste, jetzt höchstens 2 Mal. Dieselbe Körperhälfte lag vorher im Schnitt 2 bis 4 Mal an zwei Tagen hintereinander, jetzt nie. |
 | Was trainiert wurde, bestimmt die Woche, nicht gemerkte Tausche | Vorher merkte sich Kilo Tausche. Dadurch wanderten Oberkörper- und Unterkörpertage, und ein angefangenes, verworfenes Training verschob die Woche. |
 | Tauschen und Verschieben über „Anpassen“, kein Ziehen in der Woche | Langes Drücken war unsichtbar, die Ziele zu klein, und es gab dasselbe doppelt. |
 | „Jetzt machen“ und „Später machen“ an der Übung selbst | „Vorziehen“ musste man bei der falschen Übung öffnen. |
-| „Reihenfolge ändern“ als eigene Liste mit Griff zum Ziehen | Nutzer: wollte Übungen im Training frei umordnen. Eine eigene Liste, weil die Übungen im Training zu hoch sind: Man sähe beim Ziehen nur eine davon. Ein sichtbarer Griff statt langem Drücken, weil langes Drücken niemand findet und das Rollen stört. Ohne Ziehen geht es mit „Jetzt machen“, „Später machen“ und den Pfeiltasten. |
+| Reihenfolge am Griff ziehen, in der Liste aller Übungen | Nutzer: wollte Übungen im Training frei umordnen. Ein sichtbarer Griff statt langem Drücken, weil langes Drücken niemand findet und das Rollen stört. Ohne Ziehen geht es mit „Jetzt machen“, „Später machen“ und den Pfeiltasten. |
 | Nach einer Entlastung geht es beim letzten normalen Training weiter | Sonst wirft jede Entlastung zurück. |
 | Startseite fragt nur nach den Tagen | Die Tage braucht Kilo jede Woche, und niemand kann sie erraten. Minuten und Geräte haben eine gute Voreinstellung und stehen erst beim fertigen Vorschlag. Wer die Tage selbst wählt, hat zugleich einen Vorsatz mit Zeitpunkt. Das hilft im Mittel beim Umsetzen ([Gollwitzer und Sheeran 2006](https://doi.org/10.1016/S0065-2601(06)38002-1)), für eine Trainings-App ist es nicht gezeigt. |
 | Keine Frage nach der Erfahrung | Sie hätte am Plan nichts geändert: Wer viel kann, zeigt es mit dem ersten eingetragenen Satz, und `provenExercises` merkt es sich. |
@@ -58,7 +67,6 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Tauschen nur gegen Übungen für denselben Muskel, mit „Rückgängig“ | Vorher reichte das gleiche Bewegungsmuster: Für einen Bizepscurl kam Trizeps. |
 | Aufwärmgewichte wachsen mit | Sie blieben sonst beim ersten Plan stehen, während das Arbeitsgewicht steigt. |
 | Vertipper: Ungewöhnliches (doppelt, halb) meldet sich mit „Rückgängig“, grob Widersprüchliches (vierfach, ein Viertel) wird einmal gefragt | 600 statt 60 zerstört den nächsten Vorschlag und den Bestwert. „Rückgängig“ nach sieben Sekunden übersieht man beim Ablegen der Hantel. Eine Rückfrage beim Doppelten träfe auch alle, die es ernst meinen, beim Vierfachen fast niemanden. Bestätigt wird nur mit einem eigenen „Ja, 1300 kg“, ein wiederholter Haken führt bloß zur Zahl. Die Grenzen sind eigene Annahmen, keine Messung. |
-| Zwei Tipps innerhalb von 0,4 s haken nur einen Satz ab | Der nächste Satz erscheint genau unter dem Daumen. Die 0,4 s sind geschätzt und etwas länger als ein üblicher Doppeltipp. Wer dazwischen eine Zahl ändert, meint den nächsten Tipp. |
 | Schreibfehler bleiben bis zur Behebung sichtbar | Gilt für Sätze und für den Entwurf. Ein Lesefehler beim Öffnen hat früher ein laufendes Training gelöscht, weil er wie „es gibt keins“ aussah. |
 | Mitgelieferter Plan ohne persönliche Werte, kein Maximaltest | Startgewichte sind Vorschläge. Der Erstumfang und die Eignung der Auswahl sind noch zu prüfen,. |
 | Plan-Assistent mit Dauerwahl und wiederkehrenden großen Bewegungen | Bei zwei und drei Tagen kam die Brust vorher nur einmal dran. Beim Kürzen zuerst vierte Sätze und Ergänzungen prüfen. Die Minuten sind eine Schätzung. |
@@ -66,7 +74,6 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Neue Installation beginnt mit zwei kurzen Tagen statt vier mit 91 Sätzen | Zwei Tage erreichen jeden großen Muskel zweimal. Mehr ist ein Tipp im Assistenten. Zu viel am Anfang ist der teurere Irrtum. |
 | Keine Frage nach dem Können im Assistenten | Was jemand kann, zeigen die eingetragenen Sätze. |
 | Klimmzüge mit Unterstützung steigern nur Wiederholungen | Mehr Kilo heißt dort mehr Hilfe. Im Plan-Assistenten kommen sie nicht vor. |
-| Fertige Übung ganz oder gar nicht zeigen | Auf kleinen Handys blieb oben eine halbe Textzeile stehen. |
 | Alle Bibliotheken in einer Datei, Bedien-Tests vor dem Veröffentlichen | Aufgeteilt brauchten sich zwei Dateien gegenseitig, die gebaute App blieb weiß. Alle Rechen-Tests und der Bau waren grün. Gefunden hat es nur ein Test, der die fertige App öffnet. |
 | Übungslisten alphabetisch, Übungsnamen deutsch | Suchen dauerte zu lange, Namen waren gemischt. |
 | Sicherung in die eigene Nextcloud über Klarheit, nur in eine Richtung | Nutzer: nichts von Hand sichern müssen. Kein Abgleich, damit nie ein alter Stand einen neuen überschreibt. |
@@ -153,7 +160,7 @@ Die folgenden Ableitungen sind Vorschläge für [UMSETZUNG.md](UMSETZUNG.md). Ei
 **Human Factors.** [Laborversuche zu Unterbrechungen](https://pubmed.ncbi.nlm.nih.gov/16938050/) zeigen die Bedeutung stabiler visueller Hinweise für den Wiedereinstieg. [Lyell und Coiera](https://pubmed.ncbi.nlm.nih.gov/27516495/) untersuchen, wann Menschen automatischen Vorschlägen zu sehr vertrauen und wie aufwendig die Kontrolle ist. Beides sind keine Tests von Kilo. Daraus leiten wir ab, den nächsten Satz am selben Ort sichtbar zu halten und die Grundlage der Last direkt am Wert überprüfbar zu machen. [Apples Leitfaden](https://developer.apple.com/design/human-interface-guidelines/onboarding) empfiehlt bei Bedarf einen kurzen Einstieg und situationsbezogene Hilfe. Prüfkriterien für die Bedienung liefern die W3C-Erläuterungen zu [mehrfacher Eingabe](https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html), [Abbruch einer Berührung](https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html) und [Alternativen zum Ziehen](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html).
 
 ## Geprüft und nicht geprüft
-- **Prüfumfang der CI** Chromium und Firefox testen unter anderem Training und Folgetermin, Tausch, Reihenfolge, Studios, Unterbrechungen und Zufallseingaben. `screens.test.ts` prüft 320 px bei 100 % sowie 360 px bei 200 % getrennt. axe und der Offline-Fall laufen in Chromium. [Zusätzliche Gegenproben](UMSETZUNG.md#belastung) decken Verdeckung und kombinierte Grenzen ab.
-- **Einmal geprüft** mit erfundenen Daten (11 Wochen, 879 Sätze) in Chromium: Training von Anfang bis Ende, tauschen, verschieben, nachtragen, Plan ändern, Sicherung in eine leere App laden,
+- **Prüfumfang der CI** Chromium und Firefox testen unter anderem Training und Folgetermin, Tausch, Reihenfolge, Studios, Unterbrechungen und Zufallseingaben. `screens.test.ts` prüft 320 px bei 100 % sowie 360 px bei 200 % getrennt. axe und der Offline-Fall laufen in Chromium. [Zusätzliche Gegenproben](UMSETZUNG.md#trainingsansicht) decken Verdeckung und kombinierte Grenzen ab.
+- **Einmal geprüft** mit erfundenen Daten (11 Wochen, 879 Sätze) in Chromium: Training von Anfang bis Ende, ersetzen, verschieben, nachtragen, Plan ändern, Sicherung in eine leere App laden,
   angefangenes Training aus der alten Version. Dazu 320, 360 und 384 px, 200 % Schrift, axe, offline, etwa zwei Jahre Daten bei vierfach gebremstem Prozessor.
-- **Für die neue Fassung offen:** Bedienung und Wiederaufnahme am bearbeitbaren Prototyp, Klang mit eigenen Ohren im Studio, Vorlesen mit TalkBack am echten Gerät, andere Menschen als Testpersonen.
+- **Am echten Handy offen:** Signal mit Kopfhörern und gesperrtem Bildschirm, Einhandbedienung, helles Licht, TalkBack, Zurück-Geste, andere Menschen als Testpersonen.

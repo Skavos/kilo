@@ -72,7 +72,7 @@ Vorschlag und „steigt“-Anzeige nutzen die letzte vergleichbare Arbeit. Verla
 
 ### Kraftverlauf (`plateau.ts`, `strengthMap.ts`)
 - Geschätztes Maximum nach Epley mit Reserve für positive Last und Wiederholungen: `Gewicht × (1 + (Wiederholungen + Reserve) / 30)`. Bei nur einer effektiven Wiederholung gilt das Gewicht selbst. Ohne Reserveeintrag rechnet diese Schätzung mit 2. Die Regeln für den nächsten Trainingsvorschlag sind davon getrennt.
-- Bei gewichteten Sätzen ohne Unterstützung berücksichtigt `analyzeExerciseTrend` je Termin bevorzugt Sätze mit höchstens 10 Wiederholungen und höchstens 3 in Reserve. Gibt es solche Sätze, scheiden die übrigen für die Schätzung und den Reserve-Mittelwert aus. Sonst stehen alle geeigneten Arbeitssätze zur Wahl. Nur tatsächlich eingetragene Reservewerte gehen in das Mittel ein. Ein Wechsel dieser Teilmenge kann den Vergleich verzerren. [Beispiel](UMSETZUNG.md#gegenproben-zum-bestand).
+- Bei gewichteten Sätzen ohne Unterstützung nimmt `analyzeExerciseTrend` je Termin den besten Satz. Sätze mit mehr als 3 in Reserve sind zu grob geschätzt und zählen nur, wenn es keinen anderen gibt. Eine Grenze bei den Wiederholungen gibt es nicht: Wer von 10 auf 12 kam, fiel sonst heraus und ließ einen schwächeren Satz zurück ([Beispiel](UMSETZUNG.md#frühere-fehlerfälle)). Ob die Reserve sinkt, vergleicht `reserveChange` immer Satz 1 mit Satz 1, Satz 2 mit Satz 2, und nur, wo beide Male etwas eingetragen ist.
 - **Bestwert** erst ab 1 % **und** 1 kg mehr. Diese Schwelle ist eine Produktregel.
 - **Nicht geschafft** (0 Wiederholungen) ist nirgends ein Erfolg: kein Lob, kein Bestwert, kein Satz pro Muskel. Er steht im Protokoll und bremst den nächsten Vorschlag. Der Tag selbst zählt als trainiert, die Reihenfolge geht weiter: Wer da war und es versucht hat, soll denselben Tag nicht noch einmal bekommen.
 - **Mit letztem Mal vergleichen:** Bei denselben Gewichten zählen alle Wiederholungen, sonst nur die mit dem schwersten.
@@ -80,6 +80,13 @@ Vorschlag und „steigt“-Anzeige nutzen die letzte vergleichbare Arbeit. Verla
 - **„Zuletzt kein Fortschritt“:** 3 bis 4 Trainings weder mehr Gewicht noch mehr Wiederholungen. Ein höheres bewältigtes Gewicht bei weniger Wiederholungen gilt im Modell als Veränderung.
 - **Nachlassen:** Kraft gleich oder fallend bei sinkender eingetragener Reserve. Ohne Reserve nur bei zweimal weniger in Folge und zusammen mindestens 3 %. Nie nach mehr Gewicht, nach einer Entlastung oder nach 28 Tagen ohne die Übung.
 - **Kraftlinien** zeigen bis zu zwölf geeignete Termine. Der Punkt wird auf 2 in Reserve umgerechnet. Die dargestellte Wiederholungszahl kann daher von der gespeicherten abweichen. Der Zeitverlauf kann weiter zurückreichen. Der positive Unterschied bezieht sich jeweils auf den ersten und letzten dargestellten Termin ab 14 Tagen Abstand.
+
+### Rekorde (`records.ts`)
+- **Rekord:** das schwerste je bewegte Gewicht einer Übung, bei Maschinen im selben Studio. Bei Klimmzügen mit Hilfe zählt weniger Hilfe. Erst ab drei früheren Trainings der Übung (`WORKOUTS_BEFORE_RECORD`), je Training ein Satz, Entlastung und Fehlversuche zählen nicht. Schätzwerte zählen nie.
+- **Marke nach dem Satz** (`gainOf`): mehr Gewicht als derselbe Satz letztes Mal, sonst bei gleichem Gewicht mehr Wiederholungen. Weniger Gewicht mit mehr Wiederholungen bekommt keine.
+
+### Mehr als geplant (`planEdit.ts`)
+`planAdditions` nennt am Ende eines Trainings nur, was über den Plantag hinausging: mehr geschaffte Arbeitssätze derselben Übung oder eine zusätzliche Übung. Übernommen werden Satzzahl oder Übung, nie die heutigen Gewichte und Wiederholungen. Gerechnet wird jedes Mal am aktuellen Plan: Zweimal ist einmal, und was inzwischen im Plan geändert wurde, bleibt.
 
 ### Sätze pro Muskel (`volume.ts`)
 Der Hauptmuskel zählt 1, mittrainierte je 0,5. Orientierung für elf Hauptmuskeln: 10 bis 16 in sieben Tagen. Unterarme, Waden, Rumpf, Adduktoren und unterer Rücken
@@ -94,18 +101,18 @@ Alles wird jedes Mal aus den Trainings gerechnet (`placeWeek`), gespeichert ist 
 - **Kein Platz mehr:** `laterPlanDays` mit dem Wochentag der nächsten Woche. `catchesUpToday` heißt: heute ist frei, und ein Training heute bringt die Woche auf den Plan.
 - `movePlanDayForWeek` verschiebt oder tauscht nur für diese Woche und merkt sich die Anordnung (`weekScheduleOverrides.arrangement`). Einträge älterer Fassungen ohne dieses Feld gelten weiter.
 
-### Tauschen und Reihenfolge (`swap.ts`, `workoutDraft.ts`)
-- Vorschläge zum Tauschen: Übungen für denselben Muskel, im Studio vorhanden, nicht gesperrt. Verbundübungen nur mit gleichem Bewegungsmuster, kleine Übungen für genau diesen Muskel, notfalls eine Verbundübung dafür. Oben steht, was man schon trainiert hat. Nach hartem Sparring zuerst griffschonende Übungen.
-- „Rückgängig“ nach einem Tausch (`undoSwapInDraft`) behält, was inzwischen abgehakt wurde.
+### Ersetzen und Reihenfolge (`swap.ts`, `workoutDraft.ts`)
+- Vorschläge zum Ersetzen: Übungen für denselben Muskel, im Studio vorhanden, nicht gesperrt. Verbundübungen nur mit gleichem Bewegungsmuster, kleine Übungen für genau diesen Muskel, notfalls eine Verbundübung dafür. Oben steht, was man schon trainiert hat. Nach hartem Sparring zuerst griffschonende Übungen.
+- „Rückgängig“ nach dem Ersetzen (`undoSwapInDraft`) behält, was inzwischen abgehakt wurde.
 - Anderes Studio oder andere Stufen mitten im Training (`refreshOpenSets`, zurück mit `restoreOpenSets`): Bis zum ersten Arbeitssatz einer Übung wird alles Offene neu gerechnet, abgehakte Aufwärmsätze bleiben. Von Hand Eingetragenes bleibt auch, wird aber am neuen Gerät geprüft. Ab dem ersten Arbeitssatz ändert sich die Übung nicht mehr. Ein Training gehört immer ganz zu einem Studio (`gymProfileId`), im Training zählt dieses und nicht das eingestellte. Nachträglich ändern: Fortschritt, Wochen, Training öffnen.
 - Notiz: mit mehreren Studios je Gerät (`GymExerciseOverride.note`), sonst an der Übung (`pinnedNote`, `noteOf`).
-- **Eingabe** (`entry.ts`): eine Auswertung für Zeile, großen Knopf, Speicher und Folgevorschlag. Leer heißt „wie vorgeschlagen“, 0 ist eine Zahl, „62,5,5“ ist unklar und muss erst geklärt werden.
-- **Grober Widerspruch** (`entryIssue`): mindestens vierfach oder höchstens ein Viertel von allem, was letztes Mal und heute gehoben wurde (und 10 kg Unterschied), ohne Verlauf das Achtfache des Vorschlags, über dem eingetragenen Gerätelimit, oder über 50 und das Achtfache der üblichen Wiederholungen. Eine bestätigte Zahl gilt für die Übung im laufenden Training (`checkedKg`, `checkedReps`). Bestätigt wird nur mit „Ja, …“ an der Frage. Eine Korrektur im erledigten Satz wird erst beim Verlassen des Feldes gespeichert.
+- **Eingabe** (`entry.ts`): eine Auswertung für Anzeige, großen Knopf, Speicher und Folgevorschlag. Leer heißt „wie vorgeschlagen“, 0 ist eine Zahl, „62,5,5“ ist unklar und muss erst geklärt werden.
+- **Grober Widerspruch** (`entryIssue`): mindestens vierfach oder höchstens ein Viertel von allem, was letztes Mal und heute gehoben wurde (und 10 kg Unterschied), ohne Verlauf das Achtfache des Vorschlags, über dem eingetragenen Gerätelimit, oder über 50 und das Achtfache der üblichen Wiederholungen. Eine bestätigte Zahl gilt für die Übung im laufenden Training (`checkedKg`, `checkedReps`). Bestätigt wird nur mit „Ja, …“ an der Frage. Eine Korrektur im erledigten Satz wird erst mit „Satz 1 ändern“ gespeichert.
 - **Ungewöhnlich** (`looksLikeTypo`): mindestens doppelt oder höchstens halb so schwer, oder über 50 Wiederholungen. Gespeichert wird sofort, mit „Rückgängig“.
-- Dreimal in Folge gegen dieselbe Übung getauscht: Angebot, den Plan zu ändern.
+- Dreimal in Folge durch dieselbe Übung ersetzt: Angebot, den Plan zu ändern.
 - „Jetzt machen“ sagt, wenn dadurch ein Muskel vorermüdet, der später gebraucht wird.
-- „Reihenfolge ändern“ (`reorderExercises`, `OrderSheet.tsx`) ordnet nur offene Übungen, fertige bleiben an ihrem Platz. Gespeichert wird bei jedem Loslassen. Ein Ziehen, das unterbrochen wird (Anruf, zweiter Finger, Zurück), ändert nichts.
-- Erledigte Arbeitssätze bleiben beim Tausch bei ihrer Übung. Wurde nur aufgewärmt, entfallen die bisherigen Aufwärmlogs beim Tausch. Rückgängig stellt sie wieder her.
+- Ziehen am Griff (`reorderExercises`, `useDragOrder.ts`) gibt es in der Liste der Übungen und im Plan. Gespeichert wird bei jedem Loslassen. Ein Ziehen, das unterbrochen wird (Anruf, zweiter Finger, Zurück), ändert nichts.
+- Erledigte Arbeitssätze bleiben beim Ersetzen bei ihrer Übung. Wurde nur aufgewärmt, entfallen die bisherigen Aufwärmsätze. Rückgängig stellt sie wieder her.
 - Wird das Beenden vergessen (mehr als 60 Minuten nach dem letzten Satz), endet das Training mit diesem Satz.
 
 ### Zweite Sportart und Erholung (`externalLoad.ts`, `recovery.ts`)
@@ -126,7 +133,7 @@ möglichst nicht am Termintag und nicht drei Tage in Folge.
 ### Übernahme und Sicherung (`fitnotesImport.ts`)
 - FitNotes-CSV: Pfund werden umgerechnet, bekannte Namen erkannt, unbekannte zugeordnet, leichte erste Sätze (unter 75 % des Tageshöchsten) als Aufwärmen vorgeschlagen, doppelte Tage ausgelassen.
 - Die Sicherung enthält alle sieben Tabellen (`schemaVersion: 1`). `checkBackup` prüft Struktur, Version, Kennungen und erforderliche Felder vor dem Ersetzen. Auch Kilos Teil aus einer Tresor-Datei lässt sich laden. Die Prüfung deckt nicht jede fachliche Beziehung ab, etwa die Reihenfolge von Wiederholungsgrenzen.
-- **Rückfrage im Bestand:** `SettingsView.tsx` zählt über `countWorkouts` abgeschlossene, nicht gelöschte Studiotrainings. Bei null lädt die App auch bei einem eigenen Plan sofort. Auch die Ersteinrichtung lädt direkt. [Offene Gegenprobe zum Schutz vorhandener Daten](UMSETZUNG.md#gegenproben-zum-bestand).
+- **Rückfrage vor dem Laden:** `SettingsView.tsx` prüft die Datei zuerst und fragt dann immer, auch ohne ein einziges Training. Nur auf der ersten Seite lädt Kilo direkt, dort gibt es noch nichts zu verlieren.
 
 ## 3. Browser
 
@@ -158,6 +165,6 @@ Gewicht und Verlauf müssen stimmen, deshalb vier Arten, die Verschiedenes finde
 - `npm run build` prüft die referenzierten TypeScript-Projekte mit `tsc -b` und baut die App. `npm run typecheck` allein erfasst in der aktuellen Konfiguration keine Dateien (`files: []` in der Hauptkonfiguration, nachprüfbar mit `npx tsc --noEmit --listFilesOnly`).
 - `npm run test:deep` setzt `CASES=20000` und `SEED=new`. Einzelne Tests begrenzen die Fallzahl. Nach Änderungen an der Steigerung einmal laufen lassen.
 - `npm run test:ui` baut die App und bedient sie in Chromium und Firefox. Einzelner Browser etwa mit `-- --project=chromium`. `anything.test.ts` vergleicht nach zufälligen Eingaben Anzeige und Speicher.
-- `tests/ui/screens.test.ts` prüft 320 × 568 bei 100 % und 360 × 640 bei 200 % getrennt. Es lässt 32 px Breite zu. 320 px bei 200 %, Tippziele von 44 × 44 px und verdeckte Inhalte zusätzlich prüfen. axe läuft dort nur in Chromium ohne `label-content-name-mismatch`. Sichtbare und vorgelesene Namen sowie TalkBack am Gerät prüfen.
+- `tests/ui/screens.test.ts` prüft 320 × 568 bei 100 % und 360 × 640 bei 200 % getrennt. 320 px bei 200 % zusätzlich am Bild ansehen. axe läuft dort nur in Chromium ohne `label-content-name-mismatch`. Sichtbare und vorgelesene Namen sowie TalkBack am Gerät prüfen.
 - `npm run test:mutation` prüft laut `stryker.config.json` derzeit nur `src/engine/progression.ts`. `ONLY=progressionTable,trust` beschränkt die mitlaufenden Tests. Bei neuen Regeln gezielt prüfen, ob eine falsche Vergleichsrichtung oder ein entfernter Filter auffällt.
 - **Auf GitHub** (`.github/workflows/check.yml`) laufen Rechen- und Bedien-Tests bei jedem Push und vor jedem Veröffentlichen. Schlägt einer fehl, geht nichts online.
