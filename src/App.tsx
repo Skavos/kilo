@@ -30,6 +30,7 @@ import {
   snapToDeviceWeight,
 } from './engine/progression';
 import type { DeloadWeek } from './engine/deload';
+import type { ShortDay } from './engine/dayLength';
 import { undoCarryOver, type CarryOver } from './engine/carryOver';
 import { dateFromKey, formatDayLabelDe, toLocalDateKey } from './engine/externalLoad';
 import { loadActiveWorkout, saveActiveWorkout } from './db/activeWorkoutRepo';
@@ -394,7 +395,7 @@ export default function App() {
   );
 
   const handleStartWorkout = useCallback(
-    async (planDay: PlanDay, isDeload: boolean, dateKey?: string) => {
+    async (planDay: PlanDay, isDeload: boolean, dateKey?: string, short?: ShortDay) => {
       unlockAudio();
       const sessionId = createId();
       const startedAt = nowIso();
@@ -410,10 +411,11 @@ export default function App() {
       const exerciseDrafts: ActiveWorkoutExerciseDraft[] = [];
       for (const pe of [...planDay.exercises].sort((a, b) => a.orderIndex - b.orderIndex)) {
         const ex = appData.exercisesById.get(pe.exerciseId);
-        if (!ex) continue;
-        exerciseDrafts.push(
-          buildExerciseDraft(pe, ex, pe.exerciseId, isDeload, sessionId, planDay.id)
-        );
+        if (!ex || (short && pe.targetSets > 0 && !short.sets.has(pe.id))) continue;
+        const draft = buildExerciseDraft(pe, ex, pe.exerciseId, isDeload, sessionId, planDay.id);
+        // Only left out today, exactly as if somebody had deleted the last sets: the next time goes by the plan
+        const most = short?.sets.get(pe.id) ?? Infinity;
+        exerciseDrafts.push({ ...draft, sets: draft.sets.filter((s) => s.setType !== 'work' || s.setIndex <= most) });
       }
 
       const newSession: WorkoutSession = {

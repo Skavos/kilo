@@ -37,7 +37,7 @@ Keine Tour, keine Körperdaten, keine Frage nach der Erfahrung. Mit zwei Tipps i
 Eine Frage: Was trainiere ich, und los. Von oben nach unten: die Woche, der Tag mit Scheibe, **ein** Knopf, zwei Nebenwege.
 
 - **Wert und Erwartung:** Der Startknopf steht immer an derselben Stelle. Ein Hinweis steht darunter und schiebt ihn nie weg, höchstens einer auf einmal.
-- **Aufwand:** „Übungen“ zeigt alles zum Training, auch welches Gewicht steigt. „Anpassen“ enthält Tauschen, Verschieben und Entlastung, alles selten.
+- **Aufwand:** „Übungen“ zeigt alles zum Training, auch welches Gewicht steigt. „Anpassen“ enthält Tauschen, Verschieben, Wenig Zeit und Entlastung, alles selten. Wenig Zeit und Entlastung haben dieselben Schalter, und immer gilt nur eines.
 - **Nähe und Ausrichtung:** Tag, Name, Umfang und Dauer sind ein Block neben der Scheibe, eine linke Kante.
 - **Wiederholung:** „Als Nächstes“ sieht genauso aus, nur kleiner und mit Umriss statt Fläche.
 - **Weg sind:** die große Scheibe mit doppelter Zahl, der Satz über steigende Gewichte, drei Nebenknöpfe, Sätze, die nur die Woche wiederholten.

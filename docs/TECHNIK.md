@@ -113,7 +113,8 @@ möglichst nicht am Termintag und nicht drei Tage in Folge.
 - **Startwert:** `startIsGuess` an der Übung im Plan heißt „von Kilo geschätzt“. Fehlt es (alte Pläne), weiß niemand, woher die Zahl kommt, und der Text sagt nur, dass sie im Plan steht.
 - **Neue Installation:** Solange `settings.setupOpen` steht, kommt zuerst die Startseite (`StartView.tsx`). Der mitgelieferte Plan trägt nur bis dahin, `savePlan` (`planRepo.ts`) ersetzt ihn. Fehlt das Feld (jede ältere Installation, jede alte Sicherung), erscheint die Seite nie. Bestehende Pläne ändert Kilo nie.
 - Brust, Rücken, Oberschenkel vorn und Beinbeuger an mindestens zwei Tagen und mit mindestens vier Sätzen in der Woche, in jeder Kombination aus Tagen, Minuten und Geräten (Test).
-- Zu lang (`fitToTime`): erst fallen vierte Sätze weg, dann dritte Sätze kleiner Übungen, dann kleine Übungen, zuletzt dritte Sätze der großen. Die Dauer ist geschätzt (40 s je Satz, 90 s Wechsel, dazu die Pausen).
+- Zu lang (`fitToTime` in `dayLength.ts`): erst fallen vierte Sätze weg, dann dritte Sätze kleiner Übungen, dann kleine Übungen, zuletzt dritte Sätze der großen. Die Dauer ist geschätzt (40 s je Satz, 90 s Wechsel, dazu die Pausen). „Heute“ zeigt sie, bis der Tag einmal ganz trainiert wurde (mindestens 80 % der Sätze), danach die mittlere der letzten drei echten Zeiten.
+- **Wenig Zeit** (`shortenDay`): dieselben Regeln mit 30 Minuten, nur für dieses eine Training. Weggelassene Sätze gelten als ausgelassen, nicht als Fehlversuch. Das Angebot erscheint erst ab 10 Minuten Ersparnis und nicht in einer Entlastungswoche.
 
 ### Übernahme und Sicherung (`fitnotesImport.ts`)
 - FitNotes-CSV: Pfund werden umgerechnet, bekannte Namen erkannt, unbekannte zugeordnet, leichte erste Sätze (unter 75 % des Tageshöchsten) als Aufwärmen vorgeschlagen, doppelte Tage ausgelassen.

@@ -2,6 +2,7 @@ import type { ActiveWorkoutExerciseDraft, Exercise, GymProfile, SetLog } from '.
 import { buildExerciseProgression, formatKgDe, isAssisted } from './progression';
 import { enteredValues } from './entry';
 import { wasLifted } from './lastSession';
+import { listDe } from './listDe';
 
 /**
  * Two short lines that show what Kilo does with the numbers: what was taken over from last time,
@@ -11,9 +12,7 @@ import { wasLifted } from './lastSession';
 
 const EPS = 1e-6;
 
-function setList(sets: number[]): string {
-  return `Satz ${sets.length > 1 ? `${sets.slice(0, -1).join(', ')} und ${sets.at(-1)}` : sets[0]}`;
-}
+const setList = (sets: number[]) => `Satz ${listDe(sets)}`;
 
 /** „Wie letztes Mal, eine Wiederholung mehr.“ Undefined if the weight differs: then the reason stands there. */
 export function takenOverLine(draft: ActiveWorkoutExerciseDraft): string | undefined {

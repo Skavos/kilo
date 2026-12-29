@@ -555,3 +555,47 @@ test('another weight has to be entered only once', async ({ kilo }) => {
   expect(await kg()).toEqual([30, 50, 70, 70, 70]);
   expect((await kilo.stored()).map((l) => l.weightKg).sort()).toEqual([30, 50, 70]);
 });
+
+test('little time today: shorter once, and next time the whole day is back', async ({ kilo }) => {
+  await kilo.open();
+  const head = kilo.page.getByRole('region', { name: 'Geplantes Training' });
+  const whole = await head.innerText();
+  expect(whole).toMatch(/5 Übungen, 13 Sätze/);
+  await kilo.button('Anpassen').click();
+  const short = kilo.page.getByRole('group', { name: 'Wenig Zeit' });
+  await short.getByRole('button', { name: 'Nur jetzt' }).click();
+  await expect(head).toContainText('3 Übungen, 7 Sätze');
+  await kilo.fits();
+
+  // One or the other, and „Aus“ of one never switches the other one off
+  const lighter = kilo.page.getByRole('group', { name: 'Entlastung' });
+  await lighter.getByRole('button', { name: 'Aus' }).click();
+  await expect(head).toContainText('3 Übungen, 7 Sätze');
+  await lighter.getByRole('button', { name: 'Nur jetzt' }).click();
+  await expect(short.getByRole('button', { name: 'Aus' })).toHaveAttribute('aria-pressed', 'true');
+  await short.getByRole('button', { name: 'Nur jetzt' }).click();
+  await expect(lighter.getByRole('button', { name: 'Aus' })).toHaveAttribute('aria-pressed', 'true');
+  const promised = /etwa (\d+) Minuten/.exec(await head.innerText())![1];
+
+  await kilo.start();
+  const planned = (await kilo.rows()).filter((r) => r.label.startsWith('Satz'));
+  expect(planned).toHaveLength(7);
+  const { promises } = await trainAll(kilo);
+  expect(promises.size).toBe(3);
+  await kilo.page.waitForTimeout(800);
+  await kilo.big.click();
+  await kilo.button('Fertig').click();
+
+  await kilo.restOfTheWeek();
+  await kilo.later(7);
+  const again = await head.innerText();
+  expect(again).toMatch(/5 Übungen, 13 Sätze/);
+  expect(again).not.toContain(`etwa ${promised} Minuten`); // half a day says nothing about a whole one
+  await kilo.start();
+  const next = (await kilo.rows()).filter((r) => r.label.startsWith('Satz'));
+  expect(next).toHaveLength(13);
+  for (const [name, text] of promises) {
+    const only = /Nächstes Mal ([\d,]+) kg$/m.exec(text);
+    if (only) for (const s of next.filter((r) => r.exercise === name)) expect(s.kg, name).toBe(number(only[1]));
+  }
+});

@@ -2,7 +2,8 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { SEED_EXERCISES } from '../../db/seed';
 import type { Exercise } from '../../types/domain';
-import { buildEmptyPlan, buildGuidedPlan, estimateMinutes } from '../planBuilder';
+import { estimateMinutes, shortenDay } from '../dayLength';
+import { buildEmptyPlan, buildGuidedPlan } from '../planBuilder';
 import { buildExerciseProgression, isAssisted, resolveDeviceWeightSpec, snapToDeviceWeight } from '../progression';
 import { planDayRegion } from '../recovery';
 import { computePlanVolumeCheck, describePlanVolume, type MuscleVolumeSummary } from '../volume';
@@ -128,5 +129,51 @@ describe('what the plan page says about it', () => {
   it('a plan without legs is no good start', () => {
     expect(only({ ...everything(6), Beinbeuger: 3 })).toMatch(/^Weniger als 10/);
     expect(only({ ...everything(6), Beinbeuger: 4 })).toMatch(/^Ein guter Anfang/);
+  });
+});
+
+describe('little time today', () => {
+  const byId = new Map(all.map((e) => [e.id, e]));
+
+  it('about half an hour, with the big exercises of the day', () => {
+    return fc.assert(
+      fc.property(fc.record({ daysPerWeek: fc.integer({ min: 1, max: 6 }), minutes: fc.constantFrom(45, 60, 75), equipmentPreference: fc.constantFrom('maschinen_kabel', 'gemischt', 'freie_gewichte') }), (wanted) => {
+        const { days } = buildGuidedPlan({ name: '', availableExercises: all, ...(wanted as { daysPerWeek: number; minutes: number; equipmentPreference: 'gemischt' }) });
+        for (const day of days) {
+          const before = JSON.stringify(day);
+          const short = shortenDay(day, byId);
+          expect(JSON.stringify(day)).toBe(before); // the plan itself stays
+          if (!short) {
+            expect(estimateMinutes(day)).toBeLessThan(45);
+            continue;
+          }
+          expect(short.minutes).toBeLessThanOrEqual(40);
+          expect(short.fullMinutes - short.minutes).toBeGreaterThanOrEqual(10);
+          expect(short.sets.size).toBeGreaterThanOrEqual(3);
+          for (const pe of day.exercises) {
+            const sets = short.sets.get(pe.id);
+            if (sets === undefined) expect(byId.get(pe.exerciseId)!.isCompound, 'left out').toBe(false);
+            else expect(sets).toBeGreaterThanOrEqual(2);
+            expect(sets ?? 0).toBeLessThanOrEqual(pe.targetSets);
+          }
+        }
+      })
+    );
+  });
+
+  it('goes by the real time as soon as it is known', () => {
+    const [day] = buildGuidedPlan({ name: '', daysPerWeek: 2, minutes: 60, equipmentPreference: 'maschinen_kabel', availableExercises: all }).days;
+    const estimated = shortenDay(day, byId)!;
+    const slow = shortenDay(day, byId, estimated.fullMinutes * 1.5)!;
+    expect(slow.fullMinutes).toBe(estimated.fullMinutes * 1.5);
+    expect(slow.minutes).toBeGreaterThan(estimated.minutes);
+    expect([...slow.sets]).toEqual([...estimated.sets]);
+  });
+
+  it('says nothing about a day that is short anyway', () => {
+    const [day] = buildGuidedPlan({ name: '', daysPerWeek: 2, minutes: 45, equipmentPreference: 'maschinen_kabel', availableExercises: all }).days;
+    const two = { exercises: day.exercises.slice(0, 2) };
+    expect(shortenDay(two, byId)).toBeUndefined();
+    expect(shortenDay({ exercises: [] }, byId)).toBeUndefined();
   });
 });

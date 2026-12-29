@@ -1,5 +1,6 @@
 import type { ActiveWorkoutSetDraft, Exercise, GymProfile } from '../types/domain';
 import { entryIssue, enteredValues, readEntry } from './entry';
+import { listDe } from './listDe';
 import { formatKgDe, isAssisted, resolveDeviceWeightSpec, snapToDeviceWeight } from './progression';
 import { reindexSets, scaleWarmups } from './workoutDraft';
 
@@ -23,9 +24,6 @@ const plannedKg = (s: ActiveWorkoutSetDraft) => s.carriedKg ?? s.targetWeightKg;
 const isAsPlanned = (s: ActiveWorkoutSetDraft) =>
   readEntry('weightKg', s.weightKg) !== 'unclear' && isSame(kgOf(s), plannedKg(s));
 const isUntouched = (s: ActiveWorkoutSetDraft) => !s.completed && isAsPlanned(s);
-
-export const listDe = (items: (string | number)[]) =>
-  items.length > 1 ? `${items.slice(0, -1).join(', ')} und ${items.at(-1)}` : String(items[0]);
 
 export function carryOver(
   sets: ActiveWorkoutSetDraft[],

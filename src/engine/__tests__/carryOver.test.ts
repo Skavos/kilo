@@ -80,7 +80,7 @@ describe('one corrected weight for the open sets', () => {
         ...warm.map((s, i) => warmup(i + 1, s.target, s.typed, s.done)),
         ...w.map((s, i) => work(i + 1, s.target, s.typed, s.done)),
       ]);
-    fc.assert(
+    return fc.assert(
       fc.property(sets, (before) => {
         const offer = carryOver(before, machine);
         if (!offer) return;

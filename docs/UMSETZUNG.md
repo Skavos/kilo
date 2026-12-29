@@ -16,15 +16,9 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 
 **Frischer Blick.** Bei einer langen, aber schlüssigen Bearbeitung reicht ein Zwischenstand. Wenn zwei Korrekturen dasselbe Problem nicht lösen, frühere Annahmen der aktuellen Aufgabe widersprechen oder ein unabhängiger Blick auf eine riskante Änderung hilft, einen neuen Chat anbieten. Übergabe in höchstens fünf Zeilen mit Ziel und Grenzen, Zweig und Commit samt ungesicherten Änderungen, kleinstem Beispiel mit Soll und Ist, ausgeführten Prüfungen und nächstem offenen Punkt. Für eine unabhängige Prüfung zuerst den Fall beurteilen lassen, bevor die bevorzugte Lösung gezeigt wird. Neue Sitzung liest den aktuellen Stand. Keine Gesprächsprotokolle, Zugangsdaten oder privaten Angaben ins Repository. Hintergrund bei [Anthropic](https://code.claude.com/docs/en/best-practices).
 
-## P1-4 Zeit und Pausensignal
+## Hörtest am Handy
 
-**Wenig Zeit.** Unter „Anpassen“ einmalig „Heute 30 Minuten“ als Entwurf prüfen. Vor dem Start knapp zeigen, was bleibt und was entfällt. Erst Ergänzungen, dann einzelne Sätze kürzen. Mehrere große Bewegungen, nötiges Aufwärmen und vernünftige Pausen erhalten. Bei einem laufenden Training nur den Rest anpassen. Gekürzte Sätze weder als Misserfolg noch als nachzuholende Schuld werten. Nächstes Training wieder normal.
-
-**Gegenprobe** `fitToTime` kann bei 30 Minuten noch ungefähr 35 Minuten liefern. Besonders den ersten Oberkörpertag bei drei bis fünf Tagen prüfen. Reale Dauer mit Aufwärmen, Gerätewechseln und Pausen vergleichen. Keine vollständige Satzpause nach Trainingsende addieren. Falls es länger dauert, „Etwa 35 Minuten“ oder eine echte kürzere Alternative zeigen. Schätzung und Obergrenze nicht verwechseln.
-
-**Zeitmessung.** Start und Ende automatisch erfassen. Nach Schließen und Öffnen dieselbe Startzeit verwenden. Ein vergessenes Ende darf keinen Rekord über viele Stunden erzeugen. Bei Bedarf Endzeit korrigierbar machen. Pausenende als Zeitpunkt speichern, nach Rückkehr neu berechnen. Bei neuen Plänen z. B. 2 bis 3 Minuten bei fordernden großen Übungen und 1 bis 2 bei kleineren als veränderbare Ausgangswerte erproben. Weder automatisch zum nächsten Satz drängen noch die Uhr bei einer Korrektur neu starten.
-
-**Ton.** Das vorhandene Signal „tief, tief, hoch“ zuerst hören. Eingeschaltet einmal am Pausenende, nach Abbruch, Rücknahme oder deaktiviertem Ton kein verspätetes Läuten. Ton, sichtbarer Timer und optionale Vibration ergänzen sich. Mit Musik, Bluetooth, leisem Handy, gesperrtem Bildschirm und nach Aufgabenwechsel auf Android prüfen. Die Lautstärkekurve allein belegt keine Hörbarkeit. Eine PWA kann bei ausgesetztem Hintergrundprozess ein Signal verpassen. Einschränkungen offen dokumentieren. Keine ungefragte Musikpause.
+Das kann nur der Nutzer prüfen. Das vorhandene Signal „tief, tief, hoch“ mit Musik, über Bluetooth, bei leisem Handy, mit gesperrtem Bildschirm und nach einem Wechsel zu einer anderen App anhören. Nach Überspringen oder bei ausgeschaltetem Ton darf nichts nachläuten. Eine PWA kann ein Signal verpassen, wenn Android sie im Hintergrund anhält. Das offen dokumentieren, keine ungefragte Musikpause einbauen.
 
 ## Leitplanken für Änderungen am Training
 

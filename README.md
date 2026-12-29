@@ -5,7 +5,7 @@ Krafttraining planen und festhalten, ohne Konto, ohne Server, komplett offline. 
 
 ## Was Kilo kann
 
-- **Heute:** die Woche als Hantelstange, das nächste Training als Scheibe, ein Knopf zum Starten. Verschieben, nachtragen, leichter trainieren.
+- **Heute:** die Woche als Hantelstange, das nächste Training als Scheibe, ein Knopf zum Starten. Verschieben, nachtragen, kürzer oder leichter trainieren.
 - **Training:** Gewichte sind ausgefüllt und steigen nach Plan. Ein großer Knopf hakt den Satz ab und startet die Pause. Reserve eintragen ist freiwillig. Bei jeder Übung steht, woher das Gewicht kommt und was beim nächsten Mal dran ist. Übungen lassen sich tauschen, vorziehen, später machen und in einer Liste umordnen, das Studio lässt sich wechseln.
 - **Fortschritt:** Zeitverlauf und Kraftlinien je Übung, Sätze pro Muskel, alle Wochen im Rückblick.
 - **Plan:** beim ersten Öffnen Tage antippen, dann vorschlagen lassen oder selbst eintragen. Mehrere Pläne, Assistent für zwei bis sechs Tage und 45 bis 75 Minuten, eigene Übungen.

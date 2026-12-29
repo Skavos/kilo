@@ -11,7 +11,9 @@ import {
   toLocalDateKey,
 } from '../../engine/externalLoad';
 import { LIGHTER_AFTER_DAYS, minutesLabel, weightGainLabel } from '../../engine/progression';
+import { estimateMinutes, shortenDay, type ShortDay } from '../../engine/dayLength';
 import { deloadSetCount, isDeloadDay, startDeloadWeek, type DeloadWeek } from '../../engine/deload';
+import { listDe } from '../../engine/listDe';
 import { evaluateRecoveryStatus, findSameRegionTrainedRecently } from '../../engine/recovery';
 import { RE_ENTRY_GAP_DAYS, daysSinceLastGym, formatGapDe } from '../../engine/volume';
 import {
@@ -51,7 +53,7 @@ interface TodayViewProps {
   /** Day and hour (useClock): a class at 17:00 is over in the evening */
   clock: string;
   onSetDeloadWeek: (week: DeloadWeek | undefined) => void;
-  onStartWorkout: (planDay: PlanDay, isDeload: boolean, dateKey?: string) => void;
+  onStartWorkout: (planDay: PlanDay, isDeload: boolean, dateKey?: string, short?: ShortDay) => void;
   onSetExternalOverrideForDate: (dateKey: string, intensity: ExternalIntensity | null) => void;
   onMovePlanDayForWeek: (fromWeekday: number, targetWeekday: number) => void;
   onSelectGymProfile: (gymProfileId: string) => void;
@@ -99,7 +101,9 @@ export function TodayView({
   const [, setHintsClosed] = useState(0);
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const [selectedFlexibleDayId, setSelectedFlexibleDayId] = useState<string | null>(null);
-  const [deloadOnce, setDeloadOnce] = useState(false);
+  /** Only this once, one or the other */
+  const [once, setOnce] = useState<'normal' | 'deload' | 'short'>('normal');
+  const deloadOnce = once === 'deload';
   const [showExercises, setShowExercises] = useState(false);
   const [showAdjust, setShowAdjust] = useState(false);
 
@@ -226,7 +230,7 @@ export function TodayView({
             detail: `Schön, dass du wieder da bist. ${
               backAfter >= LIGHTER_AFTER_DAYS ? 'Kilo fängt mit etwas weniger Gewicht an.' : 'Heute steigt noch kein Gewicht.'
             }`,
-            action: { label: 'Leichter anfangen, mit Entlastung', run: () => setDeloadOnce(true) },
+            action: { label: 'Leichter anfangen, mit Entlastung', run: () => setOnce('deload') },
           }
       : nudge && {
           title: nudge.title,
@@ -245,25 +249,31 @@ export function TodayView({
     setSelectedFlexibleDayId(null);
     setShowAdjust(false);
     setShowExercises(false);
-    setDeloadOnce(false);
+    setOnce('normal');
   };
 
-  const exercises = openDay?.exercises.filter((pe) => pe.targetSets > 0) ?? [];
-  const setCount = exercises.reduce(
-    (n, pe) => n + (deload ? deloadSetCount(pe.targetSets) : pe.targetSets),
-    0
-  );
-  // Honest expectation: the middle one of the last three times this day was trained
+  const planned = openDay?.exercises.filter((pe) => pe.targetSets > 0) ?? [];
+  const plannedSets = planned.reduce((n, pe) => n + pe.targetSets, 0);
+  // Honest expectation: the middle one of the last three times this day was trained, from start to
+  // end. Whoever stopped halfway says nothing about the whole day
   const usualMinutes = useMemo(() => {
-    if (!openDay || deload) return undefined;
+    if (!openDay) return undefined;
     const minutes = sessions
       .filter((s) => s.planDayId === openDay.id && s.completedAt && !s.isDeload && !s.isDeleted)
+      .filter((s) => (setsBySession.get(s.id) ?? 0) >= 0.8 * plannedSets)
       .slice(0, 3)
       .map((s) => (new Date(s.completedAt!).getTime() - new Date(s.dateUtc).getTime()) / 60000)
       .filter((m) => m >= 10 && m <= 240)
       .sort((a, b) => a - b);
     return minutes.length > 0 ? Math.round(minutes[Math.floor(minutes.length / 2)] / 5) * 5 : undefined;
-  }, [openDay, deload, sessions]);
+  }, [openDay, plannedSets, sessions, setsBySession]);
+  const shorter = openDay && !inDeloadWeek && !isPast ? shortenDay(openDay, exercisesById, usualMinutes) : undefined;
+  const short = once === 'short' ? shorter : undefined;
+  const setsToday = (pe: PlanDay['exercises'][number]) =>
+    deload ? deloadSetCount(pe.targetSets) : short ? short.sets.get(pe.id) ?? 0 : pe.targetSets;
+  const exercises = planned.filter((pe) => setsToday(pe) > 0);
+  const setCount = exercises.reduce((n, pe) => n + setsToday(pe), 0);
+  const minutesToday = short?.minutes ?? usualMinutes ?? (openDay && !isEmpty(openDay) ? estimateMinutes(openDay) : undefined);
   const moveTargets = week.slots.filter((s) => !s.isPast && !s.completedGymSession);
   const canMove = moveTargets.length > 1;
   const heroDayId = done?.session.planDayId ?? openDay?.id;
@@ -333,7 +343,7 @@ export function TodayView({
                 onClick={() => {
                   setSelectedFlexibleDayId(day.id);
                   setShowAdjust(false);
-                  setDeloadOnce(false);
+                  setOnce('normal');
                 }}
                 className={`min-h-[48px] px-3 rounded-[3px] text-[0.9375rem] font-medium ${
                   selectedFlexibleDayId === day.id ? 'seg-on' : 'seg-off'
@@ -404,14 +414,14 @@ export function TodayView({
             sets={setCount}
             exercises={exercises.length}
             extra={[
-              usualMinutes ? `etwa ${usualMinutes} Minuten` : null,
+              minutesToday && !deload ? `etwa ${minutesToday} Minuten` : null,
               deload ? (inDeloadWeek && deloadWeek ? `Entlastung bis ${formatDayLabelDe(dateFromKey(deloadWeek.end))}` : 'mit Entlastung') : null,
             ]}
           />
 
           <button
             type="button"
-            onClick={() => (isEmpty(openDay) ? onFillDay(openDay.id) : onStartWorkout(openDay, deload, isPast ? slot.dateKey : undefined))}
+            onClick={() => (isEmpty(openDay) ? onFillDay(openDay.id) : onStartWorkout(openDay, deload, isPast ? slot.dateKey : undefined, short))}
             className={`${openClash ? 'btn-secondary font-semibold' : 'btn-primary'} mt-6 w-full min-h-[60px] px-4 rounded-[3px] text-[1.1875rem] text-left flex items-center justify-between gap-3`}
           >
             <span>
@@ -528,13 +538,44 @@ export function TodayView({
                         onClick={() => {
                           setSelectedFlexibleDayId(planDay.id);
                           setShowAdjust(false);
-                          setDeloadOnce(false);
+                          setOnce('normal');
                         }}
                         className={`min-h-[48px] px-3 rounded-[3px] text-[0.9375rem] font-medium ${
                           laterDay?.planDay.id === planDay.id ? 'seg-on' : 'seg-off'
                         }`}
                       >
                         {planDay.name} am {WEEKDAY_NAMES[weekday]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {shorter && (
+                <div>
+                  <p id="short-title" className="font-semibold">Wenig Zeit</p>
+                  <p className="text-[0.9375rem] text-ink-2">
+                    Etwa {shorter.minutes} statt {shorter.fullMinutes} Minuten,{' '}
+                    {[
+                      shorter.leftOut.length > 0 &&
+                        `ohne ${listDe(shorter.leftOut.map((pe) => exercisesById.get(pe.exerciseId)?.name ?? 'eine Übung'))}`,
+                      shorter.fewerSets && 'mit weniger Sätzen',
+                    ]
+                      .filter(Boolean)
+                      .join(' und ')}
+                    .
+                  </p>
+                  <div role="group" aria-labelledby="short-title" className="mt-2 flex gap-1.5">
+                    {([['Aus', 'normal'], ['Nur jetzt', 'short']] as const).map(([label, to]) => (
+                      <button
+                        key={to}
+                        type="button"
+                        aria-pressed={(once === 'short') === (to === 'short')}
+                        onClick={() => setOnce(to)}
+                        className={`flex-1 min-h-[48px] px-1 rounded-[3px] text-[0.9375rem] font-medium ${
+                          (once === 'short') === (to === 'short') ? 'seg-on' : 'seg-off'
+                        }`}
+                      >
+                        {label}
                       </button>
                     ))}
                   </div>
@@ -553,13 +594,13 @@ export function TodayView({
                       label: 'Aus',
                       on: !deload,
                       run: () => {
-                        setDeloadOnce(false);
+                        if (deloadOnce) setOnce('normal');
                         if (inDeloadWeek) onSetDeloadWeek(undefined);
                       },
                     },
                     ...(inDeloadWeek
                       ? []
-                      : [{ label: isPast ? 'Dieses Mal' : 'Nur jetzt', on: deloadOnce, run: () => setDeloadOnce(true) }]),
+                      : [{ label: isPast ? 'Dieses Mal' : 'Nur jetzt', on: deloadOnce, run: () => setOnce('deload') }]),
                     ...(isPast && !inDeloadWeek
                       ? []
                       : [
@@ -568,7 +609,7 @@ export function TodayView({
                             on: inDeloadWeek,
                             run: () => {
                               if (inDeloadWeek) return;
-                              setDeloadOnce(false);
+                              setOnce('normal');
                               onSetDeloadWeek(startDeloadWeek());
                             },
                           },
@@ -605,7 +646,7 @@ export function TodayView({
                         </strong>
                       )}
                       <span className="inline-block min-w-[5.25rem]">
-                        {deload ? deloadSetCount(pe.targetSets) : pe.targetSets} × {pe.repMin}–{pe.repMax}
+                        {setsToday(pe)} × {pe.repMin}–{pe.repMax}
                       </span>
                     </span>
                   </li>

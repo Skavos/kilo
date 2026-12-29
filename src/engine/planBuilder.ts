@@ -9,6 +9,7 @@ import type {
   PlanDay,
   PlanDayExercise,
 } from '../types/domain';
+import { fitToTime } from './dayLength';
 import { chooseExercise } from './exerciseChoice';
 import { toLocalDateKey } from './externalLoad';
 import { planWarmups, startWeightKg } from './startWeight';
@@ -61,50 +62,6 @@ function makeSlot(
     initialWeightKg: startWeightKg(ex),
     startIsGuess: true,
   };
-}
-
-/** A set takes about this long, and so does getting to the next machine and setting it up. Our own estimate. */
-const SET_SEC = 40;
-const CHANGE_SEC = 90;
-const WARMUP_SEC = 60;
-
-/** Roughly how long this takes. Once a day was trained, „Heute“ shows the real time instead. */
-export function estimateMinutes(day: Pick<PlanDay, 'exercises'>): number {
-  const seconds = day.exercises.reduce(
-    (n, pe) =>
-      n + CHANGE_SEC + pe.warmupSets.length * WARMUP_SEC + pe.targetSets * (SET_SEC + (pe.defaultRestSec ?? 120)),
-    0
-  );
-  return Math.round(seconds / 60 / 5) * 5;
-}
-
-/**
- * Shortens a day until it fits. What matters least goes first: fourth sets, then the third ones of
- * small exercises, then the small exercises at the end. The big ones train most muscles in the least
- * time and lose their third set only when nothing else is left (Iversen et al. 2021).
- */
-function fitToTime(
-  exercises: PlanDayExercise[],
-  minutes: number | undefined,
-  isCompound: (pe: PlanDayExercise) => boolean
-): PlanDayExercise[] {
-  const fits = (list: PlanDayExercise[]) => minutes === undefined || estimateMinutes({ exercises: list }) <= minutes;
-  let list = [...exercises];
-  const lowerSets = (which: (pe: PlanDayExercise) => boolean, to: number) => {
-    for (let i = list.length - 1; i >= 0 && !fits(list); i--) {
-      if (which(list[i]) && list[i].targetSets > to) {
-        list = list.map((pe, k) => (k === i ? { ...pe, targetSets: to } : pe));
-      }
-    }
-  };
-  const small = (pe: PlanDayExercise) => !isCompound(pe);
-  lowerSets(() => true, 3);
-  lowerSets(small, 2);
-  for (let i = list.length - 1; i >= 0 && !fits(list); i--) {
-    if (small(list[i]) && list.length > 3) list = list.filter((_, k) => k !== i);
-  }
-  lowerSets(isCompound, 2);
-  return list.map((pe, orderIndex) => ({ ...pe, orderIndex }));
 }
 
 interface DayBlueprint {

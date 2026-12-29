@@ -1,9 +1,8 @@
 import { tagFor } from '../../design/tags';
-import { estimateMinutes, type GeneratedPlanResult } from '../../engine/planBuilder';
+import { estimateMinutes } from '../../engine/dayLength';
+import { listDe } from '../../engine/listDe';
+import type { GeneratedPlanResult } from '../../engine/planBuilder';
 import { DAY_OF_WEEK_LABELS, type Exercise } from '../../types/domain';
-
-const listDe = (names: string[]) =>
-  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
 
 /** What a suggested plan consists of, before anybody trains by it */
 export function PlanPreview({ result, exercisesById }: { result: GeneratedPlanResult; exercisesById: Map<string, Exercise> }) {
