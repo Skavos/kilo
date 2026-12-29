@@ -113,6 +113,8 @@ export interface PlanDayExercise {
   orderIndex: number;
   defaultRestSec?: number;
   initialWeightKg?: number;
+  /** Kilo made that weight up as a light start. Missing: unknown, for example from an older plan */
+  startIsGuess?: boolean;
 }
 
 export interface Plan extends BaseEntity {

@@ -12,7 +12,7 @@ Bei einem Umsetzungsauftrag mit dem ersten offenen P0-Punkt beginnen. Zuerst den
 
 - [x] P0-1 Eingabe und Speicherung – angezeigter und gespeicherter Satz stimmen überein, auch bei leerem Feld, Vertipper, Doppeltipp und Speicherfehler. Tests: `entry.test.ts`, `writeQueue.test.ts`, `tests/ui/workout.test.ts`. Offen: ein echter voller Speicher auf dem Handy.
 - [x] P0-2 Studio und Gerät – gleicher Verlauf bei der Rückkehr, Wechsel auch nach dem Aufwärmen sicher, neues Gerät ohne falschen Vergleich, Notiz je Gerät, Studio später änderbar. Tests: `gym.test.ts`, `workoutModel.test.ts`, `tests/ui/workout.test.ts`. Offen: Tauscht ein Studio ein Gerät aus, hilft nur eine eigene Übung.
-- [ ] [P0-3 Erster Plan](UMSETZUNG.md#p0-3-erster-plan) – Geschätzte Startlast kenntlich machen, Umfang prüfen, keine ungeeigneten Klimmzüge oder Aufwärmvarianten einplanen.
+- [x] P0-3 Erster Plan – nur geeignete Übungen, Gerätewunsch ist kein Zwang, Lücken werden genannt, geschätzte Startlast heißt so, kleiner Plan für neue Installationen. Tests: `exerciseChoice.test.ts`, `planRules.test.ts`.
 - [x] P0-4 Vertrauen in die Steigerung – Fehlversuch, ausgelassener Satz und fehlende Reserve sind drei verschiedene Dinge. Tests: `failure.test.ts`, `historyRules.test.ts`, `weights.test.ts` (ganze Trainingsjahre mit Fehlversuchen), `tests/ui/workout.test.ts` (Folgetermin eine Woche später).
 
 ### P1 vor der ersten Testrunde mit anderen
@@ -52,7 +52,7 @@ Bei einem Umsetzungsauftrag mit dem ersten offenen P0-Punkt beginnen. Zuerst den
 | Wissen, ob es beim nächsten Mal hochgeht | Nach dem letzten Satz „Nächstes Mal 70 kg“, gerechnet mit derselben Regel wie der Vorschlag | `engine/feedback.ts`, `nextTime` |
 | Empfohlenes Aufwärmen | 50 % und 75 % bei der ersten großen Übung, 75 % bei jeder weiteren, wächst mit | `engine/startWeight.ts` |
 | Reserve voreingestellt | Ziel 1 bis 2 je Übung, Eintragen freiwillig | `engine/planBuilder.ts` |
-| Wiederholungen und Sätze | Assistent mit Bereichen je Übung. Umfang und Eignung siehe P0-3 | `engine/planBuilder.ts`, `planRules.test.ts` |
+| Wiederholungen und Sätze | Assistent mit Bereichen je Übung. Nur geeignete Übungen | `engine/planBuilder.ts`, `engine/exerciseChoice.ts` |
 | Wie oft und wie lang auswählen | Tage und „Minuten je Training, höchstens“ | `PlanWizardModal.tsx`, `fitToTime` |
 | Gewicht je Übung voreingestellt | Startvorschlag, danach Verlauf | `engine/startWeight.ts` |
 | Nach einer Pause | ab 2 Wochen keine Steigerung, ab 4 Wochen rund 10 % leichter, ab 12 Wochen rund 20 % | `engine/lastSession.ts`, `trainingBreakDays` |

@@ -509,8 +509,6 @@ interface ProgressionParams {
   isDeload: boolean;
   /** Days without training since these sets (`trainingBreakDays`) */
   breakDays?: number;
-  /** `initialWeightKg` was not planned for this exercise, it is only somewhere to begin */
-  startIsGuess?: boolean;
   /** The sets were done in another gym (`gymOfLogs`) */
   elsewhere?: boolean;
   /** … and on another machine, where the same number can be much heavier or lighter */
@@ -672,9 +670,9 @@ function regularProgression(params: ProgressionParams): Targets {
         ? deloadText(deloadLoad(baseWeight, startWeight))
         : exercise.isBodyweight && startWeight === 0
           ? 'Zum ersten Mal: Start mit Eigengewicht.'
-          : params.startIsGuess
+          : planExercise.startIsGuess
             ? `Zum ersten Mal: ${formatKgDe(startWeight)} kg sind nur ein Startwert. Stell ein, was passt.`
-            : `Zum ersten Mal: Start mit ${formatKgDe(startWeight)} kg aus deinem Plan.`,
+            : `Zum ersten Mal: ${formatKgDe(startWeight)} kg stehen im Plan. Stell ein, was passt.`,
     };
   }
 

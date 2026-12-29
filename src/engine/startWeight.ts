@@ -16,6 +16,8 @@ function roughStart(ex: Exercise): number {
   if (isAssisted(ex)) return 40; // the other way round: a lot of help to begin with
   if (equipmentOf(ex) === 'dumbbell') return ex.isCompound ? 8 : 4;
   if (/beinpresse/i.test(ex.name)) return 40;
+  // One arm on a cable, or a plate held in front of the chest: ten kilos are a lot there
+  if (/seitheben|face pull|rückenstrecken/i.test(ex.name)) return 5;
   return ex.isCompound ? 20 : 10;
 }
 

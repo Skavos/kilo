@@ -105,6 +105,10 @@ Alles wird jedes Mal aus den Trainings gerechnet (`placeWeek`), gespeichert ist 
 ### Plan-Assistent (`planBuilder.ts`)
 Zwei bis sechs Tage und höchstens 45, 60 oder 75 Minuten: Ganzkörper, Oberkörper und Unterkörper, dazu Drücken, Ziehen, Beine. Nie zwei gleiche Körperhälften direkt hintereinander, kein Beintag am Tag vor einem festen Termin,
 möglichst nicht am Termintag und nicht drei Tage in Folge.
+- **Was hineinkommt** (`exerciseChoice.ts`): zuerst Eignung, dann Rangfolge. Ungefragt kommen nur Übungen aus einer festen Liste (`FIRST_CHOICE`) und eigene Übungen mit Gewicht. Klimmzüge, Dips und anderes mit dem eigenen Körper erst, wenn sie einmal mit 8 Wiederholungen eingetragen sind (`provenExercises`), Aufwärmvarianten, Kunststücke und unterstützte Klimmzüge nie. Von Hand bleibt alles wählbar.
+- **Rangfolge:** gewünschtes Gerät, Muskel, an keinem anderen Tag dabei, griffschonend (nur mit zweiter Sportart), schon trainiert, Liste. „Am liebsten mit“ ist ein Wunsch: Gibt es nichts Passendes, kommt ein anderes Gerät. Was es im Studio nicht gibt oder gesperrt ist, kommt nie. Bleibt ein Muskel ganz ohne Übung, sagt es die Vorschau (`missing`).
+- **Startwert:** `startIsGuess` an der Übung im Plan heißt „von Kilo geschätzt“. Fehlt es (alte Pläne), weiß niemand, woher die Zahl kommt, und der Text sagt nur, dass sie im Plan steht.
+- **Neue Installation:** zwei Tage mit 45 Minuten, Maschinen und Kabel (`seed.ts`). Bestehende Pläne ändert Kilo nie.
 - Brust, Rücken, Oberschenkel vorn und Beinbeuger an mindestens zwei Tagen und mit mindestens vier Sätzen in der Woche, in jeder Kombination aus Tagen, Minuten und Geräten (Test).
 - Zu lang (`fitToTime`): erst fallen vierte Sätze weg, dann dritte Sätze kleiner Übungen, dann kleine Übungen, zuletzt dritte Sätze der großen. Die Dauer ist geschätzt (40 s je Satz, 90 s Wechsel, dazu die Pausen).
 

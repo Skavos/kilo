@@ -92,7 +92,11 @@ for (const seed of SEEDS) {
       }
       if (roll(25) === 0) {
         done.push('closed and opened');
-        await kilo.reload();
+        // A sheet that was closed in this very moment goes back in the history, and Chromium drops the reload for it
+        await kilo.reload().catch((e: Error) => {
+          if (!e.message.includes('ERR_ABORTED')) throw e;
+          return kilo.reload();
+        });
       }
       await check(kilo, done.slice(-6).join(', '));
     }

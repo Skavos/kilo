@@ -1,26 +1,36 @@
 import { useState } from 'react';
 import { Sheet } from '../../components/Sheet';
 import { tagFor } from '../../design/tags';
+import { provenExercises } from '../../engine/exerciseChoice';
 import { buildGuidedPlan, estimateMinutes } from '../../engine/planBuilder';
 import type {
   AppSettings,
   EquipmentPreference,
   Exercise,
+  GymProfile,
   Plan,
   PlanDay,
+  SetLog,
 } from '../../types/domain';
 import { DAY_OF_WEEK_LABELS } from '../../types/domain';
 
 interface PlanWizardModalProps {
   exercises: Exercise[];
   settings: AppSettings;
+  gymProfile?: GymProfile;
+  setLogs: SetLog[];
   onSaveGeneratedPlan: (plan: Plan, days: PlanDay[]) => Promise<void>;
   onClose: () => void;
 }
 
+const listDe = (names: string[]) =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
+
 export function PlanWizardModal({
   exercises,
   settings,
+  gymProfile,
+  setLogs,
   onSaveGeneratedPlan,
   onClose,
 }: PlanWizardModalProps) {
@@ -42,6 +52,8 @@ export function PlanWizardModal({
       minutes,
       equipmentPreference: equipment,
       availableExercises: exercises,
+      gymProfile,
+      proven: provenExercises(setLogs),
       externalSchedule: considerExternal ? settings.plannedExternalSchedule : [],
     });
     setPreview(result);
@@ -123,15 +135,13 @@ export function PlanWizardModal({
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-[0.875rem] text-ink-2">
-                Geräte
-              </span>
+              <span className="block text-[0.875rem] text-ink-2">Am liebsten mit</span>
               <div className="grid grid-cols-3 gap-2">
                 {(
                   [
                     { id: 'maschinen_kabel', label: 'Maschinen, Kabel' },
-                    { id: 'gemischt', label: 'Gemischt' },
-                    { id: 'freihantel', label: 'Freihantel' },
+                    { id: 'gemischt', label: 'Beidem' },
+                    { id: 'freihantel', label: 'Freien Hanteln' },
                   ] as { id: EquipmentPreference; label: string }[]
                 ).map((opt) => (
                   <button
@@ -177,6 +187,12 @@ export function PlanWizardModal({
               <div className="pl-3 border-l-[3px] border-ink leading-snug">
                 {preview.schedulingNote}
               </div>
+            )}
+
+            {preview.missing.length > 0 && (
+              <p className="leading-snug">
+                Für {listDe(preview.missing)} ist keine passende Übung dabei. Du kannst im Plan selbst eine hinzufügen.
+              </p>
             )}
 
             <div className="space-y-3">

@@ -16,20 +16,6 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 
 **Frischer Blick.** Bei einer langen, aber schlüssigen Bearbeitung reicht ein Zwischenstand. Wenn zwei Korrekturen dasselbe Problem nicht lösen, frühere Annahmen der aktuellen Aufgabe widersprechen oder ein unabhängiger Blick auf eine riskante Änderung hilft, einen neuen Chat anbieten. Übergabe in höchstens fünf Zeilen mit Ziel und Grenzen, Zweig und Commit samt ungesicherten Änderungen, kleinstem Beispiel mit Soll und Ist, ausgeführten Prüfungen und nächstem offenen Punkt. Für eine unabhängige Prüfung zuerst den Fall beurteilen lassen, bevor die bevorzugte Lösung gezeigt wird. Neue Sitzung liest den aktuellen Stand. Keine Gesprächsprotokolle, Zugangsdaten oder privaten Angaben ins Repository. Hintergrund bei [Anthropic](https://code.claude.com/docs/en/best-practices).
 
-## P0-3 Erster Plan
-
-**Befund am geprüften Stand** Der Startplan aus `seed.ts` enthält vier Tage mit 24, 21, 25 und 21 Arbeitssätzen. Das sind 91 Sätze und geschätzt 265 Minuten. Die früheren persönlichen Lasten sind entfernt. Der Umfang eignet sich noch nicht als allgemeiner Einstieg. Bestehende Installationen, eigene Pläne und erreichte Werte unangetastet lassen.
-
-**Herkunft der ersten Zahl.** Im mitgelieferten Viertageplan ergeben Brustpresse, enger Latzug und Schulterpresse ohne Verlauf jeweils 20 kg. In der Rechenlogik mit dem Stand `a4ee91f` nachgestellt. `planBuilder.ts` setzt `initialWeightKg` aus `startWeightKg`. `App.tsx` verwendet `startIsGuess` beim Hinzufügen oder Tauschen, im normalen Plan dagegen nicht. So kann dieselbe grobe Schätzung „aus deinem Plan“ heißen. Das ist keine persönliche Messung. Die Herkunft bis zur Anzeige verfolgen, auch nach einer Änderung der Gerätestufe. Gleicher Zahlenwert sagt nichts über seine Herkunft.
-
-**Abnahme zur Startlast** Dieselbe Übung bei identischen 20 kg mit vier Vorgeschichten prüfen. Vom Generator geschätzt, selbst im Plan eingetragen, am Gerät tatsächlich absolviert und aus alter Sicherung mit unbekannter Herkunft. Nur der dritte Fall zählt als frühere Leistung. Bei alten Daten neutral formulieren und keinen Verlauf erfinden. Wenn nötig das bestehende Datenmodell kompatibel erweitern. Der vorgeschlagene Wert muss sich mit einer Eingabe ersetzen lassen.
-
-**Konkreter Fehler** Übungsliste wie `useAppData` auf Deutsch alphabetisch sortieren. Im Assistenten zwei Tage, 45 Minuten, Freihantel wählen. In diesem Fall erschien „Klimmzug einarmig“ mit drei Sätzen zu 8 bis 12. In anderer Reihenfolge kann „Klimmzug zum Aufwärmen“ als Arbeit auftauchen. `isAssisted` erfasst beides nicht.
-
-**Soll** In `planBuilder.ts` und `swap.ts` zuerst Eignung prüfen, dann sortieren. Reine Aufwärmvarianten, gesperrte Übungen, unbekannte schwierige Varianten und fortgeschrittene Fertigkeiten nicht ungefragt einplanen. Manuelle Auswahl für Erfahrene erhalten. Eine Gerätepräferenz und eine harte Beschränkung unterscheiden. Keine passende Bewegung verfügbar? Eine andere bekannte Übung vorziehen oder die Lücke benennen. Keinen ungeeigneten Treffer erzwingen.
-
-**Abnahme** Für zwei und vier Tage den Assistenten einmal in ursprünglicher und einmal in echter UI-Reihenfolge prüfen. Kein einarmiger Klimmzug, keine Aufwärmübung als Arbeit und kein ausgeschlossener Ersatz über einen Ausweichpfad. Bei bestehenden Installationen muss das Öffnen des Assistenten folgenlos bleiben.
-
 ## P1-1 Vom ersten Start bis zum zweiten Besuch
 
 **Annahme für den Einstieg** Die meisten wollen einen Vorschlag, manche haben schon einen Plan. Beide Wege ohne Konto und offline zugänglich halten. Keine Tour, keine Frage nach Körperdaten oder Maximalgewicht. Wer schon trainiert, landet wie bisher direkt auf „Heute“.

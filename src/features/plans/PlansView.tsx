@@ -14,10 +14,12 @@ import {
   PROGRESSION_MODE_LABELS,
   type AppSettings,
   type Exercise,
+  type GymProfile,
   type Plan,
   type PlanDay,
   type PlanDayExercise,
   type ProgressionMode,
+  type SetLog,
 } from '../../types/domain';
 import { NumberField } from '../../components/NumberField';
 import { ExerciseLibraryView } from './ExerciseLibraryView';
@@ -32,6 +34,8 @@ interface PlansViewProps {
   exercisesById: Map<string, Exercise>;
   settings: AppSettings;
   dayOrder: Map<string, number>;
+  gymProfile?: GymProfile;
+  setLogs: SetLog[];
   onSelectPlan: (planId: string) => void;
   onShowUndo: (message: string, onUndo: () => void) => void;
 }
@@ -47,6 +51,8 @@ export function PlansView({
   exercisesById,
   settings,
   dayOrder,
+  gymProfile,
+  setLogs,
   onSelectPlan,
   onShowUndo,
 }: PlansViewProps) {
@@ -269,6 +275,7 @@ export function PlansView({
       progressionMode: ex.isCompound ? 'dynamic_dp' : 'standard_dp',
       defaultRestSec: ex.defaultRestSec,
       initialWeightKg: startWeightKg(ex),
+      startIsGuess: true,
     };
 
     await db.planDays.update(day.id, {
@@ -621,6 +628,8 @@ export function PlansView({
         <PlanWizardModal
           exercises={exercises}
           settings={settings}
+          gymProfile={gymProfile}
+          setLogs={setLogs}
           onSaveGeneratedPlan={handleSaveGeneratedPlan}
           onClose={() => setShowWizard(false)}
         />

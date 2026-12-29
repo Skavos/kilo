@@ -15,6 +15,12 @@ const pages: Record<string, (kilo: Kilo) => Promise<unknown>> = {
     await k.button('Plan ansehen').click();
     await expect(k.button('Plan nutzen')).toBeVisible();
   },
+  'Neuer Plan, Fragen': async (k) => {
+    await k.button(/^Plan$/).click();
+    await k.button('Plan wechseln').click();
+    await k.button('Neuen Plan erstellen').click();
+    await expect(k.button('Freien Hanteln')).toBeVisible();
+  },
   'Eigene Übung': async (k) => {
     await k.button(/^Plan$/).click();
     await k.button('Alle Übungen').click();

@@ -5,6 +5,7 @@ import type {
   SetLog,
   WorkoutSession,
 } from '../types/domain';
+import { mayBeTooHard } from './exerciseChoice';
 
 export interface SwapCandidate {
   exercise: Exercise;
@@ -30,6 +31,7 @@ export interface PermanentSwapSuggestion {
  * - Trains the same muscle: compounds with the same movement that work the main muscle, isolations
  *   for that muscle. Is there no other isolation (leg extension), a compound for it (leg press)
  * - Respects active gymProfile availability override
+ * - Warm-up variants, skills and untrained bodyweight exercises stay pickable, but at the end
  * - Prioritizes low gripDemand & high SFR after hard external load (e.g. BJJ sparring)
  */
 export function findSwapCandidates(params: {
@@ -65,7 +67,7 @@ export function findSwapCandidates(params: {
   if (candidates.length === 0) candidates = possible.filter((ex) => ex.isCompound && ex.primaryMuscle === muscle);
 
   const score = (ex: Exercise): number => {
-    let s = 0;
+    let s = mayBeTooHard(ex, historicalExerciseIds) ? -200 : 0;
     if (ex.primaryMuscle === currentExercise.primaryMuscle) s += 30;
     if (historicalExerciseIds.has(ex.id)) s += 15;
     if (preferLowGrip) {

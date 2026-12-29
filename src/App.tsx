@@ -279,7 +279,7 @@ export default function App() {
       isDeload: boolean,
       sessionId: string,
       planDayId: string,
-      /** Swapped or added today: `initialWeightKg` is only a first guess, not from the plan */
+      /** Swapped or added today: the warm-ups belong to another weight than `initialWeightKg` */
       unplanned?: { warmupsForKg: number },
       gymProfile: GymProfile | undefined = workoutGym
     ): ActiveWorkoutExerciseDraft => {
@@ -299,7 +299,6 @@ export default function App() {
         gymProfile,
         isDeload,
         breakDays: trainingBreakDays(lastLogs, appData.sessionsById),
-        startIsGuess: unplanned !== undefined,
         ...gymOfLogs(lastLogs, appData.sessionsById, exercise, gymProfile?.id),
       });
 
@@ -652,6 +651,7 @@ export default function App() {
         orderIndex: activeWorkout.exercises.length,
         defaultRestSec: exercise.defaultRestSec,
         initialWeightKg: startWeightKg(exercise, workoutGym),
+        startIsGuess: true,
       };
       const draft: ActiveWorkoutExerciseDraft = {
         ...buildExerciseDraft(
@@ -730,6 +730,7 @@ export default function App() {
           orderIndex: currentDraft.orderIndex,
           defaultRestSec: replacementEx.defaultRestSec,
           initialWeightKg: startWeightKg(replacementEx, workoutGym),
+          startIsGuess: true,
         },
         replacementEx,
         // keeps plannedExerciseId cleanly separated; an added exercise was never planned
@@ -795,6 +796,7 @@ export default function App() {
             orderIndex: ed.orderIndex,
             defaultRestSec: ed.restSec,
             initialWeightKg: startWeightKg(exercise, gym),
+            startIsGuess: true,
           },
           exercise,
           ed.plannedExerciseId,
@@ -1138,6 +1140,7 @@ export default function App() {
             exerciseId: replacementExerciseId,
             defaultRestSec: replacement.defaultRestSec,
             initialWeightKg: to,
+            startIsGuess: false,
             warmupSets: scaleWarmups(pe.warmupSets, from, to, (kg) => snapToDeviceWeight(kg, spec)),
           };
         });
@@ -1350,6 +1353,8 @@ export default function App() {
           exercisesById={appData.exercisesById}
           settings={appData.settings}
           dayOrder={appData.dayOrder}
+          gymProfile={appData.activeGymProfile}
+          setLogs={appData.setLogs}
           onSelectPlan={handleSelectPlan}
           onShowUndo={showUndo}
         />

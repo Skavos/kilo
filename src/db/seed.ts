@@ -871,17 +871,19 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
     isDeleted: false,
   };
 
-  // A neutral plan to begin with, made by the same rules as „Neuer Plan“
+  // A small plan to begin with, made by the same rules as „Neuer Plan“: two short days train every
+  // big muscle twice. More comes with „Neuer Plan“, not the other way round
   const { plan: defaultPlan, days: defaultPlanDays } = buildGuidedPlan({
     name: 'Mein Plan',
-    daysPerWeek: 4,
+    daysPerWeek: 2,
+    minutes: 45,
     equipmentPreference: 'maschinen_kabel',
     availableExercises: exercises,
   });
 
   const defaultSettings: AppSettings = {
     id: 'default',
-    weeklyGymTarget: 4,
+    weeklyGymTarget: defaultPlanDays.length,
     enableExternalLoad: false,
     externalLoadLabel: 'BJJ',
     weeklyExternalTarget: 2,
