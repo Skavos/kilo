@@ -156,7 +156,7 @@ async function heavySet(kilo: Kilo) {
   };
 }
 
-test('a zero too many is asked about once, and never stored by mistake', async ({ kilo }) => {
+test('a number Kilo doubts counts only after a clear yes, never by tapping again', async ({ kilo }) => {
   await kilo.open();
   await kilo.start();
   const { row, card, field, tick } = await heavySet(kilo);
@@ -165,8 +165,18 @@ test('a zero too many is asked about once, and never stored by mistake', async (
   await tick.click();
   const question = card.getByRole('alert').filter({ hasText: 'Letztes Mal waren es' });
   await expect(question).toBeVisible();
-  await tick.dblclick({ delay: 5 }).catch(() => undefined); // impatient taps are no answer
-  await kilo.page.waitForTimeout(100);
+  // Impatient taps are no answer, wherever and however far apart they are
+  await tick.dblclick({ delay: 5 });
+  for (const pause of [300, 450, 700]) {
+    await kilo.page.waitForTimeout(pause);
+    await tick.click();
+  }
+  await expect(field).toBeFocused();
+  expect(await kilo.stored()).toEqual([]);
+  // The yes is not where the finger has just been
+  const [no, yes] = await Promise.all([tick.boundingBox(), question.getByRole('button').boundingBox()]);
+  expect(yes!.y > no!.y + no!.height || yes!.x + yes!.width < no!.x).toBe(true);
+
   // Corrected: nobody asks any more, the right number is stored
   await field.fill(String(row.kg));
   await expect(question).toHaveCount(0);
@@ -185,7 +195,7 @@ test('a zero too many is asked about once, and never stored by mistake', async (
   await expect(question).toBeVisible();
   expect((await kilo.rows()).find((r) => r.done)!.kg).toBe(row.kg);
   expect((await kilo.stored()).map((l) => l.weightKg)).toEqual([row.kg]);
-  await question.getByRole('button', { name: 'Stimmt so' }).click();
+  await question.getByRole('button', { name: `Ja, ${slip} kg` }).click();
   await expect.poll(async () => (await kilo.stored()).map((l) => l.weightKg)).toEqual([row.kg * 10]);
 
   // Meant once, it is meant for the whole exercise
@@ -193,6 +203,65 @@ test('a zero too many is asked about once, and never stored by mistake', async (
   await kilo.page.waitForTimeout(450);
   await card.getByRole('button', { name: 'Satz 2 abhaken', exact: true }).click();
   await expect.poll(async () => (await kilo.stored()).map((l) => l.weightKg)).toEqual([row.kg * 10, row.kg * 10]);
+});
+
+test('the big button leads to a doubtful number instead of confirming it', async ({ kilo }) => {
+  await kilo.open();
+  await kilo.start();
+  while ((await kilo.big.innerText()).startsWith('Aufwärmsatz')) await kilo.tick();
+  const before = (await kilo.stored()).length;
+  const open = (await kilo.rows()).find((r) => !r.done)!;
+  const field = kilo.exercise(open.exercise).getByLabel(`${open.label}: Gewicht in kg`, { exact: true });
+  await field.fill(String(open.kg * 10));
+  await field.blur();
+  for (let i = 0; i < 3; i++) {
+    await kilo.big.click();
+    await kilo.page.waitForTimeout(600);
+  }
+  await expect(kilo.big).toContainText('Gewicht prüfen');
+  await expect(field).toBeFocused();
+  expect(await kilo.stored()).toHaveLength(before);
+  await kilo.button(`Ja, ${open.kg * 10} kg`).click();
+  await expect.poll(async () => (await kilo.stored()).length).toBe(before + 1);
+});
+
+test('correcting a finished set: nothing half typed is ever stored', async ({ kilo }) => {
+  await kilo.open();
+  await kilo.start();
+  const { row, card, field, tick } = await heavySet(kilo);
+  await tick.click();
+  const stored = async () => (await kilo.stored()).map((l) => [l.weightKg, l.reps]);
+  await expect.poll(stored).toEqual([[row.kg, row.reps]]);
+  const reps = card.getByLabel('Satz 1: Wiederholungen', { exact: true });
+
+  // Digit by digit, on the way to numbers nobody can mean
+  const type = async (into: typeof reps, text: string) => {
+    await into.fill('');
+    for (const key of text) {
+      await into.press(key);
+      await kilo.page.waitForTimeout(60);
+      expect(await stored()).toEqual([[row.kg, row.reps]]);
+    }
+  };
+  await type(reps, '1000');
+  await reps.blur();
+  await expect(card.getByRole('alert')).toContainText('Noch nicht geändert.');
+  await type(field, '62,5,5');
+  await field.blur();
+  await expect(card.getByRole('alert')).toContainText('Noch nicht geändert.');
+  // Closed in the middle of it: the last number that was finished counts
+  await type(reps, '1000');
+  await kilo.reload();
+  expect((await kilo.rows()).find((r) => r.done)).toMatchObject({ kg: row.kg, reps: row.reps });
+  expect(await stored()).toEqual([[row.kg, row.reps]]);
+
+  // A real correction counts once the field is left, or „Fertig“ is tapped on the keyboard
+  await type(reps, '9');
+  await reps.press('Enter');
+  await expect.poll(stored).toEqual([[row.kg, 9]]);
+  await reps.fill('7');
+  await kilo.big.click();
+  await expect.poll(async () => (await stored()).map(([, r]) => r)).toContain(7);
 });
 
 test('the big button says what is stored, also with empty and unclear fields', async ({ kilo }) => {
@@ -496,6 +565,7 @@ test('added later for a day that was missed', async ({ kilo }) => {
   await kilo.big.click();
   await expect.poll(async () => (await kilo.stored()).length).toBe(1);
   await kilo.button('Training abschließen').click();
+  await expect(kilo.page.getByText('Geschafft')).toBeVisible();
   const sessions = await table<{ dateUtc: string; completedAt?: string }>(kilo.page, 'workoutSessions');
   const last = sessions.sort((a, b) => b.dateUtc.localeCompare(a.dateUtc))[0];
   expect(last.dateUtc.slice(0, 10)).toBe('2026-03-02');

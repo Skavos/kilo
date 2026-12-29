@@ -44,6 +44,7 @@ interface ExerciseCardProps {
   /** This set was tapped with a surprising number and waits for a yes */
   isAsked: (set: ActiveWorkoutSetDraft) => boolean;
   onToggleSetComplete: (planDayExerciseId: string, setId: string) => void;
+  onConfirmSet: (planDayExerciseId: string, setId: string) => void;
   onCarryOver: (planDayExerciseId: string, offer: CarryOver) => void;
   onAddSet: (planDayExerciseId: string, setType: 'work' | 'warmup') => void;
   onRemoveSet: (planDayExerciseId: string, setId: string) => void;
@@ -82,6 +83,7 @@ export function ExerciseCard({
   issueOf,
   isAsked,
   onToggleSetComplete,
+  onConfirmSet,
   onCarryOver,
   onAddSet,
   onRemoveSet,
@@ -246,6 +248,11 @@ export function ExerciseCard({
         onInteract();
         setOpenSetMenu(null);
         onToggleSetComplete(id, set.id);
+      }}
+      onConfirm={() => {
+        onInteract();
+        setOpenSetMenu(null);
+        onConfirmSet(id, set.id);
       }}
       onRemove={() => {
         onInteract();

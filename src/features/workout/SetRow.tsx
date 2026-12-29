@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import type { ActiveWorkoutSetDraft } from '../../types/domain';
 import { revealRef } from '../../design/reveal';
@@ -25,6 +25,8 @@ interface SetRowProps {
   isAsked: boolean;
   onUpdateField: (field: EntryField, value: string, confirmed?: boolean) => void;
   onToggleComplete: () => void;
+  /** „Ja, 1300 kg“: the only way a number Kilo doubts comes to count */
+  onConfirm: () => void;
   onRemove: () => void;
   onStep: (field: 'weightKg' | 'reps', direction: 1 | -1) => void;
   onSetReserve: (value: number | undefined) => void;
@@ -54,6 +56,7 @@ export function SetRow({
   isAsked,
   onUpdateField,
   onToggleComplete,
+  onConfirm,
   onRemove,
   onStep,
   onSetReserve,
@@ -73,21 +76,35 @@ export function SetRow({
   const gain =
     prevMain && !set.completed ? weightGainLabel(enteredValues(set).weightKg, set.previousWeightKg) : undefined;
 
-  // A finished set keeps its stored numbers until the new one is clear. So nothing half typed is
-  // ever stored, and what stands here afterwards is what counts.
+  // A finished set keeps its stored numbers until somebody has finished typing: on the way to 1000
+  // there is a 10, on the way to „62,5,5“ a 62,5. What stands here afterwards is what counts.
   const [typing, setTyping] = useState<{ field: EntryField; text: string } | null>(null);
   const [refused, setRefused] = useState<{ field: EntryField; text: string; issue: EntryIssue } | null>(null);
   const correct = (field: EntryField, raw: string) => {
     const text = cleanInput(field, raw);
     setTyping({ field, text });
     setRefused(null);
-    if (typeof readEntry(field, text) === 'number' && !issueOf({ ...set, [field]: text })) onUpdateField(field, text);
   };
   const typedIssue = typing ? issueOf({ ...set, [typing.field]: typing.text }) : undefined;
   const leave = () => {
     if (!typing) return;
-    setRefused(typedIssue?.kind === 'unlikely' ? { ...typing, issue: typedIssue } : null);
+    setRefused(typedIssue ? { ...typing, issue: typedIssue } : null);
+    if (!typedIssue && typeof readEntry(typing.field, typing.text) === 'number' && typing.text !== set[typing.field]) {
+      onUpdateField(typing.field, typing.text);
+    }
     setTyping(null);
+  };
+  // Put away in the middle of it: what is typed so far and clear counts, as when leaving the field
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
+  useEffect(() => {
+    const onHidden = () => document.visibilityState === 'hidden' && leaveRef.current();
+    document.addEventListener('visibilitychange', onHidden);
+    return () => document.removeEventListener('visibilitychange', onHidden);
+  }, []);
+  /** „Fertig“ on the keyboard */
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') e.currentTarget.blur();
   };
   // The keyboard can be put away without leaving the field: then it has to be said as well
   useEffect(() => {
@@ -198,6 +215,7 @@ export function SetRow({
               centerOnFocus(e.currentTarget);
             }}
             onChange={(e) => change('weightKg', e.target.value)}
+            onKeyDown={onKeyDown}
             onBlur={leave}
             className={input}
           />
@@ -216,6 +234,7 @@ export function SetRow({
               centerOnFocus(e.currentTarget);
             }}
             onChange={(e) => change('reps', e.target.value)}
+            onKeyDown={onKeyDown}
             onBlur={leave}
             className={input}
           />
@@ -239,13 +258,15 @@ export function SetRow({
         <Question
           id={hintId}
           text={hint.text}
-          // For the next set the big button at the bottom asks, right under the thumb
-          onYes={hint.kind === 'unlikely' && !isFocus ? onToggleComplete : undefined}
+          yes={yesLabel(hint.field, set[hint.field])}
+          // Never on the tick or the big button: an impatient second tap there would be a yes
+          onYes={hint.kind === 'unlikely' ? onConfirm : undefined}
         />
       )}
       {set.completed && refused && (
         <Question
           text={`${refused.issue.text} Noch nicht geändert.`}
+          yes={yesLabel(refused.field, refused.text)}
           onYes={
             refused.issue.kind === 'unlikely'
               ? () => {
@@ -308,8 +329,10 @@ export function SetRow({
   );
 }
 
+const yesLabel = (field: EntryField, text: string) => `Ja, ${text.replace('.', ',')} ${field === 'weightKg' ? 'kg' : 'Wdh.'}`;
+
 /** Right at the field it is about */
-function Question({ id, text, onYes }: { id?: string; text: string; onYes?: () => void }) {
+function Question({ id, text, yes, onYes }: { id?: string; text: string; yes: string; onYes?: () => void }) {
   return (
     <div role="alert" className="mt-1.5 px-4 flex flex-wrap items-center gap-x-4 text-[0.9375rem] leading-snug tabular-nums">
       <p id={id} className="py-0.5">
@@ -317,7 +340,7 @@ function Question({ id, text, onYes }: { id?: string; text: string; onYes?: () =
       </p>
       {onYes && (
         <button type="button" onClick={onYes} className="btn-text min-h-[48px]">
-          Stimmt so
+          {yes}
         </button>
       )}
     </div>

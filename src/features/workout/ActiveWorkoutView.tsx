@@ -146,23 +146,24 @@ export function ActiveWorkoutView({
     return entryIssue(set, draft.sets, ex && resolveDeviceWeightSpec(ex, gymProfile).maxWeightKg);
   };
   const lastTapRef = useRef(-DOUBLE_TAP_MS);
-  const toggleSetComplete = (planDayExerciseId: string, setId: string) => {
+  /** The field a set is waiting for, also if it is not on the screen */
+  const goToField = (setId: string, field: EntryField) =>
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-set-id="${setId}"] input[aria-label$="${field === 'weightKg' ? 'kg' : 'Wiederholungen'}"]`)
+      ?.focus();
+  const toggleSetComplete = (planDayExerciseId: string, setId: string, confirmed = false) => {
     const now = performance.now();
-    if (now - lastTapRef.current < DOUBLE_TAP_MS) return;
+    if (!confirmed && now - lastTapRef.current < DOUBLE_TAP_MS) return;
     lastTapRef.current = now;
 
     const draft = workout.exercises.find((e) => e.planDayExerciseId === planDayExerciseId);
     const sets = draft?.sets;
     const set = sets?.find((s) => s.id === setId);
     const issue = draft && set && !set.completed ? issueOf(draft, set) : undefined;
-    if (issue?.kind === 'unclear') {
-      listRef.current
-        ?.querySelector<HTMLElement>(`[data-set-id="${setId}"] input[aria-invalid="true"]`)
-        ?.focus();
-      return;
-    }
-    if (issue && set && asked !== askKey(set)) {
-      setAsked(askKey(set));
+    if (issue && set && (issue.kind === 'unclear' || !confirmed)) {
+      // The first tap asks. Another one is no answer, it only leads to the number
+      if (issue.kind === 'unclear' || asked === askKey(set)) goToField(setId, issue.field);
+      else setAsked(askKey(set));
       return;
     }
     setAsked(null);
@@ -242,7 +243,7 @@ export function ActiveWorkoutView({
     const issue = issueOf(activeDraft, focusSetDraft);
     const set = focusSetDraft.setType === 'warmup' ? 'Aufwärmsatz' : `Satz ${focusSetDraft.setIndex}`;
     focusSet = {
-      label: asked === askKey(focusSetDraft) ? 'Stimmt so' : `${set} fertig`,
+      label: issue && asked === askKey(focusSetDraft) ? (issue.field === 'weightKg' ? 'Gewicht prüfen' : 'Wiederholungen prüfen') : `${set} fertig`,
       valueLabel:
         issue?.kind === 'unclear'
           ? issue.field === 'weightKg'
@@ -553,6 +554,7 @@ export function ActiveWorkoutView({
                   onUpdateSetField(...change);
                 }}
                 onToggleSetComplete={toggleSetComplete}
+                onConfirmSet={(planDayExerciseId, setId) => toggleSetComplete(planDayExerciseId, setId, true)}
                 issueOf={(set) => issueOf(draft, set)}
                 isAsked={(set) => asked === askKey(set)}
                 onCarryOver={onCarryOver}
