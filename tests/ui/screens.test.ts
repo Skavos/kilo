@@ -170,6 +170,9 @@ for (const [name, go] of Object.entries({ ...pages, ...firstPages })) {
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
     // The rules are the same in every browser, one is enough
     if (browserName === 'chromium') {
+      // Right after a tap the main button is held and pale on purpose: read what stays there
+      await expect(page.locator('.is-held')).toHaveCount(0);
+      await page.evaluate(() => Promise.allSettled(document.getAnimations().flatMap((x) => (x instanceof CSSTransition ? [x.finished] : []))));
       const { violations } = await new AxeBuilder({ page: page as never })
         // Reads „Do“ and „OK B“ below each other as „DoOK B“ and misses that in the name
         .disableRules('label-content-name-mismatch')
