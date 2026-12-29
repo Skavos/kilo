@@ -6,12 +6,7 @@ Persönliche PWA fürs Krafttraining (Android, GitHub Pages) für **einen** Nutz
 **Im Studio nichts überlegen müssen.** Kilo weiß, was dran ist, schlägt beim nächsten Mal von selbst mehr Gewicht vor und zeigt, ob man stärker wird. Alles andere ist Nebensache.
 
 ## Weiterarbeiten an Kilo
-Bei Produkt- und Umsetzungsaufträgen zuerst oben in [docs/PLAN.md](docs/PLAN.md) den nächsten offenen Punkt lesen. In [docs/UMSETZUNG.md](docs/UMSETZUNG.md) stehen Vorgehen, Beispiele und Abnahme je Punkt. Nur die passenden Abschnitte laden.
-Eigene bessere Ideen sind willkommen. Die Bedienung kritisch prüfen, bei fachlichen Zweifeln nachrecherchieren und bei echten Alternativen mit Empfehlung kurz fragen. Beispiele sind keine starren Entwürfe. Der Plan allein gibt weder Änderungen an der App noch eine Veröffentlichung frei.
-
-**Gegenprobe für Claude.** Bei folgenreichen Vorschlägen zuerst am aktuellen Stand prüfen, was für das Beibehalten spricht und welcher beobachtbare Fall die eigene Idee widerlegen würde. Nutzervorlieben, Messung und Vermutung auseinanderhalten. Bei Gewicht oder Speicherung das erwartete Ergebnis vor dem Fix unabhängig bestimmen. Keine Checkliste in jede Antwort kopieren.
-
-**Wenn die Arbeit festhängt.** Nach zwei erfolglosen Korrekturen desselben Problems oder bei widersprüchlichem Kontext kurz Bilanz ziehen, Ursache neu prüfen und bei Bedarf einen frischen Chat mit knapper Übergabe empfehlen. Nicht von selbst den Kontext löschen. [Vorgehen und Übergabe](docs/UMSETZUNG.md#vorgehen).
+Zuerst oben in [docs/PLAN.md](docs/PLAN.md) den nächsten offenen Punkt lesen, dann nur den passenden Abschnitt in [docs/UMSETZUNG.md](docs/UMSETZUNG.md) (Beispiele und Abnahme). Die Beispiele sind keine starren Entwürfe, eigene bessere Ideen sind willkommen. Bei folgenreichen Ideen vorab prüfen, was für das Beibehalten spricht und welcher Fall die eigene Idee widerlegt. Nutzervorlieben, Messung und Vermutung auseinanderhalten. Der Plan allein gibt weder Änderungen an der App noch eine Veröffentlichung frei.
 
 ## Zusammenarbeit (in allen Apps gleich)
 - **Vor jeder Änderung: lohnt sie sich?** Gilt auch, wenn der Nutzer sie selbst vorschlägt, und für eigene Vorschläge. „Never change a running system“: Was läuft, bleibt, wenn der Nutzen nicht klar größer ist.
