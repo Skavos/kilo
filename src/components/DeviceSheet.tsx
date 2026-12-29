@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { db, nowIso } from '../db/database';
 import { readDeviceWeights } from '../engine/entry';
-import { formatKgDe } from '../engine/progression';
+import { emptyBarKg, formatKgDe } from '../engine/progression';
 import type { Exercise, GymExerciseOverride, GymProfile } from '../types/domain';
 import { FieldIssue } from './FieldIssue';
 import { Sheet } from './Sheet';
@@ -44,12 +44,14 @@ export function DeviceSheet({ exercise, gym, onSave, onClose }: DeviceSheetProps
   const [maxWeight, setMaxWeight] = useState(saved?.maxWeightKg ? formatKgDe(saved.maxWeightKg) : '');
   const { isBodyweight } = exercise;
 
-  const [unclear, setUnclear] = useState<ReturnType<typeof readDeviceWeights>['unclear']>({});
+  const read = readDeviceWeights(
+    isBodyweight ? { maxWeightKg: maxWeight } : { minIncrementKg: minInc, weightStepsKg: steps, maxWeightKg: maxWeight },
+    emptyBarKg(exercise, gym)
+  );
+  // Something saved earlier that cannot be right is said as soon as the sheet opens
+  const [unclear, setUnclear] = useState(read.unclear);
 
   const save = () => {
-    const read = readDeviceWeights(
-      isBodyweight ? { maxWeightKg: maxWeight } : { minIncrementKg: minInc, weightStepsKg: steps, maxWeightKg: maxWeight }
-    );
     // Not there: its fields are hidden, so nothing in them can be asked about
     const asked = available ? read.unclear : {};
     setUnclear(asked);

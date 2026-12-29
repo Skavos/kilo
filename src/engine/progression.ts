@@ -94,15 +94,32 @@ export function resolveDeviceWeightSpec(
     (exercise.isBodyweight ? 0 : 2.5);
 
   const rawMax = override?.maxWeightKg ?? exercise.maxWeightKg;
-  const maxWeightKg =
-    rawMax !== undefined && Number.isFinite(rawMax) && rawMax > 0 ? rawMax : undefined;
+  const limitKg = rawMax !== undefined && Number.isFinite(rawMax) && rawMax > 0 ? rawMax : undefined;
+  const minWeightKg = emptyBarKg(exercise, gymProfile);
 
+  const spec = { minIncrementKg: Math.max(0, minIncrementKg), minWeightKg };
+  if (limitKg === undefined) return { ...spec, weightStepsKg: sortedSteps, maxWeightKg: undefined };
+  if (!sortedSteps) {
+    return { ...spec, weightStepsKg: undefined, maxWeightKg: limitKg < (minWeightKg ?? 0) ? undefined : limitKg };
+  }
+  // With steps 20 30 40 and a limit of 35 the machine ends at 30
+  const reachable = sortedSteps.filter((s) => s <= limitKg + 1e-6);
+  if (reachable.some((s) => s > 0)) {
+    return { ...spec, weightStepsKg: reachable, maxWeightKg: reachable[reachable.length - 1] };
+  }
+  // Steps and limit exclude each other. What was entered for this gym goes before what is usual;
+  // if both come from the same place, neither can be trusted
+  const [stepsHere, limitHere] = [Boolean(override?.weightStepsKg?.length), override?.maxWeightKg !== undefined];
   return {
-    minIncrementKg: Math.max(0, minIncrementKg),
-    weightStepsKg: sortedSteps,
-    maxWeightKg,
-    minWeightKg: /langhantel/i.test(exercise.name) ? gymProfile?.barWeightKg ?? 20 : undefined,
+    ...spec,
+    weightStepsKg: stepsHere && !limitHere ? sortedSteps : undefined,
+    maxWeightKg: limitHere && !stepsHere ? limitKg : undefined,
   };
+}
+
+/** The bar alone, for everything that is done with one */
+export function emptyBarKg(exercise: Pick<Exercise, 'name'>, gymProfile?: GymProfile): number | undefined {
+  return /langhantel/i.test(exercise.name) ? gymProfile?.barWeightKg ?? 20 : undefined;
 }
 
 export function snapToDeviceWeight(

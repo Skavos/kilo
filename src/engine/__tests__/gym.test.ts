@@ -160,7 +160,7 @@ describe('another gym in the middle of a workout', () => {
     expect(entryIssue(old.sets[2], old.sets, 60)).toBeUndefined();
     const e = refreshOpenSets(old, atB);
     expect(kg(e)).toBe('30 45 105 60 60');
-    expect(entryIssue(e.sets[2], e.sets, 60)?.text).toBe('105 kg? Für dieses Gerät sind höchstens 60 kg eingetragen.');
+    expect(entryIssue(e.sets[2], e.sets, 60)?.text).toBe('105 kg? Dieses Gerät geht bis 60 kg.');
     expect(kg(restoreOpenSets(e, old))).toBe('50 75 105 100 100');
   });
 

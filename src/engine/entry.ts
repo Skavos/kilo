@@ -32,9 +32,14 @@ export interface DeviceWeights {
 
 /**
  * The weights of a machine as somebody typed them. Nothing is guessed: „10,20,30“ could be a list
- * or a slip, and read as 10,2 kg it would decide every weight from then on.
+ * or a slip, and read as 10,2 kg it would decide every weight from then on. A limit that leaves no
+ * weight at all is asked about as well.
  */
-export function readDeviceWeights(raw: Partial<Record<keyof DeviceWeights, string>>): {
+export function readDeviceWeights(
+  raw: Partial<Record<keyof DeviceWeights, string>>,
+  /** The lightest there is without any steps: an empty bar */
+  lightestKg = 0
+): {
   values: DeviceWeights;
   unclear: Partial<Record<keyof DeviceWeights, string>>;
 } {
@@ -54,6 +59,12 @@ export function readDeviceWeights(raw: Partial<Record<keyof DeviceWeights, strin
   } else {
     const kg = [...new Set(steps as number[])].filter((n) => n > 0).sort((a, b) => a - b);
     if (kg.length > 0) values.weightStepsKg = kg;
+  }
+  const lightest = values.weightStepsKg?.[0] ?? lightestKg;
+  if (values.maxWeightKg !== undefined && values.maxWeightKg < lightest) {
+    unclear.maxWeightKg = values.weightStepsKg
+      ? `Schon die leichteste Stufe ist ${formatKgDe(lightest)} kg.`
+      : `Schon die leere Stange wiegt ${formatKgDe(lightest)} kg.`;
   }
   return { values, unclear };
 }
@@ -137,7 +148,7 @@ export function entryIssue(
     const kg = `${formatKgDe(weightKg)} kg?`;
     const unlikely = (text: string): EntryIssue => ({ field: 'weightKg', kind: 'unlikely', text: `${kg} ${text}` });
     if (limitKg !== undefined && weightKg > limitKg + 1e-6 && !all.some((o) => o >= weightKg)) {
-      return unlikely(`Für dieses Gerät sind höchstens ${formatKgDe(limitKg)} kg eingetragen.`);
+      return unlikely(`Dieses Gerät geht bis ${formatKgDe(limitKg)} kg.`);
     }
     if (isFarFrom(weightKg, all, GROSS)) {
       return unlikely(
