@@ -4,55 +4,45 @@ Wie Kilo aussieht und wo was steht. Was entfernt wurde, die Studien und was gepr
 
 ## Die Idee
 
-Jeder Trainingstag ist eine Hantelscheibe, die Woche ist die Stange.
+Jeder Trainingstag ist eine Hantelscheibe, die Woche ist die Stange. Der Rand der großen Scheibe gliedert sich nach Satzzahl. Beim Abschluss fährt die Scheibe auf die Stange. Das ist der besondere Moment. Im Training selbst lenkt die Stange den Blick auf die aktuelle Übung.
 
-- **Geplant** = Eisen mit farbigem Rand. **Erledigt** = volle Farbe. **Offen** = dünner Stahlrand, nie rot markiert.
-- Der Rand der Scheibe hat so viele Kerben wie der Tag Sätze. Groß und mit Zahl steht sie nur auf dem Abschluss, dort ist sie der Lohn.
-- Nach dem Training schiebt sich die Scheibe auf die Stange der Woche.
-- Dieselbe Farbe begleitet den Tag überall: Woche, Training, Plan, Fortschritt.
-
-Vorbild sind Wettkampfscheiben, deren Farben die IWF festlegt. Trainingsscheiben dürfen schwarz sein und nur einen
-farbigen Rand tragen. In Kilo steht die Farbe für den Tag, nicht für ein Gewicht. Deshalb steht immer ein Name dabei.
+**Zwei Maßstäbe auseinanderhalten.** In der Woche steht eine Scheibe für einen Trainingstag. Im Training steht eine Gruppe für eine Übung und eine kleine Scheibe für einen Satz. Die aktuelle Position muss auch nach dem Wiederöffnen erkennbar sein.
 
 ## Bausteine
 
-| Baustein | Regel |
-| :--- | :--- |
-| Schrift | Archivo, eine Datei, lokal. Breit und fett (`cast`) nur für Namen, große Zahlen und die Uhr, wie gegossene Schrift auf Eisen. Alles andere normal breit. |
-| Farben | Eisen `#191816`, Kreide `#f2eee4`, Stahl `#8e897d`. Tagesfarben Blau, Gelb, Rot, Grün, Weiß, Stahl (`src/design/tags.ts`). Kontraste prüft `design.test.ts`. |
-| Hauptaktion | gefüllt in der Tagesfarbe, eine pro Bildschirm |
-| Weitere Aktion | Umriss; Nebensachen als unterstrichener Text |
-| Auswahl | Kreide gefüllt = gewählt, Umriss = nicht gewählt. Schalter folgen derselben Regel. |
-| Ecken, Flächen | 3 px, keine Schatten, keine Karten, Trennung durch Linien und Abstand |
-| Größen | Text mindestens 13 px, Ziele mindestens 44 px, meist 48 px und mehr |
+| Baustein | Ziel für die gewählte Fassung | Bestand bei `2743589` |
+| --- | --- | --- |
+| Farbe | Weinrot als durchgehender Akzent, dunklere Töne für die Pause. Kein Farbcode für Erfolg, Warnung oder Gewicht. | Eisen `#191816`, Kreide `#f2eee4`, Stahl `#8e897d`, sechs Tagesfarben in `src/design/tags.ts`. |
+| Woche | Wochentag und Tagesname bzw. Kürzel eindeutig zuordnen. Umriss für geplant, Füllung für erledigt, Stahl für offen. Auch ohne Farbe testen. | Unterschiedliche Tagesfarben begleiten einen Tag durch die App. |
+| Navigation | Heute, Plan, Fortschritt als Wörter. Aktuellen Bereich durch zusätzliche Markierung und programmatisch erkennbar machen. | Text und Symbole. |
+| Aktionen | Eine deutliche Hauptaktion. Übungsname und aufklappbarer Wert jeweils als ganze Fläche bedienbar. Seltenes am passenden Objekt bündeln. | Tagesfarbe, Umriss und unterstrichene Textaktionen. |
+| Schrift und Maße | Große, stabile Ziffern für Gewicht und Restzeit. Dezimalstellen und Einheiten lesbar halten. Lokale Schrift, Text ab 13 px, Tippziele ab 44 px, meist 48 px. | Archivo variabel, breite fette Namen und Zahlen, Ecken 3 px. |
+
+**Bei der Übernahme** die echten Farbtöne, Schriftdatei und Lizenz aus der gewählten Fassung prüfen und hier eintragen. Das Wort Maroon bezeichnet die Farbrichtung. Kein CSS-Farbwort und keine aus Bildern geschätzten Werte übernehmen. Die bisherigen Farbtests bei der Umstellung durch gleichwertige Prüfungen für Text, Scheiben, aktive und inaktive Zustände ergänzen. Wochenansicht, Plan, Training, Abschluss und Verlauf zusammen prüfen. Den Ist-Stand erst nach Integration nachziehen.
 
 ## Erste Seite (nur auf einem neuen Handy)
 
 Eine Frage: An welchen Tagen? Dieselbe Stange wie auf „Heute“, jeder Tipp hängt eine Scheibe auf. So ist das Bild der Woche schon bekannt, bevor es gebraucht wird.
-Zwei Wege, gleich viel Aufwand: vorschlagen lassen oder den eigenen Plan eintragen. Der Vorschlag steht sofort fertig da und ändert sich mit Minuten und Geräten, statt erst nach einem Fragebogen zu kommen.
-Keine Tour, keine Körperdaten, keine Frage nach der Erfahrung. Mit zwei Tipps ist man auf „Heute“.
+Zwei Wege: vorschlagen lassen oder den eigenen Plan eintragen. Der Vorschlag steht sofort fertig da und ändert sich mit Minuten und Geräten, statt erst nach einem Fragebogen zu kommen.
+Keine Tour, keine Körperdaten, keine Frage nach der Erfahrung. Mit den voreingestellten Tagen gelangt man über „Plan vorschlagen“ und „Plan nutzen“ zu „Heute“. Der eigene Plan führt in die Bearbeitung.
 
 ## „Heute“ (SEEV und CRAP, auf Wunsch entschlackt)
 
-Eine Frage: Was trainiere ich, und los. Von oben nach unten: die Woche, der Tag mit Scheibe, **ein** Knopf, zwei Nebenwege.
+Im Vordergrund stehen der gewählte Tag, die Woche, die Scheibe, die Dauer und der Start. „Übungen“ und „Anpassen“ bleiben die beiden Nebenwege. Am Entwurf prüfen, ob Tag und Status auf der größeren Scheibe auch bei wenig Höhe verständlich bleiben.
 
 - **Wert und Erwartung:** Der Startknopf steht immer an derselben Stelle. Ein Hinweis steht darunter und schiebt ihn nie weg, höchstens einer auf einmal.
 - **Aufwand:** „Übungen“ zeigt alles zum Training, auch welches Gewicht steigt. „Anpassen“ enthält Tauschen, Verschieben, Wenig Zeit und Entlastung, alles selten. Wenig Zeit und Entlastung haben dieselben Schalter, und immer gilt nur eines.
 - **Nähe und Ausrichtung:** Tag, Name, Umfang und Dauer sind ein Block neben der Scheibe, eine linke Kante.
 - **Wiederholung:** „Als Nächstes“ sieht genauso aus, nur kleiner und mit Umriss statt Fläche.
-- **Weg sind:** die große Scheibe mit doppelter Zahl, der Satz über steigende Gewichte, drei Nebenknöpfe, Sätze, die nur die Woche wiederholten.
+- **Grenzfall:** Beim Start am Dienstag kann das Wochenziel drei betragen, obwohl nur noch zwei Termine geplant sind. Prüfen, ob Ziel, tatsächliche Termine und bereits absolvierte Trainings klar auseinanderzuhalten sind.
 
 ## Kraftlinien (Fortschritt, Kraft)
 
-Zuerst steht der Zeitverlauf, weil man ihn ohne Erklärung lesen kann. Die Kraftlinien sind einen Tipp entfernt.
+**Ziel:** Die letzte vergleichbare Leistung erkennen, danach die nächste Vorgabe und ihren Grund. Protokollierte Wiederholungen und auf eine gemeinsame Reserve umgerechnete Werte klar auseinanderhalten. Eine einzelne Leistung ist ein Ausgangspunkt. Wo kein Vergleich möglich ist, bleiben Übungswahl und Protokoll trotzdem erreichbar.
 
-Gewicht nach oben, Wiederholungen nach rechts. Jede Linie verbindet Sätze, für die man etwa gleich stark sein muss.
-Darunter steht eine Zeile Legende (zuletzt, nächster Satz), keine Erklärung. Ein Zuwachs wird erst ab zwei Wochen
-Abstand behauptet, vorher ist es meist nur das Finden des richtigen Gewichts.
-So sieht man, dass 140 kg × 12 mehr ist als 145 kg × 9, was eine reine Gewichtskurve nicht zeigt.
-Die Fläche zwischen erster und heutiger Linie ist der Zuwachs, der gestrichelte Kreis der nächste geplante Satz.
-Berechnung: `src/engine/strengthMap.ts`. Die Linien sind Schätzungen, der Zusammenhang schwankt von Mensch zu Mensch
-und von Übung zu Übung ([Nuzzo u. a. 2024](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10933212/)).
+**Bestand:** Bei mehreren gewichteten Messpunkten startet der Zeitverlauf. Bei nur einem passenden Messpunkt erscheinen direkt die Kraftlinien. Der Zeitverlauf umfasst die verfügbare Serie, die Kraftlinien höchstens die letzten zwölf geeigneten Termine. Beim Wechsel kann sich der angezeigte Zuwachs ändern. Den Bezugszeitraum und den gewählten Satz erkennbar machen. [Gegenproben](UMSETZUNG.md#gegenproben-zum-bestand).
+
+Gewicht nach oben, Wiederholungen nach rechts. Eine Linie steht für dasselbe geschätzte Maximum. Der gestrichelte Kreis zeigt die nächste Vorgabe. Bei gleicher Reserve liegt 140 kg × 12 im Modell über 145 kg × 9. Die tatsächliche Beziehung schwankt je Mensch und Übung ([Nuzzo u. a.](https://pubmed.ncbi.nlm.nih.gov/37792272/)). [Berechnung](TECHNIK.md#kraftverlauf-plateauts-strengthmapts).
 
 ## Die Reihenfolge läuft weiter
 
@@ -64,22 +54,21 @@ An einem freien Tag, an dem ein Training die Woche zurück auf den Plan bringt, 
 ## Reihenfolge im Training
 
 Ein Fenster mit allen offenen Übungen, eine Zeile je Übung, rechts ein Griff. Gezogen wird nur am Griff, damit die Liste normal rollt und nichts aus Versehen wandert.
-Der Griff ist das einzige Zeichen dafür. Die gezogene Zeile ist heller, die anderen rücken zur Seite. Fertige Übungen stehen nicht darin.
+Im Bestand bedient man den Griff durch Ziehen oder mit den Pfeiltasten. Die zusätzliche Tippalternative ist noch zu prüfen. Die gezogene Zeile ist heller, die anderen rücken zur Seite. Fertige Übungen stehen nicht darin.
 
 ## Trainingsansicht
 
-**Abgestimmte Richtung B · Übung im Mittelpunkt.** Das aktive Training darf grundlegend neu aufgebaut werden. Archivo, dunkles Eisen, Tagesfarben, Hantelscheiben und die Woche bleiben. Die räumliche Anordnung ist ein Entwurf. Die bestehende Tabellenansicht ist unten zum Vergleich dokumentiert.
+**Gewählte Richtung, Abnahme offen.** Dunkler Grund, Weinrot, gefüllte Satzzustände und die Übung im Mittelpunkt. Die waagerechte Satzfolge bleibt. Oben zeigt die Stange die gesamte Runde, darunter ist der konkrete Satz direkt erreichbar. Keine weitere Variantenserie ohne beobachtetes Problem.
 
-- **Vorbereiten** Übungsname und „Aufwärmen 1 von 2“ oder „Arbeitssatz 2 von 3“ geben Orientierung. Gewicht und Wiederholungen groß, mit eigener Einheit und direkter Korrektur. Vorwert leiser daneben. Nach eigener Änderung bleibt der ursprüngliche Vorschlag nachvollziehbar.
-- **Abhaken** Eine gut erreichbare Hauptaktion benennt eindeutig, welche Übung, welcher Satz und welche Werte zählen. Normalfall ein Tipp. Frühere Leistung, Vorschlag und bestätigtes Ergebnis bleiben unterscheidbar, auch nach Scrollen und Wiederaufnahme.
-- **Pause** Nächste Last bleibt sichtbar. Restzeit und Steuerung kompakt. Letzter Satz samt freiwilliger Reserve und Korrektur zusammenhalten. Das gesamte Protokoll ist mit einem Tipp erreichbar. Abweichende Folgegewichte rechtzeitig sichtbar machen. Kein Zwangsschritt beim Übungswechsel.
+- **Vor dem Satz** Aufwärmen und Arbeit unterscheiden. Aktuelle Last und Wiederholungen dominieren. Sitzposition und letzte Leistung bleiben leiser. Unterschiedliche kommende Gewichte müssen vor dem Heben auffallen.
+- **Eintragen** Die Wiederholungswahl ändert nur den offenen Wert. Eine eigene Taste bestätigt genau einen Satz. Bei unveränderter Vorgabe reicht ein Tipp. Bei Abweichung die tatsächliche Auswahl eindeutig vom Ziel abheben. Ob dafür die Werte auch im Knopf nötig sind, prüft die [Aufgabe mit Ziel 8 und Auswahl 7](UMSETZUNG.md#fassung-1-im-hochformat).
+- **Übung ändern** Den Übungsnamen mit Öffnungspfeil als Zugang zu Übersicht, Tausch, Verschieben und Zusatzsatz prüfen. Das Gewicht direkt am Wert bearbeiten. Keine zweite Reihe gleich lauter Textlinks. Ziehen am Griff mit Tippalternative anbieten. Ein Wisch allein darf weder buchen noch löschen.
+- **Pause** Restzeit zuerst. Den letzten Satz mit Korrektur und freiwilliger Reserve zusammenhalten, darunter die nächste Aufgabe mit Last. Die Taste zum Beenden muss im aktiven Zustand bedienbar wirken. Bei Übungswechsel die nächste Übung nennen.
 - **Abschluss** Erst das tatsächliche Ergebnis, danach bei Bedarf [ausgewählte Ergänzungen](UMSETZUNG.md#planübernahme). Scheibe und abschaltbaren Klang erhalten.
 
-**Vergleich vor dem Umbau.** Gleiche Situation in A (kompakte Tabelle), B und optional C (ein Satz, in der Pause dominiert die Uhr). Beispiel Brustpresse, Satz 1 mit 60 × 10 erledigt, 1:32 Pause, Satz 2 von 3, zuletzt 60 × 9. Jetzt 62,5 einstellen, für Satz 3 übernehmen, Satz 1 korrigieren, kurz unterbrechen. Eine frei gestaltete Alternative ist als Versuch willkommen. Realistische Bilder mit Empfehlung zeigen. Keine zusätzlichen dauerhaften Ansichtsmodi einbauen.
+**Entscheidungskriterium:** Falsche Einträge, unbemerkte Lastwechsel und verlorene Korrekturen wiegen schwerer als Tippzahl oder Vorliebe. [Kleine Bildschirme und Tastatur](UMSETZUNG.md#belastung) gegenprüfen.
 
-B verliert, wenn abweichende Lasten übersehen werden, Korrekturen umständlicher werden oder mehr falsche Haken entstehen. Erst richtige Zuordnung und selbstständige Wiederaufnahme, danach Tippzahl, Scrollen, Zeit und Vorliebe vergleichen. [Kleine Bildschirme und Tastatur](UMSETZUNG.md#belastung).
-
-### Bestand bei `4619292` (SEEV)
+### Frühere Tabellenansicht bei `4619292` (SEEV)
 
 Nach Auffälligkeit, Aufwand, Erwartung und Wert (Wickens). Gleiches sieht gleich aus, Verschiedenes verschieden.
 
@@ -125,9 +114,8 @@ Keine Pfeile, Punkte oder Haken als Satzzeichen. Hinweise höchstens ein, zwei Z
 Ein Knopf tut nur, was darauf steht. Ändert sich noch etwas mit, steht es am Knopf, daneben oder in der Rückmeldung.
 
 - **Entlastung** heißt überall so und steht an einer Stelle, unter „Anpassen“: „Aus“, „Nur jetzt“ oder „7 Tage“. Solange die
-  sieben Tage laufen, steht das Ende bei jedem Training. Von selbst schaltet Kilo sie nie ein. Vorgeschlagen wird sie erst,
-  wenn mindestens zwei Übungen gleichzeitig nachlassen; ob sie den Muskelaufbau verbessert, ist nicht belegt, in
-  [Coleman u. a. 2024](https://peerj.com/articles/16777) tat sie es nicht. Deshalb „kann beim Erholen helfen“.
+  sieben Tage laufen, steht das Ende bei jedem Training. Von selbst schaltet Kilo sie nie ein. Die Empfehlung auf „Heute“ erscheint ab zwei nachlassenden Übungen. „Fortschritt“ kann schon bei einer einzelnen Übung auf Entlastung hinweisen.
+  Die Wirkung der konkreten Kilo-Entlastung auf den Muskelaufbau ist offen. Keine Garantie geben.
 - **Anderes Gewicht als letztes Mal:** Der Grund steht direkt bei der Übung, nicht mehr hinter „…“. Sonst bleibt er im Menü.
 - **Wochentag im Plan:** Ist er belegt, tauschen beide Tage, mit „Rückgängig“. Vorher verlor einer still seinen festen Tag,
   und alles, was diese Woche verschoben war, sprang zurück.

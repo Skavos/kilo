@@ -4,7 +4,7 @@ Arbeitsauftrag für die nächste Weiterentwicklung. [PLAN.md](PLAN.md) führt de
 
 ## Vorgehen
 
-Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-Fall vergleichen. Einen Fehler mit einem kleinen Beispiel nachstellen, die Ursache beheben, denselben Fall erneut prüfen. Bereits gelöste Fälle mit Testverweis im Plan abhaken. Reihenfolge bei Abhängigkeiten anpassen. Im Anschluss P1 als zusammenhängenden Ablauf vom ersten bis zum zweiten Besuch prüfen. P2 und P3 brauchen zunächst einen erkennbaren Nutzen im Alltag.
+Der [nächste Schritt im Plan](PLAN.md#nächster-schritt) bestimmt die Reihenfolge. Laufende Arbeit erhalten. Bei einem Fehler den kleinsten Fall am aktuellen Code nachstellen, Ursache beheben und denselben Fall mit einer Gegenprobe prüfen. P1 vom ersten bis zum zweiten Besuch als durchgängigen Ablauf betrachten.
 
 **Eigene Vorschläge sind erwünscht.** Die Ergebnisse zu Datentreue, Sicherheit und Bedienbarkeit sind verbindlich. Für alles andere darfst du bessere Wege finden. Hinterfrage auch diese Doku. Falls ein vorhandenes Bedienelement die Aufgabe lösen kann, probiere diese Variante zuerst. Ein entfallener Schritt kann wertvoller sein als eine neue Funktion. Orientierung bei jeder Idee geben weniger Entscheidungen, weniger Fehler, verständliche Automatik und tatsächlicher Trainingsnutzen.
 
@@ -17,6 +17,29 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 **Frischer Blick.** Bei einer langen, aber schlüssigen Bearbeitung reicht ein Zwischenstand. Wenn zwei Korrekturen dasselbe Problem nicht lösen, frühere Annahmen der aktuellen Aufgabe widersprechen oder ein unabhängiger Blick auf eine riskante Änderung hilft, einen neuen Chat anbieten. Übergabe in höchstens fünf Zeilen mit Ziel und Grenzen, Zweig und Commit samt ungesicherten Änderungen, kleinstem Beispiel mit Soll und Ist, ausgeführten Prüfungen und nächstem offenen Punkt. Für eine unabhängige Prüfung zuerst den Fall beurteilen lassen, bevor die bevorzugte Lösung gezeigt wird. Neue Sitzung liest den aktuellen Stand. Keine Gesprächsprotokolle, Zugangsdaten oder privaten Angaben ins Repository. Hintergrund bei [Anthropic](https://code.claude.com/docs/en/best-practices).
 
 ## Abnahme der Trainingsrunde
+
+### Fassung 1 im Hochformat
+
+**P1-3, Bedienung prüfen.** Die jüngste weinrote Fassung mit gefüllten Scheiben ist die Arbeitsgrundlage. Vor dem Fortsetzen feststellen, wo der bearbeitbare Stand liegt. Lokale Änderungen erhalten. Die Bilder zeigen die Gestaltung, der Stand `2743589` enthält noch die Tabelle. Bei einer Abweichung genau angeben, welche Version geprüft wurde.
+
+**Zuerst den normalen Ablauf durchspielen.** 390 × 844 CSS-Pixel, Standardschrift, erfundene Daten. Dieselbe Runde bei 360 × 640 und 412 × 915 wiederholen. Erst ohne Anleitung, beim zweiten Mal mit einer Abweichung. Je Aufgabe tatsächliche Eingabe, gespeicherte Werte und nächsten Vorschlag abgleichen. Eine automatisierte Wiederholung belegt keine Erstverständlichkeit.
+
+| Versuch mit Beispieldaten | Erwartetes Ergebnis |
+| --- | --- |
+| Beinpresse, drei Arbeitssätze, Vorschlag 130 kg × 8. Erst 7 wählen, dann eintragen. | Vor dem Eintragen ist der Satz offen. Ziel 8 und Auswahl 7 bleiben unterscheidbar. Ein Tipp auf die Hauptaktion speichert genau 130 kg × 7. Bei unverändertem Vorschlag genügt ein Tipp. |
+| Nach dem Eintragen zweimal schnell und nochmals nach einer halben Sekunde an dieselbe Stelle tippen. Anschließend die Pause bewusst beenden. | Kein zweiter Satz, kein ungewolltes Pausenende. Eine absichtliche Eingabe bleibt zeitnah möglich. Prüfen, ob wiederholte Tipps eine Sperre immer weiter verlängern. |
+| Nur Satz 1 auf 140 kg korrigieren, wieder öffnen und erneut eintragen. In der Pause Satz 2 auf 120 kg vorbereiten. | Beim Öffnen bleiben 140 kg und 7 erhalten. Danach steht im Protokoll genau ein Satz. Satz 2 ist offen, Satz 3 bleibt bei 130 kg. Die [Übernahme](#gewicht) getrennt prüfen. |
+| Eine Gewichtsänderung für offene Folgesätze übernehmen, anschließend einen Satz speichern und die frühere Änderung zurücknehmen, falls noch angeboten. | Die spätere Buchung bleibt erhalten. Nach Unterbrechung stimmen Übung, Satz, letzte Leistung und nächste Last. Der Timer allein speichert nichts. |
+
+**Dann die seltenen Wege prüfen.** „Das Gerät ist besetzt. Mach etwas anderes und komm danach zurück.“ Erst beobachten, wo die Person tippt. Tausch, Später machen, Sortieren und Zusatzsatz über den Übungsnamen ausprobieren. Eine begonnene Übung behält alle Einträge. Nur offene Übungen am Griff verschieben, dieselbe Aufgabe auch ohne Ziehen lösen. Links und rechts wischen darf keinen Satz speichern oder löschen. [Alternative zum Ziehen](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html).
+
+**Danach nur gezielt verfeinern.**
+
+- **Rückmeldung zuerst.** Die helle Meldung kann große Werte verdecken. Solange sie sichtbar ist, müssen Gewicht, Einheit, Wiederholungen und die Hauptaktion lesbar und erreichbar bleiben. Bei Platzmangel eine verzichtbare Hinweiszeile ersetzen. Die Hauptaktion darf dabei nicht unter dem Daumen wegrutschen.
+- **Werte prüfen.** Gleiche Vorgabe im Normalfall, danach 130 × 8, 120 × 12 und 110 × 10 für drei aufeinanderfolgende Sätze. Wird die Last vor jedem Satz richtig erkannt? Korrektur des letzten Satzes, Änderungen am nächsten und Übernahme für mehrere Sätze unterscheiden. Bei Fehlbuchungen prüfen, ob Werte im Knopf nur bei einer Abweichung helfen.
+- **Übergänge prüfen.** Auf „Heute“ freien, geplanten, nachgeholten und erledigten Tag unterscheiden. Training starten, unterbrechen, zurückkehren, abschließen und im Verlauf wiederfinden. Auf der Stange laufenden Satz, erledigte und offene Sätze erkennen. Kontrast auch bei halb abgelaufener Pause sowie aktiver und vorübergehend gesperrter Taste prüfen.
+
+**Ergebnis festhalten.** Ein bedienbarer Durchlauf mit Satz, Pause, Korrektur und Rückkehr genügt für die Entwurfsabnahme. Bei Problemen die kleinste passende Änderung prüfen. Vor Integration folgt die [Belastungsprüfung](#belastung) mit Dezimalgewicht je Hantel, Eigengewicht ohne irreführende „0 kg“, sechs Sätzen und Querformat. Offene Geräteprüfungen im Plan belassen.
 
 ### Belastung
 
@@ -39,6 +62,33 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 ### Einstieg
 
 **P1-6 · Vorschlag** Den ersten Geräteversuch ohne Einweisung beobachten. Reicht der geschätzte Startwert oder hilft eine knappe Anleitung zum leichten Ausprobieren? Dauer als Schätzung kennzeichnen. Vier Tage mit 75 Minuten und Maschinenpräferenz ergaben im Rechentest 24, 21, 25 und 21 Arbeitssätze. Zeitbudget allein belegt keinen Bedarf. Kürzeren Einstieg gegen den Bestand bis zum zweiten Besuch prüfen.
+
+### Gegenproben zum Bestand
+
+Alle vier Fälle am App-Stand `2743589` lokal mit erfundenen Daten in Chromium und Firefox nachgestellt. Vor der Korrektur am jeweiligen Arbeitsstand wiederholen. Einen vorhandenen Test möglichst erst am Fehler scheitern lassen, dann die Ursache beheben und die Gegenprobe prüfen.
+
+1. **Sicherung ohne Training.** Eigenen Plan mit einer Übung anlegen, noch kein Training abschließen. Unter Einstellungen eine gültige Datei mit anderem Plan auswählen. Der vorhandene Plan wurde ohne zweite Bestätigung ersetzt. Auch eigene Übungen, Studiowerte und andere schützenswerte Änderungen berücksichtigen. Abbrechen muss alles erhalten. Nach dem Import von 74 Trainings erschien beim zweiten Versuch die Rückfrage. Nach Abbrechen blieben 74 Trainings. In `tests/ui/start.test.ts` auch den Planinhalt vergleichen und den Direktimport bei leerer Ersteinrichtung prüfen. Siehe `SettingsView.tsx` und `countWorkouts`.
+2. **Wiederholungsbereich.** Beinpresse von 8 bis 12 auf 15 bis 12 ändern, Feld verlassen, neu laden. Die ungültige Spanne blieb sogar nach Export und Rückspiel erhalten. In `PlansView.tsx` beide Grenzen zusammen prüfen. Das Tippen von 15 bis 20 in beliebiger Reihenfolge muss möglich bleiben. Widersprüche am Feld nennen. Alte Pläne mit solchen Werten müssen weiter lesbar und korrigierbar sein.
+3. **Fehlversuche.** Eine Übung mit gültigen Arbeitssätzen und eine mit ausschließlich null Wiederholungen anlegen. Unter Kraft die zweite wählen. Die Übungswahl verschwand zusammen mit der Kurve, der Text verwies auf das erste Training. In `ProgressView.tsx` einen leeren Verlauf der gewählten Übung von einer leeren Datenbank unterscheiden. Die andere Übung muss erreichbar bleiben. Bei neun erfolglosen Sätzen Beinpresse und drei gültigen Sätzen Brustpresse fehlte die Auswahl schon beim Öffnen. `trainedIds` zählt auch Fehlversuche, bei leerer Zeitreihe endet die Ausgabe vor der Auswahl. Zusätzlich reine Entlastung prüfen.
+4. **Wechselnder Referenzsatz.** Beinpresse im selben Studio, drei normale Termine im Wochenabstand, an jedem Termin 2, 2 und 1 Wiederholungen in Reserve für Satz 1, 2 und 3. Auswertung am 29. Dezember 2026 mit festgesetzter Testuhr wiederholen. Den Vergleich unten mit `plateau.ts`, `strengthMap.ts`, Protokoll und Trainingsvorschlag abgleichen.
+
+| Termin | Satz 1 | Satz 2 | Satz 3 | Verwendeter Satz und Schätzung |
+| --- | --- | --- | --- | --- |
+| 8. und 15. Dezember 2026, jeweils | 120 × 11 | 120 × 10 | 120 × 9 | Satz 2, 168 kg |
+| 22. Dezember 2026 | 120 × 12 | 120 × 11 | 110 × 10 | Satz 3, 150,3 kg |
+
+An den ersten beiden Positionen gelang bei gleicher Last und Reserve je eine Wiederholung mehr. Für die Schätzung bleibt zuletzt nur der leichtere dritte Satz übrig. Kilo meldete „Du schaffst weniger“, die Kraftlinien zeigten „Zuletzt 110 × 9“ und das Training schlug zuerst 130 × 8 vor. Der auf zwei Reservewiederholungen umgerechnete Punkt ist kein Protokolleintrag. Der Wechsel der berücksichtigten Sätze verändert auch die mittlere Reserve.
+
+**Zwei getrennte Gegenproben.** Jeweils nur einen Wert am 22. Dezember gegenüber der Tabelle ändern, die Schätzung für den geänderten Satz neu berechnen.
+
+- Satz 3 auf **120 × 10** setzen. Jetzt ist jeder Satz bei gleicher Last und gleicher Reserve um eine Wiederholung besser. Trotzdem meldete Kilo bei 164 kg „Du schaffst weniger, obwohl du dich mehr anstrengst.“ Der Filter bis zehn Wiederholungen lässt nur noch Satz 3 zu. Dadurch fällt die mittlere berücksichtigte Reserve von 1,5 auf 1.
+- Stattdessen nur Satz 2 auf **120 × 10** setzen, Satz 3 bleibt bei 110 × 10. Die Warnung verschwand, Schätzung 168 kg.
+
+In `progressRules.test.ts` für `analyzeExerciseTrend` die Reserve je Satz mit `log` setzen. Der Helfer `history` verwendet eine Reserve pro Termin. Prüfkriterium für den ersten Fall ist das Ausbleiben der falschen Warnung. Die angezeigten Schätzwerte oben beschreiben den bisherigen Stand.
+
+**Erwartung:** Tatsächliche Werte, Schätzung und Vorschlag erkennbar trennen. Aus dem Wechsel des Referenzsatzes allein keine Ermüdung ableiten. Gegenproben mit wirklichem Leistungsrückgang, fehlender Reserve, zweitem Studio, Unterstützung, Eigengewicht und Entlastung. Den Algorithmus zur Steigerung separat beurteilen.
+
+**Weitere UX-Aufgaben für Plan und Fortschritt.** Einen Dienstag verschieben und erklären lassen, was nächste Woche gilt. Eine Übung im Plan ändern, Gerätedaten finden und die nächste Last begründen lassen. Bei einem, mehreren und sehr vielen Terminen einen Eintrag wiederfinden. Prüfen, ob beim Wechsel Kraft, Wochen, Kraft die gesuchte Übung erhalten bleiben sollte. In der langen Testreihe waren einzelne Trefferflächen des Diagramms bei 360 px nur rund 2,6 px breit. Zeitraumauswahl oder zugängliche Liste gegen den Bestand testen. Bei „Muskeln“ fragen, wie halbe Sätze zustande kommen und ob der Orientierungsbereich als Pflicht verstanden wird.
 
 ### Grenzfälle
 
@@ -64,10 +114,10 @@ Eine gute Variante besteht den Blicktest zwischen zwei Sätzen. Was mache ich ge
 | Training fertig | Scheibe auf die Stange, tatsächliches Ergebnis | Ein hilfreicher Vergleich oder Ausblick, falls belastbar. Keine Abfrage nach jedem Besuch. |
 | Fortschritt | Eine verständliche Veränderung unter gleichen Bedingungen | Details und geschätztes Maximum nach Öffnen. Ohne Vergleich „Erster Eintrag“ statt Rekord. |
 
-**Gestaltung** Archivo, dunkle Fläche, klare Linien, Hantelscheiben und Tagesfarben behalten. Das gewünschte Apple-Gefühl zeigt sich an Präzision, Reaktion, ruhigem Verlauf und zuverlässigem Zurücknehmen. Keine fremde Optik darüberlegen. Die Tabelle gibt Prioritäten vor, keine Liste neuer Elemente.
+**Gestaltung** [Gewählte Fassung](DESIGN.md#trainingsansicht) als Ausgangspunkt verwenden. Präzise Reaktion, ruhige Übergänge und zuverlässiges Zurücknehmen zählen. Die Tabelle gibt Prioritäten vor und fordert keine zusätzlichen Elemente.
 
 - **SEEV und Fitts.** Aktueller Satz und häufigste Aktion im Blick und gut mit einem Daumen erreichbar. Knopf und Werte springen bei offener Tastatur, eingeblendeter Reserve und langer Gerätebezeichnung nicht aus dem Griff. Tippziele mindestens 44 px. Plus und Minus auch einhändig prüfen.
-- **CRAP und Gestalt.** Zahlen spaltenweise ausrichten, kg und Wiederholungen räumlich zu ihrem Wert, Aufwärmen und Arbeit eindeutig unterscheiden. Pro Zustand ein Schwerpunkt. Farbe nie als einziges Signal. Kontrast mindestens 4,5 zu 1 für normalen Text und 3 zu 1 für relevante Bedienelemente vorsehen. Bei hellem Studiolicht prüfen.
+- **CRAP und Gestalt.** Zahlen spaltenweise ausrichten, kg und Wiederholungen räumlich zu ihrem Wert, Aufwärmen und Arbeit eindeutig unterscheiden. Pro Zustand ein Schwerpunkt. Farbe nie als einziges Signal. Kontrast mindestens 4,5 zu 1 für normalen Text und 3 zu 1 für notwendige visuelle Erkennungsmerkmale vorsehen. Bei hellem Studiolicht prüfen.
 - **Hick und vertraute Muster.** Der normale Fall braucht einen Tipp. Erst beim Bearbeiten öffnen sich weitere Möglichkeiten. Keine parallelen Wege für dieselbe Aktion. Zugeklappte Details dürfen geplante oder eingetragene Werte nicht verschleiern.
 - **Rückmeldung.** Druck sofort sichtbar. Bei verzögertem Speichern den ausstehenden Zustand erkennbar halten, bei Fehler bis zur Klärung warnen. Kurze Bewegung verdeutlicht, wohin eine Übung wandert. Einstellung für reduzierte Bewegung beachten. Keine Animation blockiert die Eingabe. Scheibe und einzelner abschaltbarer Abschlussklang bleiben der besondere Moment.
 
@@ -103,18 +153,18 @@ Beispiel für klassische Doppelprogression mit Ziel 8 bis 12, Zielreserve erreic
 | Nach einer Lücke | Direkt weiter. Bei Bedarf kürzer oder leichter. Am Ende darf „Zurück im Training“ stehen. | Kein verlorener Punktestand, kein Aufholen aller verpassten Sätze. |
 | Nach einigen Wochen | Wenn ein echter Vergleich vorliegt, eine kleine Verbesserung zeigen, etwa mehr Wiederholungen mit derselben Last am selben Gerät. | Ohne vergleichbare Daten keine Erfolgsbehauptung. Bei Stagnation einen konkreten nächsten Schritt statt allgemeiner Sprüche. |
 
-**Experiment** Die Variante ganz ohne neuen Hinweis gegen eine einmalige freiwillige Vorbereitung testen. Ein Anstoß höchstens an einem ohnehin ruhigen Übergang. Weggewischt heißt erledigt. Keine Push-Serie. Nach zwei Wochen fragen, ob die Handlung tatsächlich stattfand und ob der Hinweis gestört hat. In Woche vier und acht auf die Rückkehr nach einer Lücke achten. Selbstauskunft und freiwilliges Zeigen genügen. Keine versteckte Nutzungsanalyse. Wenn die Vorbereitung auch ohne Oberfläche funktioniert, die einfachere Variante behalten.
+**Versuch nach dem MVP.** Den bisherigen Abschluss mit einem einmaligen, freiwillig gewählten Hinweis vergleichen. Beispiel „Wenn du zu Hause die Tasche ausräumst, pack gleich ein frisches Shirt ein.“ Nur nach dem Ergebnis, wenn keine wichtigere Rückmeldung oder Planentscheidung ansteht. Kein zweiter Dialog, kein Nachweis, kein täglicher Hinweis. Beim Verwerfen bleibt es ruhig. Nach zwei Wochen fragen, ob die Vorbereitung stattgefunden und den nächsten Besuch erleichtert hat oder nur gestört hat. Bei Bedarf später die Rückkehr nach einer Lücke besprechen. Keine versteckte Nutzungsanalyse. Ohne erkennbaren Vorteil den einfachen Abschluss behalten.
 
-**Ablenkung** Zuerst mit Pausenton und ausgeschaltetem Display trainieren. Falls man trotzdem oft zum Handy greift, vorhandenen [Fokusmodus](https://support.google.com/android/answer/9346420?hl=de) ausprobieren. Eine Anbindung an Launcher oder Curbox erst bewerten, wenn Schnittstelle, Berechtigungen und sicherer Ausstieg geprüft sind. Kilo blockiert keine anderen Apps. Kein Standortzugriff für einen vermuteten Nutzen. Bei wiederholten Fehlstarts zuerst die manuelle Studiowahl verbessern. Eine spätere Erkennung dürfte nur vorschlagen und niemals den Gewichtsverlauf selbst umhängen.
+**Zurückgestellt.** Keine App-Sperre, Fokusintegration oder Standortabfrage im MVP. Sollte Ablenkung wiederholt stören, zuerst Pausenton bei ausgeschaltetem Display und vorhandenen [Fokusmodus](https://support.google.com/android/answer/9346420?hl=de) ausprobieren. Eine künftige Geräteerkennung darf Gewichtsverläufe nie eigenmächtig einem Studio zuordnen.
 
 ## P3 Android und Veröffentlichung
 
-Zwei getrennte Entscheidungen. Eine private Android-App kann sinnvoll sein, auch wenn Kilo noch nicht öffentlich erscheint. Ein öffentlicher Test braucht umgekehrt keine fertige Android-Hülle.
+**Ziel nach dem MVP ist eine private, signierte APK.** Die PWA bleibt bis zur geprüften Übernahme nutzbar. Technologie und Vertrieb sind offen. Die Nutzertests können auf der PWA beginnen und sind keine Voraussetzung für einen privaten technischen Versuch. Öffentliche Veröffentlichung separat entscheiden.
 
 1. **Selbst im Gym prüfen.** Zwei bis drei Wochen mit echtem Zeitdruck, mindestens ein Studiowechsel, ein besetztes Gerät, einmal ohne Netz. Nur konkrete Störungen festhalten. Kritische Speicher- oder Gewichtsfehler haben Vorrang. Vor der Weitergabe Name und mögliche Verwechslungen, Anbieterangaben, Datenschutz, Rechte an Übungsmaterial und Datenflüsse einschließlich Hosting und optionaler Sicherung klären.
 2. **Kleine Runde.** Drei bis fünf Personen, darunter zwei Neue. Zuschauen, die Bedienung nicht vorführen. Aufgaben siehe unten. Freiwillige Teilnahme, Testdaten verwenden. Bei einer falschen Lastübernahme den Fall zuerst absichern.
 3. **Pilot mit insgesamt 10 bis 15 Einsteigern.** In zwei Runden testen und dazwischen ändern. Möglichst einen zweiten Besuch beobachten. Ziel für die zweite Runde z. B. vier von fünf schaffen den Kernablauf ohne Hilfe, niemand speichert unbemerkt eine falsche Last. Das ist ein Freigabekriterium für den nächsten Versuch, kein statistischer Beleg für den Markt.
-4. **APK prüfen, wenn ein konkreter Vorteil bleibt.** Mit einer kleinen Android-Hülle, z. B. Capacitor, die gleiche Logik und Oberfläche wiederverwenden. Vorher Eingriff, Wartung und Nutzen mit der installierten PWA vergleichen. Eine Funktion zuerst beweisen, etwa das Pausensignal bei ausgeschaltetem Bildschirm. [Android-Audiofokus](https://developer.android.com/media/optimize/audio-focus) mit anderer Musik-App und Kopfhörern testen. Optional kurz leiser, Musik nur nach ausdrücklichem Wunsch pausieren. Kein Versprechen, beliebige Player steuern zu können. Sperrbildschirm, Vibration und Hintergrundbetrieb auf echten Zielgeräten prüfen.
+4. **Private APK erproben.** Vorhandene Logik und Oberfläche möglichst weiterverwenden. Für die technische Wahl Aufwand, Wartung und Nutzen einer kleinen Android-Hülle (etwa Capacitor) mit der PWA vergleichen. Eine Funktion zuerst beweisen, etwa das Pausensignal bei ausgeschaltetem Bildschirm. [Android-Audiofokus](https://developer.android.com/media/optimize/audio-focus) mit anderer Musik-App und Kopfhörern testen. Optional kurz leiser, Musik nur nach ausdrücklichem Wunsch pausieren. Kein Versprechen, beliebige Player steuern zu können. Sperrbildschirm, Vibration und Hintergrundbetrieb auf echten Zielgeräten prüfen.
 5. **Migration absichern.** Browser und App-Hülle können getrennte Speicher haben. Vorher exportieren, in einem leeren Testprofil importieren, Übungen, Studiozuordnung, Stufen, letzte Vorgaben und Verlauf vergleichen. Alte Installation erhalten. Klarheits Sicherung und Wiederherstellung getrennt testen. Signierte Testversion, sauberes Update mit denselben Daten und sicher verwahrte Schlüssel. Für eine private Verteilung Obtainium prüfen. [Aktuelle Android-Vorgaben](https://developer.android.com/developer-verification/) für Land, Geräte und Vertriebsweg zum Zeitpunkt der Entscheidung prüfen.
 6. **Erst vor öffentlichem Start** Zielgruppe, Name, Store-Texte und Supportweg, Datenschutzerklärung, Löschung und Export, Gesundheitsbezug, Berechtigungen und sichere Updates klären. Keine Therapie- oder Erfolgsgarantien. Zunächst ohne Konto und Bezahlschranke testen. Für ein späteres Abo zuerst wiederkehrenden Nutzen und Zahlungsbereitschaft nachweisen. Zugriff auf die eigenen Daten erhalten. Kein Merge auf `main`, kein Release, keine Verteilung oder externe Einladung allein aufgrund dieses Plans.
 
@@ -135,11 +185,11 @@ Eine Person mit Trainerplan und eine ohne Plan starten lassen. Zwei weitere star
 
 - Einen verkehrten Vorschlag nur im Prototyp mit erfundenen Daten einbauen, ohne dass jemand hebt. Beispiel „Du bist heute an Maschine B“ und auf dem Bildschirm steht noch A. Wird das vor der Bestätigung bemerkt und ohne Hilfe korrigiert? Erst danach den Zweck erklären.
 - Nach dem ersten Satz für ein kurzes Gespräch unterbrechen. Bei der Rückkehr den nächsten Schritt und mögliche Doppeleingabe beobachten. Zusätzlich prüfen, ob eine falsche Wiederholungszahl nach Ende des kurzen Rückgängig-Hinweises korrigiert werden kann.
-- Je Aufgabe genügen vier Beobachtungen. Ohne Hilfe geschafft, falsche Übernahme, unnötige Neueingabe und Zeit bis zur richtigen Aktion. Zeit erst bei gleichem Erfolg vergleichen. Beim ersten Start nur Bedienzeit bis zur ersten sinnvollen Übung messen, nie die Zeit zum Heben minimieren. Kleine Pilotgruppen zeigen Probleme, aber keine belastbaren Marktquoten.
+- Je Aufgabe festhalten, ob sie ohne Hilfe gelang, ob ein Wert falsch übernommen oder unnötig neu eingegeben wurde und wie lange es bis zur richtigen Aktion dauerte. Zeit erst bei gleichem Erfolg vergleichen. Beim ersten Start nur Bedienzeit bis zur ersten sinnvollen Übung messen, nie die Zeit zum Heben minimieren. Kleine Pilotgruppen zeigen Probleme, aber keine belastbaren Marktquoten.
 
 ## Prüfstrategie
 
-**Nach Risiko.** Ein Test muss einen Fehler finden können, den der Nutzer spürt: falsche Last, verlorener Satz, unbedienbare Seite. Tiefenlauf und Mutationstest nur nach Änderungen an der Steigerung oder am Speichern. Ein Test, der nur wackelt oder dasselbe wie ein anderer sagt, wird repariert oder entfernt.
+**Nach Risiko.** Vorrang haben falsche Lasten, verlorene Sätze und unbedienbare Seiten. Ein instabiler Test braucht eine reproduzierbare Ursache. Doppelte Prüfungen zusammenführen, wenn die Abdeckung erhalten bleibt.
 
 **Klein anfangen.** Passenden bestehenden Test lesen, eine kaputte Erwartung mit möglichst wenigen Beispielen belegen, dann beheben. Bei gleicher Ursache mehrere Eingaben in einer Tabelle prüfen. Pro neuem Bedienrisiko möglichst einen realistischen Ablauf ergänzen. Keine zweite Sammlung beinahe gleicher Tests. Testfälle hier sind Aufträge, keine Aussage über bereits erfolgte Prüfungen.
 
