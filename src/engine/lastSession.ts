@@ -110,9 +110,13 @@ export function ownHistoryDayId(
   return ranges.size > 1 ? own.id : undefined;
 }
 
+/** A tried set without a single repetition is a failed attempt. It is known, but nothing was lifted. */
+export const wasLifted = (l: Pick<SetLog, 'reps'>): boolean => l.reps > 0;
+
 /**
- * The working sets the next workout builds on: those of the latest completed gym session with
- * this exercise. Deloads are skipped (see DELOAD_DETOUR_DAYS), sets without a repetition as well.
+ * The working sets the next workout builds on: those of the latest completed gym session in which
+ * this exercise was lifted. Deloads are skipped (see DELOAD_DETOUR_DAYS). Behind them stand the
+ * failed attempts since then that still count: nobody lifted that weight afterwards.
  */
 export function latestReferenceLogs(params: {
   exerciseId: string;
@@ -128,18 +132,23 @@ export function latestReferenceLogs(params: {
   if (gymProfileId) {
     const here = setLogs.filter((l) => isSameGym(sessionsById.get(l.sessionId), gymProfileId));
     const own = latestReferenceLogs({ ...params, setLogs: here, gymProfileId: undefined });
-    if (own.length > 0) return own;
+    if (own.some(wasLifted)) return own;
   }
   let normal: WorkoutSession | undefined;
   let sameDay: WorkoutSession | undefined;
   let deload: WorkoutSession | undefined;
   const matching: SetLog[] = [];
+  const failed: SetLog[] = [];
 
   for (const l of setLogs) {
-    if (l.isDeleted || l.setType !== 'work' || l.exerciseId !== exerciseId || l.reps <= 0) continue;
+    if (l.isDeleted || l.setType !== 'work' || l.exerciseId !== exerciseId) continue;
     if (l.sessionId === excludeSessionId) continue;
     const s = sessionsById.get(l.sessionId);
     if (!s || s.isDeleted || s.type !== 'gym' || !s.completedAt) continue;
+    if (!wasLifted(l)) {
+      if (!s.isDeload) failed.push(l);
+      continue;
+    }
     matching.push(l);
     if (s.isDeload) {
       if (!deload || s.dateUtc > deload.dateUtc) deload = s;
@@ -155,8 +164,14 @@ export function latestReferenceLogs(params: {
   let ref = normal ?? deload;
   if (normal && sameDay && daysBefore(sameDay, normal) < DELOAD_DETOUR_DAYS) ref = sameDay;
   if (normal && deload && daysBefore(normal, deload) >= DELOAD_DETOUR_DAYS) ref = deload;
-  if (!ref) return [];
 
-  const refId = ref.id;
-  return matching.filter((l) => l.sessionId === refId).sort((a, b) => a.setIndex - b.setIndex);
+  const refId = ref?.id;
+  const inOrder = (a: SetLog, b: SetLog) =>
+    sessionsById.get(a.sessionId)!.dateUtc.localeCompare(sessionsById.get(b.sessionId)!.dateUtc) || a.setIndex - b.setIndex;
+  const stillFailed = failed.filter(
+    (f) =>
+      (!ref || sessionsById.get(f.sessionId)!.dateUtc >= ref.dateUtc) &&
+      !matching.some((l) => l.weightKg >= f.weightKg && inOrder(l, f) > 0 && !sessionsById.get(l.sessionId)!.isDeload)
+  );
+  return [...matching.filter((l) => l.sessionId === refId).sort(inOrder), ...stillFailed.sort(inOrder)];
 }

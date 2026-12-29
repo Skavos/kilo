@@ -116,13 +116,13 @@ describe('a deload is a detour, not a step back', () => {
 });
 
 describe('which session counts as "last time"', () => {
-  it('ignores deleted, unfinished and empty sets', () => {
+  it('ignores deleted and unfinished workouts and hands a failed attempt over behind the lifted sets', () => {
     const d = diary();
     d.add(1, [[80, 10]]);
     d.add(2, [[200, 10]], { isDeleted: true });
     d.add(3, [[200, 10]], { completedAt: undefined });
     d.add(4, [[200, 0]]);
-    expect(d.ref().map((l) => l.weightKg)).toEqual([80]);
+    expect(d.ref().map((l) => [l.weightKg, l.reps])).toEqual([[80, 10], [200, 0]]);
   });
   it('heavy and light days of one exercise keep their own weights', () => {
     const heavy = day('heavy', { exercises: [planned({ repMin: 5, repMax: 8 })] });

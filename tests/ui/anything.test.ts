@@ -73,6 +73,7 @@ for (const seed of SEEDS) {
         const value = ['', '0', '62,5', '7', '12', '100', 'abc', '-5', '8.5'][roll(9)];
         done.push(`„${value}“ in ${await field.getAttribute('aria-label')}`);
         await field.fill(value);
+        await field.blur(); // as every tap outside does. Half typed numbers: workout.test.ts
       } else {
         const step = await page.evaluate(
           ([n, not]) => {

@@ -1,4 +1,5 @@
 import { deloadSetCount } from './deload';
+import { wasLifted } from './lastSession';
 import { RE_ENTRY_GAP_DAYS, formatGapDe } from './volume';
 import type {
   Exercise,
@@ -6,6 +7,8 @@ import type {
   PlanDayExercise,
   SetLog,
 } from '../types/domain';
+
+const EPS = 1e-6;
 
 export interface DeviceWeightSpec {
   minIncrementKg: number;
@@ -15,21 +18,30 @@ export interface DeviceWeightSpec {
   minWeightKg?: number;
 }
 
-export interface SetTargetSuggestion {
+interface SetTarget {
   setIndex: number;
   weightKg: number;
   reps: number;
   targetRir: number;
+}
+
+export interface SetTargetSuggestion extends SetTarget {
   previousLabel: string;
   previousWeightKg?: number;
   previousReps?: number;
 }
 
-export interface ExerciseProgressionPlan {
-  sets: SetTargetSuggestion[];
+interface Targets {
+  sets: SetTarget[];
   summaryExplanation: string;
   /** The text gives the reason for today's numbers, it is not just the general rule */
   isReason?: boolean;
+  /** The same reasons set by set, where every set goes its own way */
+  reasons?: SetReason[];
+}
+
+export interface ExerciseProgressionPlan extends Targets {
+  sets: SetTargetSuggestion[];
 }
 
 interface SetReason {
@@ -343,12 +355,108 @@ function formatEquipmentLimitMessage(maxWeightKg: number): string {
  * >12% rep-pivot, bodyweight handling, and optional 1-Tap Deload mode.
  */
 export function buildExerciseProgression(params: ProgressionParams): ExerciseProgressionPlan {
-  const plan = fitToGym(computeProgression(params), params);
-  const last = [...params.lastSessionWorkLogs].sort((a, b) => a.setIndex - b.setIndex);
+  const lifted = params.lastSessionWorkLogs.filter(wasLifted);
+  // Lifted after all in a later set: then it was no failure (right after the workout, `nextTime`)
+  const failed = params.lastSessionWorkLogs.filter(
+    (f) =>
+      !wasLifted(f) &&
+      !lifted.some((l) => l.sessionId === f.sessionId && l.setIndex > f.setIndex && l.weightKg >= f.weightKg - EPS)
+  );
+  const own = ownSets(lifted, params.planExercise.targetSets);
+  const targets = computeProgression({ ...params, lastSessionWorkLogs: lifted });
+  const plan = fitToGym(respectFailures(targets, params, lifted, failed), params);
   return {
     ...plan,
-    sets: plan.sets.map((s, i) => ({ ...s, previousWeightKg: last[i]?.weightKg, previousReps: last[i]?.reps })),
+    sets: plan.sets.map((s, i) => {
+      // „65 × 0“ belongs to its own line as well, but only from the workout the others come from
+      const before = own[i] ?? failed.find((f) => f.setIndex === i + 1 && f.sessionId === lifted[0]?.sessionId);
+      return {
+        ...s,
+        previousLabel: formatPrevSet(before, params.exercise.isBodyweight),
+        previousWeightKg: before?.weightKg,
+        previousReps: before?.reps,
+      };
+    }),
   };
+}
+
+/**
+ * Last time's sets in their own places: set 3 stays set 3 if set 2 was left out. One done on top
+ * stands in for one that is missing.
+ */
+function ownSets(logs: readonly SetLog[], targetSets: number): (SetLog | undefined)[] {
+  const sorted = [...logs].sort((a, b) => a.setIndex - b.setIndex);
+  const places = Array.from({ length: Math.max(0, targetSets) }, (_, i) => sorted.find((l) => l.setIndex === i + 1));
+  const onTop = sorted.filter((l) => !places.includes(l));
+  return places.map((l) => l ?? onTop.shift());
+}
+
+/**
+ * A set that was not done goes by the one after it: what worked later, more tired, works here as
+ * well. If there is none, by the one before it.
+ */
+function nearestSet(own: readonly (SetLog | undefined)[], idx: number): SetLog {
+  return (own.slice(idx).find(Boolean) ?? own.slice(0, idx).filter(Boolean).pop())!;
+}
+
+/**
+ * A weight that did not move once is not suggested again at once: back to the heaviest one that
+ * was lifted, otherwise one step lighter. When that worked, the next step is tried again.
+ * Sets that were lifted at this weight in the same workout go on as usual.
+ */
+function respectFailures(
+  plan: Targets,
+  { exercise, planExercise, gymProfile }: ProgressionParams,
+  lifted: readonly SetLog[],
+  failed: readonly SetLog[]
+): Targets {
+  // With assistance more kilos are easier: how much help is right, the user decides at the machine
+  if (failed.length === 0 || isAssisted(exercise)) return plan;
+  const { repMin, repMax } = planExercise;
+  const spec = resolveDeviceWeightSpec(exercise, gymProfile);
+  const own = ownSets(lifted, planExercise.targetSets);
+  const sameWorkout = failed.filter((f) => f.sessionId === lifted[0]?.sessionId);
+  const wasFine = (f: SetLog, idx: number): boolean => {
+    if (!sameWorkout.includes(f)) return false;
+    if (planExercise.progressionMode !== 'standard_dp') return (own[idx]?.weightKg ?? -1) >= f.weightKg - EPS;
+    // One weight for all sets: what most of them managed counts
+    return lifted.filter((l) => l.weightKg >= f.weightKg - EPS).length > sameWorkout.length;
+  };
+
+  const reasons: SetReason[] = [];
+  const sets = plan.sets.map((s, idx): SetTarget => {
+    const tooHeavy = Math.min(...failed.filter((f) => !wasFine(f, idx)).map((f) => f.weightKg));
+    if (s.weightKg < tooHeavy - EPS) {
+      const triedHere = !own[idx] && sameWorkout.some((f) => f.setIndex === idx + 1);
+      return triedHere ? { ...s, reps: Math.min(s.reps, repMin) } : s;
+    }
+    // Without any weight there is nothing lighter, only no more repetitions than before
+    if (tooHeavy <= 0) return own[idx] ? { ...s, reps: Math.min(s.reps, own[idx].reps) } : s;
+    const lighter = lifted.filter((l) => l.weightKg < tooHeavy - EPS).map((l) => l.weightKg);
+    const kg =
+      lighter.length > 0
+        ? Math.max(...lighter)
+        : lifted.length > 0
+          ? getNextWeightDown(tooHeavy, spec)
+          : weightBelowRange({ ...failed[0], weightKg: tooHeavy, reps: 0, rir: 0 }, planExercise, spec);
+    if (kg >= tooHeavy - EPS || (kg <= 0 && !exercise.isBodyweight)) {
+      reasons.push({ set: s.setIndex, text: `${formatKgDe(tooHeavy)} kg, leichter geht es am Gerät nicht` });
+      return { ...s, weightKg: tooHeavy, reps: repMin };
+    }
+    const done = own[idx]?.weightKg === kg ? own[idx] : lifted.filter((l) => l.weightKg === kg).pop();
+    reasons.push({
+      set: s.setIndex,
+      text: `${kg > 0 ? `${formatKgDe(kg)} kg` : 'ohne Zusatzgewicht'}, weil ${formatKgDe(tooHeavy)} kg zuletzt nicht geklappt haben`,
+    });
+    return { ...s, weightKg: kg, reps: Math.min(Math.max(done?.reps ?? repMin, repMin), repMax) };
+  });
+  if (reasons.length === 0) return { ...plan, sets };
+
+  const changed = new Set(reasons.map((r) => r.set));
+  const all = [...(plan.reasons ?? []).filter((r) => !changed.has(r.set)), ...reasons].sort((a, b) => a.set - b.set);
+  const isOne = changed.size === sets.length && new Set(reasons.map((r) => r.text)).size === 1;
+  const text = isOne ? `${reasons[0].text}.` : joinReasons(all, sets.length);
+  return { sets, reasons: all, isReason: true, summaryExplanation: text[0].toUpperCase() + text.slice(1) };
 }
 
 /**
@@ -357,7 +465,7 @@ export function buildExerciseProgression(params: ProgressionParams): ExercisePro
  * off the usual steps (an extra small plate on the stack), unless the steps were entered later than
  * that. Without steps entered for this gym nobody knows what is missing.
  */
-function fitToGym(plan: ExerciseProgressionPlan, params: ProgressionParams): ExerciseProgressionPlan {
+function fitToGym(plan: Targets, params: ProgressionParams): Targets {
   const { exercise, gymProfile, elsewhere } = params;
   const own = gymProfile?.exerciseOverrides?.[exercise.id];
   const liftedHere =
@@ -406,7 +514,7 @@ interface ProgressionParams {
   otherGym?: boolean;
 }
 
-function computeProgression(params: ProgressionParams): ExerciseProgressionPlan {
+function computeProgression(params: ProgressionParams): Targets {
   const { exercise, planExercise, lastSessionWorkLogs, isDeload, breakDays = 0 } = params;
   if (lastSessionWorkLogs.length > 0 && !isDeload && planExercise.targetSets > 0) {
     if (isAssisted(exercise)) return assistedPlan(params);
@@ -419,19 +527,18 @@ function computeProgression(params: ProgressionParams): ExerciseProgressionPlan 
 }
 
 /** With assistance only the repetitions go up. How much help is right, the user decides at the machine. */
-function assistedPlan({ planExercise, lastSessionWorkLogs, breakDays = 0 }: ProgressionParams): ExerciseProgressionPlan {
-  const last = [...lastSessionWorkLogs].sort((a, b) => a.setIndex - b.setIndex);
+function assistedPlan({ planExercise, lastSessionWorkLogs, breakDays = 0 }: ProgressionParams): Targets {
+  const last = ownSets(lastSessionWorkLogs, planExercise.targetSets);
   const back = breakDays >= RE_ENTRY_GAP_DAYS;
   return {
     sets: Array.from({ length: planExercise.targetSets }, (_, idx) => {
-      const prev = last[idx] ?? last[last.length - 1];
+      const prev = nearestSet(last, idx);
       const more = back ? 0 : repIncrement(prev.rir, planExercise.targetRir);
       return {
         setIndex: idx + 1,
         weightKg: prev.weightKg,
         reps: Math.max(1, Math.min(Math.max(planExercise.repMax, prev.reps), prev.reps + more)),
         targetRir: planExercise.targetRir,
-        previousLabel: formatPrevSet(last[idx]),
       };
     }),
     summaryExplanation: `Mehr Kilo heißt hier mehr Hilfe. Schaffst du ${planExercise.repMax} Wiederholungen, stell eine Stufe weniger ein.`,
@@ -442,16 +549,16 @@ function assistedPlan({ planExercise, lastSessionWorkLogs, breakDays = 0 }: Prog
  * After a break or in a new gym: as last time or a share of it, never more. `because` begins the
  * sentence that says so.
  */
-function planCarefully(params: ProgressionParams, share: number, because: string): ExerciseProgressionPlan {
+function planCarefully(params: ProgressionParams, share: number, because: string): Targets {
   const { exercise, planExercise, lastSessionWorkLogs, gymProfile } = params;
   const plan = regularProgression(params);
   const spec = resolveDeviceWeightSpec(exercise, gymProfile);
-  const last = [...lastSessionWorkLogs].sort((a, b) => a.setIndex - b.setIndex);
+  const last = ownSets(lastSessionWorkLogs, planExercise.targetSets);
   const shared =
-    planExercise.progressionMode === 'standard_dp' ? sharedWeight(last, planExercise.repMin) : undefined;
-  const from = plan.sets.map((_, idx) => shared ?? (last[idx] ?? last[last.length - 1]).weightKg);
-  const sets = plan.sets.map((s, idx): SetTargetSuggestion => {
-    const prev = last[idx] ?? last[last.length - 1];
+    planExercise.progressionMode === 'standard_dp' ? sharedWeight(lastSessionWorkLogs, planExercise.repMin) : undefined;
+  const from = plan.sets.map((_, idx) => shared ?? nearestSet(last, idx).weightKg);
+  const sets = plan.sets.map((s, idx): SetTarget => {
+    const prev = nearestSet(last, idx);
     if (exercise.isBodyweight && from[idx] <= 0) {
       return { ...s, weightKg: 0, reps: Math.max(1, Math.round(prev.reps * share)) };
     }
@@ -482,7 +589,7 @@ function planCarefully(params: ProgressionParams, share: number, because: string
   };
 }
 
-function regularProgression(params: ProgressionParams): ExerciseProgressionPlan {
+function regularProgression(params: ProgressionParams): Targets {
   const { exercise, planExercise, lastSessionWorkLogs, gymProfile, isDeload } = params;
   const resolved = resolveDeviceWeightSpec(exercise, gymProfile);
   // Lifted more than the general limit of the exercise: then this device has more to give
@@ -504,6 +611,7 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
 
   const sortedLastLogs = [...lastSessionWorkLogs].sort((a, b) => a.setIndex - b.setIndex);
   const hasHistory = sortedLastLogs.length > 0;
+  const own = ownSets(sortedLastLogs, rawTargetSets);
 
   const rawBaseWeight =
     planExercise.initialWeightKg ??
@@ -529,12 +637,11 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
         ? lighterWeight(baseWeight, spec)
         : baseWeight;
 
-    const sets: SetTargetSuggestion[] = Array.from({ length: targetSets }, (_, idx) => ({
+    const sets: SetTarget[] = Array.from({ length: targetSets }, (_, idx) => ({
       setIndex: idx + 1,
       weightKg: startWeight,
       reps: planExercise.repMin,
       targetRir: effectiveTargetRir,
-      previousLabel: '—',
     }));
 
     return {
@@ -565,12 +672,11 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
         ? Math.max(1, Math.min(planExercise.repMin, Math.round(refLog.reps * 0.8)))
         : planExercise.repMin;
 
-    const sets: SetTargetSuggestion[] = Array.from({ length: targetSets }, (_, idx) => ({
+    const sets: SetTarget[] = Array.from({ length: targetSets }, (_, idx) => ({
       setIndex: idx + 1,
       weightKg: deloadWeight,
       reps: deloadReps,
       targetRir: effectiveTargetRir,
-      previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
     }));
 
     return {
@@ -581,7 +687,7 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
   }
 
   // A bodyweight set without added weight only ever grows in repetitions
-  const bodyweightSet = (prev: SetLog, idx: number): SetTargetSuggestion => {
+  const bodyweightSet = (prev: SetLog, idx: number): SetTarget => {
     const prevRir = prev.rir ?? planExercise.targetRir;
     const hitTop = prev.reps >= planExercise.repMax && prevRir >= planExercise.targetRir;
     return {
@@ -591,7 +697,6 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
         ? prev.reps + 1
         : Math.min(planExercise.repMax, prev.reps + repIncrement(prev.rir, planExercise.targetRir)),
       targetRir: planExercise.targetRir,
-      previousLabel: formatPrevSet(sortedLastLogs[idx], true),
     };
   };
 
@@ -601,7 +706,7 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
 
   if (isPureBodyweight) {
     const sets = Array.from({ length: targetSets }, (_, idx) =>
-      bodyweightSet(sortedLastLogs[idx] ?? sortedLastLogs[sortedLastLogs.length - 1], idx)
+      bodyweightSet(nearestSet(own, idx), idx)
     );
 
     return {
@@ -614,8 +719,8 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
   if (planExercise.progressionMode === 'standard_dp') {
     const refWeight = sharedWeight(sortedLastLogs, planExercise.repMin);
     const allHitMax =
-      sortedLastLogs.length >= targetSets &&
-      sortedLastLogs.slice(0, targetSets).every((l) => {
+      own.every((l) => {
+        if (!l) return false;
         const effRir = l.rir ?? planExercise.targetRir;
         return (
           l.weightKg >= refWeight - 1e-6 &&
@@ -632,7 +737,7 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
       if (maxWeight !== undefined && rawNextUp > maxWeight + 1e-6) {
         if (refWeight >= maxWeight - 1e-6) {
           const minLoggedReps = Math.min(
-            ...sortedLastLogs.slice(0, targetSets).map((l) => l.reps)
+            ...own.map((l) => l!.reps)
           );
           const nextReps = minLoggedReps + 1;
           const limitMsg = formatEquipmentLimitMessage(maxWeight);
@@ -641,7 +746,6 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
             weightKg: maxWeight,
             reps: nextReps,
             targetRir: planExercise.targetRir,
-            previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
           }));
           return {
             sets,
@@ -655,11 +759,11 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
         maxWeight !== undefined ? Math.min(rawNextUp, maxWeight) : rawNextUp;
 
       const minTopReps = Math.min(
-        ...sortedLastLogs.slice(0, targetSets).map((l) => l.reps)
+        ...own.map((l) => l!.reps)
       );
       if (refWeight <= 0 && nextUp <= 0) {
         return {
-          sets: Array.from({ length: targetSets }, (_, idx) => bodyweightSet(sortedLastLogs[idx], idx)),
+          sets: Array.from({ length: targetSets }, (_, idx) => bodyweightSet(nearestSet(own, idx), idx)),
           summaryExplanation: `Mit Eigengewicht steigerst du dich über mehr Wiederholungen.`,
         };
       }
@@ -672,7 +776,6 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
           weightKg: refWeight,
           reps: pivotReps,
           targetRir: planExercise.targetRir,
-          previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
         }));
 
         return {
@@ -687,7 +790,6 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
         weightKg: nextUp,
         reps: planExercise.repMin,
         targetRir: planExercise.targetRir,
-        previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
       }));
 
       return {
@@ -714,7 +816,6 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
             weightKg: lighter,
             reps: planExercise.repMin,
             targetRir: planExercise.targetRir,
-            previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
           })),
           isReason: true,
           summaryExplanation: `${lighter > 0 ? `${formatKgDe(lighter)} kg statt ${formatKgDe(refWeight)} kg` : 'Ohne Zusatzgewicht'}, weil es zuletzt unter ${planExercise.repMin} Wiederholungen waren.`,
@@ -723,8 +824,7 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
     }
     const sets = Array.from({ length: targetSets }, (_, idx) => {
       // Repetitions only say something about the weight they were done with
-      const own = sortedLastLogs[idx];
-      const prev = own?.weightKg === refWeight ? own : atRef[atRef.length - 1];
+      const prev = own[idx]?.weightKg === refWeight ? own[idx] : atRef[atRef.length - 1];
       const inc = repIncrement(prev.rir, planExercise.targetRir);
       const targetReps =
         prev.reps < planExercise.repMax && inc > 0
@@ -738,16 +838,13 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
         weightKg: holdWeight,
         reps: targetReps,
         targetRir: planExercise.targetRir,
-        previousLabel: formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight),
       };
     });
 
     // The repetitions were there, only the reserve was missing: say that and not the general rule
-    const missing = sortedLastLogs
-      .slice(0, targetSets)
-      .filter((l) => l.weightKg >= refWeight - 1e-6 && l.reps >= planExercise.repMax);
+    const missing = own.filter((l) => l !== undefined && l.weightKg >= refWeight - 1e-6 && l.reps >= planExercise.repMax);
     if (missing.length === targetSets) {
-      const least = Math.min(...missing.map((l) => l.rir ?? planExercise.targetRir));
+      const least = Math.min(...missing.map((l) => l!.rir ?? planExercise.targetRir));
       return {
         sets,
         isReason: true,
@@ -768,9 +865,8 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
   let hitEquipmentLimit = false;
   const shortReasons: SetReason[] = [];
 
-  const ddpSet = (prev: SetLog, idx: number): SetTargetSuggestion => {
+  const ddpSet = (prev: SetLog, idx: number): SetTarget => {
     if (exercise.isBodyweight && prev.weightKg <= 0) return bodyweightSet(prev, idx);
-    const previousLabel = formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight);
     const inc = repIncrement(prev.rir, planExercise.targetRir);
 
     if (prev.reps >= planExercise.repMax && inc > 0) {
@@ -784,7 +880,6 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
           weightKg: maxWeight,
           reps: prev.reps + 1,
           targetRir: planExercise.targetRir,
-          previousLabel,
         };
       }
 
@@ -799,7 +894,6 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
           weightKg: prev.weightKg,
           reps: pivotReps,
           targetRir: planExercise.targetRir,
-          previousLabel,
         };
       }
       shortReasons.push({ set: idx + 1, text: `${formatKgDe(nextUp)} kg statt ${formatKgDe(prev.weightKg)} kg, weil ${prev.reps} Wiederholungen geklappt haben` });
@@ -808,7 +902,6 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
         weightKg: nextUp,
         reps: planExercise.repMin,
         targetRir: planExercise.targetRir,
-        previousLabel,
       };
     }
 
@@ -832,7 +925,6 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
         weightKg: nextDown,
         reps: planExercise.repMin,
         targetRir: planExercise.targetRir,
-        previousLabel,
       };
     }
 
@@ -853,11 +945,10 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
       weightKg: holdWeight,
       reps: nextReps,
       targetRir: planExercise.targetRir,
-      previousLabel,
     };
   };
 
-  const rirSet = (prev: SetLog, idx: number): SetTargetSuggestion => {
+  const rirSet = (prev: SetLog, idx: number): SetTarget => {
     if (prev.rir === undefined || prev.weightKg <= 0) return ddpSet(prev, idx);
     // Below the range the repetitions decide: one step less, whatever was left in reserve
     if (prev.reps < planExercise.repMin) return ddpSet(prev, idx);
@@ -869,7 +960,6 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
     if (rirDelta === 0) return ddpSet(prev, idx);
 
     const snapped = snapToDeviceWeight(prev.weightKg * (1 + rirDelta * SHARE_PER_REP), spec);
-    const previousLabel = formatPrevSet(sortedLastLogs[idx], exercise.isBodyweight);
 
     if (rirDelta > 0) {
       // Easier than planned: heavier, if the device allows a sensible step; else more reps
@@ -885,7 +975,6 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
           weightKg: snapped,
           reps: Math.min(prev.reps, planExercise.repMax),
           targetRir: planExercise.targetRir,
-          previousLabel,
         };
       }
       return ddpSet(prev, idx);
@@ -901,7 +990,6 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
         weightKg: lighter,
         reps: Math.min(prev.reps, planExercise.repMax),
         targetRir: planExercise.targetRir,
-        previousLabel,
       };
     }
     // One RIR below target and no smaller step: hold weight and reps
@@ -910,22 +998,19 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
       weightKg: prev.weightKg,
       reps: Math.min(prev.reps, planExercise.repMax),
       targetRir: planExercise.targetRir,
-      previousLabel,
     };
   };
 
   const isRirMode = planExercise.progressionMode === 'rir_auto';
-  const sets: SetTargetSuggestion[] = Array.from({ length: targetSets }, (_, idx) => {
-    const own = sortedLastLogs[idx];
-    const prev = own ?? sortedLastLogs[sortedLastLogs.length - 1];
-    // This set was not done last time: it goes by the one before it, but has not earned more weight
-    if (!own && prev.weightKg > 0 && prev.reps >= planExercise.repMin) {
+  const sets: SetTarget[] = Array.from({ length: targetSets }, (_, idx) => {
+    const prev = nearestSet(own, idx);
+    // This set was not done last time: it has not earned more weight
+    if (!own[idx] && prev.weightKg > 0 && prev.reps >= planExercise.repMin) {
       return {
         setIndex: idx + 1,
         weightKg: Math.min(prev.weightKg, maxWeight ?? Infinity),
         reps: Math.min(prev.reps, planExercise.repMax),
         targetRir: planExercise.targetRir,
-        previousLabel: formatPrevSet(undefined),
       };
     }
     return isRirMode ? rirSet(prev, idx) : ddpSet(prev, idx);
@@ -943,6 +1028,7 @@ function regularProgression(params: ProgressionParams): ExerciseProgressionPlan 
   return {
     sets,
     isReason: hitEquipmentLimit || shortReasons.length > 0,
+    reasons: shortReasons,
     summaryExplanation: summary,
   };
 }

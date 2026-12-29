@@ -13,7 +13,7 @@ Bei einem Umsetzungsauftrag mit dem ersten offenen P0-Punkt beginnen. Zuerst den
 - [x] P0-1 Eingabe und Speicherung – angezeigter und gespeicherter Satz stimmen überein, auch bei leerem Feld, Vertipper, Doppeltipp und Speicherfehler. Tests: `entry.test.ts`, `writeQueue.test.ts`, `tests/ui/workout.test.ts`. Offen: ein echter voller Speicher auf dem Handy.
 - [ ] [P0-2 Studio und Gerät](UMSETZUNG.md#p0-2-studio-und-gerät) – gleicher Verlauf bei der Rückkehr, Wechsel auch nach dem Aufwärmen sicher, neue Maschine erst kennenlernen.
 - [ ] [P0-3 Erster Plan](UMSETZUNG.md#p0-3-erster-plan) – Geschätzte Startlast kenntlich machen, Umfang prüfen, keine ungeeigneten Klimmzüge oder Aufwärmvarianten einplanen.
-- [ ] [P0-4 Vertrauen in die Steigerung](UMSETZUNG.md#p0-4-vertrauen-in-die-steigerung) – Fehlversuch, ausgelassenen Satz und fehlende Reserve unterscheiden. Nächsten Vorschlag am echten Folgetermin prüfen.
+- [x] P0-4 Vertrauen in die Steigerung – Fehlversuch, ausgelassener Satz und fehlende Reserve sind drei verschiedene Dinge. Tests: `failure.test.ts`, `historyRules.test.ts`, `weights.test.ts` (ganze Trainingsjahre mit Fehlversuchen), `tests/ui/workout.test.ts` (Folgetermin eine Woche später).
 
 ### P1 vor der ersten Testrunde mit anderen
 

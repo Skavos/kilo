@@ -15,6 +15,7 @@ import {
   gymOfLogs,
   isSameGym,
   latestReferenceLogs,
+  wasLifted,
   ownHistoryDayId,
   trainingBreakDays,
 } from './lastSession';
@@ -705,9 +706,10 @@ export function findPlannedIncreases(params: {
       planDayId: ownHistoryDayId(ex.id, planDay.id, planDays ?? [planDay]),
       gymProfileId: dependsOnGym(ex) ? gymProfile?.id : undefined,
     });
-    if (lastLogs.length === 0) continue;
+    const lifted = lastLogs.filter(wasLifted);
+    if (lifted.length === 0) continue;
 
-    const prevMaxWeight = Math.max(...lastLogs.map((l) => l.weightKg));
+    const prevMaxWeight = Math.max(...lifted.map((l) => l.weightKg));
     const plan = buildExerciseProgression({
       planExercise: pe,
       exercise: ex,

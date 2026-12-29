@@ -32,7 +32,8 @@ Jeder Eintrag hat `id` (UUID), `updatedAt` (ISO, UTC) und `isDeleted`. Gelöscht
 Eine Regel für Vorschlag, „steigt“-Anzeige und Fortschritt: das letzte abgeschlossene Training mit der Übung.
 - Eine **Entlastung ist ein Umweg**: Danach geht es beim letzten normalen Training weiter, außer das liegt mindestens 28 Tage zurück.
 - Kommt eine Übung an zwei Plantagen mit verschiedenen Wiederholungsbereichen vor, behält jeder Tag seine eigenen Gewichte.
-- Sätze mit 0 Wiederholungen zählen nicht.
+- **Fehlversuch:** ein abgehakter Satz mit 0 Wiederholungen. Er zählt nie als geschafft, nicht für den Verlauf und nicht als Bestwert, wird aber mitgegeben, solange danach niemand dieses Gewicht oder mehr gehoben hat (`wasLifted`).
+- **Ausgelassen:** Es gibt keinen Eintrag, und daraus folgt nichts. Jeder Satz behält seinen Platz (`ownSets`): Satz 3 bleibt Satz 3, auch wenn Satz 2 fehlt.
 - **Studio** (`gymOfLogs`, `dependsOnGym`): Bei Maschinen und Kabeln zählt zuerst das letzte Mal in diesem Studio. Gibt es keins, das letzte Mal woanders, rund 20 % leichter (`OTHER_GYM_SHARE`). Hanteln, Stangen und Eigengewicht gelten überall. Alte Trainings ohne Studio passen zu jedem. Fortschritt vergleicht ebenso nur innerhalb eines Studios (`comparableLogs`).
 - **Pause** (`trainingBreakDays`): die längste Zeit ganz ohne Training seit diesen Sätzen, nicht das Alter der Übung. Ab 14 Tagen keine Steigerung, ab 28 Tagen 90 %, ab 84 Tagen 80 % des Gewichts, immer auf einer echten Stufe und mit Grund im Text (`planCarefully`).
 
@@ -51,7 +52,9 @@ Eine Regel für Vorschlag, „steigt“-Anzeige und Fortschritt: das letzte abge
 - **Klimmzug unterstützt** (`isAssisted`): Mehr Kilo ist mehr Hilfe. Nur die Wiederholungen steigen, die Hilfe stellt man selbst ein.
 - **Stufen des Studios** (`fitToGym`): Gibt es ein Gewicht hier nicht, kommt die nächste leichtere Stufe, und der Text sagt es. Was in diesem Studio schon gehoben wurde, gilt als vorhanden, außer die Stufen wurden danach eingetragen (`changedAt`).
 - **Anderer Wiederholungsbereich:** Fehlen mindestens vier Wiederholungen bis zur unteren Grenze, wird das Gewicht aus dem gemachten Satz neu gerechnet (dieselbe Formel wie beim geschätzten Maximum) statt nur um eine Stufe gesenkt.
-- **Untergrenze:** nie unter der leeren Stange, nie auf 0 kg. Ein ausgelassener Satz bekommt nicht mehr Gewicht.
+- **Untergrenze:** nie unter der leeren Stange, nie auf 0 kg.
+- **Ausgelassener Satz:** bekommt nicht mehr Gewicht und richtet sich nach dem Satz danach. Was müder ging, geht auch hier. Fehlt der letzte, zählt der davor.
+- **Nach einem Fehlversuch** (`respectFailures`): zurück zum schwersten Gewicht darunter, das ging, mit denselben Wiederholungen. Gibt es keins, eine Stufe leichter. War noch nie ein Gewicht geschafft, rechnet die Formel mit 0 Wiederholungen (rund ein Viertel leichter). Klappt das leichtere, kommt der nächste Schritt wieder dran. Bei `standard_dp` entscheidet, was die meisten Sätze geschafft haben.
 
 ### Startgewicht und Aufwärmen (`startWeight.ts`)
 - Ohne Verlauf ein leichtes Gewicht nach Art der Übung (`roughStart`), eine eigene Schätzung und keine Aussage über jemandes Kraft.

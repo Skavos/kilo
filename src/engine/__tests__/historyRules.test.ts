@@ -8,6 +8,7 @@ import {
   isSameGym,
   latestReferenceLogs,
   trainingBreakDays,
+  wasLifted,
 } from '../lastSession';
 import { analyzeExerciseTrend } from '../plateau';
 import { baseExercise, log } from './arbitraries';
@@ -58,15 +59,15 @@ const history = fc
   });
 
 const counts = (l: SetLog, s: WorkoutSession | undefined) =>
-  !l.isDeleted && l.setType === 'work' && l.reps > 0 && l.exerciseId === 'e' &&
+  !l.isDeleted && l.setType === 'work' && l.exerciseId === 'e' &&
   Boolean(s && !s.isDeleted && s.type === 'gym' && s.completedAt);
 
 describe('the sets the next weight builds on', () => {
   it('come from one finished workout and nothing that counts is left out', () =>
     fc.assert(
       fc.property(history, fc.constantFrom(undefined, 'A', 'B'), ({ setLogs, sessionsById }, gymProfileId) => {
-        const logs = latestReferenceLogs({ exerciseId: 'e', setLogs, sessionsById, gymProfileId });
-        const usable = setLogs.filter((l) => counts(l, sessionsById.get(l.sessionId)));
+        const logs = latestReferenceLogs({ exerciseId: 'e', setLogs, sessionsById, gymProfileId }).filter(wasLifted);
+        const usable = setLogs.filter((l) => l.reps > 0 && counts(l, sessionsById.get(l.sessionId)));
         if (usable.length === 0) {
           expect(logs).toEqual([]);
           return;
@@ -88,6 +89,24 @@ describe('the sets the next weight builds on', () => {
           expect(from.dateUtc).toBe(deload);
           if (normal) expect(new Date(deload).getTime() - new Date(normal).getTime()).toBeGreaterThan(27 * DAY);
         }
+      })
+    ));
+
+  it('a failed attempt counts until that weight or more was lifted, or a later workout took its place', () =>
+    fc.assert(
+      fc.property(history, ({ setLogs, sessionsById }) => {
+        const got = latestReferenceLogs({ exerciseId: 'e', setLogs, sessionsById });
+        const firstFailed = got.findIndex((l) => !wasLifted(l));
+        if (firstFailed >= 0) expect(got.slice(firstFailed).some(wasLifted)).toBe(false); // always behind
+        const all = setLogs.filter((l) => counts(l, sessionsById.get(l.sessionId)));
+        const at = (l: SetLog) => new Date(sessionsById.get(l.sessionId)!.dateUtc).getTime() + l.setIndex;
+        const base = got.find(wasLifted);
+        const since = base ? new Date(sessionsById.get(base.sessionId)!.dateUtc).getTime() : 0;
+        const expected = all.filter(
+          (f) => !wasLifted(f) && !sessionsById.get(f.sessionId)!.isDeload && at(f) > since &&
+            !all.some((l) => wasLifted(l) && !sessionsById.get(l.sessionId)!.isDeload && l.weightKg >= f.weightKg && at(l) > at(f))
+        );
+        expect(got.filter((l) => !wasLifted(l)).map((l) => l.id).sort()).toEqual(expected.map((l) => l.id).sort());
       })
     ));
 

@@ -49,17 +49,6 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 
 **Abnahme** Für zwei und vier Tage den Assistenten einmal in ursprünglicher und einmal in echter UI-Reihenfolge prüfen. Kein einarmiger Klimmzug, keine Aufwärmübung als Arbeit und kein ausgeschlossener Ersatz über einen Ausweichpfad. Bei bestehenden Installationen muss das Öffnen des Assistenten folgenlos bleiben.
 
-## P0-4 Vertrauen in die Steigerung
-
-Ein beobachteter Satz, ein vorgeschlagener Satz und eine Schätzung sind verschiedene Dinge. Beim Start, im Training, beim Abschluss und beim nächsten Öffnen muss die Begründung dieselben Eingaben verwenden.
-
-- **Fehlversuch und Auslassen trennen.** Letztes Mal dreimal 60 kg mit 12 Wiederholungen, danach bei 65 kg keine Wiederholung geschafft. `latestReferenceLogs` lässt Nullwerte aus. Prüfen, ob dadurch wieder 65 kg empfohlen werden. Ein ausdrücklich gescheiterter Versuch muss eine Korrektur ermöglichen. Eine übersprungene Übung oder eine verkürzte Einheit ist kein Scheitern. Keine Fehlversuche als erfolgreiche Sätze oder Rekorde zählen.
-- **Reserve freiwillig.** Fehlende Reserve als fehlend speichern. Der bisherige Zielwert kann für die Rechnung als Annahme dienen. Den Nutzer nie so zitieren, als hätte er diese Reserve gemeldet. Eine explizite Null bleibt Null. Aufwärm- und Entlastungssätze nicht wie normale Arbeit auswerten.
-- **Erklärbare Grenzen.** Wenn der nächste Schritt zu groß ist, die Stufe fehlt oder die Obergrenze erreicht ist, Gewicht halten und eine machbare Aufgabe anbieten. Die bisherige 12-%-Regel ist eine Heuristik. Für Neue keinen großen Sprung allein aufgrund eines Zählers erzwingen. Wiederholte manuelle Korrekturen respektieren.
-- **Versprechen prüfen.** Bei gleichen Bedingungen müssen `feedback.ts`, die Vorschau auf „Heute“ und der echte Folgetermin übereinstimmen. Andere Reihenfolge, Entlastung, längere Unterbrechung, anderes Gerät oder geänderte Stufen dürfen das Ergebnis ändern. Dann den wichtigsten Grund in Alltagssprache zeigen. Keine präzise Müdigkeitskorrektur erfinden.
-
-**Abnahme** Einen bestehenden Vergleichstest um einen Fehlversuch, einen ausgelassenen Satz und eine geänderte Stufe erweitern. Erwartete Werte aus dem Fall ableiten. Die Produktionsfunktion darf nicht selbst den erwarteten Wert des Tests liefern.
-
 ## P1-1 Vom ersten Start bis zum zweiten Besuch
 
 **Annahme für den Einstieg** Die meisten wollen einen Vorschlag, manche haben schon einen Plan. Beide Wege ohne Konto und offline zugänglich halten. Keine Tour, keine Frage nach Körperdaten oder Maximalgewicht. Wer schon trainiert, landet wie bisher direkt auf „Heute“.

@@ -144,7 +144,12 @@ test('a zero too many is asked about once, and never stored by mistake', async (
   await tick.click();
   await expect.poll(async () => (await kilo.stored()).map((l) => l.weightKg)).toEqual([row.kg]);
 
-  // Changed afterwards: the stored number stays until somebody says yes
+  // Changed afterwards: the stored number stays until somebody says yes. It is asked as well when
+  // the keyboard is put away without leaving the field
+  await field.fill(slip);
+  await expect(question).toContainText('Noch nicht geändert.');
+  await field.fill('6,5,5');
+  await expect(card.getByRole('alert').filter({ hasText: 'klare Zahl' })).toBeVisible();
   await field.fill(slip);
   await field.blur();
   await expect(question).toBeVisible();
@@ -378,4 +383,27 @@ test('added later for a day that was missed', async ({ kilo }) => {
   const last = sessions.sort((a, b) => b.dateUtc.localeCompare(a.dateUtc))[0];
   expect(last.dateUtc.slice(0, 10)).toBe('2026-03-02');
   expect(last.completedAt).toBeTruthy();
+});
+
+test('a weight that did not move once does not come back the next time', async ({ kilo }) => {
+  await kilo.open();
+  await kilo.start();
+  const { row, card, reps, tick } = await heavySet(kilo);
+  expect(row.previous).toMatch(/\+/); // heavier than last time: too heavy
+  const last = number(row.previous);
+  expect(last).toBeLessThan(row.kg);
+  await reps.fill('0');
+  await tick.click();
+  await expect.poll(async () => (await kilo.stored()).map((l) => [l.weightKg, l.reps])).toEqual([[row.kg, 0]]);
+  await expect(card.getByText(/Nächstes Mal/)).toHaveCount(0);
+  await kilo.button('Training abschließen').click();
+  await expect(kilo.page.getByText('Geschafft')).toBeVisible();
+  await kilo.button('Fertig').click();
+
+  await kilo.restOfTheWeek();
+  await kilo.later(7);
+  await kilo.start();
+  const again = (await kilo.rows()).filter((r) => r.exercise === row.exercise && r.label.startsWith('Satz'));
+  expect(again.map((r) => r.kg)).toEqual(again.map(() => last));
+  await expect(card.getByText(`weil ${String(row.kg).replace('.', ',')} kg zuletzt nicht geklappt haben`)).toBeVisible();
 });

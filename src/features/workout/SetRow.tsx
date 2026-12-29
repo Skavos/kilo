@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import type { ActiveWorkoutSetDraft } from '../../types/domain';
 import { revealRef } from '../../design/reveal';
@@ -6,6 +6,9 @@ import { cleanInput, enteredValues, readEntry, type EntryField, type EntryIssue 
 import { formatKgDe, weightGainLabel } from '../../engine/progression';
 import { ReserveChoices, reserveLabel } from './ReserveChoices';
 import { SetCheck } from './SetCheck';
+
+/** Somebody who has not typed for this long is finished with the number */
+const TYPING_PAUSE_MS = 1000;
 
 interface SetRowProps {
   set: ActiveWorkoutSetDraft;
@@ -77,12 +80,18 @@ export function SetRow({
     setRefused(null);
     if (typeof readEntry(field, text) === 'number' && !issueOf({ ...set, [field]: text })) onUpdateField(field, text);
   };
+  const typedIssue = typing ? issueOf({ ...set, [typing.field]: typing.text }) : undefined;
   const leave = () => {
     if (!typing) return;
-    const issue = issueOf({ ...set, [typing.field]: typing.text });
-    if (issue?.kind === 'unlikely') setRefused({ ...typing, issue });
+    setRefused(typedIssue?.kind === 'unlikely' ? { ...typing, issue: typedIssue } : null);
     setTyping(null);
   };
+  // The keyboard can be put away without leaving the field: then it has to be said as well
+  useEffect(() => {
+    if (!typing || !typedIssue) return;
+    const pause = window.setTimeout(() => setRefused({ ...typing, issue: typedIssue }), TYPING_PAUSE_MS);
+    return () => window.clearTimeout(pause);
+  }, [typing]);
   const shown = (field: EntryField) => (set.completed && typing?.field === field ? typing.text : set[field]);
   const change = (field: EntryField, raw: string) =>
     set.completed ? correct(field, raw) : onUpdateField(field, raw);
@@ -226,10 +235,15 @@ export function SetRow({
       {set.completed && refused && (
         <Question
           text={`${refused.issue.text} Noch nicht geändert.`}
-          onYes={() => {
-            onUpdateField(refused.field, refused.text, true);
-            setRefused(null);
-          }}
+          onYes={
+            refused.issue.kind === 'unlikely'
+              ? () => {
+                  onUpdateField(refused.field, refused.text, true);
+                  setRefused(null);
+                  setTyping(null);
+                }
+              : undefined
+          }
         />
       )}
 

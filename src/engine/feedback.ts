@@ -1,6 +1,7 @@
 import type { ActiveWorkoutExerciseDraft, Exercise, GymProfile, SetLog } from '../types/domain';
 import { buildExerciseProgression, formatKgDe, isAssisted } from './progression';
 import { enteredValues } from './entry';
+import { wasLifted } from './lastSession';
 
 /**
  * Two short lines that show what Kilo does with the numbers: what was taken over from last time,
@@ -17,7 +18,7 @@ function setList(sets: number[]): string {
 /** „Wie letztes Mal, eine Wiederholung mehr.“ Undefined if the weight differs: then the reason stands there. */
 export function takenOverLine(draft: ActiveWorkoutExerciseDraft): string | undefined {
   const work = draft.sets.filter((s) => s.setType === 'work' && !s.isExtra);
-  if (work.length === 0 || work.some((s) => s.previousReps === undefined || s.previousWeightKg === undefined)) {
+  if (work.length === 0 || work.some((s) => !s.previousReps || s.previousWeightKg === undefined)) {
     return undefined;
   }
   if (work.some((s) => Math.abs(s.targetWeightKg - s.previousWeightKg!) > EPS)) return undefined;
@@ -57,9 +58,9 @@ export function nextTime(
         id: s.id, sessionId: '', exerciseId: draft.exerciseId, plannedExerciseId: draft.plannedExerciseId,
         setIndex: s.setIndex, setType: 'work', weightKg, reps, rir: s.rir, e1rmEst: 0, updatedAt: now, isDeleted: false,
       };
-    })
-    .filter((l) => l.reps > 0);
-  if (logs.length === 0) return undefined;
+    });
+  // Not lifted once: the next time goes by an earlier workout, which is not known here
+  if (!logs.some(wasLifted)) return undefined;
 
   const { sets } = buildExerciseProgression({
     exercise,
@@ -82,7 +83,7 @@ export function nextTime(
   };
   const say = (list: typeof known, otherwise: string) => {
     const kg = weights(list);
-    if (list.length === known.length) return `Nächstes Mal ${kg ?? otherwise}`;
+    if (list.length === sets.length) return `Nächstes Mal ${kg ?? otherwise}`;
     const which = setList(list.map((s) => s.setIndex));
     return kg ? `Nächstes Mal ${which} mit ${kg}` : `Nächstes Mal ${which} ${otherwise}`;
   };

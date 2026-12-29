@@ -10,7 +10,7 @@ import type {
   WorkoutSession,
 } from '../../types/domain';
 import { nextTime } from '../feedback';
-import { dependsOnGym, gymOfLogs, latestReferenceLogs, trainingBreakDays } from '../lastSession';
+import { dependsOnGym, gymOfLogs, latestReferenceLogs, trainingBreakDays, wasLifted } from '../lastSession';
 import {
   buildExerciseProgression,
   formatKgDe,
@@ -48,6 +48,7 @@ describe('every weight Kilo ever suggests', () => {
   it.each(MODES)('%s: keeps all promises for every exercise over a whole career', (progressionMode) => {
     let checked = 0;
     let raised = 0;
+    let refused = 0;
     all.forEach((exercise, n) => {
       const rnd = random(101 + n * 7919);
       const spec0 = resolveDeviceWeightSpec(exercise);
@@ -78,13 +79,15 @@ describe('every weight Kilo ever suggests', () => {
         const now = new Date(time);
         const g = gyms[rnd() < 0.2 ? 1 : 0];
         const isDeload = rnd() < 0.08;
-        const last = latestReferenceLogs({
+        const reference = latestReferenceLogs({
           exerciseId: exercise.id, setLogs, sessionsById, gymProfileId: dependsOnGym(exercise) ? g.id : undefined,
         });
+        const last = reference.filter(wasLifted);
+        const failed = reference.filter((l) => !wasLifted(l));
         const breakDays = trainingBreakDays(last, sessionsById, now);
         const { elsewhere, otherGym } = gymOfLogs(last, sessionsById, exercise, g.id);
         const plan = buildExerciseProgression({
-          exercise, planExercise, lastSessionWorkLogs: last, gymProfile: g, isDeload, breakDays, elsewhere, otherGym,
+          exercise, planExercise, lastSessionWorkLogs: reference, gymProfile: g, isDeload, breakDays, elsewhere, otherGym,
         });
         const spec = resolveDeviceWeightSpec(exercise, g);
         const where = `${exercise.name}, ${progressionMode}, Training ${i}: ${JSON.stringify(plan)}`;
@@ -92,7 +95,8 @@ describe('every weight Kilo ever suggests', () => {
 
         for (const s of plan.sets) {
           checked++;
-          const before = last.find((l) => l.setIndex === s.setIndex) ?? last[last.length - 1];
+          // A set left out goes by the one after it, the last one by the one before
+          const before = last.find((l) => l.setIndex >= s.setIndex) ?? last[last.length - 1];
 
           // A weight that exists on this machine, within its limit
           expect(Number.isFinite(s.weightKg) && s.weightKg >= 0, where).toBe(true);
@@ -144,10 +148,19 @@ describe('every weight Kilo ever suggests', () => {
           if (s.weightKg < before.weightKg - 1e-6) expect(plan.isReason, where).toBe(true);
         }
 
+        // What did not move once is not asked for again in the same set
+        for (const f of failed) {
+          const s = plan.sets.find((x) => x.setIndex === f.setIndex);
+          const isLightest = f.weightKg <= getNextWeightUp(0, spec) + 1e-6 || f.weightKg <= (spec.minWeightKg ?? 0);
+          if (!s || f.weightKg === 0 || isLightest || isAssisted(exercise)) continue;
+          refused++;
+          if (progressionMode !== 'standard_dp') expect(s.weightKg, `${f.weightKg} x 0 / ${where}`).toBeLessThan(f.weightKg);
+        }
+
         // Every „X kg“ the text says is a real one: of today or of last time, or the next step
         if (plan.isReason && last.length > 0) {
           const known = [
-            ...plan.sets.map((s) => s.weightKg), ...last.map((l) => l.weightKg),
+            ...plan.sets.map((s) => s.weightKg), ...reference.map((l) => l.weightKg),
             ...last.map((l) => getNextWeightUp(l.weightKg, spec)), spec.maxWeightKg ?? -1,
           ].map(formatKgDe);
           for (const [, kg] of text.matchAll(/weil es ([\d,]+) kg in diesem Studio nicht gibt/g)) known.push(kg);
@@ -173,7 +186,9 @@ describe('every weight Kilo ever suggests', () => {
           });
         }
 
-        // The workout itself: good and bad days, now and then a set left out, stopped early or too heavy
+        // The workout itself: good and bad days, now and then a set left out, stopped early, too heavy
+        // or not lifted once
+        const nothingMoves = rnd() < 0.03;
         const id = `s${i}`;
         const date = now.toISOString();
         sessionsById.set(id, {
@@ -187,7 +202,8 @@ describe('every weight Kilo ever suggests', () => {
           const possible = exercise.isBodyweight || isAssisted(exercise)
             ? 8 + Math.floor(rnd() * 6)
             : Math.max(0, Math.floor(((max * (1 - k * 0.03)) / Math.max(1, s.weightKg) - 1) * 30));
-          const reps = Math.max(1, Math.min(s.reps + (rnd() < 0.1 ? 2 : 0), possible) - (rnd() < 0.05 ? 3 : 0));
+          const failedNow = nothingMoves || (k > 0 && rnd() < 0.03);
+          const reps = failedNow ? 0 : Math.max(1, Math.min(s.reps + (rnd() < 0.1 ? 2 : 0), possible) - (rnd() < 0.05 ? 3 : 0));
           done.push({
             id: `${id}-${k}`, sessionId: id, exerciseId: exercise.id, plannedExerciseId: exercise.id, setIndex: k + 1,
             setType: 'work', weightKg: s.weightKg, reps, rir: rnd() < 0.4 ? Math.max(0, Math.min(3, possible - reps)) : undefined,
@@ -211,6 +227,7 @@ describe('every weight Kilo ever suggests', () => {
     });
     expect(checked).toBeGreaterThan(9000);
     expect(raised).toBeGreaterThan(300);
+    expect(refused).toBeGreaterThan(100);
   });
 });
 

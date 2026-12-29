@@ -16,6 +16,7 @@ import {
   dependsOnGym,
   gymOfLogs,
   latestReferenceLogs,
+  wasLifted,
   ownHistoryDayId,
   trainingBreakDays,
 } from './engine/lastSession';
@@ -1104,7 +1105,7 @@ export default function App() {
             exerciseId,
             setLogs: appData.setLogs,
             sessionsById: appData.sessionsById,
-          });
+          }).filter(wasLifted);
           return logs.length > 0 ? sharedWeight(logs, repMin) : undefined;
         };
         const replacement = appData.exercisesById.get(replacementExerciseId);
