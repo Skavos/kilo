@@ -65,11 +65,11 @@ Der [nächste Schritt im Plan](PLAN.md#nächster-schritt) bestimmt die Reihenfol
 
 ### Gegenproben zum Bestand
 
-Am App-Stand `2743589` im lokalen Chromium mit erfundenen Daten beobachtet. Vor einer Korrektur am jeweiligen Arbeitsstand erneut prüfen. Für jeden Fall zuerst den heutigen Fehler belegen, danach die Gegenprobe und einen passenden Regressionstest ergänzen.
+Alle vier Fälle am App-Stand `2743589` lokal mit erfundenen Daten in Chromium und Firefox nachgestellt. Vor der Korrektur am jeweiligen Arbeitsstand wiederholen. Einen vorhandenen Test möglichst erst am Fehler scheitern lassen, dann die Ursache beheben und die Gegenprobe prüfen.
 
-1. **Sicherung ohne Training.** Eigenen Plan mit einer Übung anlegen, noch kein Training abschließen. Unter Einstellungen eine gültige Datei mit anderem Plan auswählen. Der vorhandene Plan wurde ohne zweite Bestätigung ersetzt. Auch eigene Übungen, Studiowerte und andere schützenswerte Änderungen berücksichtigen. Abbrechen muss alles erhalten. Gegenprobe mit leerer Ersteinrichtung und mit einem abgeschlossenen Training. Siehe `SettingsView.tsx` und `countWorkouts`.
+1. **Sicherung ohne Training.** Eigenen Plan mit einer Übung anlegen, noch kein Training abschließen. Unter Einstellungen eine gültige Datei mit anderem Plan auswählen. Der vorhandene Plan wurde ohne zweite Bestätigung ersetzt. Auch eigene Übungen, Studiowerte und andere schützenswerte Änderungen berücksichtigen. Abbrechen muss alles erhalten. Nach dem Import von 74 Trainings erschien beim zweiten Versuch die Rückfrage. Nach Abbrechen blieben 74 Trainings. In `tests/ui/start.test.ts` auch den Planinhalt vergleichen und den Direktimport bei leerer Ersteinrichtung prüfen. Siehe `SettingsView.tsx` und `countWorkouts`.
 2. **Wiederholungsbereich.** Beinpresse von 8 bis 12 auf 15 bis 12 ändern, Feld verlassen, neu laden. Die ungültige Spanne blieb sogar nach Export und Rückspiel erhalten. In `PlansView.tsx` beide Grenzen zusammen prüfen. Das Tippen von 15 bis 20 in beliebiger Reihenfolge muss möglich bleiben. Widersprüche am Feld nennen. Alte Pläne mit solchen Werten müssen weiter lesbar und korrigierbar sein.
-3. **Fehlversuche.** Eine Übung mit gültigen Arbeitssätzen und eine mit ausschließlich null Wiederholungen anlegen. Unter Kraft die zweite wählen. Die Übungswahl verschwand zusammen mit der Kurve, der Text verwies auf das erste Training. In `ProgressView.tsx` einen leeren Verlauf der gewählten Übung von einer leeren Datenbank unterscheiden. Die andere Übung muss erreichbar bleiben. Gegenprobe mit ausschließlich Entlastung und ungeeigneter erster Auswahl.
+3. **Fehlversuche.** Eine Übung mit gültigen Arbeitssätzen und eine mit ausschließlich null Wiederholungen anlegen. Unter Kraft die zweite wählen. Die Übungswahl verschwand zusammen mit der Kurve, der Text verwies auf das erste Training. In `ProgressView.tsx` einen leeren Verlauf der gewählten Übung von einer leeren Datenbank unterscheiden. Die andere Übung muss erreichbar bleiben. Bei neun erfolglosen Sätzen Beinpresse und drei gültigen Sätzen Brustpresse fehlte die Auswahl schon beim Öffnen. `trainedIds` zählt auch Fehlversuche, bei leerer Zeitreihe endet die Ausgabe vor der Auswahl. Zusätzlich reine Entlastung prüfen.
 4. **Wechselnder Referenzsatz.** Beinpresse im selben Studio, drei normale Termine im Wochenabstand, an jedem Termin 2, 2 und 1 Wiederholungen in Reserve für Satz 1, 2 und 3. Auswertung am 29. Dezember 2026 mit festgesetzter Testuhr wiederholen. Den Vergleich unten mit `plateau.ts`, `strengthMap.ts`, Protokoll und Trainingsvorschlag abgleichen.
 
 | Termin | Satz 1 | Satz 2 | Satz 3 | Verwendeter Satz und Schätzung |
@@ -78,6 +78,13 @@ Am App-Stand `2743589` im lokalen Chromium mit erfundenen Daten beobachtet. Vor 
 | 22. Dezember 2026 | 120 × 12 | 120 × 11 | 110 × 10 | Satz 3, 150,3 kg |
 
 An den ersten beiden Positionen gelang bei gleicher Last und Reserve je eine Wiederholung mehr. Für die Schätzung bleibt zuletzt nur der leichtere dritte Satz übrig. Kilo meldete „Du schaffst weniger“, die Kraftlinien zeigten „Zuletzt 110 × 9“ und das Training schlug zuerst 130 × 8 vor. Der auf zwei Reservewiederholungen umgerechnete Punkt ist kein Protokolleintrag. Der Wechsel der berücksichtigten Sätze verändert auch die mittlere Reserve.
+
+**Zwei getrennte Gegenproben.** Jeweils nur einen Wert am 22. Dezember gegenüber der Tabelle ändern, die Schätzung für den geänderten Satz neu berechnen.
+
+- Satz 3 auf **120 × 10** setzen. Jetzt ist jeder Satz bei gleicher Last und gleicher Reserve um eine Wiederholung besser. Trotzdem meldete Kilo bei 164 kg „Du schaffst weniger, obwohl du dich mehr anstrengst.“ Der Filter bis zehn Wiederholungen lässt nur noch Satz 3 zu. Dadurch fällt die mittlere berücksichtigte Reserve von 1,5 auf 1.
+- Stattdessen nur Satz 2 auf **120 × 10** setzen, Satz 3 bleibt bei 110 × 10. Die Warnung verschwand, Schätzung 168 kg.
+
+In `progressRules.test.ts` für `analyzeExerciseTrend` die Reserve je Satz mit `log` setzen. Der Helfer `history` verwendet eine Reserve pro Termin. Prüfkriterium für den ersten Fall ist das Ausbleiben der falschen Warnung. Die angezeigten Schätzwerte oben beschreiben den bisherigen Stand.
 
 **Erwartung:** Tatsächliche Werte, Schätzung und Vorschlag erkennbar trennen. Aus dem Wechsel des Referenzsatzes allein keine Ermüdung ableiten. Gegenproben mit wirklichem Leistungsrückgang, fehlender Reserve, zweitem Studio, Unterstützung, Eigengewicht und Entlastung. Den Algorithmus zur Steigerung separat beurteilen.
 
@@ -182,7 +189,7 @@ Eine Person mit Trainerplan und eine ohne Plan starten lassen. Zwei weitere star
 
 ## Prüfstrategie
 
-**Nach Risiko.** Ein Test muss einen Fehler finden können, den der Nutzer spürt: falsche Last, verlorener Satz, unbedienbare Seite. Tiefenlauf und Mutationstest nur nach Änderungen an der Steigerung oder am Speichern. Ein Test, der nur wackelt oder dasselbe wie ein anderer sagt, wird repariert oder entfernt.
+**Nach Risiko.** Vorrang haben falsche Lasten, verlorene Sätze und unbedienbare Seiten. Ein instabiler Test braucht eine reproduzierbare Ursache. Doppelte Prüfungen zusammenführen, wenn die Abdeckung erhalten bleibt.
 
 **Klein anfangen.** Passenden bestehenden Test lesen, eine kaputte Erwartung mit möglichst wenigen Beispielen belegen, dann beheben. Bei gleicher Ursache mehrere Eingaben in einer Tabelle prüfen. Pro neuem Bedienrisiko möglichst einen realistischen Ablauf ergänzen. Keine zweite Sammlung beinahe gleicher Tests. Testfälle hier sind Aufträge, keine Aussage über bereits erfolgte Prüfungen.
 

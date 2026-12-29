@@ -73,7 +73,7 @@ Training (nicht Einheit), Reserve (nicht RIR), geschätztes Maximum (nicht 1RM),
 - React 19, TypeScript strict, Vite, Tailwind 4, Dexie, Lucide, vite-plugin-pwa, Vitest. Neue Abhängigkeiten nur mit Grund.
 - `src/engine` reine Logik ohne React (Tests Pflicht), `src/db` Speicher, `src/services` Browserfunktionen, `src/features` Seiten, `src/design` Scheibe, Stange, Farben. Regeln und Schwellen: `docs/TECHNIK.md`, **vor Änderungen an der Steigerung lesen**.
 - **Nie ändern:** Datenbankname `kilo-strength-db`, Aufbau der Sicherung (`exportDatabaseAsJson`), Tabellennamen. Klarheit liest beides (`src/utils/apps.js` dort). Neue Tabellen dort nachtragen.
-- Schema nur über eine neue `version()`, nie destruktiv. Gelöschtes bekommt `isDeleted`. Entfernte Felder (`pauseRanges`, `weeklyExternalTarget`, `jointFlag`, `sessionNote`) werden weiter gespeichert.
+- Schema nur über eine neue `version()`, nie destruktiv. Gelöschtes bekommt `isDeleted`. Alte Felder (`pauseRanges`, `weeklyExternalTarget`, `jointFlag`) erhalten. Satznotizen (`sessionNote`) bleiben im Verlauf und beim Datenaustausch erhalten.
 - Gewichte immer auf echte Gerätestufen runden (`snapToDeviceWeight`), nie auf 0 kg, nie über das Gerätelimit.
 - Tage sind lokale `YYYY-MM-DD`-Schlüssel, die Woche beginnt am Montag. Tests decken Zeitumstellung und Jahreswechsel ab.
 - **Kein eigener Server, kein Tracking.** Die Sicherung in die eigene Nextcloud macht Klarheits eingebettete Seite (`src/services/cloudSync.ts`), nur in eine Richtung. Geladen wird nur von Hand.

@@ -6,7 +6,7 @@ Was Kilo speichert und wie es rechnet, mit allen Schwellen. Aussehen und Wörter
 ## 1. Datenmodell
 
 IndexedDB über Dexie (`src/db/database.ts`), Datenbank `kilo-strength-db`, Schema 3. Typen: `src/types/domain.ts`.
-Jeder Eintrag hat `id` (UUID), `updatedAt` (ISO, UTC) und `isDeleted`. Gelöscht wird nie wirklich.
+Datensätze haben eine Zeichenkette als `id` (etwa `default` bei den Einstellungen), `updatedAt` (ISO, UTC) und `isDeleted`. Reguläres Löschen setzt eine Markierung. Beim Wiederherstellen ersetzt die Sicherung den Bestand.
 
 | Tabelle | Inhalt |
 | :--- | :--- |
@@ -18,7 +18,7 @@ Jeder Eintrag hat `id` (UUID), `updatedAt` (ISO, UTC) und `isDeleted`. Gelöscht
 | `settings` | Einstellungen, zweite Sportart, laufende Entlastung (`deloadWeek`), Verschiebungen dieser Woche |
 
 - Schema 2 hat Muskelnamen, Schema 3 die mitgelieferten Übungsnamen auf Deutsch umgestellt. Beim Laden alter Sicherungen passiert dasselbe.
-- Nur noch aus Rücksicht auf alte Daten gespeichert, ohne Wirkung: `jointFlag`, `pauseRanges`, `weeklyExternalTarget`, `sessionNote`.
+- Für alte Daten erhalten bleiben `jointFlag`, `pauseRanges` und `weeklyExternalTarget`. Satznotizen (`sessionNote`) zeigt `SessionSheet.tsx` im Verlauf. `fitnotesImport.ts` liest und schreibt sie.
 - **Laufendes Training:** eigene kleine Datenbank `kilo-active-workout` (`src/db/activeWorkoutRepo.ts`), weil Chrome `localStorage` verzögert schreibt und ein beendetes
   Training sonst zurückkam. Beim Öffnen entscheiden die Trainingsdaten (`resumeWorkout`): Beendetes und Verworfenes ist vorbei, gespeicherte Sätze sind abgehakt.
   Abgehakte Sätze, die nie ankamen, werden dabei nachgetragen (`missingLogs`).
@@ -137,11 +137,11 @@ möglichst nicht am Termintag und nicht drei Tage in Folge.
 - **Bildschirm an** (`wakeLock.ts`): während des Trainings, nach einem Wechsel der App neu angefordert.
 - **Zurück-Geste** (`useBack.ts`): schließt erst Fenster und Einstellungen, dann die App.
 
-**Später als Android-App (Capacitor).** Stand der Prüfung, gebaut ist nichts:
-- `src/engine` benutzt keine Browserfunktion und bleibt so. Oberfläche und Dexie laufen in der WebView unverändert.
-- Am Handy hängen nur `src/services`, `useBack`, `useRestTimer`, `appUpdate` und der Download der Sicherung in den Einstellungen. Dort und nirgends sonst würde Android andere Wege brauchen: Mitteilung mit fester Uhrzeit (sie kommt auch bei gesperrtem Bildschirm, das kann die PWA nicht zusichern), Bildschirm an, Vibration, Zurück-Taste, Teilen einer Datei. Neue Browserfunktionen gehören deshalb nach `src/services`.
-- Entfallen würden Service Worker und eigene Aktualisierung. Die Nextcloud-Sicherung über Klarheits eingebettete Seite braucht dieselbe Adresse und ginge in der App nicht, dafür müsste es vorher einen Ersatz geben.
-- Eine App hat einen eigenen, leeren Speicher. Der Umzug läuft über die Sicherungsdatei, sie ist geprüft und unabhängig vom Browser. Ein laufendes Training gehört nicht dazu, es muss vorher beendet sein.
+**Private APK nach dem MVP.** Technische Wahl offen, siehe [Android und Veröffentlichung](UMSETZUNG.md#p3-android-und-veröffentlichung). Für eine kleine Hülle etwa mit Capacitor zuerst einen Ablauf auf dem Zielgerät prüfen.
+
+- Rechenlogik beibehalten. In der WebView Speicherung, Dateizugriff und Updates prüfen. Nur nachgewiesene Lücken über schmale Schnittstellen zu Android schließen.
+- Pausensignal und Mitteilung bei App-Wechsel und gesperrtem Bildschirm mit Musik testen. Auch verweigerte Berechtigungen prüfen. Verlässlichkeit im Hintergrund ist offen.
+- Getrennte Speicher einplanen. Training vor dem Umzug beenden, der laufende Entwurf fehlt in der Datei. Erst nach geprüfter Wiederherstellung und einem Update über den Wechsel entscheiden. Die PWA erhalten. Klarheits eingebettete Seite (`/klarheit/sichern.html#kilo`) setzt den gemeinsamen Webursprung voraus. Die optionale Sicherung für die APK gesondert klären.
 
 ## 4. Tests
 
@@ -154,8 +154,10 @@ Gewicht und Verlauf müssen stimmen, deshalb vier Arten, die Verschiedenes finde
 | Absichtlich eingebaute Fehler | Stellen, an denen ein Fehler niemandem auffiele | `npm run test:mutation` |
 | Bedienen der fertigen App | ob das Bild zum Speicher passt, ob alles hinpasst, ob die App überhaupt startet | `tests/ui` |
 
-- `npm test`: alle Rechen-Tests, etwa eine halbe Minute. Zufallsfälle sind jedes Mal dieselben, damit ein Fehler wiederkommt. `fc.assert` immer mit `return` oder `await`: Sonst geht ein Fehler bei `asyncProperty` ganz verloren (`awaited.test.ts` wacht darüber).
-- `npm run test:deep`: dieselben Regeln mit 20.000 neuen Fällen. Nach Änderungen an der Steigerung einmal laufen lassen.
-- `npm run test:ui`: baut die App und bedient sie in Chromium und Firefox (360 × 640). Nur einer: `-- --project=chromium`. `anything.test.ts` tippt wahllos und vergleicht nach jedem Tipp Bild und Speicher.
+- `npm test` führt Vitest für `src/**/*.test.ts` aus. Für den vollständigen Lauf `ONLY` nicht setzen. Der normale Startwert ist reproduzierbar. Bei asynchronen Eigenschaften `fc.assert` mit `return` oder `await` auswerten (`awaited.test.ts`).
+- `npm run build` prüft die referenzierten TypeScript-Projekte mit `tsc -b` und baut die App. `npm run typecheck` allein erfasst in der aktuellen Konfiguration keine Dateien (`files: []` in der Hauptkonfiguration, nachprüfbar mit `npx tsc --noEmit --listFilesOnly`).
+- `npm run test:deep` setzt `CASES=20000` und `SEED=new`. Einzelne Tests begrenzen die Fallzahl. Nach Änderungen an der Steigerung einmal laufen lassen.
+- `npm run test:ui` baut die App und bedient sie in Chromium und Firefox. Einzelner Browser etwa mit `-- --project=chromium`. `anything.test.ts` vergleicht nach zufälligen Eingaben Anzeige und Speicher.
+- `tests/ui/screens.test.ts` prüft 320 × 568 bei 100 % und 360 × 640 bei 200 % getrennt. Es lässt 32 px Breite zu. 320 px bei 200 %, Tippziele von 44 × 44 px und verdeckte Inhalte zusätzlich prüfen. axe läuft dort nur in Chromium ohne `label-content-name-mismatch`. Sichtbare und vorgelesene Namen sowie TalkBack am Gerät prüfen.
 - `npm run test:mutation` prüft laut `stryker.config.json` derzeit nur `src/engine/progression.ts`. `ONLY=progressionTable,trust` beschränkt die mitlaufenden Tests. Bei neuen Regeln gezielt prüfen, ob eine falsche Vergleichsrichtung oder ein entfernter Filter auffällt.
 - **Auf GitHub** (`.github/workflows/check.yml`) laufen Rechen- und Bedien-Tests bei jedem Push und vor jedem Veröffentlichen. Schlägt einer fehl, geht nichts online.
