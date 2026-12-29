@@ -30,7 +30,7 @@ export function VolumeCorridorList({ items, emptyText, planned = false }: Volume
       {main.length > 0 && (
         <>
           <div aria-hidden="true" className="relative h-6 text-[0.875rem] text-ink-2 tabular-nums">
-            <span className="absolute right-[calc(50%+6px)]">Ziel</span>
+            <span className="absolute right-[calc(50%+6px)]">Richtwert</span>
             <span className="absolute" style={{ left: `calc(${pct(MIN)} + 2px)` }}>
               {MIN}
             </span>
@@ -72,7 +72,7 @@ export function VolumeCorridorList({ items, emptyText, planned = false }: Volume
 
 function Muscle({ item, planned, zone = false }: { item: MuscleVolumeSummary; planned: boolean; zone?: boolean }) {
   const shown = Math.min(SLOTS, item.sets);
-  const note = !zone ? '' : item.status === 'optimal' ? 'im Ziel' : item.status === 'high' ? 'über 16' : '';
+  const note = !zone ? '' : item.status === 'optimal' ? 'im Richtwert' : item.status === 'high' ? 'über 16' : '';
   return (
     <li>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">

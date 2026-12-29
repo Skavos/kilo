@@ -53,6 +53,17 @@ Alle vier waren am Stand `2743589` nachstellbar und sind behoben. Die Fälle ble
 
 Zwei Sätze waren besser, trotzdem hieß es „Du schaffst weniger“: Über zehn Wiederholungen fiel ein Satz heraus, und nur der leichte dritte blieb übrig. Jetzt zählt der beste Satz, und die Reserve wird Satz für Satz verglichen (`progressRules.test.ts`). Ein wirklicher Rückgang muss weiter auffallen.
 
+**Am Stand `720cc75` nachgestellt und behoben (29.12.2026):**
+
+| Fall | Vorher | Gegenprobe |
+| --- | --- | --- |
+| 3 × 120 kg × 8, dreimal oder zweimal gleich | keine Linie | `axis.test.ts`, `tests/ui/progress.test.ts` |
+| 120 × 9 mit 1 in Reserve | „Zuletzt 120 × 8“ | `strengthMapSets.test.ts`, auch alte Punkte und fehlende Reserve |
+| 8, 10, 12, 8 Wiederholungen | „Seit 4 Trainings gleich“ mit Rat | `standstill.test.ts`, 19 Verläufe von Hand |
+| Leichter nach sechs Wochen Pause | „Du schaffst weniger“, Entlastung empfohlen | `standstill.test.ts` |
+| Studio von Hand gewählt | Meldung fehlte | `tests/ui/progress.test.ts` |
+| Dieselbe Übung im anderen Fenster in den Plan gelegt | verschwand beim Zurücknehmen mit | `tests/ui/workout.test.ts`, `planEdit.test.ts` |
+
 **Weitere UX-Aufgaben für Plan und Fortschritt.** Einen Dienstag verschieben und erklären lassen, was nächste Woche gilt. Eine Übung im Plan ändern, Gerätedaten finden und die nächste Last begründen lassen. Bei einem, mehreren und sehr vielen Terminen einen Eintrag wiederfinden. Prüfen, ob beim Wechsel Kraft, Wochen, Kraft die gesuchte Übung erhalten bleiben sollte. In der langen Testreihe waren einzelne Trefferflächen des Diagramms bei 360 px nur rund 2,6 px breit. Zeitraumauswahl oder zugängliche Liste gegen den Bestand testen. Bei „Muskeln“ fragen, wie halbe Sätze zustande kommen und ob der Orientierungsbereich als Pflicht verstanden wird.
 
 ### Grenzfälle

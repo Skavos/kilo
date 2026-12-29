@@ -2,7 +2,7 @@ import type { Exercise, SetLog, WorkoutSession } from '../types/domain';
 import { dependsOnGym, gymOfSession, isSameGym, wasLifted } from './lastSession';
 import { formatE1rmDe, formatKgDe, isAssisted } from './progression';
 import { recordSet, repsGain, weightGain, weightToBeat } from './records';
-import { isSecondaryMuscleGroup } from './volume';
+import { RE_ENTRY_GAP_DAYS, isSecondaryMuscleGroup } from './volume';
 
 export interface ExerciseSessionPoint {
   sessionId: string;
@@ -12,6 +12,8 @@ export interface ExerciseSessionPoint {
   avgRir?: number;
   bestWeightKg: number;
   bestReps: number;
+  /** Left in reserve in that best set, only if it was entered */
+  bestRir?: number;
   isCalibrated: boolean;
   /** Over all working sets, to see progress the estimate hides (more weight, fewer repetitions) */
   topWeightKg: number;
@@ -68,12 +70,26 @@ export function hardestSet(exercise: Pick<Exercise, 'id'>, logs: readonly SetLog
 /**
  * Repetitions of two workouts that can be compared: all sets when the same weights were used,
  * otherwise only those with the weight itself. 40 × 12 says nothing about 60 kg.
+ * After more sets than last time only as many count as there were: four sets of 7 are not four repetitions more
+ * than three of 8, they are one set more.
  */
-function comparableReps(cur: readonly SetLog[], prev: readonly SetLog[], kg: number): { cur: number; prev: number; sameKg: boolean } {
+function comparableReps(
+  cur: readonly SetLog[],
+  prev: readonly SetLog[],
+  kg: number
+): { cur: number; prev: number; sameKg: boolean; moreSets: number; total: number } {
   const weights = (logs: readonly SetLog[]) => logs.map((l) => l.weightKg).sort((a, b) => a - b).join();
   const all = weights(cur) === weights(prev);
-  const sum = (logs: readonly SetLog[]) => logs.reduce((n, l) => n + (all || l.weightKg === kg ? l.reps : 0), 0);
-  return { cur: sum(cur), prev: sum(prev), sameKg: !all || cur.every((l) => l.weightKg === kg) };
+  const counted = (logs: readonly SetLog[]) => logs.filter((l) => all || l.weightKg === kg).sort((a, b) => a.setIndex - b.setIndex);
+  const sum = (logs: readonly SetLog[]) => logs.reduce((n, l) => n + l.reps, 0);
+  const [now, then] = [counted(cur), counted(prev)];
+  return {
+    cur: sum(now.length > then.length ? now.slice(0, then.length) : now),
+    prev: sum(then),
+    sameKg: !all || cur.every((l) => l.weightKg === kg),
+    moreSets: now.length - then.length,
+    total: sum(now),
+  };
 }
 
 /** More weight than before, or the same weight with more repetitions. */
@@ -95,6 +111,34 @@ function reserveChange(from: readonly SetLog[], to: readonly SetLog[]): number |
     return l.rir === undefined || was === undefined ? [] : [l.rir - was];
   });
   return diffs.length > 0 ? diffs.reduce((a, b) => a + b, 0) / diffs.length : undefined;
+}
+
+/**
+ * Only what came after the last long break: Kilo itself takes weight off then, and nobody comes back as strong
+ * as before. Counted between any gym workouts, somebody with four days meets an exercise less often than that.
+ */
+function sinceBreak(points: ExerciseSessionPoint[], sessionsById: Map<string, WorkoutSession>): ExerciseSessionPoint[] {
+  const dates = [...sessionsById.values()].flatMap((s) => (!s.isDeleted && s.type === 'gym' && s.completedAt ? [s.dateUtc] : [])).sort();
+  const back = dates.filter((d, i) => i > 0 && Date.parse(d) - Date.parse(dates[i - 1]) >= RE_ENTRY_GAP_DAYS * 86_400_000).at(-1);
+  return back === undefined ? points : points.filter((p) => p.dateUtc >= back);
+}
+
+/**
+ * Really the same every time, not only at both ends of the window: 8, 10, 12 and 8 repetitions are up and down.
+ * One repetition of one set may differ. The same with more or less left in reserve is not the same effort.
+ */
+function isStandingStill(points: ExerciseSessionPoint[], setsOf: (p: ExerciseSessionPoint) => SetLog[]): boolean {
+  const [first, ...others] = points;
+  const spread = (of: (p: ExerciseSessionPoint) => number) => Math.max(...points.map(of)) - Math.min(...points.map(of));
+  return (
+    spread((p) => setsOf(p).length) === 0 &&
+    spread((p) => p.topWeightKg) < 1e-6 &&
+    spread((p) => p.avgWeightKg) < 1e-6 &&
+    spread((p) => p.avgReps) <= 0.5 &&
+    spread((p) => (p.bestE1rm === 0 ? p.bestReps : p.bestE1rm / first.bestE1rm)) < 0.01 &&
+    others.every((p) => Math.abs(reserveChange(setsOf(first), setsOf(p)) ?? 0) <= 0.5) &&
+    !hasProgressed(first, points[points.length - 1])
+  );
 }
 
 export function analyzeExerciseTrend(
@@ -144,6 +188,7 @@ export function analyzeExerciseTrend(
     let bestE1rm = 0;
     let bestWeightKg = 0;
     let bestReps = 0;
+    let bestRir: number | undefined;
     let rirSum = 0;
     let rirCount = 0;
     // How strong somebody is on such a machine depends on the own weight, which Kilo does not know
@@ -155,6 +200,7 @@ export function analyzeExerciseTrend(
         bestE1rm = est;
         bestWeightKg = l.weightKg;
         bestReps = l.reps;
+        bestRir = l.rir;
       }
       if (l.rir !== undefined) {
         rirSum += l.rir;
@@ -169,6 +215,7 @@ export function analyzeExerciseTrend(
       avgRir: rirCount > 0 ? Number((rirSum / rirCount).toFixed(1)) : undefined,
       bestWeightKg: hardest?.weightKg ?? bestWeightKg,
       bestReps: hardest?.reps ?? bestReps,
+      bestRir: hardest ? hardest.rir : bestRir,
       isCalibrated: calibrated.length > 0,
       topWeightKg: Math.max(...logs.map((l) => l.weightKg)),
       avgWeightKg: logs.reduce((n, l) => n + l.weightKg, 0) / logs.length,
@@ -211,12 +258,15 @@ export function analyzeExerciseTrend(
     now !== undefined &&
     now.getTime() - new Date(latest.dateUtc).getTime() > TREND_FRESH_DAYS * 86_400_000;
 
+  const setsOf = (p: ExerciseSessionPoint) => bySession.get(p.sessionId)!;
+  const recent = sinceBreak(points, sessionsById);
+
   // Check Fatigue Regression: two sessions in a row stagnating/falling e1RM while effort rises
   // (less RIR). RIR is compared only when it was really logged in those sessions – an assumed
   // default must not fake a "rising effort". Without RIR: only a clear drop (two declines, ≥ 3 %).
   // Fewer repetitions right after more weight are how double progression works, not fatigue.
   if (
-    points.length >= 3 &&
+    recent.length >= 3 &&
     !deloadSince &&
     !isStale &&
     latest.topWeightKg <= points[points.length - 3].topWeightKg + 1e-6 &&
@@ -230,14 +280,14 @@ export function analyzeExerciseTrend(
     const e1rmDecliningOrFlat = strength(p2) <= strength(p3) * 1.005 && strength(p1) <= strength(p2) * 1.005;
     const e1rmDroppedOverall = strength(p1) < strength(p3) * 0.99;
     const hasRir = p1.avgRir !== undefined && p3.avgRir !== undefined;
-    const setsOf = (p: ExerciseSessionPoint) => bySession.get(p.sessionId)!;
     const rirDropping =
       (reserveChange(setsOf(p3), setsOf(p1)) ?? 0) < -0.3 && (reserveChange(setsOf(p2), setsOf(p1)) ?? 0) <= 0;
     const clearDropWithoutRir =
       !hasRir && strength(p2) < strength(p3) && strength(p1) < strength(p2) && strength(p1) <= strength(p3) * 0.97;
 
     if (
-      (e1rmDecliningOrFlat && rirDropping && (e1rmDroppedOverall || p1.avgRir! <= 1)) ||
+      // The same weight and repetitions with one less in reserve is within what people guess: only close to the limit
+      (e1rmDecliningOrFlat && rirDropping && ((e1rmDroppedOverall && hasProgressed(p1, p3)) || p1.avgRir! <= 1)) ||
       clearDropWithoutRir
     ) {
       return {
@@ -254,28 +304,19 @@ export function analyzeExerciseTrend(
     }
   }
 
-  // Check Stimulus Plateau: 3-4 sessions without more weight or repetitions, flat e1RM (< +1%)
-  // and steady/increasing RIR
-  if (points.length >= 3 && !isStale) {
-    const windowSize = Math.min(4, points.length);
-    const slice = points.slice(-windowSize);
-    const first = slice[0];
-    const last = slice[slice.length - 1];
-    const windowGainPct =
-      strength(first) > 0 ? ((strength(last) - strength(first)) / strength(first)) * 100 : 0;
-    const rirSteadyOrUp = (reserveChange(bySession.get(first.sessionId)!, bySession.get(last.sessionId)!) ?? 0) >= -0.2;
-
-    if (!hasProgressed(first, last) && windowGainPct < 1.0 && windowGainPct > -2.5 && rirSteadyOrUp) {
-      return {
-        exerciseId,
-        status: 'stimulus_plateau',
-        points,
-        latestE1rm: latest.bestE1rm,
-        deltaE1rmPct: deltaPct,
-        message: `Seit ${windowSize} Trainings gleich. Zwei Sätze mehr pro Woche oder eine andere Übung können helfen.`,
-        suggestDeload: false,
-      };
-    }
+  // Check Stimulus Plateau: the last three or four workouts, one like the other. What would help depends on
+  // things Kilo does not know (sleep, food, effort, the rest of the plan), so it only says what it sees
+  const window = recent.slice(-4);
+  if (window.length >= 3 && !isStale && isStandingStill(window, setsOf)) {
+    return {
+      exerciseId,
+      status: 'stimulus_plateau',
+      points,
+      latestE1rm: latest.bestE1rm,
+      deltaE1rmPct: deltaPct,
+      message: `Seit ${window.length} Trainings gleich.`,
+      suggestDeload: false,
+    };
   }
 
   return {
@@ -390,12 +431,23 @@ export function generateSilverLinings(params: {
     } else {
       const reps = comparableReps(curLogs, lastSessionLogs, cur.weightKg);
       const diff = reps.cur - reps.prev;
+      const kg = reps.sameKg && cur.weightKg > 0 ? `, mit ${formatKgDe(cur.weightKg)} kg${isAssisted(ex) ? ' Hilfe' : ''}` : '';
       if (diff > 0) {
-        const kg = reps.sameKg && cur.weightKg > 0 ? `, mit ${formatKgDe(cur.weightKg)} kg${isAssisted(ex) ? ' Hilfe' : ''}` : '';
         longer.push({
           headline: ex.name,
           detail: `${diff === 1 ? 'Eine Wiederholung' : `${diff} Wiederholungen`} mehr als letztes Mal${kg}`,
           gain: repsGain(diff),
+        });
+        continue;
+      }
+      if (reps.moreSets > 0 && reps.total > reps.prev) {
+        const n = reps.moreSets;
+        const sets = `${n}\u00a0${n === 1 ? 'Satz' : 'Sätze'}`;
+        longer.push({
+          headline: ex.name,
+          detail: `${n === 1 ? 'Ein Satz' : `${n} Sätze`} mehr als letztes Mal${kg}`,
+          // The same number of sets, only more of them with the weight: then the weight belongs to it
+          gain: curLogs.length > lastSessionLogs.length ? `+${sets}` : `+${sets} mit ${formatKgDe(cur.weightKg)}\u00a0kg`,
         });
         continue;
       }
@@ -414,7 +466,7 @@ export function generateSilverLinings(params: {
     }
   }
 
-  // 4. Check if any trained primary muscle is inside the 10-16 weekly target corridor
+  // 4. Check if any trained primary muscle is inside the 10-16 weekly corridor: the plain number, less is no failure
   const trainedMuscles = new Set(
     workLogs
       .map((l) => exercisesById.get(l.exerciseId)?.primaryMuscle)
@@ -430,7 +482,7 @@ export function generateSilverLinings(params: {
     ) {
       others.push({
         headline: vol.muscle,
-        detail: `Im Ziel: ${vol.sets.toFixed(1).replace('.', ',').replace(',0', '')} Sätze in den letzten 7 Tagen`,
+        detail: `${vol.sets.toFixed(1).replace('.', ',').replace(',0', '')} Sätze in den letzten 7 Tagen`,
       });
       break;
     }

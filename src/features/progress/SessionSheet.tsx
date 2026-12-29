@@ -1,5 +1,6 @@
 import { Sheet } from '../../components/Sheet';
-import { formatKgDe } from '../../engine/progression';
+import { isAssisted } from '../../engine/progression';
+import { doneSetText } from '../../engine/setText';
 import { gymName, gymOfSession } from '../../engine/lastSession';
 import type { Exercise, GymProfile, SetLog, WorkoutSession } from '../../types/domain';
 
@@ -33,11 +34,6 @@ export function SessionSheet({
   const byExercise = new Map<string, SetLog[]>();
   for (const l of logs) byExercise.set(l.exerciseId, [...(byExercise.get(l.exerciseId) ?? []), l]);
 
-  const setText = (l: SetLog, ex?: Exercise) => {
-    const load = ex?.isBodyweight && l.weightKg === 0 ? `${l.reps} Wdh.` : `${formatKgDe(l.weightKg)} kg × ${l.reps}`;
-    return l.rir === undefined ? load : `${load}, ${l.rir === 3 ? '3+' : l.rir} in Reserve`;
-  };
-
   return (
     <Sheet
       title={isGym ? session.planDayName ?? 'Training' : externalLabel}
@@ -64,7 +60,7 @@ export function SessionSheet({
                         <span className="w-[5.25rem] text-ink-2">
                           {l.setType === 'warmup' ? 'Aufwärmen' : `Satz ${l.setIndex}`}
                         </span>
-                        <span>{setText(l, ex)}</span>
+                        <span>{doneSetText(l, ex?.isBodyweight, ex && isAssisted(ex))}</span>
                         {l.sessionNote && <span className="basis-full text-ink-2">{l.sessionNote}</span>}
                       </li>
                     ))}

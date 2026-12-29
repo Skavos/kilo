@@ -28,9 +28,9 @@ export function repRangeIssue(repMin: number, repMax: number): string | undefine
 }
 
 /** An exercise as it enters a plan by hand. Its real numbers come from training it */
-export function newPlanExercise(exercise: Exercise, orderIndex: number, targetSets = 3): PlanDayExercise {
+export function newPlanExercise(exercise: Exercise, orderIndex: number, targetSets = 3, id = createId()): PlanDayExercise {
   return {
-    id: createId(),
+    id,
     exerciseId: exercise.id,
     orderIndex,
     warmupSets: [],
@@ -51,6 +51,8 @@ export interface PlanAddition {
   sets: number;
   /** The planned exercise that got more sets, and how many it had */
   planned?: { id: string; sets: number };
+  /** For an exercise that was not planned: the row it gets in the plan. By it exactly this one can be taken back */
+  rowId?: string;
 }
 
 /**
@@ -73,6 +75,15 @@ export function planAdditions(workout: ActiveWorkoutState, day: PlanDay | undefi
   return more.filter((a, i) => a.planned || more.findIndex((b) => !b.planned && b.exerciseId === a.exerciseId) === i);
 }
 
+/**
+ * Whether there is still something to offer. Changed in another window meanwhile: the planned exercise is gone,
+ * or the new one was put into the plan there with its own numbers. Neither is touched from here.
+ */
+export function canStillAdd(exercises: PlanDayExercise[], { exerciseId, planned, rowId }: PlanAddition): boolean {
+  if (planned) return exercises.some((pe) => pe.id === planned.id && pe.exerciseId === exerciseId);
+  return rowId === undefined || !exercises.some((pe) => pe.exerciseId === exerciseId && pe.id !== rowId);
+}
+
 /** It is in the plan already, taken over a moment ago or changed there meanwhile */
 export function hasAddition(exercises: PlanDayExercise[], { exerciseId, sets, planned }: PlanAddition): boolean {
   return exercises.some((pe) => pe.exerciseId === exerciseId && (!planned || (pe.id === planned.id && pe.targetSets >= sets)));
@@ -82,12 +93,12 @@ export function hasAddition(exercises: PlanDayExercise[], { exerciseId, sets, pl
 export function withAddition(exercises: PlanDayExercise[], addition: PlanAddition, exercise: Exercise): PlanDayExercise[] {
   const { planned, sets } = addition;
   if (hasAddition(exercises, addition)) return exercises;
-  if (!planned) return [...exercises, newPlanExercise(exercise, exercises.length, sets)];
+  if (!planned) return [...exercises, newPlanExercise(exercise, exercises.length, sets, addition.rowId)];
   return exercises.map((pe) => (pe.id === planned.id && pe.exerciseId === addition.exerciseId ? { ...pe, targetSets: sets } : pe));
 }
 
 /** Taken back: only this one goes, what was changed in the plan since then stays */
-export function withoutAddition(exercises: PlanDayExercise[], { exerciseId, sets, planned }: PlanAddition): PlanDayExercise[] {
-  if (!planned) return exercises.filter((pe) => pe.exerciseId !== exerciseId).map((pe, orderIndex) => ({ ...pe, orderIndex }));
+export function withoutAddition(exercises: PlanDayExercise[], { exerciseId, sets, planned, rowId }: PlanAddition): PlanDayExercise[] {
+  if (!planned) return exercises.filter((pe) => pe.exerciseId !== exerciseId || (rowId !== undefined && pe.id !== rowId)).map((pe, orderIndex) => ({ ...pe, orderIndex }));
   return exercises.map((pe) => (pe.id === planned.id && pe.targetSets === sets ? { ...pe, targetSets: planned.sets } : pe));
 }

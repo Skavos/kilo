@@ -107,7 +107,13 @@ describe('sets with different weights', () => {
   it.each([
     // [last time, today, what is said]
     ['a lighter set adds nothing to the heavy one', [[60, 8], [60, 8]], [[60, 8], [40, 12]], []],
-    ['one more set with the weight counts', [[60, 8]], [[60, 8], [60, 8]], ['8 Wiederholungen mehr als letztes Mal, mit 60 kg']],
+    // Eight repetitions more would be true and still sound as if one set had grown by eight
+    ['one more set with the weight counts, as a set', [[60, 8]], [[60, 8], [60, 8]], ['Ein Satz mehr als letztes Mal, mit 60 kg']],
+    ['three of 8, then four of 7: a set more, not four repetitions', [[60, 8], [60, 8], [60, 8]], [[60, 7], [60, 7], [60, 7], [60, 7]], ['Ein Satz mehr als letztes Mal, mit 60 kg']],
+    ['two sets more', [[60, 8]], [[60, 8], [60, 8], [60, 7]], ['2 Sätze mehr als letztes Mal, mit 60 kg']],
+    ['a set more and the others longer too: only what the others gained', [[60, 8], [60, 8]], [[60, 9], [60, 8], [60, 6]], ['Eine Wiederholung mehr als letztes Mal, mit 60 kg']],
+    ['more sets, but less in all', [[60, 12], [60, 12]], [[60, 7], [60, 7], [60, 7]], []],
+    ['as many sets, one more of them heavy', [[60, 8], [50, 8]], [[60, 8], [60, 8]], ['Ein Satz mehr als letztes Mal, mit 60 kg']],
     ['the same weights: all of them count, without naming one', [[60, 12], [50, 8]], [[60, 12], [50, 10]], ['2 Wiederholungen mehr als letztes Mal']],
   ] as [string, Sets, Sets, string[]][])('%s', (_, before, today, said) =>
     expect(everywhere(baseExercise, before, today).praise).toEqual(said)

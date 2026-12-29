@@ -256,6 +256,8 @@ export interface ActiveWorkoutExerciseDraft {
   progressionExplanation: string;
   /** The explanation is the reason for today's numbers, not just the general rule */
   hasReason?: boolean;
+  /** Never trained and no number of one's own in the plan: today's weight is estimated, and so are its warm-ups */
+  startIsGuess?: boolean;
   gripWarning?: boolean;
   isAdHoc?: boolean;
 }

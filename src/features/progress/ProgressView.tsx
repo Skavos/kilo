@@ -4,6 +4,7 @@ import { NameWithArrow } from '../../components/NameWithArrow';
 import { Sheet } from '../../components/Sheet';
 import { VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { db, nowIso } from '../../db/database';
+import { pastDayDe } from '../../engine/dateLabel';
 import {
   comparableLogs,
   dependsOnGym,
@@ -14,9 +15,10 @@ import {
   ownHistoryDayId,
   trainingBreakDays,
 } from '../../engine/lastSession';
-import { analyzeExerciseTrend } from '../../engine/plateau';
+import { analyzeExerciseTrend, type ExerciseSessionPoint, type ExerciseTrendAnalysis } from '../../engine/plateau';
 import { buildExerciseProgression, formatKgDe, isAssisted } from '../../engine/progression';
 import { standingRecord } from '../../engine/records';
+import { doneSetText } from '../../engine/setText';
 import { MAP_RESERVE, buildStrengthMap } from '../../engine/strengthMap';
 import { computeTrailing7DayVolume, isSecondaryMuscleGroup } from '../../engine/volume';
 import type { AppSettings, Exercise, GymProfile, PlanDay, SetLog, WorkoutSession } from '../../types/domain';
@@ -52,8 +54,9 @@ const AREAS: { value: Area; label: string }[] = [
   { value: 'weeks', label: 'Wochen' },
 ];
 
-const longDate = (iso: string) =>
-  new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long' }).format(new Date(iso));
+const longDate = (iso: string) => pastDayDe(new Date(iso));
+
+const isAlert = ({ status }: ExerciseTrendAnalysis) => status === 'fatigue_regression' || status === 'stimulus_plateau';
 
 const daysBetween = (a: string, b: string) =>
   (new Date(b).getTime() - new Date(a).getTime()) / 86_400_000;
@@ -193,10 +196,7 @@ function Strength({
       ),
     [trainedIds, setLogs, sessionsById, exercisesById]
   );
-  const alerts = trainedIds.filter((id) => {
-    const status = trends.get(id)!.status;
-    return status === 'fatigue_regression' || status === 'stimulus_plateau';
-  });
+  const alerts = trainedIds.filter((id) => isAlert(trends.get(id)!));
 
   // Only failed attempts or only deload weeks: nothing to show yet, so it is never the first one
   const exId = trainedIds.includes(selectedId)
@@ -255,8 +255,9 @@ function Strength({
     );
   }
 
-  const pick = (exerciseId: string) => {
-    onShow({ exerciseId });
+  /** From the list below the chart: what is said there is about the gym of the last time */
+  const pick = (exerciseId: string, gymOfAlert?: '') => {
+    onShow({ exerciseId, ...(gymOfAlert === undefined ? {} : { gymId: gymOfAlert }) });
     setPicking(false);
     window.scrollTo({ top: 0 });
   };
@@ -326,11 +327,13 @@ function Strength({
       : undefined;
   const map = byReps || byHelp ? null : buildStrengthMap(trend.points, { target });
 
-  const series = byHelp
-    ? trend.points.map((p) => ({ id: p.sessionId, dateUtc: p.dateUtc, value: p.bestWeightKg }))
-    : byReps
-    ? trend.points.map((p) => ({ id: p.sessionId, dateUtc: p.dateUtc, value: p.bestReps }))
-    : weighted.map((p) => ({ id: p.sessionId, dateUtc: p.dateUtc, value: p.bestE1rm }));
+  const valueOf = (p: ExerciseSessionPoint) => (byHelp ? p.bestWeightKg : byReps ? p.bestReps : p.bestE1rm);
+  const series = (byHelp || byReps ? trend.points : weighted).map((p) => ({
+    id: p.sessionId,
+    dateUtc: p.dateUtc,
+    value: valueOf(p),
+    done: doneSetText({ weightKg: p.bestWeightKg, reps: p.bestReps, rir: p.bestRir }, exercise.isBodyweight, isAssisted(exercise)),
+  }));
   // The comparison always covers what the picture below shows
   const showMap = map !== null && (view === 'map' || series.length === 1);
   const first =
@@ -339,7 +342,6 @@ function Strength({
   const diff = byHelp ? first.value - latest.value : Math.round(latest.value) - Math.round(first.value);
   // Within two weeks a jump is finding the right weight, not strength: no claim before that
   const showGain = diff > 0 && daysBetween(first.dateUtc, latest.dateUtc) >= 14;
-  const hasAlert = alerts.includes(exercise.id);
   const otherAlerts = alerts.filter((id) => id !== exercise.id);
 
   const unit = byReps ? 'Wdh.' : 'kg';
@@ -363,7 +365,7 @@ function Strength({
         )}
       </p>
 
-      {hasAlert && trend.message && <p className="mt-3 font-semibold leading-snug">{trend.message}</p>}
+      {isAlert(trend) && trend.message && <p className="mt-3 font-semibold leading-snug">{trend.message}</p>}
 
       <div className="mt-5">
         {showMap ? (
@@ -373,6 +375,7 @@ function Strength({
             key={exercise.id}
             points={series}
             unit={unit}
+            estimated={!byHelp && !byReps}
             label={byHelp ? 'Hilfe' : byReps ? 'Bester Satz' : 'Geschätztes Maximum'}
           />
         ) : (
@@ -413,7 +416,7 @@ function Strength({
               <li key={id}>
                 <button
                   type="button"
-                  onClick={() => pick(id)}
+                  onClick={() => pick(id, '')}
                   className="w-full min-h-[52px] py-2 flex items-center justify-between gap-3 text-left"
                 >
                   <span className="min-w-0 font-semibold leading-snug">{exercisesById.get(id)?.name}</span>

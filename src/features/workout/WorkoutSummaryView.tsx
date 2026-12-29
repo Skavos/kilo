@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { PageHead } from '../../components/PageHead';
 import { Tick } from '../../components/Tick';
 import { Plate } from '../../design/Plate';
-import { hasAddition, type PlanAddition } from '../../engine/planEdit';
+import { canStillAdd, hasAddition, type PlanAddition } from '../../engine/planEdit';
 import type { SilverLiningHighlight } from '../../engine/plateau';
 import { formatKgDe, minutesLabel } from '../../engine/progression';
 import type { PermanentSwapSuggestion } from '../../engine/swap';
@@ -72,8 +72,7 @@ export function WorkoutSummaryView({
 }: WorkoutSummaryViewProps) {
   const gains = highlights.filter((h) => h.gain);
   const notes = highlights.filter((h) => !h.gain);
-  // Taken out of the plan in another window meanwhile: nothing left to add to
-  const offers = additions.filter((a) => !a.planned || planned.some((pe) => pe.id === a.planned?.id && pe.exerciseId === a.exerciseId));
+  const offers = additions.filter((a) => canStillAdd(planned, a));
   const footRef = useRef<HTMLDivElement | null>(null);
   useBottomBar(footRef);
   const week = useMemo(

@@ -236,3 +236,19 @@ test('an exercise with only failed sets can be opened under „Fortschritt“ an
   await kilo.button('Kraft').click();
   await expect(kilo.button(new RegExp(`^${first}`))).toBeVisible();
 });
+
+test('one workout a week can be chosen at the start, and chosen again later', async ({ kilo }) => {
+  await kilo.firstPage(TUESDAY);
+  await kilo.button('Montag').click();
+  await kilo.button('Plan vorschlagen').click();
+  await kilo.button('Plan nutzen').click();
+  await kilo.button('Einstellungen').click();
+  const goal = kilo.page.getByRole('group', { name: 'Trainings pro Woche' });
+  const one = goal.getByRole('button', { name: '1', exact: true });
+  await expect(one).toHaveAttribute('aria-pressed', 'true');
+  await goal.getByRole('button', { name: '2', exact: true }).click();
+  await expect(one).toHaveAttribute('aria-pressed', 'false');
+  await one.click();
+  await expect.poll(async () => (await table<{ weeklyGymTarget: number }>(kilo.page, 'settings'))[0].weeklyGymTarget).toBe(1);
+  await kilo.fits();
+});

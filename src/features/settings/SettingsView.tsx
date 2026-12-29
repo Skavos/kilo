@@ -250,7 +250,7 @@ export function SettingsView({
           <Choice
             label="Trainings pro Woche"
             value={settings.weeklyGymTarget}
-            options={[...new Set([2, 3, 4, 5, 6, settings.weeklyGymTarget])].sort((x, y) => x - y).map((n) => ({ value: n, label: n }))}
+            options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: n }))}
             onChange={(weeklyGymTarget) => void updateSettings({ weeklyGymTarget })}
           />
         </section>

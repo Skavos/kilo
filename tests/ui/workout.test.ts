@@ -156,6 +156,68 @@ test('more than planned: nothing is taken over by itself, each addition on its o
   expect(next.filter((r) => r.exercise === extra).map((r) => r.before)).toEqual(lifted.map((r) => ({ kg: r.kg, reps: r.reps })));
 });
 
+test('the same exercise put into the plan in another window meanwhile: it stays as it was entered there', async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.open();
+  await kilo.start();
+  await (await kilo.list()).getByRole('button', { name: 'Hinzufügen' }).click();
+  await page.getByRole('searchbox').fill('Wadenheben');
+  await kilo.sheet.getByRole('button', { name: /^Wadenheben/ }).first().click();
+  await expect.poll(async () => (await kilo.names()).at(-1)).toContain('Wadenheben');
+  const extra = (await kilo.names()).at(-1)!;
+  await kilo.menu(extra, /Jetzt machen/);
+  await kilo.settle();
+  await kilo.tick();
+  await kilo.finish();
+  const offer = page.getByRole('checkbox').filter({ hasText: extra });
+  await expect(offer).toBeVisible();
+
+  // The other window has the same store and its own app
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  const id = [...(await kilo.exerciseNames())].find(([, name]) => name === extra)![0];
+  type Row = { id: string; exerciseId: string; targetSets: number };
+  const rows = async () =>
+    (await table<{ name: string; isDeleted: boolean; exercises: Row[] }>(page, 'planDays')).find((d) => !d.isDeleted && d.name === 'Ganzkörper A')!.exercises.filter((pe) => pe.exerciseId === id);
+  const byHand = () =>
+    other.evaluate(async (exerciseId) => {
+      const open = indexedDB.open('kilo-strength-db');
+      const db = await new Promise<IDBDatabase>((r) => (open.onsuccess = () => r(open.result)));
+      const store = db.transaction('planDays', 'readwrite').objectStore('planDays');
+      const all = store.getAll();
+      await new Promise((r) => (all.onsuccess = r));
+      const day = all.result.find((d) => !d.isDeleted && d.name === 'Ganzkörper A');
+      day.exercises.push({ ...day.exercises[0], id: 'by-hand', exerciseId, targetSets: 5 });
+      await new Promise((r) => (store.put(day).onsuccess = r));
+      db.close();
+    }, id);
+
+  await offer.click();
+  await expect.poll(async () => (await rows()).length).toBe(1);
+  await byHand();
+  // Taking back one's own tick leaves the other row alone, and then there is nothing more to offer
+  await offer.click();
+  await expect.poll(rows).toEqual([expect.objectContaining({ id: 'by-hand', targetSets: 5 })]);
+  await other.close();
+});
+
+test('the very first weight says that it is only a guess, already before the first warm-up', async ({ kilo }) => {
+  await kilo.open({ history: false });
+  await kilo.start();
+  expect((await kilo.rows())[0].label).toMatch(/^Aufwärmen/);
+  const guess = kilo.page.getByText('Nur geschätzt.');
+  await expect(guess).toBeVisible();
+  await kilo.fits();
+  await kilo.tick();
+  await expect(guess).toHaveCount(0);
+  while (!(await kilo.rows()).some((r) => isWork(r) && r.done)) await kilo.tick();
+  await kilo.finish();
+  await kilo.restOfTheWeek();
+  await kilo.later(7);
+  await kilo.start();
+  await expect(guess).toHaveCount(0);
+});
+
 test('one repetition less than planned: that is what is stored', async ({ kilo }) => {
   await kilo.open();
   await kilo.start();

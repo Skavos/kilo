@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { pastDayDe } from '../../engine/dateLabel';
+import { doneSetText } from '../../engine/setText';
 import { formatE1rmDe, formatKgDe } from '../../engine/progression';
 import { MAP_RESERVE, type StrengthMap } from '../../engine/strengthMap';
 
@@ -11,11 +13,11 @@ interface StrengthMapChartProps {
 }
 
 const W = 360;
-const H = 312;
+const H = 326;
 const L = 38;
 const R = 40;
 const T = 30;
-const B = 34;
+const B = 48;
 
 /**
  * Contour map of strength. Every line joins all combinations of weight and repetitions that
@@ -107,7 +109,7 @@ export function StrengthMapChart({ map, target, targetReps }: StrengthMapChartPr
               {formatKgDe(t)}
             </text>
           ))}
-          {repTicks.filter((t) => t < r1).map((t) => (
+          {repTicks.map((t) => (
             <text key={t} x={x(t)} y={bottom + 18} textAnchor="middle">
               {t}
             </text>
@@ -117,8 +119,9 @@ export function StrengthMapChart({ map, target, targetReps }: StrengthMapChartPr
           <text x={L} y={14} textAnchor="middle">
             kg
           </text>
-          <text x={W - R} y={bottom + 18} textAnchor="middle">
-            Wdh.
+          {/* Every point lies where it would with the same reserve, so that all of them can be compared */}
+          <text x={W - R} y={bottom + 34} textAnchor="end">
+            Wdh. bei {MAP_RESERVE} in Reserve
           </text>
           <text x={W} y={14} textAnchor="end">
             Maximum
@@ -192,16 +195,14 @@ export function StrengthMapChart({ map, target, targetReps }: StrengthMapChartPr
             className={`w-3.5 h-3.5 rounded-[50%] border-2 border-ink ${shown === latest ? 'bg-wine' : ''}`}
           />
           <span className="text-ink-2">{shown === latest ? 'Zuletzt' : shortDate(shown.dateUtc)}</span>
-          <strong className="font-bold">
-            {formatKgDe(shown.weightKg)} × {Math.round(shown.reps)}
-          </strong>
+          <strong className="font-bold">{doneSetText(shown.lifted)}</strong>
         </span>
         {target && (
           <span className="flex items-center gap-2">
             <span aria-hidden="true" className="w-3.5 h-3.5 rounded-[50%] border-2 border-dashed border-ink" />
             <span className="text-ink-2">Nächster Satz</span>
             <strong className="font-bold">
-              {formatKgDe(target.weightKg)} × {targetReps ?? Math.round(target.reps)}
+              {doneSetText({ weightKg: target.weightKg, reps: targetReps ?? Math.round(target.reps) })}
             </strong>
           </span>
         )}
@@ -210,5 +211,4 @@ export function StrengthMapChart({ map, target, targetReps }: StrengthMapChartPr
   );
 }
 
-const shortDate = (iso: string) =>
-  new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' }).format(new Date(iso));
+const shortDate = (iso: string) => pastDayDe(new Date(iso), 'short');

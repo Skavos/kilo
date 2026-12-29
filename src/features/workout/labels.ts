@@ -26,7 +26,10 @@ export function whyLine(
   set: ActiveWorkoutSetDraft,
   exercise: Exercise
 ): { text: string; strong?: string } | undefined {
-  if (set.setType === 'warmup') return undefined;
+  if (set.setType === 'warmup') {
+    // The warm-ups follow the weight of the first set. Where that is a guess the very first number needs to say so
+    return draft.startIsGuess && set.setIndex === 1 && !set.completed ? { text: 'Nur geschätzt. Stell ein, was passt.' } : undefined;
+  }
   const { weightKg } = enteredValues(set);
   const { previousWeightKg: before, previousReps: reps } = set;
   if (before === undefined || reps === undefined) {

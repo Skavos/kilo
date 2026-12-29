@@ -466,6 +466,7 @@ export default function App() {
         sets: [...warmupDrafts, ...workDrafts],
         progressionExplanation: progression.summaryExplanation,
         hasReason: progression.isReason,
+        startIsGuess: Boolean(planExercise.startIsGuess && lastLogs.length === 0 && (progression.sets[0]?.weightKg ?? 0) > 0),
         gripWarning:
           recoveryOverview.recentHardExternalLoad && exercise.gripDemand === 'high',
       };
@@ -1218,7 +1219,7 @@ export default function App() {
       durationMinutes,
       highlights,
       permanentSwapSuggestions: swapSuggestions,
-      planAdditions: planAdditions(activeWorkout, finishedPlanDay),
+      planAdditions: planAdditions(activeWorkout, finishedPlanDay).map((a) => (a.planned ? a : { ...a, rowId: createId() })),
       nextUp: nextPlanDay
         ? {
             planDayName: nextPlanDay.name,

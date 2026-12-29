@@ -1,4 +1,5 @@
 import type { ExerciseSessionPoint } from './plateau';
+import type { SetLog } from '../types/domain';
 
 /**
  * "Kraftlinien": contour lines of equal strength in the plane repetitions × weight.
@@ -28,6 +29,9 @@ export function normalisedReps(point: { bestE1rm: number; bestWeightKg: number }
 export interface MapPoint {
   sessionId: string;
   dateUtc: string;
+  /** The set as it was done. `reps` below is only where the point lies */
+  lifted: Pick<SetLog, 'weightKg' | 'reps' | 'rir'>;
+  /** Worked out for MAP_RESERVE in reserve, never to be shown as repetitions somebody did */
   reps: number;
   weightKg: number;
   max: number;
@@ -68,6 +72,7 @@ export function buildStrengthMap(
     .map((p) => ({
       sessionId: p.sessionId,
       dateUtc: p.dateUtc,
+      lifted: { weightKg: p.bestWeightKg, reps: p.bestReps, rir: p.bestRir },
       reps: Math.max(1, normalisedReps(p)),
       weightKg: p.bestWeightKg,
       max: p.bestE1rm,

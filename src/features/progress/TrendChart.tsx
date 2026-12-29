@@ -1,11 +1,14 @@
 import { useState, type PointerEvent } from 'react';
-import { formatDayLabelDe } from '../../engine/externalLoad';
+import { axisTicks } from '../../engine/axis';
+import { pastDayDe } from '../../engine/dateLabel';
 import { formatE1rmDe } from '../../engine/progression';
 
 export interface TrendPoint {
   id: string;
   dateUtc: string;
   value: number;
+  /** What was really done that day, in words */
+  done: string;
 }
 
 const W = 360;
@@ -15,24 +18,21 @@ const R = 14;
 const T = 14;
 const B = 30;
 
-function niceTicks(lo: number, hi: number): number[] {
-  const span = Math.max(hi - lo, 1);
-  const step = [1, 2, 5, 10, 20, 25, 50, 100].find((s) => span / s <= 4) ?? 200;
-  const out: number[] = [];
-  for (let v = Math.floor(lo / step) * step; v < hi + step; v += step) out.push(v);
-  return out;
-}
-
-const shortDate = (iso: string) =>
-  new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' }).format(new Date(iso));
+const shortDate = (iso: string) => pastDayDe(new Date(iso), 'short');
 
 /** One value per session over real time (gaps stay visible as gaps). */
-export function TrendChart({ points, unit, label }: { points: TrendPoint[]; unit: string; label: string }) {
+export function TrendChart({ points, unit, label, estimated = false }: {
+  points: TrendPoint[];
+  unit: string;
+  label: string;
+  /** The line is worked out from the set: then the number behind it is named as an estimate */
+  estimated?: boolean;
+}) {
   const [picked, setPicked] = useState<string | null>(null);
   const last = points[points.length - 1];
   const shown = points.find((p) => p.id === picked) ?? last;
   const values = points.map((p) => p.value);
-  const ticks = niceTicks(Math.min(...values), Math.max(...values));
+  const ticks = axisTicks(Math.min(...values), Math.max(...values));
   const [v0, v1] = [ticks[0], ticks[ticks.length - 1]];
   const t0 = new Date(points[0].dateUtc).getTime();
   const t1 = new Date(last.dateUtc).getTime();
@@ -94,11 +94,16 @@ export function TrendChart({ points, unit, label }: { points: TrendPoint[]; unit
           )}
         </g>
       </svg>
-      <figcaption className="mt-2 text-[0.9375rem] tabular-nums">
-        <span className="text-ink-2">{formatDayLabelDe(new Date(shown.dateUtc))} </span>
-        <strong className="font-bold">
-          {formatE1rmDe(shown.value)} {unit}
-        </strong>
+      <figcaption className="mt-2 flex flex-wrap justify-between gap-x-4 text-[0.9375rem] tabular-nums">
+        <span>
+          <span className="text-ink-2">{shortDate(shown.dateUtc)} </span>
+          <strong className="font-bold">{shown.done}</strong>
+        </span>
+        {estimated && (
+          <span className="text-ink-2">
+            geschätzt {formatE1rmDe(shown.value)}&nbsp;{unit}
+          </span>
+        )}
       </figcaption>
     </figure>
   );

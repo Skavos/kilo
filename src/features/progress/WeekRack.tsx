@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { BarPlate, BarSteel } from '../../design/BarPlate';
 import { plateHeight } from '../../design/bar';
+import { pastDayDe } from '../../engine/dateLabel';
 import { formatDayLabelDe } from '../../engine/externalLoad';
 import { buildWeekHistory, type WeekHistoryRow } from '../../engine/weekHistory';
 import type { SetLog, WorkoutSession } from '../../types/domain';
@@ -20,7 +21,7 @@ interface WeekRackProps {
 function weekLabel(row: WeekHistoryRow, index: number): string {
   if (row.isCurrent) return 'Diese Woche';
   if (index === 1) return 'Letzte Woche';
-  return new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long' }).format(row.monday);
+  return pastDayDe(row.monday);
 }
 
 /** All past weeks as loaded bars in a rack: patterns are visible without a single percentage. */

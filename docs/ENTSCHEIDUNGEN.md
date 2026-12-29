@@ -24,6 +24,15 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Der Ton wird beim Eintragen im Voraus geplant (`audio.ts`) | So hängt er nicht an einer Uhr, die Android im Hintergrund bremst. Hält Android die ganze App an, bleibt er aus, dann kommt höchstens die Mitteilung. Ein stiller Dauerton würde helfen, kann aber Musik anhalten. Ganz verlässlich wird es erst in der [APK](UMSETZUNG.md#p3-android-und-veröffentlichung). |
 | Mehr als geplant: einzeln in den Plan, nichts vorausgewählt | Der Plan ist die Absicht, der Verlauf das Geleistete. Eine Änderung kann einmalig sein. Nur mehr wird angeboten, nie weniger. |
 
+## Zweite Prüfung (29.12.2026)
+
+| Entscheidung | Grund |
+| :--- | :--- |
+| „Seit 4 Trainings gleich“ ohne Rat | „Zwei Sätze mehr oder eine andere Übung“ stand auch nach 8, 10, 12 und 8 Wiederholungen da. Aus vier Trainings lässt sich nicht ablesen, was hilft. Lieber keine Aussage als eine unbegründete. |
+| Geschaffter Satz und Schätzung stehen getrennt | Die Kraftlinien nannten 120 × 9 mit 1 in Reserve „120 × 8“. Umgerechnet wird nur der Ort des Punktes. |
+| „Richtwert“ statt „Ziel“ bei 10 bis 16 Sätzen | Ein guter Plan mit zwei Tagen liegt oft darunter und baut trotzdem Kraft auf ([Iversen u. a. 2021](https://pubmed.ncbi.nlm.nih.gov/34125411/)). „Ziel“ klang nach Versäumnis und heißt im Training schon etwas anderes. |
+| Die Skala im Zeitverlauf umfasst mindestens 5 % | Gleiche Werte ergaben gar keine Linie. Ein Kilo mehr soll nicht wie ein Sprung aussehen. |
+
 ## Was gilt
 
 | Entscheidung | Grund |

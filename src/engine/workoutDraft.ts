@@ -183,6 +183,7 @@ export function refreshOpenSets(
     sets: reindexSets(sets),
     progressionExplanation: fresh.progressionExplanation,
     hasReason: fresh.hasReason,
+    startIsGuess: fresh.startIsGuess,
   };
 }
 
@@ -211,6 +212,7 @@ export function restoreOpenSets(
     sets: reindexSets([...sets.filter((s) => s.setType === 'warmup'), ...sets.filter((s) => s.setType === 'work')]),
     progressionExplanation: before.progressionExplanation,
     hasReason: before.hasReason,
+    startIsGuess: before.startIsGuess,
   };
 }
 

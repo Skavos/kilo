@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SEED_EXERCISES } from '../../db/seed';
 import type { ActiveWorkoutState, Exercise, PlanDay } from '../../types/domain';
 import {
+  canStillAdd,
   hasAddition,
   newPlanExercise,
   planAdditions,
@@ -101,5 +102,17 @@ describe('more than planned: what could stay in the plan', () => {
     const changed = withAddition(day.exercises, sets, press).map((pe) => ({ ...pe, repMin: 5 }));
     expect(withoutAddition(changed, sets)).toEqual([{ ...a, repMin: 5 }, { ...b, repMin: 5 }]);
     expect(withoutAddition(once, extra)).toEqual(day.exercises);
+
+    // In another window the same exercise went into the plan by hand: that one is not offered and never taken away
+    const mine = { ...extra, rowId: 'mine' };
+    const byHand = [...day.exercises, { ...b, id: 'by-hand', exerciseId: curl.id, repMin: 15 }];
+    expect(canStillAdd(day.exercises, mine)).toBe(true);
+    expect(canStillAdd(byHand, mine)).toBe(false);
+    expect(withoutAddition(byHand, mine)).toEqual(byHand.map((pe, orderIndex) => ({ ...pe, orderIndex })));
+    const ticked = withAddition(day.exercises, mine, curl);
+    expect(ticked.at(-1)!.id).toBe('mine');
+    expect(canStillAdd(ticked, mine)).toBe(true);
+    expect(withoutAddition([...ticked, byHand.at(-1)!], mine).map((pe) => pe.id)).toEqual([a.id, b.id, 'by-hand']);
+    expect(canStillAdd([], sets)).toBe(false);
   });
 });

@@ -99,7 +99,7 @@ export function PlanWizardModal({
               <Choice
                 label="Trainingstage pro Woche, auch dein Wochenziel"
                 value={daysPerWeek}
-                options={[2, 3, 4, 5, 6].map((d) => ({ value: d, label: d }))}
+                options={[1, 2, 3, 4, 5, 6].map((d) => ({ value: d, label: d }))}
                 onChange={setDaysPerWeek}
               />
             </div>
