@@ -23,6 +23,8 @@ Jeder Eintrag hat `id` (UUID), `updatedAt` (ISO, UTC) und `isDeleted`. Gelöscht
   Training sonst zurückkam. Beim Öffnen entscheiden die Trainingsdaten (`resumeWorkout`): Beendetes und Verworfenes ist vorbei, gespeicherte Sätze sind abgehakt.
   Abgehakte Sätze, die nie ankamen, werden dabei nachgetragen (`missingLogs`).
   Der alte Schlüssel `kilo_active_workout_v1` wird einmal gelesen und entfernt.
+  Daneben liegt die laufende Pause mit ihrem Endzeitpunkt (`rest`), damit sie nach einem Neustart weiterläuft (`resume` in `useRestTimer.ts`).
+- **Gewicht übernehmen** (`carryOver.ts`): `carriedKg` am offenen Satz ist das von einem anderen Satz übernommene Gewicht. Es gilt für heute als geplant, der Vorschlag selbst (`targetWeightKg`) bleibt. Von Hand Geändertes, Erledigtes und anders geplante Sätze werden nie angeboten.
 - **Schreiben im Training** (`writeQueue.ts`): alles nacheinander. Was scheitert, bleibt vorn, meldet sich und wird mit dem nächsten Satz, auf Tipp und vor dem Abschluss noch einmal versucht. Jeder Eintrag hat seine feste `id`, doppelt schreiben ändert nichts.
 - `localStorage`: nur ausgeblendete Hinweise (`kilo.hints`) und, gemeinsam mit den anderen Apps, der Stand der Nextcloud-Sicherung (`nextcloud-sicherung`, schreibt nur Klarheit).
 

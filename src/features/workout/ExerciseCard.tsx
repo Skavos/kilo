@@ -7,6 +7,7 @@ import { findSwapCandidates } from '../../engine/swap';
 import { enteredValues, type EntryField, type EntryIssue } from '../../engine/entry';
 import { noteOf } from '../../engine/lastSession';
 import { nextOpenSet } from '../../engine/workoutDraft';
+import { carryOver, type CarryOver } from '../../engine/carryOver';
 import type {
   ActiveWorkoutExerciseDraft,
   ActiveWorkoutSetDraft,
@@ -43,6 +44,7 @@ interface ExerciseCardProps {
   /** This set was tapped with a surprising number and waits for a yes */
   isAsked: (set: ActiveWorkoutSetDraft) => boolean;
   onToggleSetComplete: (planDayExerciseId: string, setId: string) => void;
+  onCarryOver: (planDayExerciseId: string, offer: CarryOver) => void;
   onAddSet: (planDayExerciseId: string, setType: 'work' | 'warmup') => void;
   onRemoveSet: (planDayExerciseId: string, setId: string) => void;
   onRemoveExercise?: (planDayExerciseId: string) => void;
@@ -80,6 +82,7 @@ export function ExerciseCard({
   issueOf,
   isAsked,
   onToggleSetComplete,
+  onCarryOver,
   onAddSet,
   onRemoveSet,
   onRemoveExercise,
@@ -214,6 +217,8 @@ export function ExerciseCard({
     setNoteDraft(null);
   };
 
+  const offer = isCurrentExercise ? carryOver(draft.sets, exercise, gymProfile) : undefined;
+
   const row = (set: ActiveWorkoutSetDraft) => (
     <SetRow
       key={set.id}
@@ -253,6 +258,17 @@ export function ExerciseCard({
         onUpdateSetField(id, set.id, 'rir', value);
         setOpenSetMenu(null);
       }}
+      offer={
+        offer?.fromId === set.id
+          ? {
+              label: offer.label,
+              onTake: () => {
+                onInteract();
+                onCarryOver(id, offer);
+              },
+            }
+          : undefined
+      }
     />
   );
 

@@ -16,50 +16,19 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 
 **Frischer Blick.** Bei einer langen, aber schlüssigen Bearbeitung reicht ein Zwischenstand. Wenn zwei Korrekturen dasselbe Problem nicht lösen, frühere Annahmen der aktuellen Aufgabe widersprechen oder ein unabhängiger Blick auf eine riskante Änderung hilft, einen neuen Chat anbieten. Übergabe in höchstens fünf Zeilen mit Ziel und Grenzen, Zweig und Commit samt ungesicherten Änderungen, kleinstem Beispiel mit Soll und Ist, ausgeführten Prüfungen und nächstem offenen Punkt. Für eine unabhängige Prüfung zuerst den Fall beurteilen lassen, bevor die bevorzugte Lösung gezeigt wird. Neue Sitzung liest den aktuellen Stand. Keine Gesprächsprotokolle, Zugangsdaten oder privaten Angaben ins Repository. Hintergrund bei [Anthropic](https://code.claude.com/docs/en/best-practices).
 
-## P1-2 Am Gerät
+## P1-4 Zeit und Pausensignal
 
-### Die erste Übung
+**Wenig Zeit.** Unter „Anpassen“ einmalig „Heute 30 Minuten“ als Entwurf prüfen. Vor dem Start knapp zeigen, was bleibt und was entfällt. Erst Ergänzungen, dann einzelne Sätze kürzen. Mehrere große Bewegungen, nötiges Aufwärmen und vernünftige Pausen erhalten. Bei einem laufenden Training nur den Rest anpassen. Gekürzte Sätze weder als Misserfolg noch als nachzuholende Schuld werten. Nächstes Training wieder normal.
 
-- **Vor dem Satz** Bei einer unbekannten Maschine beispielsweise „Wähle ein leichtes Gewicht. Du kannst es gleich ändern.“ Bekannte Last direkt eingeben. Wenn ein maschinenbezogener Vorschlag plausibel ist, ihn als „Startwert zum Ausprobieren“ kennzeichnen. Eine schlechte Schätzung lieber weglassen. Gewichtsschritt am Gerät vorschlagen und bei Bedarf ändern lassen. Auch unregelmäßige Stufen, Last je Hantel und Sitzhöhe berücksichtigen.
-- **Beim Eintragen** Ein Probesatz bleibt ein Probesatz. Ein wirklich als Arbeit ausgeführter Satz kann direkt als erster Arbeitssatz erfasst werden. Keine doppelte Eingabe und kein Pflichtfeld zur Reserve. Zusatzhilfe nur auf Wunsch, etwa „Viel zu leicht?“ mit einer passenden nächsten Gerätestufe zur Auswahl. Die Entscheidung bleibt beim Trainierenden.
-- **Nach dem Speichern** Einmal kurz erklären, wie das nächste Training entsteht. Beispiel „25 kg und 10 Wiederholungen gespeichert. Damit planen wir das nächste Mal.“ Nur bei erfolgreich gespeicherter, vergleichbarer Arbeit. Korrektur oder Rücknahme aktualisiert die Grundlage. Im weiteren Training reicht der Haken.
-- **Bei der Rückkehr** Erst die echte Leistung, dann die Änderung. Beispiel „Zuletzt 25 kg mit 10. Heute versuchst du 11.“ Nur wenn die gewählte Regel das ergibt. Sitz und Gerätestufen wiederverwenden. Sind keine früheren Arbeitssätze da, erneut bei der Lastfindung einsteigen. Im Verlauf nur vergleichbare Leistungen hervorheben und eine Hochrechnung der Maximalkraft als Schätzung benennen. Keine vermeintlich persönliche Steigerung allein nach Zeitablauf.
+**Gegenprobe** `fitToTime` kann bei 30 Minuten noch ungefähr 35 Minuten liefern. Besonders den ersten Oberkörpertag bei drei bis fünf Tagen prüfen. Reale Dauer mit Aufwärmen, Gerätewechseln und Pausen vergleichen. Keine vollständige Satzpause nach Trainingsende addieren. Falls es länger dauert, „Etwa 35 Minuten“ oder eine echte kürzere Alternative zeigen. Schätzung und Obergrenze nicht verwechseln.
 
-### Aufwärmen und Arbeit
+**Zeitmessung.** Start und Ende automatisch erfassen. Nach Schließen und Öffnen dieselbe Startzeit verwenden. Ein vergessenes Ende darf keinen Rekord über viele Stunden erzeugen. Bei Bedarf Endzeit korrigierbar machen. Pausenende als Zeitpunkt speichern, nach Rückkehr neu berechnen. Bei neuen Plänen z. B. 2 bis 3 Minuten bei fordernden großen Übungen und 1 bis 2 bei kleineren als veränderbare Ausgangswerte erproben. Weder automatisch zum nächsten Satz drängen noch die Uhr bei einer Korrektur neu starten.
 
-Die vorhandene Regel als Ausgangspunkt nutzen. Bei der ersten großen Bewegung mit bestätigten 60 kg wären das 30 kg für 8 und 45 kg für 4 Wiederholungen, sofern vorhanden. Bei ähnlicher Folgeübung kann ein kurzer Satz reichen. Nach Brustpresse ist die erste schwere Beinübung ein anderer Fall. Prüfen, ob ein Wechsel der Bewegungsart die Aufwärmempfehlung besser bestimmt als die Position im Plan. Bei kleinen Übungen nicht automatisch zusätzliche Arbeit erzeugen.
+**Ton.** Das vorhandene Signal „tief, tief, hoch“ zuerst hören. Eingeschaltet einmal am Pausenende, nach Abbruch, Rücknahme oder deaktiviertem Ton kein verspätetes Läuten. Ton, sichtbarer Timer und optionale Vibration ergänzen sich. Mit Musik, Bluetooth, leisem Handy, gesperrtem Bildschirm und nach Aufgabenwechsel auf Android prüfen. Die Lautstärkekurve allein belegt keine Hörbarkeit. Eine PWA kann bei ausgesetztem Hintergrundprozess ein Signal verpassen. Einschränkungen offen dokumentieren. Keine ungefragte Musikpause.
 
-- Beim Tauschen, Verschieben oder Ändern der Last nur zukünftige automatische Vorschläge neu prüfen. Tatsächlich absolvierte Sätze erhalten. Auf echte Stufen runden, gleiche Stufen zusammenfassen und keine Aufwärmlast in Höhe der Arbeit oder darüber erzeugen. Falls die kleinste Stufe schon Arbeitsgewicht ist, keinen fiktiven leichteren Satz zeigen.
-- Eigene Aufwärmsätze erhalten und Hinzufügen oder Auslassen einfach lassen. Bei ungeklärtem Gewicht zuerst die Last finden. Aufwärmsätze verändern weder die Steigerung noch Bestwerte oder die Anzahl der Arbeitssätze.
-- Beispiel für die letzte Kontrolle vor dem Abhaken bei einer Steigerung von 60 auf 65 kg und gleicher Wiederholungszahl in allen Sätzen. „65 kg. Letztes Mal hast du alle drei Sätze mit 12 geschafft.“ Nur verwenden, wenn das tatsächlich der Auslöser war. Bei unveränderten Werten reicht „Wie letztes Mal.“ Sind nur die Wiederholungen übernommen, das präzise so sagen. Bei einem neuen Gerät gibt es keinen scheinbaren Vergleich.
+## Leitplanken für Änderungen am Training
 
-### Eine Korrektur nur einmal eingeben
-
-Beim ersten Ermitteln einer Last wurde Satz 1 von 60 auf 65 kg korrigiert. Falls Satz 2 und 3 ebenfalls für 60 kg geplant und noch unangetastet sind, während der Pause einmal unaufdringlich „65 kg auch für Satz 2 und 3?“ anbieten. Keine Pflichtantwort, kein Fenster über der Uhr. Ohne Zustimmung bleibt der Rest unverändert. „Rückgängig“ stellt die offenen Werte wieder her, Satz 1 bleibt dokumentiert.
-
-**Grenzfall** Satz 2 wurde bereits von Hand auf 62,5 geändert und Satz 3 soll absichtlich leichter sein. Dann entfällt das Angebot. Nie auf Aufwärmsätze, erledigte oder gerade bearbeitete Sätze, andere Geräte oder den dauerhaften Plan anwenden. Die tatsächlich betroffenen Satznummern nennen. Keine weiteren Angebote bei jeder kleinen Korrektur. Wenn das Angebot zu viel Platz braucht, eine ruhigere Alternative erproben.
-
-### Empfehlung berechnen
-
-Bestehende Verfahren gemäß [TECHNIK.md](TECHNIK.md) beibehalten, bis Vergleichsfälle einen Wechsel begründen. Im einfachen Plan zunächst Wiederholungen innerhalb des Bereichs steigern, danach eine reale Stufe. Bei satzweiser Steigerung jeden Satz gegen seinen eigenen Vorgänger prüfen. Kein Zwang, dass alle Sätze gleichzeitig steigen. Keine KI für Zahlen oder Gründe.
-
-```text
-bestimme Übung, Lastart, Gerät und Verfahren
-hole letzte vergleichbare Arbeit und getrennt davon den letzten echten Versuch
-falls unbekannt oder unplausibel → leicht erproben oder Wert klären
-falls zuletzt ausdrücklich gescheitert → machbare frühere Stufe oder neu erproben
-sonst → vorhandene Steigerungsregel mit Ist-Werten und optionaler Reserve auswerten
-prüfe Unterbrechung und Entlastung anhand der letzten normalen Arbeit
-begrenze auf echte Stufen und respektiere Schutz vor großen Sprüngen
-falls kein sinnvoller Wert bleibt → neu erproben
-gib Ziel und den ausschlaggebenden Grund zusammen zurück
-```
-
-Beispiel für klassische Doppelprogression mit Ziel 8 bis 12, Zielreserve erreicht und Schritt 2,5 kg. Bei 60 kg und 12, 12, 11 bleibt das Gewicht, Ziel im letzten Satz ist 12. Erst bei 12, 12, 12 kommen 62,5 kg in Frage. Bei fehlender Stufe, ungeklärtem Gerät oder langer Pause ist der Ausgang anders. Eine spätere Korrektur muss auch die Vorschau berichtigen.
-
-**Tagesform** Bei wenig Schlaf leichter starten oder kürzen lassen. Ein einzelner schwächerer Tag ändert keinen Wochenplan. Nach einer Woche Pause keinen automatischen Abschlag einführen. Die bestehenden Schwellen ab 14, 28 und 84 Tagen ohne Training zunächst als vorsichtige Produkthypothesen prüfen. Keine doppelte Reduktion bei neuem Gerät und Pause. Eine leichtere Woche bleibt freiwillig. Bei Schmerzen keine Ferndiagnose und keine Aufforderung, eine schmerzhafte Bewegung zu erzwingen.
-
-## P1-3 Bedienung unter Belastung
+### Blicktest
 
 Eine gute Variante besteht den Blicktest zwischen zwei Sätzen. Was mache ich gerade, mit welcher Last, was tippe ich jetzt? Zum Vergleich ein Bildschirmfoto der bisherigen und einer vereinfachten Ansicht verwenden. Mehrere neue Funktionen dürfen den Platzbedarf im Normalfall nicht vergrößern.
 
@@ -80,31 +49,25 @@ Eine gute Variante besteht den Blicktest zwischen zwei Sätzen. Was mache ich ge
 - **Hick und vertraute Muster.** Der normale Fall braucht einen Tipp. Erst beim Bearbeiten öffnen sich weitere Möglichkeiten. Keine parallelen Wege für dieselbe Aktion. Zugeklappte Details dürfen geplante oder eingetragene Werte nicht verschleiern.
 - **Rückmeldung.** Druck sofort sichtbar, Haken nach erfolgreichem Speichern. Kurze Bewegung verdeutlicht, wohin eine Übung wandert. Einstellung für reduzierte Bewegung beachten. Keine Animation blockiert die Eingabe. Scheibe und einzelner abschaltbarer Abschlussklang bleiben der besondere Moment.
 
-### Nach einer Unterbrechung
+### Empfehlung berechnen
 
-**Blicktest.** Handy nach einem Gespräch wieder entsperren. Die Person soll ohne Scrollen zeigen können, welche Übung läuft, ob der letzte Satz gezählt hat und was als Nächstes dran ist. Den aktuellen Satz an der vertrauten Stelle halten. Beispiel während der Pause „Satz 1 gespeichert“ am Haken der ersten Zeile und „Danach Satz 2 von 3“ mit Gewicht und Wiederholungen am nächsten Satz. Wo Haken und Zeilennummern reichen, Text sparen. Aktuelle Last nicht allein durch Farbe kennzeichnen.
+Bestehende Verfahren gemäß [TECHNIK.md](TECHNIK.md) beibehalten, bis Vergleichsfälle einen Wechsel begründen. Im einfachen Plan zunächst Wiederholungen innerhalb des Bereichs steigern, danach eine reale Stufe. Bei satzweiser Steigerung jeden Satz gegen seinen eigenen Vorgänger prüfen. Kein Zwang, dass alle Sätze gleichzeitig steigen. Keine KI für Zahlen oder Gründe.
 
-**Fehlbedienung vermeiden.** Nach Satz 1 darf ein zweiter schneller Tipp an derselben Stelle weder Satz 2 abschließen noch die Pause abbrechen. Beim Drücken sofort reagieren, endgültige Aktion beim Loslassen im Ziel. Herausziehen bricht ab. Ein Schließen der Tastatur darf keinen dahinterliegenden Knopf betätigen. Zum Ziehen der Reihenfolge immer eine antippbare Alternative behalten. Korrektur eines erledigten Satzes auch nach Verschwinden von „Rückgängig“ erreichbar halten.
+```text
+bestimme Übung, Lastart, Gerät und Verfahren
+hole letzte vergleichbare Arbeit und getrennt davon den letzten echten Versuch
+falls unbekannt oder unplausibel → leicht erproben oder Wert klären
+falls zuletzt ausdrücklich gescheitert → machbare frühere Stufe oder neu erproben
+sonst → vorhandene Steigerungsregel mit Ist-Werten und optionaler Reserve auswerten
+prüfe Unterbrechung und Entlastung anhand der letzten normalen Arbeit
+begrenze auf echte Stufen und respektiere Schutz vor großen Sprüngen
+falls kein sinnvoller Wert bleibt → neu erproben
+gib Ziel und den ausschlaggebenden Grund zusammen zurück
+```
 
-**Wiederaufnahme prüfen.** Bei 120 Sekunden Pause nach 40 Sekunden im Hintergrund sind noch ungefähr 80 Sekunden übrig. Bildschirm aus, App-Wechsel und echtes Neuladen getrennt prüfen. `useRestTimer.ts` hält den Endzeitpunkt im laufenden Prozess. Ein neu gestarteter Prozess braucht eine eigene Wiederaufnahme. Abgelaufene Pause nach langer Abwesenheit nicht nachträglich läuten lassen. Bei einer offenen Eingabe wie „62,“ den Entwurf erhalten, nie automatisch als vollständigen Satz abschließen.
+Beispiel für klassische Doppelprogression mit Ziel 8 bis 12, Zielreserve erreicht und Schritt 2,5 kg. Bei 60 kg und 12, 12, 11 bleibt das Gewicht, Ziel im letzten Satz ist 12. Erst bei 12, 12, 12 kommen 62,5 kg in Frage. Bei fehlender Stufe, ungeklärtem Gerät oder langer Pause ist der Ausgang anders. Eine spätere Korrektur muss auch die Vorschau berichtigen.
 
-### Besetztes Gerät
-
-„Jetzt machen“ holt eine Übung vor. „Später machen“ stellt sie zurück. „Tauschen“ nimmt für heute eine andere Übung. Dauerhafte Planänderungen separat und ausdrücklich. Teste, ob die Reihenfolge mit noch weniger sichtbaren Aktionen verständlich bleibt. Bei teilweise absolvierter Übung bleiben Sätze erreichbar und ihrem Original zugeordnet.
-
-Für einen Ersatz zuerst Eignung, verfügbare Ausrüstung, Ausschlüsse und Bewegungsmuster prüfen, dann Hauptmuskel, Bewegungsrichtung, Stabilität, Vertrautheit und Einrichtungsaufwand. Beispiel Brustpresse besetzt, passende bekannte horizontale Druckübung bevorzugen. Nicht allein nach „Brust“ sortieren. Eigene Historie der Alternative laden, keine Kilogramm zwischen Maschinen oder Hanteln umrechnen. Ohne guten Treffer lieber eine spätere Übung vorziehen.
-
-**Abnahme** Während einer Pause eine Übung von weiter unten vorziehen, tauschen und wieder zurücknehmen. Reihenfolge, ursprüngliche Eingaben, Fokus, laufende Pause und fertig markierte Sätze kontrollieren. Danach schließen und fortsetzen. Nach mehreren gleichen Tauschaktionen allenfalls bei der Planpflege anbieten, die Alternative dauerhaft zu verwenden.
-
-## P1-4 Zeit und Pausensignal
-
-**Wenig Zeit.** Unter „Anpassen“ einmalig „Heute 30 Minuten“ als Entwurf prüfen. Vor dem Start knapp zeigen, was bleibt und was entfällt. Erst Ergänzungen, dann einzelne Sätze kürzen. Mehrere große Bewegungen, nötiges Aufwärmen und vernünftige Pausen erhalten. Bei einem laufenden Training nur den Rest anpassen. Gekürzte Sätze weder als Misserfolg noch als nachzuholende Schuld werten. Nächstes Training wieder normal.
-
-**Gegenprobe** `fitToTime` kann bei 30 Minuten noch ungefähr 35 Minuten liefern. Besonders den ersten Oberkörpertag bei drei bis fünf Tagen prüfen. Reale Dauer mit Aufwärmen, Gerätewechseln und Pausen vergleichen. Keine vollständige Satzpause nach Trainingsende addieren. Falls es länger dauert, „Etwa 35 Minuten“ oder eine echte kürzere Alternative zeigen. Schätzung und Obergrenze nicht verwechseln.
-
-**Zeitmessung.** Start und Ende automatisch erfassen. Nach Schließen und Öffnen dieselbe Startzeit verwenden. Ein vergessenes Ende darf keinen Rekord über viele Stunden erzeugen. Bei Bedarf Endzeit korrigierbar machen. Pausenende als Zeitpunkt speichern, nach Rückkehr neu berechnen. Bei neuen Plänen z. B. 2 bis 3 Minuten bei fordernden großen Übungen und 1 bis 2 bei kleineren als veränderbare Ausgangswerte erproben. Weder automatisch zum nächsten Satz drängen noch die Uhr bei einer Korrektur neu starten.
-
-**Ton.** Das vorhandene Signal „tief, tief, hoch“ zuerst hören. Eingeschaltet einmal am Pausenende, nach Abbruch, Rücknahme oder deaktiviertem Ton kein verspätetes Läuten. Ton, sichtbarer Timer und optionale Vibration ergänzen sich. Mit Musik, Bluetooth, leisem Handy, gesperrtem Bildschirm und nach Aufgabenwechsel auf Android prüfen. Die Lautstärkekurve allein belegt keine Hörbarkeit. Eine PWA kann bei ausgesetztem Hintergrundprozess ein Signal verpassen. Einschränkungen offen dokumentieren. Keine ungefragte Musikpause.
+**Tagesform** Bei wenig Schlaf leichter starten oder kürzen lassen. Ein einzelner schwächerer Tag ändert keinen Wochenplan. Nach einer Woche Pause keinen automatischen Abschlag einführen. Die bestehenden Schwellen ab 14, 28 und 84 Tagen ohne Training zunächst als vorsichtige Produkthypothesen prüfen. Keine doppelte Reduktion bei neuem Gerät und Pause. Eine leichtere Woche bleibt freiwillig. Bei Schmerzen keine Ferndiagnose und keine Aufforderung, eine schmerzhafte Bewegung zu erzwingen.
 
 ## P2 Ritual und Alltag
 

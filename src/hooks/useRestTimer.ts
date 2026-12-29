@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { RunningRest } from '../types/domain';
 import {
   hasSounded,
   playRestEndPing,
@@ -24,6 +25,7 @@ export interface UseRestTimerOptions {
 }
 
 export function useRestTimer(options: UseRestTimerOptions) {
+  const [running, setRunning] = useState<RunningRest | null>(null);
   const [state, setState] = useState<RestTimerState>({
     isRunning: false,
     totalSec: 0,
@@ -91,6 +93,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
         endTimeRef.current = null;
         if (!firedCompletionRef.current) {
           firedCompletionRef.current = true;
+          setRunning(null);
           setState({
             isRunning: false,
             totalSec: totalSecRef.current,
@@ -148,6 +151,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
     totalSecRef.current = seconds;
     labelRef.current = label;
     endTimeRef.current = Date.now() + seconds * 1000;
+    setRunning({ endsAt: endTimeRef.current, totalSec: seconds, label });
     setState({
       isRunning: true,
       totalSec: seconds,
@@ -155,6 +159,19 @@ export function useRestTimer(options: UseRestTimerOptions) {
       label,
       justFinished: false,
     });
+  }, [planSignal]);
+
+  /** Goes on where it was. One that ended while Kilo was closed is over and stays silent. */
+  const resume = useCallback((rest: RunningRest) => {
+    const rem = Math.ceil((rest.endsAt - Date.now()) / 1000);
+    if (rem <= 0 || rem > rest.totalSec) return;
+    planSignal((rest.endsAt - Date.now()) / 1000);
+    firedCompletionRef.current = false;
+    totalSecRef.current = rest.totalSec;
+    labelRef.current = rest.label;
+    endTimeRef.current = rest.endsAt;
+    setRunning(rest);
+    setState({ isRunning: true, totalSec: rest.totalSec, remainingSec: rem, label: rest.label, justFinished: false });
   }, [planSignal]);
 
   const adjust = useCallback((deltaSec: number) => {
@@ -170,6 +187,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
     if (rem <= 0) {
       endTimeRef.current = null;
       firedCompletionRef.current = true;
+      setRunning(null);
       clearSignal();
       setState((prev) => ({
         ...prev,
@@ -184,6 +202,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
     if (rem > totalSecRef.current) {
       totalSecRef.current = rem;
     }
+    setRunning({ endsAt: newEnd, totalSec: totalSecRef.current, label: labelRef.current });
     setState((prev) => ({
       ...prev,
       isRunning: true,
@@ -195,6 +214,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
 
   const skip = useCallback(() => {
     clearSignal();
+    setRunning(null);
     endTimeRef.current = null;
     firedCompletionRef.current = true;
     setState({
@@ -208,7 +228,9 @@ export function useRestTimer(options: UseRestTimerOptions) {
 
   return {
     timer: state,
+    running,
     start,
+    resume,
     adjust,
     skip,
   };

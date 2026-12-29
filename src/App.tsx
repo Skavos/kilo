@@ -30,6 +30,7 @@ import {
   snapToDeviceWeight,
 } from './engine/progression';
 import type { DeloadWeek } from './engine/deload';
+import { undoCarryOver, type CarryOver } from './engine/carryOver';
 import { dateFromKey, formatDayLabelDe, toLocalDateKey } from './engine/externalLoad';
 import { loadActiveWorkout, saveActiveWorkout } from './db/activeWorkoutRepo';
 import { setExternalForDate } from './db/externalLoadRepo';
@@ -153,25 +154,40 @@ export default function App() {
     // All data lives on this device only: ask the browser not to clear it when space runs low
     void navigator.storage?.persist?.().catch(() => false);
     void seedDatabaseIfEmpty().then(() => setSeeded(true));
-    void loadActiveWorkout()
-      .then((workout) => workout && setActiveWorkout(workout))
-      .catch(() => undefined)
-      .finally(() => setWorkoutLoaded(true));
   }, []);
 
   const appData = useAppData();
   const clock = useClock();
 
-  const { timer, start: startTimer, adjust: adjustTimer, skip: skipTimer } = useRestTimer({
+  const {
+    timer,
+    running: runningRest,
+    start: startTimer,
+    resume: resumeTimer,
+    adjust: adjustTimer,
+    skip: skipTimer,
+  } = useRestTimer({
     soundEnabled: appData.settings?.soundEnabled ?? true,
     hapticsEnabled: appData.settings?.hapticsEnabled ?? true,
     notificationsEnabled: appData.settings?.notificationsEnabled ?? false,
   });
 
-  // Every change of the running workout is saved at once, so closing the app never loses progress
   useEffect(() => {
-    if (workoutLoaded) void saveActiveWorkout(activeWorkout).catch(() => undefined);
-  }, [activeWorkout, workoutLoaded]);
+    void loadActiveWorkout()
+      .then((saved) => {
+        if (!saved) return;
+        setActiveWorkout(saved.workout);
+        if (saved.rest) resumeTimer(saved.rest);
+      })
+      .catch(() => undefined)
+      .finally(() => setWorkoutLoaded(true));
+  }, [resumeTimer]);
+
+  // Every change of the running workout is saved at once, so closing the app never loses progress.
+  // The rest as well: Android closes apps in the background while somebody looks at something else
+  useEffect(() => {
+    if (workoutLoaded) void saveActiveWorkout(activeWorkout, runningRest).catch(() => undefined);
+  }, [activeWorkout, workoutLoaded, runningRest]);
 
   useEffect(() => setBusy(!workoutLoaded || Boolean(activeWorkout || summary)), [workoutLoaded, activeWorkout, summary]);
 
@@ -567,6 +583,27 @@ export default function App() {
       showUndo,
       startTimer,
     ]
+  );
+
+  /** Another weight for the open sets as well. Nothing of it is stored before they are ticked. */
+  const handleCarryOver = useCallback(
+    (planDayExerciseId: string, offer: CarryOver) => {
+      const before = activeWorkout?.exercises.find((e) => e.planDayExerciseId === planDayExerciseId)?.sets;
+      if (!before) return;
+      const change = (to: (sets: ActiveWorkoutSetDraft[]) => ActiveWorkoutSetDraft[]) =>
+        setActiveWorkout(
+          (cur) =>
+            cur && {
+              ...cur,
+              exercises: cur.exercises.map((ed) =>
+                ed.planDayExerciseId === planDayExerciseId ? { ...ed, sets: to(ed.sets) } : ed
+              ),
+            }
+        );
+      change(() => offer.sets);
+      showUndo('Gewicht übernommen', () => change((now) => undoCarryOver(now, before, offer.sets)));
+    },
+    [activeWorkout, showUndo]
   );
 
   const handleAddSet = useCallback(
@@ -1284,6 +1321,7 @@ export default function App() {
           onSkipTimer={skipTimer}
           onUpdateSetField={handleUpdateSetField}
           onToggleSetComplete={handleToggleSetComplete}
+          onCarryOver={handleCarryOver}
           onAddSet={handleAddSet}
           onRemoveSet={handleRemoveSet}
           onAddAdHocExercise={handleAddAdHocExercise}

@@ -22,6 +22,14 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: typeof CalendarDays }[] = [
   { id: 'progress', label: 'Fortschritt', icon: TrendingUp },
 ];
 
+/** Stands before the page itself, so a page that wants to begin further down has the last word */
+function FromTheTop({ viewKey }: { viewKey: string }) {
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [viewKey]);
+  return null;
+}
+
 export function Layout({
   viewKey,
   activeTab,
@@ -31,10 +39,6 @@ export function Layout({
   areaStyle,
   children,
 }: LayoutProps) {
-  useLayoutEffect(() => {
-    window.scrollTo(0, 0);
-  }, [viewKey]);
-
   return (
     <div className="min-h-dvh w-full flex justify-center" style={areaStyle}>
       <div className="relative w-full max-w-[480px] min-h-dvh flex flex-col bg-ground overflow-x-clip sm:border-x sm:border-line">
@@ -49,6 +53,7 @@ export function Layout({
           className="flex-1 flex flex-col"
           style={{ paddingBottom: hideBottomNav ? 'calc(var(--bottom-bar-h, 0px) + var(--banner-h, 0px) + 1.5rem)' : '6rem' }}
         >
+          <FromTheTop viewKey={viewKey} />
           {children}
         </main>
 

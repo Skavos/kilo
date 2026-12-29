@@ -28,6 +28,8 @@ interface SetRowProps {
   onRemove: () => void;
   onStep: (field: 'weightKg' | 'reps', direction: 1 | -1) => void;
   onSetReserve: (value: number | undefined) => void;
+  /** Another weight than suggested was entered here: take it over for the open sets with one tap */
+  offer?: { label: string; onTake: () => void };
 }
 
 /** Centers the focused input once the soft keyboard is open (no auto-select, no copy overlay). */
@@ -55,6 +57,7 @@ export function SetRow({
   onRemove,
   onStep,
   onSetReserve,
+  offer,
 }: SetRowProps) {
   const isWarmup = set.setType === 'warmup';
   const setLabel = isWarmup ? `Aufwärmsatz ${set.setIndex}` : `Satz ${set.setIndex}`;
@@ -101,6 +104,14 @@ export function SetRow({
   const hintId = useId();
   const invalid = (field: EntryField) =>
     hint?.field === field ? { 'aria-invalid': true, 'aria-describedby': hintId } : {};
+
+  // Not at every digit: „6“ on the way to „60“ is nothing to take over
+  const [isSettled, setIsSettled] = useState(false);
+  useEffect(() => {
+    if (!offer) return setIsSettled(false);
+    const pause = window.setTimeout(() => setIsSettled(true), TYPING_PAUSE_MS);
+    return () => window.clearTimeout(pause);
+  }, [offer?.label]);
 
   const input = `w-full min-h-[48px] px-1 rounded-[3px] text-center text-[1.1875rem] tabular-nums border-2 placeholder:text-ink-3 focus:border-ink focus:outline-none aria-invalid:border-ink ${
     set.completed
@@ -255,6 +266,18 @@ export function SetRow({
             <span aria-hidden="true" />
           )}
           <Stepper unit="Wdh." setLabel={setLabel} onStep={(d) => onStep('reps', d)} />
+        </div>
+      )}
+
+      {offer && (isSettled || set.completed) && (
+        <div className="px-4">
+          <button
+            type="button"
+            onClick={offer.onTake}
+            className="btn-text min-h-[48px] py-2 text-left text-[0.9375rem] leading-snug tabular-nums"
+          >
+            {offer.label}
+          </button>
         </div>
       )}
 

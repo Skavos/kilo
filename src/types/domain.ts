@@ -227,6 +227,8 @@ export interface ActiveWorkoutSetDraft {
   /** Weight of the same set last time, to show how much more it is today */
   previousWeightKg?: number;
   previousReps?: number;
+  /** Weight taken over from another set with one tap: from then on it counts as the plan for today */
+  carriedKg?: number;
   /** A surprising number somebody confirmed: not asked about again */
   checkedKg?: number;
   checkedReps?: number;
@@ -254,6 +256,14 @@ export interface ActiveWorkoutExerciseDraft {
   hasReason?: boolean;
   gripWarning?: boolean;
   isAdHoc?: boolean;
+}
+
+/** A rest that is running: what is needed to go on with it after the app was closed */
+export interface RunningRest {
+  /** Clock time in ms */
+  endsAt: number;
+  totalSec: number;
+  label?: string;
 }
 
 export interface ActiveWorkoutState {

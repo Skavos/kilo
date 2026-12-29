@@ -19,8 +19,8 @@ Bei einem Umsetzungsauftrag mit dem ersten offenen Punkt beginnen. Zuerst den Fa
 ### P1 vor der ersten Testrunde mit anderen
 
 - [x] P1-1 Einstieg – erste Seite nur auf einem neuen Handy: Tage antippen, dann „Plan vorschlagen“ oder „Eigenen Plan eintragen“. Trainingstage lassen sich hinzufügen, umbenennen und löschen. Ein neuer Plan hat keine versäumten Tage. Tests: `tests/ui/start.test.ts`, `weekRound.test.ts`, `planRules.test.ts`. Offen: Der Nutzer hat das Aussehen noch nicht bestätigt, und noch kein Neuling hat es ausprobiert.
-- [ ] [P1-2 Am Gerät](UMSETZUNG.md#p1-2-am-gerät) – die erste Übung, Aufwärmen, Stufen, einmaliges Übernehmen einer Korrektur, Steigerung und Rückkehr nach Pausen.
-- [ ] [P1-3 Bedienung unter Belastung](UMSETZUNG.md#p1-3-bedienung-unter-belastung) – [Wiedereinstieg nach Unterbrechungen](UMSETZUNG.md#nach-einer-unterbrechung), Übungswechsel und Rückgängig aus einer Hand.
+- [x] P1-2 Am Gerät – ein geändertes Gewicht wird nur einmal eingegeben und auf Tipp für die offenen Sätze und das Aufwärmen übernommen. „kg je Hantel“ steht beim ersten Mal dabei. Tests: `carryOver.test.ts`, `tests/ui/workout.test.ts`. Aufwärmregel geprüft und behalten (Entscheidungen).
+- [x] P1-3 Bedienung unter Belastung – nach dem Wiederöffnen läuft die Pause weiter, und der nächste Satz steht im Bild. Doppeltipp, Tausch, „Jetzt machen“ und „Rückgängig“ waren schon sicher. Tests: `tests/ui/workout.test.ts`, `anything.test.ts`. Offen am echten Handy: Griffweite mit einer Hand, helles Licht, Tippen bei zugehender Tastatur.
 - [ ] [P1-4 Zeit und Pausensignal](UMSETZUNG.md#p1-4-zeit-und-pausensignal) – nur heute kürzen, realistische Minuten, automatische Zeitmessung und Hörtest.
 
 ### P2 und P3 nach Bedarf

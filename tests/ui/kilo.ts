@@ -96,11 +96,12 @@ export class Kilo {
   }
 
   /** Two days, Monday and Wednesday */
-  async open({ history = true } = {}) {
+  async open({ history = true, minutes = '45' } = {}) {
     await this.firstPage();
     await this.button('Donnerstag').click();
     await this.button('Mittwoch').click();
     await this.button('Plan vorschlagen').click();
+    if (minutes !== '45') await this.page.getByRole('radio', { name: minutes }).or(this.button(minutes)).first().click();
     await this.button('Plan nutzen').click();
     await expect(this.page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible();
     if (history) {

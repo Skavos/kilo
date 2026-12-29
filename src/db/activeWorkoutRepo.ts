@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { missingLogs, resumeWorkout } from '../engine/workoutDraft';
-import type { ActiveWorkoutState } from '../types/domain';
+import type { ActiveWorkoutState, RunningRest } from '../types/domain';
 import { db, nowIso } from './database';
 
 /**
@@ -10,7 +10,8 @@ import { db, nowIso } from './database';
  * is not read again on every key press.
  */
 class ActiveWorkoutDatabase extends Dexie {
-  current!: Table<{ id: 'current'; workout: ActiveWorkoutState }, string>;
+  /** `rest`: the pause that runs right now. Older entries have none. */
+  current!: Table<{ id: 'current'; workout: ActiveWorkoutState; rest?: RunningRest }, string>;
 
   constructor() {
     super('kilo-active-workout');
@@ -38,15 +39,16 @@ function removeLegacy(): void {
   }
 }
 
-export async function saveActiveWorkout(workout: ActiveWorkoutState | null): Promise<void> {
-  if (workout) await drafts.current.put({ id: 'current', workout });
+export async function saveActiveWorkout(workout: ActiveWorkoutState | null, rest?: RunningRest | null): Promise<void> {
+  if (workout) await drafts.current.put({ id: 'current', workout, ...(rest ? { rest } : {}) });
   else await drafts.current.delete('current');
   removeLegacy();
 }
 
 /** The workout to go on with after opening the app; null if there is none or it is over. */
-export async function loadActiveWorkout(): Promise<ActiveWorkoutState | null> {
-  const saved = (await drafts.current.get('current').catch(() => undefined))?.workout ?? readLegacy();
+export async function loadActiveWorkout(): Promise<{ workout: ActiveWorkoutState; rest?: RunningRest } | null> {
+  const entry = await drafts.current.get('current').catch(() => undefined);
+  const saved = entry?.workout ?? readLegacy();
   if (!saved) return null;
   const [session, logs] = await Promise.all([
     db.workoutSessions.get(saved.sessionId),
@@ -54,6 +56,7 @@ export async function loadActiveWorkout(): Promise<ActiveWorkoutState | null> {
   ]);
   const workout = resumeWorkout(saved, session, logs);
   // Not possible now: they stay ticked and are stored with the end of the workout
-  if (workout) await db.setLogs.bulkPut(missingLogs(workout, logs, nowIso())).catch(() => undefined);
-  return workout;
+  if (!workout) return null;
+  await db.setLogs.bulkPut(missingLogs(workout, logs, nowIso())).catch(() => undefined);
+  return { workout, rest: entry?.rest };
 }

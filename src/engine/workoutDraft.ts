@@ -8,7 +8,7 @@ import type {
 import { enteredValues, isAsSuggested } from './entry';
 import { calculateRirAdjustedE1rm } from './plateau';
 
-function reindexSets(sets: ActiveWorkoutSetDraft[]): ActiveWorkoutSetDraft[] {
+export function reindexSets(sets: ActiveWorkoutSetDraft[]): ActiveWorkoutSetDraft[] {
   const warmups = sets
     .filter((s) => s.setType === 'warmup')
     .map((s, idx) => ({ ...s, setIndex: idx + 1 }));

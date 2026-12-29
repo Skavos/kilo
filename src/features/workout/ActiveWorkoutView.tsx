@@ -10,6 +10,7 @@ import { formatDayLabelDe } from '../../engine/externalLoad';
 import { entryIssue, enteredValues, type EntryField } from '../../engine/entry';
 import { formatKgDe, resolveDeviceWeightSpec } from '../../engine/progression';
 import { evaluatePullForwardOptions } from '../../engine/swap';
+import type { CarryOver } from '../../engine/carryOver';
 import { nextOpenSet } from '../../engine/workoutDraft';
 import { ExerciseCard } from './ExerciseCard';
 import { OrderSheet } from './OrderSheet';
@@ -47,6 +48,7 @@ interface ActiveWorkoutViewProps {
   ) => void;
   /** `confirmed`: this surprising number was asked about and is meant */
   onToggleSetComplete: (planDayExerciseId: string, setId: string, confirmed?: EntryField) => void;
+  onCarryOver: (planDayExerciseId: string, offer: CarryOver) => void;
   onAddSet: (planDayExerciseId: string, setType: 'work' | 'warmup') => void;
   onRemoveSet: (planDayExerciseId: string, setId: string) => void;
   onAddAdHocExercise: (exercise: Exercise) => void;
@@ -97,6 +99,7 @@ export function ActiveWorkoutView({
   onSkipTimer,
   onUpdateSetField,
   onToggleSetComplete,
+  onCarryOver,
   onAddSet,
   onRemoveSet,
   onAddAdHocExercise,
@@ -266,10 +269,14 @@ export function ActiveWorkoutView({
   // After a set is done: keep the next one in view. A layout effect, because a finished exercise
   // folds in the same render: measuring earlier would scroll by the height that just disappeared.
   const focusSetId = focusSetDraft?.id ?? null;
-  const prevFocusSetIdRef = useRef<string | null>(focusSetId);
+  // Opened again in the middle: straight to the next set, nobody should have to look for it
+  const cameBackRef = useRef(anyDone);
+  const prevFocusSetIdRef = useRef<string | null>(anyDone ? null : focusSetId);
   useLayoutEffect(() => {
     const from = foldFromRef.current;
     foldFromRef.current = null;
+    const cameBack = cameBackRef.current;
+    cameBackRef.current = false;
     if (prevFocusSetIdRef.current === focusSetId) return;
     prevFocusSetIdRef.current = focusSetId;
     if (!focusSetId || document.activeElement instanceof HTMLInputElement) return; // never yank the page while typing
@@ -286,7 +293,7 @@ export function ActiveWorkoutView({
 
     if (!from) {
       const delta = deltaForSet({ rowTop, rowBottom, topLimit: headerBottom + headHeight, bottomLimit });
-      if (Math.abs(delta) >= 4) window.scrollBy({ top: delta, behavior: 'smooth' });
+      if (Math.abs(delta) >= 4) window.scrollBy({ top: delta, behavior: cameBack ? 'instant' : 'smooth' });
       return;
     }
 
@@ -540,6 +547,7 @@ export function ActiveWorkoutView({
                 onToggleSetComplete={toggleSetComplete}
                 issueOf={(set) => issueOf(draft, set)}
                 isAsked={(set) => asked === askKey(set)}
+                onCarryOver={onCarryOver}
                 onAddSet={onAddSet}
                 onRemoveSet={onRemoveSet}
                 onRemoveExercise={onRemoveWorkoutExercise}

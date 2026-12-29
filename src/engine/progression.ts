@@ -1,4 +1,5 @@
 import { deloadSetCount } from './deload';
+import { equipmentOf } from './equipment';
 import { wasLifted } from './lastSession';
 import { RE_ENTRY_GAP_DAYS, formatGapDe } from './volume';
 import type {
@@ -671,7 +672,7 @@ function regularProgression(params: ProgressionParams): Targets {
         : exercise.isBodyweight && startWeight === 0
           ? 'Zum ersten Mal: Start mit Eigengewicht.'
           : planExercise.startIsGuess
-            ? `Zum ersten Mal: ${formatKgDe(startWeight)} kg sind nur ein Startwert. Stell ein, was passt.`
+            ? `Zum ersten Mal: ${formatKgDe(startWeight)} kg${equipmentOf(exercise) === 'dumbbell' ? ' je Hantel' : ''} sind nur ein Startwert. Stell ein, was passt.`
             : `Zum ersten Mal: ${formatKgDe(startWeight)} kg stehen im Plan. Stell ein, was passt.`,
     };
   }

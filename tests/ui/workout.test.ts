@@ -80,6 +80,36 @@ test('closed in the middle: everything is still there', async ({ kilo }) => {
   expect(await kilo.stored()).toHaveLength(4);
 });
 
+test('the phone was needed for something else: the rest goes on, and the next set is in view', async ({ kilo }) => {
+  await kilo.open({ minutes: '75' });
+  await kilo.start();
+  const all = (await kilo.rows()).length;
+  for (let i = 0; i < all - 4; i++) await kilo.tick();
+  const next = (await kilo.rows()).find((r) => !r.done)!;
+  const timer = kilo.page.getByRole('timer');
+  const left = async () => {
+    const [min, sec] = (await timer.innerText()).split(':').map(Number);
+    return 60 * min + sec;
+  };
+  const before = await left();
+  expect(before).toBeGreaterThan(45);
+
+  // Android closed Kilo in the meantime: 40 seconds later it starts anew
+  await kilo.page.clock.setSystemTime((await kilo.now()) + 40_000);
+  await kilo.page.goto('about:blank'); // a mere reload would remember how far the page was scrolled
+  await kilo.page.goto('./');
+  await expect(timer).toBeVisible();
+  expect(Math.abs((await left()) - (before - 40))).toBeLessThanOrEqual(5);
+  await expect(kilo.exercise(next.exercise).getByRole('button', { name: `${next.label}: Wiederholungen mehr` })).toBeInViewport();
+  await expect(kilo.exercise(next.exercise).getByRole('heading', { name: next.exercise })).toBeInViewport();
+
+  // Long over: it neither rings nor counts any more
+  await kilo.page.clock.setSystemTime((await kilo.now()) + 1_800_000);
+  await kilo.reload();
+  await expect(kilo.button('Pause starten')).toBeVisible();
+  await expect(timer).toBeHidden();
+});
+
 test('swapped, taken back, in another order, taken back', async ({ kilo }) => {
   await kilo.open();
   await kilo.start();
@@ -493,4 +523,35 @@ test('a weight that did not move once does not come back the next time', async (
   const again = (await kilo.rows()).filter((r) => r.exercise === row.exercise && r.label.startsWith('Satz'));
   expect(again.map((r) => r.kg)).toEqual(again.map(() => last));
   await expect(card.getByText(`weil ${String(row.kg).replace('.', ',')} kg zuletzt nicht geklappt haben`)).toBeVisible();
+});
+
+test('another weight has to be entered only once', async ({ kilo }) => {
+  await kilo.open({ history: false });
+  await kilo.start();
+  const first = (await kilo.rows())[0].exercise;
+  const kg = async () => (await kilo.rows()).filter((r) => r.exercise === first).map((r) => r.kg);
+  const planned = await kg();
+  expect(planned).toHaveLength(5); // two warm-ups, three sets
+
+  // Known already: typed at set 1 before anything was lifted
+  const field = kilo.exercise(first).getByLabel('Satz 1: Gewicht in kg', { exact: true });
+  await field.fill('60');
+  const offer = kilo.button('60 kg auch für Satz 2 und 3, Aufwärmen mit 30 und 50 kg');
+  await offer.click();
+  expect(await kg()).toEqual([30, 50, 60, 60, 60]);
+  await expect(offer).toBeHidden();
+  await kilo.undo.click();
+  expect(await kg()).toEqual([planned[0], planned[1], 60, planned[3], planned[4]]);
+  await offer.click();
+
+  // Too light after all: offered once more, now under the set that was lifted
+  await kilo.tick();
+  await kilo.tick();
+  await field.fill('70');
+  await kilo.tick();
+  await kilo.fits();
+  expect(await kg()).toEqual([30, 50, 70, 60, 60]);
+  await kilo.button('70 kg auch für Satz 2 und 3').click();
+  expect(await kg()).toEqual([30, 50, 70, 70, 70]);
+  expect((await kilo.stored()).map((l) => l.weightKg).sort()).toEqual([30, 50, 70]);
 });
