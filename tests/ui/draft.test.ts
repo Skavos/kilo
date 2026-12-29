@@ -29,7 +29,7 @@ async function refuse(page: Page, what: Refusal) {
 const allow = (page: Page) =>
   page.evaluate(() => ['get', 'put', 'delete'].forEach((m) => localStorage.removeItem(`refuse-${m}`)));
 
-const drafts = (page: Page) => table<{ workout: { exercises: { sets: { completed: boolean }[] }[] } }>(page, 'current', 'kilo-active-workout');
+const drafts = (page: Page) => table<{ workout: { place?: { exerciseId?: string }; exercises: { sets: { completed: boolean }[] }[] } }>(page, 'current', 'kilo-active-workout');
 
 for (const [database, store] of [
   ['kilo-active-workout', 'current'],
@@ -177,8 +177,12 @@ test('back after an interruption: the same exercise, the same set, the same rese
   await expect(kilo.page.locator('[data-bottom-bar]').getByText('In Reserve')).toHaveCount(0);
 
   // Another one first: this too is still so after closing Kilo
+  const place = async () => (await drafts(kilo.page))[0].workout.place?.exerciseId;
+  const inHand = await place();
   await kilo.menu(first, 'Jetzt machen');
   await expect(kilo.big).toContainText('Aufwärmsatz fertig');
+  // Stored a few milliseconds after it is on the screen, a reload in between would be faster
+  await expect.poll(place).not.toBe(inHand);
   await kilo.page.reload();
   await expect(kilo.big).toContainText('Aufwärmsatz fertig');
 });
