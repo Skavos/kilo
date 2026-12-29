@@ -66,7 +66,20 @@ An einem freien Tag, an dem ein Training die Woche zurück auf den Plan bringt, 
 Ein Fenster mit allen offenen Übungen, eine Zeile je Übung, rechts ein Griff. Gezogen wird nur am Griff, damit die Liste normal rollt und nichts aus Versehen wandert.
 Der Griff ist das einzige Zeichen dafür. Die gezogene Zeile ist heller, die anderen rücken zur Seite. Fertige Übungen stehen nicht darin.
 
-## Im Training: was wo steht (SEEV)
+## Trainingsansicht
+
+**Abgestimmte Richtung B · Übung im Mittelpunkt.** Das aktive Training darf grundlegend neu aufgebaut werden. Archivo, dunkles Eisen, Tagesfarben, Hantelscheiben und die Woche bleiben. Die räumliche Anordnung ist ein Entwurf. Die bestehende Tabellenansicht ist unten zum Vergleich dokumentiert.
+
+- **Vorbereiten** Übungsname und „Aufwärmen 1 von 2“ oder „Arbeitssatz 2 von 3“ geben Orientierung. Gewicht und Wiederholungen groß, mit eigener Einheit und direkter Korrektur. Vorwert leiser daneben. Nach eigener Änderung bleibt der ursprüngliche Vorschlag nachvollziehbar.
+- **Abhaken** Eine gut erreichbare Hauptaktion benennt eindeutig, welche Übung, welcher Satz und welche Werte zählen. Normalfall ein Tipp. Frühere Leistung, Vorschlag und bestätigtes Ergebnis bleiben unterscheidbar, auch nach Scrollen und Wiederaufnahme.
+- **Pause** Nächste Last bleibt sichtbar. Restzeit und Steuerung kompakt. Letzter Satz samt freiwilliger Reserve und Korrektur zusammenhalten. Das gesamte Protokoll ist mit einem Tipp erreichbar. Abweichende Folgegewichte rechtzeitig sichtbar machen. Kein Zwangsschritt beim Übungswechsel.
+- **Abschluss** Erst das tatsächliche Ergebnis, danach bei Bedarf [ausgewählte Ergänzungen](UMSETZUNG.md#planübernahme). Scheibe und abschaltbaren Klang erhalten.
+
+**Vergleich vor dem Umbau.** Gleiche Situation in A (kompakte Tabelle), B und optional C (ein Satz, in der Pause dominiert die Uhr). Beispiel Brustpresse, Satz 1 mit 60 × 10 erledigt, 1:32 Pause, Satz 2 von 3, zuletzt 60 × 9. Jetzt 62,5 einstellen, für Satz 3 übernehmen, Satz 1 korrigieren, kurz unterbrechen. Eine frei gestaltete Alternative ist als Versuch willkommen. Realistische Bilder mit Empfehlung zeigen. Keine zusätzlichen dauerhaften Ansichtsmodi einbauen.
+
+B verliert, wenn abweichende Lasten übersehen werden, Korrekturen umständlicher werden oder mehr falsche Haken entstehen. Erst richtige Zuordnung und selbstständige Wiederaufnahme, danach Tippzahl, Scrollen, Zeit und Vorliebe vergleichen. [Kleine Bildschirme und Tastatur](UMSETZUNG.md#belastung).
+
+### Bestand bei `4619292` (SEEV)
 
 Nach Auffälligkeit, Aufwand, Erwartung und Wert (Wickens). Gleiches sieht gleich aus, Verschiedenes verschieden.
 

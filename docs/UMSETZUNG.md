@@ -16,6 +16,74 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 
 **Frischer Blick.** Bei einer langen, aber schlüssigen Bearbeitung reicht ein Zwischenstand. Wenn zwei Korrekturen dasselbe Problem nicht lösen, frühere Annahmen der aktuellen Aufgabe widersprechen oder ein unabhängiger Blick auf eine riskante Änderung hilft, einen neuen Chat anbieten. Übergabe in höchstens fünf Zeilen mit Ziel und Grenzen, Zweig und Commit samt ungesicherten Änderungen, kleinstem Beispiel mit Soll und Ist, ausgeführten Prüfungen und nächstem offenen Punkt. Für eine unabhängige Prüfung zuerst den Fall beurteilen lassen, bevor die bevorzugte Lösung gezeigt wird. Neue Sitzung liest den aktuellen Stand. Keine Gesprächsprotokolle, Zugangsdaten oder privaten Angaben ins Repository. Hintergrund bei [Anthropic](https://code.claude.com/docs/en/best-practices).
 
+## Gegenproben am Stand `4619292`
+
+Die folgenden Fälle wurden mit erfundenen Daten nachgestellt. Vor der Korrektur auf dem aktuellen Stand prüfen. Das Soll beschreibt die Abnahme, technische Lösungswege sind offen.
+
+### Entwurf
+
+- **P0-1a** Training starten, 20 kg × 8 zum Aufwärmen abhaken. Beim Neuladen einmal `current.get` in `kilo-active-workout` scheitern lassen, Schreiben erlauben. Vorher ein Entwurf und ein Log, danach kein Entwurf und ein Log. `loadActiveWorkout` und die Lade- und Speichereffekte in `App.tsx` zusammen prüfen. Bei unbekanntem Zustand keinen leeren Stand speichern. Erneut lesen anbieten. Nach Erfolg Satz, offene Eingaben und Pausenende erhalten.
+- Auch `put` und `delete` des Entwurfs einzeln scheitern lassen. Fehler anzeigen und erneut versuchen. Nach Abschluss oder Verwerfen darf ein alter Entwurf nie wieder starten. `tests/ui/workout.test.ts` simulierte vollen Speicher bisher nur für `setLogs` und `workoutSessions`.
+- **Zwei Fenster** desselben Profils öffnen denselben Entwurf vor dem ersten Haken. Beide bestätigen denselben Aufwärmsatz. Es entstanden zwei Logs für Index 1 und nach Reload zweimal 20 × 8 statt eines offenen zweiten Satzes 30 × 4. Soll ist ein Log je Satzinstanz. Echte Zusatzsätze mit denselben Werten bleiben möglich. Auch veraltete Eingaben nach Übernahme, Abschluss oder Verwerfen testen. Ein aktiver Schreiber mit expliziter Übernahme ist eine Option.
+
+### Sicherung
+
+**P0-1b** Nur in einer isolierten Testdatenbank. Export mit einem Studio und drei Sätzen anlegen. Dreimal dieselbe Satz-ID statt der drei verschiedenen und fehlende `gymProfiles` wurden zusammen akzeptiert. Danach ein Satz und kein Studio. Varianten zusätzlich einzeln prüfen. Vor dem Ersetzen Version, Tabellen, eindeutige IDs, Typen und Bezüge nach den Regeln des jeweiligen Formats prüfen. Bei Fehler bleibt der gesamte Ausgangsbestand erhalten. Gültige alte, aktuelle und gemeinsame Sicherungen laden und wieder exportieren. Unterschiede bei optionalen Altfeldern ausdrücklich behandeln.
+
+### Korrekturen
+
+- **P0-1c** Erledigten Satz mit 8 Wdh. leeren, `1000` Zeichen für Zeichen tippen. Bei „Noch nicht geändert“ war schon 10 gespeichert. Ebenso blieb von `62,5,5` der Teilwert 62,5. Nur die vollständige gültige Korrektur übernehmen. Bei unklarer Zahl, Abbruch oder Neustart bleibt die letzte bestätigte Zahl maßgeblich. Den Unterschied zu offenen Feldern mit Vorschlag bewahren.
+- In Firefox 1300 statt 130 kg eingeben, Zeilenhaken zweimal mit 600 ms Abstand antippen. Der zweite Tipp speicherte 1300 × 8. Eine ausdrückliche Bestätigung mit Wert außerhalb der alten Tippfläche testen. Nur diese darf den Konflikt auflösen. Normalfall ein Tipp. Zeilenhaken, große Aktion, Wechsel dazwischen und Abstände beiderseits 400 ms prüfen. Im bestehenden Test „a zero too many“ scheiterte der Klick nach der Korrektur sporadisch, der Satz war schon abgehakt. Fehler des Doppeltipps nicht verschlucken, vor der Korrektur den Speicher prüfen.
+
+### Gerätegrenzen
+
+**P0-2** Brustpresse mit Verlauf, „Gewichtsstufen ändern“, Stufen `20 30 40`, Maximum 15. Kilo schlug dreimal 20 vor. Bei leerer zulässiger Menge Eingabe korrigierbar lassen, bisherige gültige Einstellung erhalten. Bei widersprüchlichem Altbestand keine Last erfinden. Gegenproben mit Maximum 35 (höchstens 30), Stange über Limit, Aufwärmen, Studiowechsel und zusätzlicher Last bei Eigengewicht. Ein bewusst erfasster Ist-Wert bleibt im Protokoll.
+
+### Erfolg
+
+**P0-4** Vergleich über `plateau.ts`, `volume.ts`, `weekSchedule.ts`, Kraftlinien und tatsächlichen Folgetermin. Gleiche Testdaten durch alle Anzeigen schicken.
+
+- Vorher Beinpresse 120 × 12, heute nur 140 × 0, abschließen. Abschluss lobte 20 kg mehr und „Heute“ meldete eine Steigerung. Der Nullversuch zählte im Rechentest als voller Satz. Versuch protokollieren und bei der nächsten Last beachten. Kein Erfolg, Bestwert oder Trainingsvolumen daraus. Separat klären, wie ein reiner Versuchstag die Woche weiterschaltet.
+- Gleiche Maschine und gleiches Körpergewicht angenommen, unterstützter Klimmzug mit jeweils 8 Wdh., 40, 35 und 30 kg Hilfe, Reserve unbekannt. Die Trendfunktion meldete zuletzt −14,3 % und Nachlassen. Weniger Hilfe bei gleicher Leistung darf weder als Kraftverlust noch als Grund für Entlastung zählen. Mehr Hilfe ist kein Lastrekord.
+- Vorher zweimal 60 × 8, heute 60 × 8 und 40 × 12. Die Auswertung schrieb vier zusätzliche Wiederholungen den 60 kg zu. Nur vergleichbare Sätze benennen oder neutral summieren.
+
+### Fortsetzen
+
+**P0-6** Neuer Zweitagesplan, Beinpresse offen lassen. An der Brustpresse Arbeitssatz 1 direkt abhaken, während der Pause neu laden. Vorher Brustpresse Satz 2, danach Beinpresse Aufwärmsatz 1. Beide zeigten 20 kg × 8. Der Timer lief, die schnelle Reserveauswahl fehlte. Offene Übungsinstanz, Satz und letzten Reservebezug nach Abgleich mit den Logs wiederherstellen. Bei Tausch, Löschen oder Rückgängig nachvollziehbar auf ein gültiges Ziel wechseln. Scrollen allein bucht keinen anderen Satz.
+Nach der letzten Beinpresse blieb „Beinpresse“ im gespeicherten Timer, obwohl die Brustpresse folgte. Die Meldung kann so zur alten Übung schicken. Ziel beim Versand prüfen oder neutral „Pause vorbei“ melden. Systemmeldung am Gerät noch offen.
+
+## Abnahme der Trainingsrunde
+
+### Belastung
+
+**P1-3** [Entwurfsrichtung](DESIGN.md#trainingsansicht) mit derselben Aufgabe gegen den Bestand prüfen. In Firefox bei 360 × 640 wuchs die untere Leiste von 94 auf 207 px. Bei 320 × 568 mit 200 % Grundschrift belegte sie nach Reload in einer Pause 564 px. Bei simulierten 360 × 360 war das fokussierte Gewicht verdeckt. Das sind Browsermessungen ohne echte Android-Tastatur.
+
+- 320 × 568 und 360 × 640 jeweils mit 100 und 200 %, langem Namen und 2, 3 und 5 Arbeitssätzen. Aufwärmen, Timerende, Reserve, Undo, Abbruch und Rückkehr. Bei knapper Höhe fixierte Bereiche auflösen. Fokussierter Wert, Einheit und Übernahme müssen erreichbar bleiben.
+- Zusätzlich zu Mindestmaßen und Seitenbreite echte Sichtbarkeit und Treffer prüfen, etwa mit `elementFromPoint` nach dem Scrollen. Kein Sprung unter dem Daumen. Einhandbedienung, Licht, TalkBack, Systemtastatur und Bluetooth am Gerät offen. [Beobachtungstest](#kurzer-beobachtungstest-im-studio) mit wechselnder Reihenfolge durchführen.
+
+### Gewicht
+
+**P1-2** Beinpresse mit 40, 40, 40 kg. Satz 1 abhaken, Satz 2 auf 50 ändern und abschließen. „50 kg auch für Satz 3“ funktionierte. Angebot nahe dem aktiven Satz erreichbar halten. Übernehmen ändert nur den offenen Zielwert, erst Abhaken erzeugt das Log. Rückgängig darf spätere eigene Eingaben nicht löschen. Gegenprobe 60, 60, 55 sowie früherer offener Satz, eigene Änderung, Zusatzsatz und Aufwärmen. Keine ungenannten Ziele verändern.
+
+### Planübernahme
+
+**P1-5 · beschlossen** Im Abschluss „Plan anpassen“ nur bei passenden Ergänzungen anbieten. Beispiel „Brustpresse künftig 4 statt 3 Sätze“ und „Rudern mit 2 Sätzen ergänzen“. Beide einzeln wählbar, zunächst nichts markiert. Normales Beenden lässt den Plan unverändert. Bestehenden Vorschlag für wiederholten Tausch erhalten.
+
+- Keine Auswahl, eine oder beide wählen. Danach exakt die gewählten Ergänzungen nur im zugehörigen Plantag. Keine automatischen Kürzungen durch Auslassen, „Wenig Zeit“, Entlastung oder andere Reihenfolge. Keine heutigen Ist-Werte, Fehlversuche oder Reserve als fixe Vorgabe. Die echte Leistung bleibt Grundlage der normalen Progression.
+- Doppeltipp, bereits enthaltene Übung, zwischenzeitlich geänderter Plan, Abbruch und Schreibfehler. Keine Duplikate oder verlorenen Planänderungen. Ein gespeichertes Training bleibt auch bei gescheiterter Planänderung erhalten. Nach Reload Plan, Verlauf und nächste Vorgabe getrennt vergleichen.
+
+### Einstieg
+
+**P1-6 · Vorschlag** Den ersten Geräteversuch ohne Einweisung beobachten. Reicht der geschätzte Startwert oder hilft eine knappe Anleitung zum leichten Ausprobieren? Dauer als Schätzung kennzeichnen. Vier Tage mit 75 Minuten und Maschinenpräferenz ergaben im Rechentest 24, 21, 25 und 21 Arbeitssätze. Zeitbudget allein belegt keinen Bedarf. Kürzeren Einstieg gegen den Bestand bis zum zweiten Besuch prüfen.
+
+### Kurztraining
+
+**P1-4 · offene Prüfung** „Wenig Zeit“ für Tag A öffnen, vor dem Start B wählen, dann zurück zu A. Vorschau, tatsächliche Satzliste und Folgetermin dürfen keine Kürzung auf einen anderen Tag übertragen. In `planRules.test.ts` verwendete der Zufallstest „little time today“ `freie_gewichte` statt `freihantel`. Der Typcast verdeckt das, `matchesPreference` trifft damit die Maschinenvariante. Die drei echten Werte typisiert und mit unterscheidbaren Ergebnissen abdecken. Bereits vorhandene Korrekturen zuerst prüfen.
+
+### Grenzfälle
+
+**P2 · bei Bedarf** Berlin 22.03. bis 05.04.2026 je 18 Uhr ergab in `trainingBreakDays` 13 volle 24-Stunden-Tage, lokal sind es 14 Kalendertage. Hinweise und Vorschläge an den Grenzen 14, 28 und 84 abgleichen. CSV kurz nach lokaler Mitternacht und FitNotes mit ergänzt importiertem Tag sowie unbekannter Übung prüfen. Vor Umbauten an `useAppData` oder Wake Lock Eingabe und Sperrwechsel mit langer Historie messen.
+
 ## Hörtest am Handy
 
 Das kann nur der Nutzer prüfen. Das vorhandene Signal „tief, tief, hoch“ mit Musik, über Bluetooth, bei leisem Handy, mit gesperrtem Bildschirm und nach einem Wechsel zu einer anderen App anhören. Nach Überspringen oder bei ausgeschaltetem Ton darf nichts nachläuten. Eine PWA kann ein Signal verpassen, wenn Android sie im Hintergrund anhält. Das offen dokumentieren, keine ungefragte Musikpause einbauen.
@@ -41,7 +109,7 @@ Eine gute Variante besteht den Blicktest zwischen zwei Sätzen. Was mache ich ge
 - **SEEV und Fitts.** Aktueller Satz und häufigste Aktion im Blick und gut mit einem Daumen erreichbar. Knopf und Werte springen bei offener Tastatur, eingeblendeter Reserve und langer Gerätebezeichnung nicht aus dem Griff. Tippziele mindestens 44 px. Plus und Minus auch einhändig prüfen.
 - **CRAP und Gestalt.** Zahlen spaltenweise ausrichten, kg und Wiederholungen räumlich zu ihrem Wert, Aufwärmen und Arbeit eindeutig unterscheiden. Pro Zustand ein Schwerpunkt. Farbe nie als einziges Signal. Kontrast mindestens 4,5 zu 1 für normalen Text und 3 zu 1 für relevante Bedienelemente vorsehen. Bei hellem Studiolicht prüfen.
 - **Hick und vertraute Muster.** Der normale Fall braucht einen Tipp. Erst beim Bearbeiten öffnen sich weitere Möglichkeiten. Keine parallelen Wege für dieselbe Aktion. Zugeklappte Details dürfen geplante oder eingetragene Werte nicht verschleiern.
-- **Rückmeldung.** Druck sofort sichtbar, Haken nach erfolgreichem Speichern. Kurze Bewegung verdeutlicht, wohin eine Übung wandert. Einstellung für reduzierte Bewegung beachten. Keine Animation blockiert die Eingabe. Scheibe und einzelner abschaltbarer Abschlussklang bleiben der besondere Moment.
+- **Rückmeldung.** Druck sofort sichtbar. Bei verzögertem Speichern den ausstehenden Zustand erkennbar halten, bei Fehler bis zur Klärung warnen. Kurze Bewegung verdeutlicht, wohin eine Übung wandert. Einstellung für reduzierte Bewegung beachten. Keine Animation blockiert die Eingabe. Scheibe und einzelner abschaltbarer Abschlussklang bleiben der besondere Moment.
 
 ### Empfehlung berechnen
 

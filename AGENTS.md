@@ -6,7 +6,7 @@ Persönliche PWA fürs Krafttraining (Android, GitHub Pages) für **einen** Nutz
 **Im Studio nichts überlegen müssen.** Kilo weiß, was dran ist, schlägt beim nächsten Mal von selbst mehr Gewicht vor und zeigt, ob man stärker wird. Alles andere ist Nebensache.
 
 ## Weiterarbeiten an Kilo
-Zuerst oben in [docs/PLAN.md](docs/PLAN.md) den nächsten offenen Punkt lesen, dann nur den passenden Abschnitt in [docs/UMSETZUNG.md](docs/UMSETZUNG.md) (Beispiele und Abnahme). Die Beispiele sind keine starren Entwürfe, eigene bessere Ideen sind willkommen. Bei folgenreichen Ideen vorab prüfen, was für das Beibehalten spricht und welcher Fall die eigene Idee widerlegt. Nutzervorlieben, Messung und Vermutung auseinanderhalten. Der Plan allein gibt weder Änderungen an der App noch eine Veröffentlichung frei.
+Bei einem neuen Auftrag mit [dem nächsten offenen Punkt](docs/PLAN.md#nächster-schritt) beginnen. Laufende Arbeit zuerst sauber abschließen. Nur den verlinkten Abschnitt in [UMSETZUNG](docs/UMSETZUNG.md) lesen. Für die Trainingsansicht gilt die [abgestimmte Richtung](docs/DESIGN.md#trainingsansicht). Beispiele sind Vorschläge. Bessere Wege begründen und mit dem Bestand vergleichen. Der Plan allein gibt weder Änderungen noch eine Veröffentlichung frei.
 
 ## Zusammenarbeit (in allen Apps gleich)
 - **Vor jeder Änderung: lohnt sie sich?** Gilt auch, wenn der Nutzer sie selbst vorschlägt, und für eigene Vorschläge. „Never change a running system“: Was läuft, bleibt, wenn der Nutzen nicht klar größer ist.
@@ -43,10 +43,10 @@ Zuerst oben in [docs/PLAN.md](docs/PLAN.md) den nächsten offenen Punkt lesen, d
 - **Fortschritt mit wenig Text:** zuerst der Zeitverlauf, die Kraftlinien einen Tipp entfernt. Im Plan sind alle Tage zugeklappt.
 - **Mehr Gewicht muss man sehen:** „+10 kg“ am Satz und in der Übungsliste auf „Heute“. Mehr Wiederholungen bekommen keine Marke, das wäre fast immer so.
 - **Reserve ist freiwillig**, gut erreichbar und gehört immer zu genau einem Satz. Ohne Eintrag darf die Rechnung den Zielwert annehmen. Die Reserve selbst bleibt unbekannt.
-- **Wenig Bewegung beim Abhaken:** Innerhalb einer Übung scrollt die Seite nur, wenn der nächste Satz sonst verdeckt wäre. Nach der letzten Wiederholung einer Übung steht die nächste immer an derselben Stelle.
+- **Im Training** bleiben Übung, nächster Satz und Hauptaktion eindeutig, auch nach Unterbrechungen. Bewegung sparsam einsetzen. Details in [DESIGN](docs/DESIGN.md#trainingsansicht).
 - **Ein beendetes Training kommt nie zurück, ein angefangenes ist nach dem Schließen wieder da** (`resumeWorkout`, eigene Datenbank `kilo-active-workout`).
 - **Die Reihenfolge läuft weiter** (`weekSchedule.ts`): Die Trainingstage kommen aus dem Plan, was darauf liegt, folgt dem, was wirklich trainiert wurde. Ausgelassenes fällt nicht still weg, es schiebt den Rest nach hinten. Ein Training an einem freien Tag bringt die Woche zurück auf den Plan. Nie zweimal dieselbe Körperhälfte an zwei Tagen hintereinander, außer der Plan oder der Nutzer will es. Einträge der zweiten Sportart verschieben sich dabei nie.
-- **Pausensignal** muss über Musik hörbar sein und auch kommen, wenn der Bildschirm aus ist.
+- **Pausensignal** mit Musik und gesperrtem Bildschirm am echten Handy prüfen. Grenzen der PWA und Hörtest in [UMSETZUNG](docs/UMSETZUNG.md#hörtest-am-handy).
 - **Am Ende des Trainings** schlägt die Scheibe hörbar an der Stange an (`plateSound.ts`), einmal und mit eigenem Schalter. Mehr Töne gibt es nicht. Was der Finger trifft, gibt sofort nach (`press.ts`).
 - Im Training kann man Übungen tauschen, „Jetzt machen“, „Später machen“, die ganze Reihenfolge ziehen („Reihenfolge ändern“, nur für heute) und einen Aufwärmsatz hinzufügen. Übungslisten sind alphabetisch.
 - **Zweite Sportart** (etwa BJJ): einmal je Termin fragen, drei gleichwertige Antworten, danach nie wieder.
@@ -58,7 +58,7 @@ Der Nutzer mag dieses Aussehen sehr, also nicht umbauen. Einzelheiten: `docs/DES
 - Geplant = Eisen mit farbigem Rand, erledigt = volle Farbe, offen = dünner Stahlrand, nie rot.
 - Eckig = Wert, rund = Haken. Hauptaktion in der Tagesfarbe gefüllt, weitere umrandet, Nebensachen als unterstrichener Text.
 - Archivo, breit und fett (`cast`) nur für Namen, große Zahlen und die Uhr. Ecken 3 px, Trennung durch Linien und Abstand.
-- Immer dunkel. Text ≥ 13 px, Tippziele ≥ 44 px, bedienbar bei 320 px Breite und 200 % Schrift. Kontraste prüft `design.test.ts`.
+- Die App bleibt dunkel. Helle Entwürfe dienen dem Vergleich. Text ≥ 13 px, Tippziele ≥ 44 px, bedienbar auch bei 320 px Breite mit 200 % Schrift. Kontraste prüft `design.test.ts`.
 
 ## Wörter
 Training (nicht Einheit), Reserve (nicht RIR), geschätztes Maximum (nicht 1RM), Entlastung (nicht Deload), Sätze pro Muskel (nicht Volumen), Kein Fortschritt (nicht Plateau), Arbeitssatz, Aufwärmsatz, flexibel (Training ohne festen Tag), Studio, Sicherung (nicht Backup), Überspringen.

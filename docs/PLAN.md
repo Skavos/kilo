@@ -6,26 +6,32 @@
 
 Bei einem Umsetzungsauftrag mit dem ersten offenen Punkt beginnen. Zuerst den Fall am aktuellen Stand nachstellen. [Vorgehen und eigener Spielraum](UMSETZUNG.md#vorgehen) und danach nur den jeweils verlinkten Abschnitt lesen. Den Plan als lebende Arbeitsliste pflegen. Bei neuer Evidenz Reihenfolge und Lösung anpassen, kurz begründen und den nächsten Schritt aktualisieren.
 
-**Stand der Bestandsaufnahme** Dezember 2026. Offene Punkte sind Prüffälle und Vorschläge. Der Stand unten beschreibt vorhandene Bausteine. Eine grüne Testsammlung allein belegt noch keinen fehlerfreien Ablauf.
+**Prüfstand 29.12.2026 · `4619292`**. Zuerst P0-1a mit einem Lesefehler im laufenden Training nachstellen. Die Gegenbeispiele öffnen einzelne bisher abgehakte Punkte erneut. Bestehende Schutzmechanismen und Tests behalten. [Abgestimmte Produktentscheidungen](ENTSCHEIDUNGEN.md#trainingsrunde) und [Gestaltungsrichtung](DESIGN.md#trainingsansicht) gelten für die nächste Runde, die Umsetzung ist offen.
 
 ### P0 vor weiteren Funktionen
 
-- [x] P0-1 Eingabe und Speicherung – angezeigter und gespeicherter Satz stimmen überein, auch bei leerem Feld, Vertipper, Doppeltipp und Speicherfehler. Tests: `entry.test.ts`, `writeQueue.test.ts`, `tests/ui/workout.test.ts`. Offen: ein echter voller Speicher auf dem Handy.
-- [x] P0-2 Studio und Gerät – gleicher Verlauf bei der Rückkehr, Wechsel auch nach dem Aufwärmen sicher, neues Gerät ohne falschen Vergleich, Notiz je Gerät, Studio später änderbar. Tests: `gym.test.ts`, `workoutModel.test.ts`, `tests/ui/workout.test.ts`. Offen: Tauscht ein Studio ein Gerät aus, hilft nur eine eigene Übung.
+- [ ] [P0-1a Entwurf und Mehrfachzugriff](UMSETZUNG.md#entwurf) – Lesefehler, Schreibfehler und doppeltes Abhaken aus zwei Fenstern. Die Warteschlange für Logs allein reicht nicht.
+- [ ] [P0-1b Wiederherstellung](UMSETZUNG.md#sicherung) – beschädigte Sicherung vor der Ersetzung erkennen, alte Formate erhalten.
+- [ ] [P0-1c Eingabe](UMSETZUNG.md#korrekturen) – keine Teilwerte in erledigten Sätzen, keine Bestätigung eines groben Ausreißers durch wiederholtes Abhaken.
+- [ ] [P0-2 Gerätegrenzen](UMSETZUNG.md#gerätegrenzen) – widersprüchliche Stufen und Limits abfangen. Bestehende Trennung der Maschinen je Studio erhalten (`gym.test.ts`).
 - [x] P0-3 Erster Plan – nur geeignete Übungen, Gerätewunsch ist kein Zwang, Lücken werden genannt, geschätzte Startlast heißt so, kleiner Plan für neue Installationen. Tests: `exerciseChoice.test.ts`, `planRules.test.ts`.
-- [x] P0-4 Vertrauen in die Steigerung – Fehlversuch, ausgelassener Satz und fehlende Reserve sind drei verschiedene Dinge. Tests: `failure.test.ts`, `historyRules.test.ts`, `weights.test.ts` (ganze Trainingsjahre mit Fehlversuchen), `tests/ui/workout.test.ts` (Folgetermin eine Woche später).
+- [ ] [P0-4 Fortschritt](UMSETZUNG.md#erfolg) – Schutz vor erneuter Überlastung behalten (`failure.test.ts`). Fehlversuche, gemischte Lasten und Unterstützung in den Auswertungen richtig behandeln.
 - [x] P0-5 Neue Versionen laden die Seite nie unter den Fingern neu. Test: `tests/ui/update.test.ts`.
+- [ ] [P0-6 Fortsetzen](UMSETZUNG.md#fortsetzen) – dieselbe Übung, derselbe offene Satz und eindeutiges Pausensignal nach Unterbrechung.
 
-### P1 vor der ersten Testrunde mit anderen
+### P1 für die erste Testrunde mit anderen
 
 - [x] P1-1 Einstieg – erste Seite nur auf einem neuen Handy: Tage antippen, dann „Plan vorschlagen“ oder „Eigenen Plan eintragen“. Trainingstage lassen sich hinzufügen, umbenennen und löschen. Ein neuer Plan hat keine versäumten Tage. Tests: `tests/ui/start.test.ts`, `weekRound.test.ts`, `planRules.test.ts`. Offen: Der Nutzer hat das Aussehen noch nicht bestätigt, und noch kein Neuling hat es ausprobiert.
-- [x] P1-2 Am Gerät – ein geändertes Gewicht wird nur einmal eingegeben und auf Tipp für die offenen Sätze und das Aufwärmen übernommen. „kg je Hantel“ steht beim ersten Mal dabei. Tests: `carryOver.test.ts`, `tests/ui/workout.test.ts`. Aufwärmregel geprüft und behalten (Entscheidungen).
-- [x] P1-3 Bedienung unter Belastung – nach dem Wiederöffnen läuft die Pause weiter, und der nächste Satz steht im Bild. Doppeltipp, Tausch, „Jetzt machen“ und „Rückgängig“ waren schon sicher. Tests: `tests/ui/workout.test.ts`, `anything.test.ts`. Offen am echten Handy: Griffweite mit einer Hand, helles Licht, Tippen bei zugehender Tastatur.
-- [x] P1-4 Zeit – „Wenig Zeit“ unter „Anpassen“: derselbe Tag einmalig in etwa 30 Minuten. Die Dauer steht schon vor dem ersten Mal da und zählt danach nur ganze Trainings. Vergessenes Ende war schon gelöst (`workoutEnd`). Tests: `planRules.test.ts`, `tests/ui/workout.test.ts`.
+- [x] P1-2 Gewicht einmal eingeben – auch von Satz 2 auf Satz 3 bei gleicher Vorgabe. Bei der Überarbeitung [Übernahme prüfen](UMSETZUNG.md#gewicht). „kg je Hantel“ und bestehende Aufwärmregel behalten.
+- [ ] [P1-3 Trainingsansicht](DESIGN.md#trainingsansicht) – B mit Übungsfokus ausarbeiten. [Bedienung prüfen](UMSETZUNG.md#belastung), insbesondere Tastatur, große Schrift und Wiederaufnahme.
+- [ ] P1-4 „Wenig Zeit“ kürzt bereits einmalig. [Offene Gegenprobe](UMSETZUNG.md#kurztraining) zu Tageswechsel und Gerätepräferenz vor neuer Arbeit mit dem aktuellen Teststand abgleichen.
+- [ ] [P1-5 Plan anpassen](UMSETZUNG.md#planübernahme) – zusätzliche Übungen und Arbeitssätze im Abschluss einzeln auswählbar machen.
+- [ ] [P1-6 Erstes und zweites Training](UMSETZUNG.md#einstieg) – am Gerät und mit echten Einsteigern prüfen, wie viel Hilfe der Startwert braucht.
 - [ ] [Hörtest am Handy](UMSETZUNG.md#hörtest-am-handy) – kann nur der Nutzer.
 
 ### P2 und P3 nach Bedarf
 
+- [ ] [P2 Grenzfälle](UMSETZUNG.md#grenzfälle) – Kalender, Import und große Historien. Wiederholungen nur bei beobachtetem Bedarf als Ziel zur Übernahme anbieten.
 - [ ] [P2 Ritual und Alltag](UMSETZUNG.md#p2-ritual-und-alltag) – einen selbst gewählten kleinen Anstoß gegen die heutige Variante ohne Hinweis erproben. Fokus und Standort nur bei einem beobachteten Problem neu bewerten.
 - [ ] [P3 Android und Veröffentlichung](UMSETZUNG.md#p3-android-und-veröffentlichung) – privat testen, mit Einsteigern beobachten, getrennt über APK und öffentlichen Start entscheiden. Keine Freigabe zur Veröffentlichung.
 
@@ -41,7 +47,7 @@ Bei einem Umsetzungsauftrag mit dem ersten offenen Punkt beginnen. Zuerst den Fa
 | Satz | bekannte Gewichte und Wiederholungen sind ausgefüllt, mit Grund | heben, abhaken |
 | Pause | läuft von selbst, meldet sich | nichts |
 | Übung fertig | sagt, was beim nächsten Mal kommt, holt die nächste Übung | nichts |
-| Ende | Scheibe auf die Stange | nichts |
+| Ende | Scheibe auf die Stange | bei Bedarf Ergänzungen für den Plan wählen |
 
 **Regel gegen Überladung** Kein neuer Knopf, der immer dasteht. Neues ersetzt etwas, liegt in einem Menü, das es schon gibt, oder erscheint nur in dem Moment, in dem es hilft.
 
@@ -63,7 +69,7 @@ Bei einem Umsetzungsauftrag mit dem ersten offenen Punkt beginnen. Zuerst den Fa
 | Gewichtsschritte je Gerät | üblicher Schritt voreingestellt, ändern direkt an der Übung („Gewichtsstufen ändern“) | `DeviceSheet.tsx` |
 | Übung schnell und sinnvoll tauschen | Gleicher Muskel, Bekanntes zuerst, „Rückgängig“ | `engine/swap.ts` |
 | „Jetzt machen“ und andere Reihenfolge | Animation und „Rückgängig“ vorhanden, Ablauf siehe P1-3 | `ActiveWorkoutView.tsx` |
-| Schwer, etwas falsch zu machen | Unklares und grob Widersprüchliches wird am Feld geklärt, bevor es zählt. Ungewöhnliches meldet sich mit „Rückgängig“ | `engine/entry.ts` |
+| Schwer, etwas falsch zu machen | Eingabeprüfung und „Rückgängig“ vorhanden, Grenzen siehe P0-1c | `engine/entry.ts` |
 | Pausenton | „tief, tief, hoch“, Lautstärke gemessen, Hörtest offen | `services/audio.ts` |
 | Bewegungen | Fenster und „Rückgängig“ kommen kurz von unten | `index.css` |
 | Start ohne persönliche Lasten | keine eigenen Werte mehr im mitgelieferten Plan | `db/seed.ts` |
