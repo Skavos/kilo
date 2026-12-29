@@ -14,6 +14,7 @@ Bei einem Umsetzungsauftrag mit dem ersten offenen P0-Punkt beginnen. Zuerst den
 - [x] P0-2 Studio und Gerät – gleicher Verlauf bei der Rückkehr, Wechsel auch nach dem Aufwärmen sicher, neues Gerät ohne falschen Vergleich, Notiz je Gerät, Studio später änderbar. Tests: `gym.test.ts`, `workoutModel.test.ts`, `tests/ui/workout.test.ts`. Offen: Tauscht ein Studio ein Gerät aus, hilft nur eine eigene Übung.
 - [x] P0-3 Erster Plan – nur geeignete Übungen, Gerätewunsch ist kein Zwang, Lücken werden genannt, geschätzte Startlast heißt so, kleiner Plan für neue Installationen. Tests: `exerciseChoice.test.ts`, `planRules.test.ts`.
 - [x] P0-4 Vertrauen in die Steigerung – Fehlversuch, ausgelassener Satz und fehlende Reserve sind drei verschiedene Dinge. Tests: `failure.test.ts`, `historyRules.test.ts`, `weights.test.ts` (ganze Trainingsjahre mit Fehlversuchen), `tests/ui/workout.test.ts` (Folgetermin eine Woche später).
+- [x] P0-5 Neue Versionen laden die Seite nie unter den Fingern neu. Test: `tests/ui/update.test.ts`.
 
 ### P1 vor der ersten Testrunde mit anderen
 

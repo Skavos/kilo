@@ -118,7 +118,7 @@ möglichst nicht am Termintag und nicht drei Tage in Folge.
 
 ## 3. Browser
 
-- **Offline:** Workbox speichert alles vorab, keine fremden Anfragen. Neue Versionen übernehmen sich von selbst (`autoUpdate`), das laufende Training bleibt erhalten.
+- **Offline:** Workbox speichert alles vorab, keine fremden Anfragen. Eine neue Version (`appUpdate.ts`) wartet, bis Kilo im Hintergrund ist, kein Training läuft und kein Fenster offen ist, sonst bis zum nächsten Start. Gesucht wird sie beim Öffnen und bei jeder Rückkehr.
 - **Pausensignal** (`audio.ts`): 3, 2, 1 als Ticks, dann zweimal „tief, tief, hoch“ (1760 und 2637 Hz mit zwei Obertönen) durch einen Kompressor, damit man es über Musik hört. Gemessen in Chromium: −4,6 dB gegen −4,8 dB der Rechteckwelle davor, über 7 kHz 6 dB leiser. Vorab auf der Audio-Uhr geplant, also auch pünktlich, wenn der Bildschirm gedimmt ist.
 - **Klang am Ende des Trainings** (`plateSound.ts`): keine Aufnahme, sondern gerechnet aus den Schwingungen einer Scheibe aus Gusseisen (45 cm breit, 3 cm dick). `finishSoundEnabled` ist freiwillig, ohne Eintrag gilt `soundEnabled`.
 - **Mitteilung „Pause vorbei“** (`notifications.ts`): läuft über den Service Worker. `new Notification()` wirft in Chrome auf Android einen Fehler. Antippen öffnet Kilo (`public/notification-click.js`).

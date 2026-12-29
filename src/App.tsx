@@ -74,6 +74,7 @@ import { useBack } from './hooks/useBack';
 import { useClock } from './hooks/useClock';
 import { useAppData } from './hooks/useAppData';
 import { useRestTimer } from './hooks/useRestTimer';
+import { setBusy } from './services/appUpdate';
 import { unlockAudio } from './services/audio';
 import { vibrateSetConfirmed } from './services/haptics';
 import { disableWorkoutWakeLock, enableWorkoutWakeLock } from './services/wakeLock';
@@ -168,6 +169,8 @@ export default function App() {
   useEffect(() => {
     if (workoutLoaded) void saveActiveWorkout(activeWorkout).catch(() => undefined);
   }, [activeWorkout, workoutLoaded]);
+
+  useEffect(() => setBusy(!workoutLoaded || Boolean(activeWorkout || summary)), [workoutLoaded, activeWorkout, summary]);
 
   // Manage Screen Wake Lock cleanly during active workouts
   useEffect(() => {

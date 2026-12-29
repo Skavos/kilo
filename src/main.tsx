@@ -1,13 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { registerSW } from 'virtual:pwa-register';
 import App from './App';
+import { startUpdates } from './services/appUpdate';
 import { startCloudSync } from './services/cloudSync';
 import { setUpPress } from './services/press';
 import './index.css';
 
-// Register Workbox service worker for 100% offline basement-gym reliability
-registerSW({ immediate: true });
+startUpdates();
 setUpPress();
 
 createRoot(document.getElementById('root')!).render(

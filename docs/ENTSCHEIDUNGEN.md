@@ -19,6 +19,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | „Jetzt machen“ und „Später machen“ an der Übung selbst | „Vorziehen“ musste man bei der falschen Übung öffnen. |
 | „Reihenfolge ändern“ als eigene Liste mit Griff zum Ziehen | Nutzer: wollte Übungen im Training frei umordnen. Eine eigene Liste, weil die Übungen im Training zu hoch sind: Man sähe beim Ziehen nur eine davon. Ein sichtbarer Griff statt langem Drücken, weil langes Drücken niemand findet und das Rollen stört. Ohne Ziehen geht es mit „Jetzt machen“, „Später machen“ und den Pfeiltasten. |
 | Nach einer Entlastung geht es beim letzten normalen Training weiter | Sonst wirft jede Entlastung zurück. |
+| Neue Versionen warten auf einen ruhigen Moment | Kilo lud sich vorher wenige Sekunden nach dem Öffnen neu, auch mitten im Tippen: Das Fenster war zu, die Eingabe weg. In einer Pause mit ausgeschaltetem Bildschirm hätte das auch das Signal verschluckt. Nachgestellt mit zwei Versionen (`tests/ui/update.test.ts`). |
 | Laufendes Training in IndexedDB | In `localStorage` kam ein beendetes Training nach schnellem Schließen zurück. |
 | Leeres Training heißt am Ende „Training verwerfen“ | Es zählte sonst als erledigt. |
 | Pausensignal laut, aber klar: „tief, tief, hoch“, wie angeschlagener Stahl | Nutzer: Der erste Ton war über Musik nicht zu hören, der zweite (Rechteckwelle) war laut, klang aber schnarrend. Der jetzige ist gleich laut gemessen und hat nichts Scharfes in den Höhen. |

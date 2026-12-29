@@ -19,7 +19,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new version waits for a quiet moment, see services/appUpdate.ts
+      registerType: 'prompt',
       includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'],
       manifest: {
         name: APP_CONFIG.name,
@@ -57,7 +58,6 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
-        skipWaiting: true,
         // Tapping „Pause vorbei“ opens Kilo; without a handler Android does nothing
         importScripts: ['notification-click.js'],
       },
