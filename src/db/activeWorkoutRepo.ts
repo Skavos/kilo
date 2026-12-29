@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
-import { resumeWorkout } from '../engine/workoutDraft';
+import { missingLogs, resumeWorkout } from '../engine/workoutDraft';
 import type { ActiveWorkoutState } from '../types/domain';
-import { db } from './database';
+import { db, nowIso } from './database';
 
 /**
  * The running workout. It used to live in localStorage, which Chrome writes to the phone with a
@@ -52,5 +52,8 @@ export async function loadActiveWorkout(): Promise<ActiveWorkoutState | null> {
     db.workoutSessions.get(saved.sessionId),
     db.setLogs.where('sessionId').equals(saved.sessionId).toArray(),
   ]);
-  return resumeWorkout(saved, session, logs);
+  const workout = resumeWorkout(saved, session, logs);
+  // Not possible now: they stay ticked and are stored with the end of the workout
+  if (workout) await db.setLogs.bulkPut(missingLogs(workout, logs, nowIso())).catch(() => undefined);
+  return workout;
 }

@@ -1,6 +1,10 @@
+import { useLayoutEffect, useRef } from 'react';
+
 export interface UndoAction {
   id: string;
   message: string;
+  /** Something to settle instead of an undo: stays until it is */
+  label?: string;
   onUndo: () => void;
 }
 
@@ -14,10 +18,21 @@ interface UndoBannerProps {
 }
 
 export function UndoBanner({ action, aboveBar = false }: UndoBannerProps) {
+  // One that stays must not cover the last button of the page: the page gets longer by its height
+  const ref = useRef<HTMLDivElement | null>(null);
+  const stays = Boolean(action?.label);
+  useLayoutEffect(() => {
+    if (!stays) return;
+    const root = document.documentElement;
+    root.style.setProperty('--banner-h', `${(ref.current?.offsetHeight ?? 0) + 8}px`);
+    return () => void root.style.removeProperty('--banner-h');
+  }, [stays]);
+
   if (!action) return null;
 
   return (
     <div
+      ref={ref}
       key={action.id}
       role="status"
       aria-live="polite"
@@ -31,9 +46,11 @@ export function UndoBanner({ action, aboveBar = false }: UndoBannerProps) {
           onClick={action.onUndo}
           className="shrink-0 px-3 min-h-[48px] font-bold underline underline-offset-4 focus-visible:outline-ground"
         >
-          Rückgängig
+          {action.label ?? 'Rückgängig'}
         </button>
-        <div aria-hidden="true" className="absolute bottom-0 inset-x-0 h-[4px] bg-ground/70 animate-undo-bar" />
+        {!action.label && (
+          <div aria-hidden="true" className="absolute bottom-0 inset-x-0 h-[4px] bg-ground/70 animate-undo-bar" />
+        )}
       </div>
     </div>
   );

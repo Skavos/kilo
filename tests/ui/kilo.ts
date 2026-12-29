@@ -127,6 +127,17 @@ export class Kilo {
     return this.page.locator('[data-bottom-bar] .btn-primary');
   }
 
+  /** Ticks the next set. A second tap right after it is a double tap to Kilo and does not count */
+  async tick() {
+    await this.big.click();
+    await this.page.waitForTimeout(450);
+  }
+
+  /** What the phone holds of the running workout, so it can be closed now */
+  async saved(): Promise<{ gymProfileId: string } | undefined> {
+    return (await table<{ workout: { gymProfileId: string } }>(this.page, 'current', 'kilo-active-workout'))[0]?.workout;
+  }
+
   get undo() {
     return this.button('Rückgängig');
   }

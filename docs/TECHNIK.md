@@ -21,7 +21,9 @@ Jeder Eintrag hat `id` (UUID), `updatedAt` (ISO, UTC) und `isDeleted`. Gelöscht
 - Nur noch aus Rücksicht auf alte Daten gespeichert, ohne Wirkung: `jointFlag`, `pauseRanges`, `weeklyExternalTarget`, `sessionNote`.
 - **Laufendes Training:** eigene kleine Datenbank `kilo-active-workout` (`src/db/activeWorkoutRepo.ts`), weil Chrome `localStorage` verzögert schreibt und ein beendetes
   Training sonst zurückkam. Beim Öffnen entscheiden die Trainingsdaten (`resumeWorkout`): Beendetes und Verworfenes ist vorbei, gespeicherte Sätze sind abgehakt.
+  Abgehakte Sätze, die nie ankamen, werden dabei nachgetragen (`missingLogs`).
   Der alte Schlüssel `kilo_active_workout_v1` wird einmal gelesen und entfernt.
+- **Schreiben im Training** (`writeQueue.ts`): alles nacheinander. Was scheitert, bleibt vorn, meldet sich und wird mit dem nächsten Satz, auf Tipp und vor dem Abschluss noch einmal versucht. Jeder Eintrag hat seine feste `id`, doppelt schreiben ändert nichts.
 - `localStorage`: nur ausgeblendete Hinweise (`kilo.hints`) und, gemeinsam mit den anderen Apps, der Stand der Nextcloud-Sicherung (`nextcloud-sicherung`, schreibt nur Klarheit).
 
 ## 2. Berechnungen (`src/engine`)
@@ -83,11 +85,13 @@ Alles wird jedes Mal aus den Trainings gerechnet (`placeWeek`), gespeichert ist 
 - Vorschläge zum Tauschen: Übungen für denselben Muskel, im Studio vorhanden, nicht gesperrt. Verbundübungen nur mit gleichem Bewegungsmuster, kleine Übungen für genau diesen Muskel, notfalls eine Verbundübung dafür. Oben steht, was man schon trainiert hat. Nach hartem Sparring zuerst griffschonende Übungen.
 - „Rückgängig“ nach einem Tausch (`undoSwapInDraft`) behält, was inzwischen abgehakt wurde.
 - Anderes Studio oder andere Stufen mitten im Training (`refreshOpenSets`): Neu gerechnet wird nur, was noch offen und nicht von Hand geändert ist. Angefangene Übungen bleiben.
-- Vertipper (`looksLikeTypo`): mindestens doppelt oder höchstens halb so schwer wie letztes Mal und 10 kg Unterschied, oder über 50 Wiederholungen. Gespeichert wird trotzdem, mit „Rückgängig“.
+- **Eingabe** (`entry.ts`): eine Auswertung für Zeile, großen Knopf, Speicher und Folgevorschlag. Leer heißt „wie vorgeschlagen“, 0 ist eine Zahl, „62,5,5“ ist unklar und muss erst geklärt werden.
+- **Grober Widerspruch** (`entryIssue`): mindestens vierfach oder höchstens ein Viertel von allem, was letztes Mal und heute gehoben wurde (und 10 kg Unterschied), ohne Verlauf das Achtfache des Vorschlags, über dem eingetragenen Gerätelimit, oder über 50 und das Achtfache der üblichen Wiederholungen. Gespeichert wird erst nach „Stimmt so“, das gilt dann für die ganze Übung (`checkedKg`, `checkedReps`, nur im laufenden Training). Ein fertiger Satz behält so lange seine alte Zahl.
+- **Ungewöhnlich** (`looksLikeTypo`): mindestens doppelt oder höchstens halb so schwer, oder über 50 Wiederholungen. Gespeichert wird sofort, mit „Rückgängig“.
 - Dreimal in Folge gegen dieselbe Übung getauscht: Angebot, den Plan zu ändern.
 - „Jetzt machen“ sagt, wenn dadurch ein Muskel vorermüdet, der später gebraucht wird.
 - „Reihenfolge ändern“ (`reorderExercises`, `OrderSheet.tsx`) ordnet nur offene Übungen, fertige bleiben an ihrem Platz. Gespeichert wird bei jedem Loslassen. Ein Ziehen, das unterbrochen wird (Anruf, zweiter Finger, Zurück), ändert nichts.
-- Erledigte Sätze bleiben beim Tausch bei ihrer Übung. Aufwärmgewichte werden umgerechnet. Ein leeres Feld heißt „wie vorgeschlagen“, nie 0.
+- Erledigte Sätze bleiben beim Tausch bei ihrer Übung. Aufwärmgewichte werden umgerechnet.
 - Wird das Beenden vergessen (mehr als 60 Minuten nach dem letzten Satz), endet das Training mit diesem Satz.
 
 ### Zweite Sportart und Erholung (`externalLoad.ts`, `recovery.ts`)

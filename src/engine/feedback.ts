@@ -1,6 +1,6 @@
 import type { ActiveWorkoutExerciseDraft, Exercise, GymProfile, SetLog } from '../types/domain';
 import { buildExerciseProgression, formatKgDe, isAssisted } from './progression';
-import { enteredValues } from './workoutDraft';
+import { enteredValues } from './entry';
 
 /**
  * Two short lines that show what Kilo does with the numbers: what was taken over from last time,

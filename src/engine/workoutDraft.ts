@@ -5,6 +5,8 @@ import type {
   SetLog,
   WorkoutSession,
 } from '../types/domain';
+import { enteredValues, isAsSuggested } from './entry';
+import { calculateRirAdjustedE1rm } from './plateau';
 
 function reindexSets(sets: ActiveWorkoutSetDraft[]): ActiveWorkoutSetDraft[] {
   const warmups = sets
@@ -30,21 +32,6 @@ export function removeSetFromDraft(
 export function nextOpenSet(sets: ActiveWorkoutSetDraft[]): ActiveWorkoutSetDraft | undefined {
   const pastWarmup = sets.some((s) => s.setType === 'work' && s.completed);
   return sets.find((s) => !s.completed && (!pastWarmup || s.setType === 'work'));
-}
-
-/** What a set counts as. A field left empty means "as suggested", never 0. */
-export function enteredValues(set: ActiveWorkoutSetDraft): { weightKg: number; reps: number } {
-  const weight = parseFloat(set.weightKg.replace(',', '.'));
-  const reps = parseInt(set.reps, 10);
-  return {
-    weightKg: Number.isFinite(weight) ? Math.max(0, weight) : set.targetWeightKg,
-    reps: Number.isFinite(reps) ? Math.max(0, reps) : set.targetReps,
-  };
-}
-
-/** What a field accepts while typing: a minus or letters could be shown but never be saved. */
-export function cleanInput(field: 'weightKg' | 'reps', raw: string): string {
-  return field === 'reps' ? (/\d+/.exec(raw)?.[0] ?? '') : raw.replace(/[^\d.,]/g, '');
 }
 
 /** Undo of a deleted set: puts it back in its place and leaves everything done since then alone. */
@@ -136,8 +123,7 @@ export function refreshOpenSets(
   const sets = old.sets.map((s) => {
     const same = fresh.sets.filter((f) => f.setType === s.setType);
     const next = same[s.setIndex - 1] ?? same[same.length - 1];
-    const asSuggested = enteredValues(s).weightKg === s.targetWeightKg && enteredValues(s).reps === s.targetReps;
-    return next && asSuggested
+    return next && isAsSuggested(s)
       ? { ...next, id: s.id, setIndex: s.setIndex, isExtra: s.isExtra, rir: s.rir, completed: false, setLogId: s.setLogId }
       : s;
   });
@@ -176,21 +162,6 @@ export function undoSwapInDraft(
     .map((e, i) => ({ ...e, orderIndex: i }));
 }
 
-/**
- * A slip of the finger rather than a new weight: 600 instead of 60, 8 instead of 80. Only compared
- * with a weight that was really lifted, because the first one of an exercise is a guess.
- */
-export function looksLikeTypo(set: ActiveWorkoutSetDraft): boolean {
-  if (set.setType !== 'work') return false;
-  const { weightKg, reps } = enteredValues(set);
-  if (reps > 50 && reps > 2 * set.targetReps) return true;
-  const last = set.previousWeightKg ?? 0;
-  if (last <= 0 || Math.abs(weightKg - last) < 10) return false;
-  // The suggestion itself is never a slip, however far it is from last time
-  if (Math.abs(weightKg - set.targetWeightKg) < 1e-6) return false;
-  return weightKg >= last * 2 || weightKg <= last / 2;
-}
-
 /** Forgotten to finish: from this gap after the last set on, the workout ended with that set. */
 const FORGOTTEN_AFTER_MS = 60 * 60_000;
 
@@ -198,6 +169,42 @@ const FORGOTTEN_AFTER_MS = 60 * 60_000;
 export function workoutEnd(startedAt: string, lastSetAt: string | undefined, now: string): string {
   if (!lastSetAt || lastSetAt < startedAt || lastSetAt > now) return now;
   return new Date(now).getTime() - new Date(lastSetAt).getTime() > FORGOTTEN_AFTER_MS ? lastSetAt : now;
+}
+
+/** A ticked set as it is stored */
+export function toSetLog(
+  sessionId: string,
+  exercise: ActiveWorkoutExerciseDraft,
+  set: ActiveWorkoutSetDraft,
+  id: string,
+  updatedAt: string
+): SetLog {
+  const { weightKg, reps } = enteredValues(set);
+  return {
+    id,
+    sessionId,
+    exerciseId: exercise.exerciseId,
+    plannedExerciseId: exercise.plannedExerciseId,
+    setIndex: set.setIndex,
+    setType: set.setType,
+    weightKg,
+    reps,
+    rir: set.rir,
+    e1rmEst: set.setType === 'work' ? calculateRirAdjustedE1rm(weightKg, reps, set.rir) : 0,
+    sessionNote: set.sessionNote?.trim() || undefined,
+    updatedAt,
+    isDeleted: false,
+  };
+}
+
+/** Sets that are ticked but never reached the training data, because the phone refused or was closed */
+export function missingLogs(workout: ActiveWorkoutState, logs: readonly SetLog[], now: string): SetLog[] {
+  const known = new Set(logs.map((l) => l.id));
+  return workout.exercises.flatMap((e) =>
+    e.sets.flatMap((s) =>
+      s.completed && s.setLogId && !known.has(s.setLogId) ? [toSetLog(workout.sessionId, e, s, s.setLogId, now)] : []
+    )
+  );
 }
 
 /**

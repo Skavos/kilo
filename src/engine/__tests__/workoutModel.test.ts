@@ -1,9 +1,8 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { ActiveWorkoutExerciseDraft, ActiveWorkoutSetDraft, ActiveWorkoutState, SetLog } from '../../types/domain';
+import { enteredValues, looksLikeTypo } from '../entry';
 import {
-  enteredValues,
-  looksLikeTypo,
   nextOpenSet,
   refreshOpenSets,
   removeSetFromDraft,

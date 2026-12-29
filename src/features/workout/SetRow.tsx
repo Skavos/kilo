@@ -1,7 +1,8 @@
+import { useId, useState } from 'react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import type { ActiveWorkoutSetDraft } from '../../types/domain';
 import { revealRef } from '../../design/reveal';
-import { enteredValues } from '../../engine/workoutDraft';
+import { cleanInput, enteredValues, readEntry, type EntryField, type EntryIssue } from '../../engine/entry';
 import { formatKgDe, weightGainLabel } from '../../engine/progression';
 import { ReserveChoices, reserveLabel } from './ReserveChoices';
 import { SetCheck } from './SetCheck';
@@ -15,7 +16,11 @@ interface SetRowProps {
   isMenuOpen: boolean;
   onToggleMenu: () => void;
   onInteract: () => void;
-  onUpdateField: (field: 'weightKg' | 'reps', value: string) => void;
+  /** What has to be settled about these numbers before they count */
+  issueOf: (set: ActiveWorkoutSetDraft) => EntryIssue | undefined;
+  /** This set was tapped with a surprising number and waits for a yes */
+  isAsked: boolean;
+  onUpdateField: (field: EntryField, value: string, confirmed?: boolean) => void;
   onToggleComplete: () => void;
   onRemove: () => void;
   onStep: (field: 'weightKg' | 'reps', direction: 1 | -1) => void;
@@ -40,6 +45,8 @@ export function SetRow({
   isMenuOpen,
   onToggleMenu,
   onInteract,
+  issueOf,
+  isAsked,
   onUpdateField,
   onToggleComplete,
   onRemove,
@@ -60,7 +67,33 @@ export function SetRow({
   const gain =
     prevMain && !set.completed ? weightGainLabel(enteredValues(set).weightKg, set.previousWeightKg) : undefined;
 
-  const input = `w-full min-h-[48px] px-1 rounded-[3px] text-center text-[1.1875rem] tabular-nums border-2 placeholder:text-ink-3 focus:border-ink focus:outline-none ${
+  // A finished set keeps its stored numbers until the new one is clear. So nothing half typed is
+  // ever stored, and what stands here afterwards is what counts.
+  const [typing, setTyping] = useState<{ field: EntryField; text: string } | null>(null);
+  const [refused, setRefused] = useState<{ field: EntryField; text: string; issue: EntryIssue } | null>(null);
+  const correct = (field: EntryField, raw: string) => {
+    const text = cleanInput(field, raw);
+    setTyping({ field, text });
+    setRefused(null);
+    if (typeof readEntry(field, text) === 'number' && !issueOf({ ...set, [field]: text })) onUpdateField(field, text);
+  };
+  const leave = () => {
+    if (!typing) return;
+    const issue = issueOf({ ...set, [typing.field]: typing.text });
+    if (issue?.kind === 'unlikely') setRefused({ ...typing, issue });
+    setTyping(null);
+  };
+  const shown = (field: EntryField) => (set.completed && typing?.field === field ? typing.text : set[field]);
+  const change = (field: EntryField, raw: string) =>
+    set.completed ? correct(field, raw) : onUpdateField(field, raw);
+
+  const issue = set.completed ? undefined : issueOf(set);
+  const hint = issue && (issue.kind === 'unclear' || isAsked) ? issue : undefined;
+  const hintId = useId();
+  const invalid = (field: EntryField) =>
+    hint?.field === field ? { 'aria-invalid': true, 'aria-describedby': hintId } : {};
+
+  const input = `w-full min-h-[48px] px-1 rounded-[3px] text-center text-[1.1875rem] tabular-nums border-2 placeholder:text-ink-3 focus:border-ink focus:outline-none aria-invalid:border-ink ${
     set.completed
       ? 'bg-transparent border-transparent font-bold'
       : isFocus
@@ -137,13 +170,15 @@ export function SetRow({
             type="text"
             inputMode="decimal"
             aria-label={`${setLabel}: Gewicht in kg`}
-            value={set.weightKg.replace('.', ',')}
+            value={shown('weightKg').replace('.', ',')}
+            {...invalid('weightKg')}
             placeholder={formatKgDe(set.targetWeightKg)}
             onFocus={(e) => {
               onInteract();
               centerOnFocus(e.currentTarget);
             }}
-            onChange={(e) => onUpdateField('weightKg', e.target.value)}
+            onChange={(e) => change('weightKg', e.target.value)}
+            onBlur={leave}
             className={input}
           />
         )}
@@ -153,13 +188,15 @@ export function SetRow({
             type="text"
             inputMode="numeric"
             aria-label={`${setLabel}: Wiederholungen`}
-            value={set.reps}
+            value={shown('reps')}
+            {...invalid('reps')}
             placeholder={String(set.targetReps)}
             onFocus={(e) => {
               onInteract();
               centerOnFocus(e.currentTarget);
             }}
-            onChange={(e) => onUpdateField('reps', e.target.value)}
+            onChange={(e) => change('reps', e.target.value)}
+            onBlur={leave}
             className={input}
           />
         </div>
@@ -177,6 +214,24 @@ export function SetRow({
           <SetCheck done={set.completed} isFocus={isFocus} />
         </button>
       </div>
+
+      {hint && (
+        <Question
+          id={hintId}
+          text={hint.text}
+          // For the next set the big button at the bottom asks, right under the thumb
+          onYes={hint.kind === 'unlikely' && !isFocus ? onToggleComplete : undefined}
+        />
+      )}
+      {set.completed && refused && (
+        <Question
+          text={`${refused.issue.text} Noch nicht geändert.`}
+          onYes={() => {
+            onUpdateField(refused.field, refused.text, true);
+            setRefused(null);
+          }}
+        />
+      )}
 
       {isFocus && !set.completed && (
         <div className="mt-2 px-4 grid grid-cols-2 gap-4">
@@ -211,6 +266,22 @@ export function SetRow({
             {isWarmup ? 'Aufwärmsatz löschen' : 'Satz löschen'}
           </button>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Right at the field it is about */
+function Question({ id, text, onYes }: { id?: string; text: string; onYes?: () => void }) {
+  return (
+    <div role="alert" className="mt-1.5 px-4 flex flex-wrap items-center gap-x-4 text-[0.9375rem] leading-snug tabular-nums">
+      <p id={id} className="py-0.5">
+        {text}
+      </p>
+      {onYes && (
+        <button type="button" onClick={onYes} className="btn-text min-h-[48px]">
+          Stimmt so
+        </button>
       )}
     </div>
   );

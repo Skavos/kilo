@@ -29,7 +29,9 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | „Neues Studio“ fragt nur nach dem Namen | Stufen und Limits kennt man erst am Gerät, dort lassen sie sich ändern. |
 | Tauschen nur gegen Übungen für denselben Muskel, mit „Rückgängig“ | Vorher reichte das gleiche Bewegungsmuster: Für einen Bizepscurl kam Trizeps. |
 | Aufwärmgewichte wachsen mit | Sie blieben sonst beim ersten Plan stehen, während das Arbeitsgewicht steigt. |
-| Vertipper melden sich mit „Rückgängig“, keine Rückfrage | 600 statt 60 zerstört den nächsten Vorschlag. Eine Rückfrage träfe auch alle, die es ernst meinen. |
+| Vertipper: Ungewöhnliches (doppelt, halb) meldet sich mit „Rückgängig“, grob Widersprüchliches (vierfach, ein Viertel) wird einmal gefragt | 600 statt 60 zerstört den nächsten Vorschlag und den Bestwert. „Rückgängig“ nach sieben Sekunden übersieht man beim Ablegen der Hantel. Eine Rückfrage beim Doppelten träfe auch alle, die es ernst meinen, beim Vierfachen fast niemanden. Gefragt wird mit dem großen Knopf („Stimmt so“), kein neues Fenster. Die Grenzen sind eigene Annahmen, keine Messung. |
+| Zwei Tipps innerhalb von 0,4 s haken nur einen Satz ab | Der nächste Satz erscheint genau unter dem Daumen. Android zählt bis 0,3 s als Doppeltipp. Wer dazwischen eine Zahl ändert, meint den nächsten Tipp. |
+| Speichert das Handy nicht, sagt Kilo es, bis es klappt | Vorher blieb der Haken stehen, auch wenn nichts geschrieben war. Das Training lässt sich erst abschließen, wenn alles gespeichert ist. |
 | Mitgelieferter Plan ohne persönliche Werte, kein Maximaltest | Startgewichte sind Vorschläge. Der Erstumfang und die Eignung der Auswahl sind noch zu prüfen, siehe P0-3. |
 | Plan-Assistent mit Dauerwahl und wiederkehrenden großen Bewegungen | Bei zwei und drei Tagen kam die Brust vorher nur einmal dran. Beim Kürzen zuerst vierte Sätze und Ergänzungen prüfen. Die Minuten sind eine Schätzung. |
 | Klimmzüge mit Unterstützung steigern nur Wiederholungen | Mehr Kilo heißt dort mehr Hilfe. Im Plan-Assistenten kommen sie nicht vor. |

@@ -24,7 +24,7 @@ const pages: Record<string, (kilo: Kilo) => Promise<unknown>> = {
   Training: (k) => k.start(),
   'Training, Pause': async (k) => {
     await k.start();
-    for (let i = 0; i < 4; i++) await k.big.click();
+    for (let i = 0; i < 4; i++) await k.tick();
     await expect(k.button('Pause überspringen')).toBeVisible();
   },
   'Training, Optionen': async (k) => {
@@ -40,7 +40,7 @@ const pages: Record<string, (kilo: Kilo) => Promise<unknown>> = {
   },
   Abschluss: async (k) => {
     await k.start();
-    for (let i = 0; i < 4; i++) await k.big.click();
+    for (let i = 0; i < 4; i++) await k.tick();
     await k.button('Training abschließen').click();
     await expect(k.page.getByText('Geschafft')).toBeVisible();
   },

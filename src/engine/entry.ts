@@ -1,0 +1,132 @@
+import type { ActiveWorkoutSetDraft } from '../types/domain';
+import { formatKgDe } from './progression';
+
+/**
+ * What somebody typed into a set. One place decides what it counts as, for the row, the big button,
+ * the stored set and the next suggestion.
+ */
+
+export type EntryField = 'weightKg' | 'reps';
+
+/** What a field accepts while typing: a minus or letters could be shown but never be saved. */
+export function cleanInput(field: EntryField, raw: string): string {
+  return field === 'reps' ? (/\d+/.exec(raw)?.[0] ?? '') : raw.replace(/[^\d.,]/g, '');
+}
+
+/** A number, nothing at all, or something that could mean two things („62,5,5“). 0 is a number. */
+export function readEntry(field: EntryField, raw: string): number | 'empty' | 'unclear' {
+  const text = raw.trim();
+  if (text === '') return 'empty';
+  if (field === 'reps') return /^\d+$/.test(text) ? parseInt(text, 10) : 'unclear';
+  if (!/^(\d+[.,]?\d*|[.,]\d+)$/.test(text)) return 'unclear';
+  return Math.round(parseFloat(text.replace(',', '.')) * 100) / 100;
+}
+
+/** What a set counts as. A field left empty means „as suggested“, never 0. */
+export function enteredValues(set: ActiveWorkoutSetDraft): { weightKg: number; reps: number } {
+  const weight = readEntry('weightKg', set.weightKg);
+  const reps = readEntry('reps', set.reps);
+  return {
+    weightKg: typeof weight === 'number' ? weight : set.targetWeightKg,
+    reps: typeof reps === 'number' ? reps : set.targetReps,
+  };
+}
+
+/** Still the numbers Kilo suggested: those may change with the gym, typed ones may not. */
+export function isAsSuggested(set: ActiveWorkoutSetDraft): boolean {
+  const { weightKg, reps } = enteredValues(set);
+  return (
+    readEntry('weightKg', set.weightKg) !== 'unclear' && weightKg === set.targetWeightKg && reps === set.targetReps
+  );
+}
+
+/** Weights really lifted before: the same set last time and the other sets of today. */
+function liftedBefore(set: ActiveWorkoutSetDraft, sets: readonly ActiveWorkoutSetDraft[]) {
+  const last = set.previousWeightKg ?? 0;
+  const today = sets
+    .filter((s) => s.id !== set.id && s.setType === 'work' && s.completed)
+    .map((s) => enteredValues(s).weightKg);
+  return { last, all: [last, ...today].filter((kg) => kg > 0) };
+}
+
+const isFarFrom = (kg: number, others: readonly number[], factor: number) =>
+  others.length > 0 && others.every((o) => Math.abs(kg - o) >= 10 && (kg >= o * factor || kg <= o / factor));
+
+/**
+ * Perhaps a slip of the finger: twice as heavy or half as heavy as ever lifted, or a lot of
+ * repetitions. Can be meant, so the set is saved and only said out loud.
+ */
+export function looksLikeTypo(set: ActiveWorkoutSetDraft, sets: readonly ActiveWorkoutSetDraft[] = []): boolean {
+  if (set.setType !== 'work') return false;
+  const { weightKg, reps } = enteredValues(set);
+  if (reps > 50 && reps > 2 * set.targetReps && reps !== set.checkedReps) return true;
+  // The suggestion itself is never a slip, however far it is from last time
+  if (Math.abs(weightKg - set.targetWeightKg) < 1e-6 || weightKg === set.checkedKg) return false;
+  return isFarFrom(weightKg, liftedBefore(set, sets).all, 2);
+}
+
+/** Nobody gets four times as strong or loses three quarters: a zero or a comma is wrong. */
+const GROSS = 4;
+/**
+ * Against a mere suggestion there is more room: the first weight is light on purpose, and strong
+ * people start at five or six times of it. One zero too many is still ten times.
+ */
+const GROSS_GUESS = 8;
+
+export interface EntryIssue {
+  field: EntryField;
+  /** unclear: cannot be read. unlikely: can be read, but contradicts everything Kilo knows */
+  kind: 'unclear' | 'unlikely';
+  text: string;
+}
+
+/** What has to be settled before a set may count, because it would decide the next workouts. */
+export function entryIssue(
+  set: ActiveWorkoutSetDraft,
+  sets: readonly ActiveWorkoutSetDraft[] = [],
+  /** Heaviest weight entered for this machine */
+  limitKg?: number
+): EntryIssue | undefined {
+  if (readEntry('weightKg', set.weightKg) === 'unclear') {
+    return { field: 'weightKg', kind: 'unclear', text: 'Hier fehlt eine klare Zahl, zum Beispiel 62,5.' };
+  }
+  if (readEntry('reps', set.reps) === 'unclear') {
+    return { field: 'reps', kind: 'unclear', text: 'Hier fehlt eine klare Zahl, zum Beispiel 10.' };
+  }
+  if (set.setType !== 'work') return undefined;
+
+  const { weightKg, reps } = enteredValues(set);
+  if (weightKg !== set.checkedKg && Math.abs(weightKg - set.targetWeightKg) > 1e-6) {
+    const { last, all } = liftedBefore(set, sets);
+    const kg = `${formatKgDe(weightKg)} kg?`;
+    const unlikely = (text: string): EntryIssue => ({ field: 'weightKg', kind: 'unlikely', text: `${kg} ${text}` });
+    if (limitKg !== undefined && weightKg > limitKg + 1e-6 && !all.some((o) => o >= weightKg)) {
+      return unlikely(`Für dieses Gerät sind höchstens ${formatKgDe(limitKg)} kg eingetragen.`);
+    }
+    if (isFarFrom(weightKg, all, GROSS)) {
+      return unlikely(
+        last > 0 ? `Letztes Mal waren es ${formatKgDe(last)} kg.` : `Eben waren es ${formatKgDe(all[0])} kg.`
+      );
+    }
+    if (all.length === 0 && set.targetWeightKg > 0 && weightKg >= GROSS_GUESS * set.targetWeightKg) {
+      return unlikely(`Vorgeschlagen waren ${formatKgDe(set.targetWeightKg)} kg.`);
+    }
+  }
+  const usual = Math.max(set.targetReps, set.previousReps ?? 0);
+  if (reps !== set.checkedReps && reps > 50 && reps >= GROSS_GUESS * usual) {
+    return { field: 'reps', kind: 'unlikely', text: `${reps} Wiederholungen? Vorgeschlagen waren ${set.targetReps}.` };
+  }
+  return undefined;
+}
+
+/** „Yes, really“: from now on this number is known for the whole exercise and is not asked again. */
+export function confirmEntry(
+  sets: ActiveWorkoutSetDraft[],
+  values: { weightKg: number; reps: number },
+  field: EntryField
+): ActiveWorkoutSetDraft[] {
+  return sets.map((s) => ({
+    ...s,
+    ...(field === 'weightKg' ? { checkedKg: values.weightKg } : { checkedReps: values.reps }),
+  }));
+}

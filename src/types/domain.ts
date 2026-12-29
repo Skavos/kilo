@@ -214,6 +214,9 @@ export interface ActiveWorkoutSetDraft {
   /** Weight of the same set last time, to show how much more it is today */
   previousWeightKg?: number;
   previousReps?: number;
+  /** A surprising number somebody confirmed: not asked about again */
+  checkedKg?: number;
+  checkedReps?: number;
   rir?: number;
   sessionNote?: string;
   completed: boolean;

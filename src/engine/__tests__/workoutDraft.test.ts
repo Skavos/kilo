@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ActiveWorkoutExerciseDraft, ActiveWorkoutSetDraft, SetType } from '../../types/domain';
-import { cleanInput, nextOpenSet, reorderExercises } from '../workoutDraft';
+import { nextOpenSet, reorderExercises } from '../workoutDraft';
 
 const set = (id: string, setType: SetType, completed = false): ActiveWorkoutSetDraft => ({
   id,
@@ -48,14 +48,5 @@ describe('reorderExercises', () => {
       expect([...order('abcdef', ids)].sort().join('')).toBe('abcdef');
     }
     expect(order('abc', '')).toBe('abc');
-  });
-});
-
-describe('cleanInput', () => {
-  it.each([
-    ['weightKg', '62,5', '62,5'], ['weightKg', '-5', '5'], ['weightKg', 'abc', ''], ['weightKg', '60 kg', '60'],
-    ['reps', '8.5', '8'], ['reps', '-5', '5'], ['reps', 'x12', '12'], ['reps', '', ''],
-  ] as const)('%s „%s“ becomes „%s“', (field, raw, clean) => {
-    expect(cleanInput(field, raw)).toBe(clean);
   });
 });

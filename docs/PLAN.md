@@ -4,13 +4,13 @@
 
 ## Nächster Schritt
 
-Bei einem Umsetzungsauftrag mit **P0-1** beginnen, solange dieser Punkt offen ist. Zuerst den Fall am aktuellen Stand nachstellen. [Vorgehen und eigener Spielraum](UMSETZUNG.md#vorgehen) und danach nur den jeweils verlinkten Abschnitt lesen. Den Plan als lebende Arbeitsliste pflegen. Bei neuer Evidenz Reihenfolge und Lösung anpassen, kurz begründen und den nächsten Schritt aktualisieren.
+Bei einem Umsetzungsauftrag mit dem ersten offenen P0-Punkt beginnen. Zuerst den Fall am aktuellen Stand nachstellen. [Vorgehen und eigener Spielraum](UMSETZUNG.md#vorgehen) und danach nur den jeweils verlinkten Abschnitt lesen. Den Plan als lebende Arbeitsliste pflegen. Bei neuer Evidenz Reihenfolge und Lösung anpassen, kurz begründen und den nächsten Schritt aktualisieren.
 
 **Stand der Bestandsaufnahme** Dezember 2026, Code `4ff46ba`. Offene Punkte sind Prüffälle und Vorschläge. Der Stand unten beschreibt vorhandene Bausteine. Eine grüne Testsammlung allein belegt noch keinen fehlerfreien Ablauf.
 
 ### P0 vor weiteren Funktionen
 
-- [ ] [P0-1 Eingabe und Speicherung](UMSETZUNG.md#p0-1-eingabe-und-speicherung) – angezeigter und gespeicherter Satz stimmen überein, auch bei leerem Feld, Vertipper, Doppeltipp und Speicherfehler.
+- [x] P0-1 Eingabe und Speicherung – angezeigter und gespeicherter Satz stimmen überein, auch bei leerem Feld, Vertipper, Doppeltipp und Speicherfehler. Tests: `entry.test.ts`, `writeQueue.test.ts`, `tests/ui/workout.test.ts`. Offen: ein echter voller Speicher auf dem Handy.
 - [ ] [P0-2 Studio und Gerät](UMSETZUNG.md#p0-2-studio-und-gerät) – gleicher Verlauf bei der Rückkehr, Wechsel auch nach dem Aufwärmen sicher, neue Maschine erst kennenlernen.
 - [ ] [P0-3 Erster Plan](UMSETZUNG.md#p0-3-erster-plan) – Geschätzte Startlast kenntlich machen, Umfang prüfen, keine ungeeigneten Klimmzüge oder Aufwärmvarianten einplanen.
 - [ ] [P0-4 Vertrauen in die Steigerung](UMSETZUNG.md#p0-4-vertrauen-in-die-steigerung) – Fehlversuch, ausgelassenen Satz und fehlende Reserve unterscheiden. Nächsten Vorschlag am echten Folgetermin prüfen.
@@ -61,7 +61,7 @@ Bei einem Umsetzungsauftrag mit **P0-1** beginnen, solange dieser Punkt offen is
 | Gewichtsschritte je Gerät | üblicher Schritt voreingestellt, ändern direkt an der Übung („Gewichtsstufen ändern“) | `DeviceSheet.tsx` |
 | Übung schnell und sinnvoll tauschen | Gleicher Muskel, Bekanntes zuerst, „Rückgängig“ | `engine/swap.ts` |
 | „Jetzt machen“ und andere Reihenfolge | Animation und „Rückgängig“ vorhanden, Ablauf siehe P1-3 | `ActiveWorkoutView.tsx` |
-| Schwer, etwas falsch zu machen | Plausibilitätsprüfung mit Verlauf und „Rückgängig“. Lücken siehe P0-1 | `engine/workoutDraft.ts`, `looksLikeTypo` |
+| Schwer, etwas falsch zu machen | Unklares und grob Widersprüchliches wird am Feld geklärt, bevor es zählt. Ungewöhnliches meldet sich mit „Rückgängig“ | `engine/entry.ts` |
 | Pausenton | „tief, tief, hoch“, Lautstärke gemessen, Hörtest offen | `services/audio.ts` |
 | Bewegungen | Fenster und „Rückgängig“ kommen kurz von unten | `index.css` |
 | Start ohne persönliche Lasten | keine eigenen Werte mehr im mitgelieferten Plan | `db/seed.ts` |

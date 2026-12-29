@@ -18,15 +18,16 @@ import { buildExerciseProgression, weightGainLabel } from '../progression';
 import { detectRepeatedSwaps } from '../swap';
 import { buildWeekSchedule, findPlannedIncrease, getMondayOfWeek, movePlanDayForWeek } from '../weekSchedule';
 import {
-  enteredValues,
   removeSetFromDraft,
   restoreExerciseInDraft,
   restoreSetInDraft,
+  missingLogs,
   resumeWorkout,
   scaleWarmups,
   splitForSwap,
   workoutEnd,
 } from '../workoutDraft';
+import { enteredValues } from '../entry';
 
 const exercise = (o: Partial<Exercise> = {}): Exercise => ({
   id: 'e', name: 'Übung', movementPattern: 'horizontal_push', isCompound: true, isBodyweight: false,
@@ -331,6 +332,23 @@ describe('changing a running workout', () => {
       ]);
       // Nothing to correct: the same as before
       expect(resumeWorkout(back, open, [l1, l2, l3])).toEqual(back);
+    });
+    it('a ticked set the phone refused to store is handed over again, exactly once', () => {
+      const d = diary();
+      d.add(1, [[80, 10]]);
+      const [stored] = d.setLogs;
+      const workout = running([
+        draft('a', [
+          set('1', { completed: true, setLogId: stored.id }),
+          set('2', { setIndex: 2, completed: true, setLogId: 'lost', weightKg: '82,5', reps: '9', rir: 1 }),
+          set('3', { setIndex: 3 }),
+        ]),
+      ]);
+      const missing = missingLogs(workout, [stored], '2026-12-01T18:00:00.000Z');
+      expect(missing.map((l) => [l.id, l.setIndex, l.weightKg, l.reps, l.rir])).toEqual([['lost', 2, 82.5, 9, 1]]);
+      expect(missingLogs(workout, [stored, ...missing], '')).toEqual([]);
+      // Taken back on purpose is not lost
+      expect(missingLogs(workout, [stored, { ...missing[0], isDeleted: true }], '')).toEqual([]);
     });
     it('a set without a place on the screen gets one', () => {
       const d = diary();

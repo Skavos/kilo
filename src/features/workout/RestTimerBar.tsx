@@ -5,7 +5,7 @@ import { ReserveChoices } from './ReserveChoices';
 
 /** The set the big bottom button will complete (the one focus set of the workout). */
 export interface FocusSetInfo {
-  /** e.g. "Satz 2" or "Aufwärmsatz" */
+  /** e.g. "Satz 2 fertig" or "Aufwärmsatz fertig" */
   label: string;
   /** e.g. "140 kg × 11": exactly what will be saved */
   valueLabel: string;
@@ -181,7 +181,7 @@ export function RestTimerBar({
           >
             <span className="inline-flex min-w-0 items-center gap-2 text-[1.0625rem] break-words hyphens-auto">
               <Check aria-hidden="true" className="w-5 h-5 shrink-0" strokeWidth={3} />
-              {focusSet.label} fertig
+              {focusSet.label}
             </span>
             <span className="text-[1.0625rem] tabular-nums whitespace-nowrap">{focusSet.valueLabel}</span>
           </button>

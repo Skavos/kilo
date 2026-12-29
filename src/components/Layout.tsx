@@ -47,7 +47,7 @@ export function Layout({
 
         <main
           className="flex-1 flex flex-col"
-          style={{ paddingBottom: hideBottomNav ? 'calc(var(--bottom-bar-h, 0px) + 1.5rem)' : '6rem' }}
+          style={{ paddingBottom: hideBottomNav ? 'calc(var(--bottom-bar-h, 0px) + var(--banner-h, 0px) + 1.5rem)' : '6rem' }}
         >
           {children}
         </main>

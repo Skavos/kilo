@@ -8,7 +8,6 @@ import { createId, db, nowIso } from './db/database';
 import { seedDatabaseIfEmpty } from './db/seed';
 import {
   analyzeExerciseTrend,
-  calculateRirAdjustedE1rm,
   generateSilverLinings,
   type SilverLiningHighlight,
 } from './engine/plateau';
@@ -31,6 +30,7 @@ import type { DeloadWeek } from './engine/deload';
 import { dateFromKey, formatDayLabelDe, toLocalDateKey } from './engine/externalLoad';
 import { loadActiveWorkout, saveActiveWorkout } from './db/activeWorkoutRepo';
 import { setExternalForDate } from './db/externalLoadRepo';
+import { WriteQueue } from './db/writeQueue';
 import { evaluateRecoveryStatus } from './engine/recovery';
 import { startWeightKg, warmupsForToday } from './engine/startWeight';
 import { detectRepeatedSwaps, type PermanentSwapSuggestion } from './engine/swap';
@@ -46,10 +46,8 @@ import {
   findPlannedIncrease,
   movePlanDayForWeek,
 } from './engine/weekSchedule';
+import { cleanInput, confirmEntry, enteredValues, looksLikeTypo, type EntryField } from './engine/entry';
 import {
-  cleanInput,
-  enteredValues,
-  looksLikeTypo,
   refreshOpenSets,
   removeSetFromDraft,
   reorderExercises,
@@ -57,6 +55,7 @@ import {
   restoreSetInDraft,
   scaleWarmups,
   splitForSwap,
+  toSetLog,
   undoSwapInDraft,
   workoutEnd,
 } from './engine/workoutDraft';
@@ -116,6 +115,10 @@ function formatNumberInput(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
+function asShown({ weightKg, reps }: { weightKg: number; reps: number }) {
+  return { weightKg: formatNumberInput(weightKg), reps: String(reps) };
+}
+
 export default function App() {
   const [seeded, setSeeded] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>('today');
@@ -132,6 +135,9 @@ export default function App() {
     else setActiveTab('today');
   });
   const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
+  // Everything about the running workout is stored one after the other. If the phone refuses, it says so
+  const [notStored, setNotStored] = useState(false);
+  const writes = useMemo(() => new WriteQueue(setNotStored), []);
   const undoTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -405,9 +411,9 @@ export default function App() {
         exercises: exerciseDrafts,
       });
 
-      void db.workoutSessions.put(newSession);
+      void writes.add(() => db.workoutSessions.put(newSession));
     },
-    [appData.activeGymProfile, appData.exercisesById, buildExerciseDraft, dismissUndo]
+    [appData.activeGymProfile, appData.exercisesById, buildExerciseDraft, dismissUndo, writes]
   );
 
   const persistSetLog = useCallback(
@@ -416,72 +422,58 @@ export default function App() {
       exDraft: ActiveWorkoutExerciseDraft,
       setDraft: ActiveWorkoutSetDraft
     ) => {
-      const { weightKg, reps } = enteredValues(setDraft);
-      const logId = setDraft.setLogId ?? createId();
-      const log: SetLog = {
-        id: logId,
-        sessionId,
-        exerciseId: exDraft.exerciseId,
-        plannedExerciseId: exDraft.plannedExerciseId,
-        setIndex: setDraft.setIndex,
-        setType: setDraft.setType,
-        weightKg,
-        reps,
-        rir: setDraft.rir,
-        e1rmEst:
-          setDraft.setType === 'work'
-            ? calculateRirAdjustedE1rm(weightKg, reps, setDraft.rir)
-            : 0,
-        sessionNote: setDraft.sessionNote?.trim() || undefined,
-        updatedAt: nowIso(),
-        isDeleted: false,
-      };
-      void db.setLogs.put(log);
-      return logId;
+      const log = toSetLog(sessionId, exDraft, setDraft, setDraft.setLogId ?? createId(), nowIso());
+      void writes.add(() => db.setLogs.put(log));
     },
-    []
+    [writes]
+  );
+
+  const setLogsDeleted = useCallback(
+    (logIds: string[], isDeleted: boolean) => {
+      if (logIds.length === 0) return;
+      const updatedAt = nowIso();
+      void writes.add(() =>
+        db.transaction('rw', db.setLogs, async () => {
+          for (const id of logIds) await db.setLogs.update(id, { isDeleted, updatedAt });
+        })
+      );
+    },
+    [writes]
   );
 
   const handleUpdateSetField = useCallback(
     (
       planDayExerciseId: string,
       setId: string,
-      field: 'weightKg' | 'reps' | 'rir' | 'sessionNote',
-      value: string | number | undefined
+      field: EntryField | 'rir',
+      value: string | number | undefined,
+      /** A surprising number that was asked about and is meant */
+      confirmed = false
     ) => {
-      setActiveWorkout((prev) => {
-        if (!prev) return prev;
+      if (!activeWorkout) return;
+      const exDraft = activeWorkout.exercises.find((e) => e.planDayExerciseId === planDayExerciseId);
+      const found = exDraft?.sets.find((s) => s.id === setId);
+      if (!exDraft || !found) return;
 
-        const nextExercises = prev.exercises.map((exDraft) => {
-          if (exDraft.planDayExerciseId !== planDayExerciseId) return exDraft;
-
-          const updatedSets = exDraft.sets.map((s) => {
-            if (s.id !== setId) return s;
-            const clean = (field === 'weightKg' || field === 'reps') && typeof value === 'string';
-            return { ...s, [field]: clean ? cleanInput(field, value) : value };
-          });
-
-          const targetSet = updatedSets.find((s) => s.id === setId);
-
-          // If set was already completed, sync edit to IndexedDB immediately
-          if (targetSet?.completed) {
-            persistSetLog(prev.sessionId, exDraft, targetSet);
-          }
-
-          return {
-            ...exDraft,
-            sets: updatedSets,
-          };
-        });
-
-        return { ...prev, exercises: nextExercises };
+      const clean = field !== 'rir' && typeof value === 'string' ? cleanInput(field, value) : value;
+      let changed: ActiveWorkoutSetDraft = { ...found, [field]: clean };
+      if (found.completed) {
+        // A finished set always shows exactly what is stored
+        changed = { ...changed, ...asShown(enteredValues(changed)) };
+        persistSetLog(activeWorkout.sessionId, exDraft, changed);
+      }
+      const sets = exDraft.sets.map((s) => (s.id === setId ? changed : s));
+      const known = confirmed && field !== 'rir' ? confirmEntry(sets, enteredValues(changed), field) : sets;
+      setActiveWorkout({
+        ...activeWorkout,
+        exercises: activeWorkout.exercises.map((e) => (e === exDraft ? { ...e, sets: known } : e)),
       });
     },
-    [persistSetLog]
+    [activeWorkout, persistSetLog]
   );
 
   const handleToggleSetComplete = useCallback(
-    (planDayExerciseId: string, setId: string) => {
+    (planDayExerciseId: string, setId: string, confirmed?: EntryField) => {
       if (!activeWorkout) return;
       unlockAudio();
 
@@ -490,13 +482,9 @@ export default function App() {
       );
       const found = exDraft?.sets.find((s) => s.id === setId);
       if (!exDraft || !found) return;
-      // From now on the fields show exactly what is saved, also for an empty one or „62,5,5“
+      // From now on the fields show exactly what is saved, also for an empty one
       const values = enteredValues(found);
-      const setDraft = {
-        ...found,
-        weightKg: formatNumberInput(values.weightKg),
-        reps: String(values.reps),
-      };
+      const setDraft = { ...found, ...asShown(values) };
 
       const exMeta = appData.exercisesById.get(exDraft.exerciseId);
       const willComplete = !setDraft.completed;
@@ -522,7 +510,7 @@ export default function App() {
         const updatedSets = ed.sets.map((s) =>
           s.id === setId ? { ...setDraft, completed: willComplete, setLogId: logId } : s
         );
-        return { ...ed, sets: updatedSets };
+        return { ...ed, sets: confirmed ? confirmEntry(updatedSets, values, confirmed) : updatedSets };
       });
 
       setActiveWorkout({ ...activeWorkout, exercises: nextExercises });
@@ -534,7 +522,7 @@ export default function App() {
           setLogId: logId,
         });
         // Saved like any other set, only said out loud: a wrong number would decide the next workout
-        if (looksLikeTypo(setDraft)) {
+        if (!confirmed && looksLikeTypo(setDraft, exDraft.sets)) {
           const what = values.weightKg > 0 ? `${formatKgDe(values.weightKg)} kg × ${values.reps}` : `${values.reps} Wdh.`;
           const last = setDraft.previousWeightKg === undefined ? '' : `, letztes Mal ${setDraft.previousLabel}`;
           showUndo(`${what} gespeichert${last}`, () => {
@@ -548,11 +536,11 @@ export default function App() {
                   })),
                 }
             );
-            void db.setLogs.update(logId, { isDeleted: true, updatedAt: nowIso() });
+            setLogsDeleted([logId], true);
           });
         }
       } else {
-        void db.setLogs.update(logId, { isDeleted: true, updatedAt: nowIso() });
+        setLogsDeleted([logId], true);
       }
     },
     [
@@ -560,6 +548,7 @@ export default function App() {
       appData.exercisesById,
       appData.settings,
       persistSetLog,
+      setLogsDeleted,
       showUndo,
       startTimer,
     ]
@@ -610,7 +599,7 @@ export default function App() {
       const setPosition = targetEx?.sets.findIndex((s) => s.id === setId) ?? -1;
       const targetSet = targetEx?.sets[setPosition];
       if (!targetSet) return;
-      const persistedLogId = targetSet.completed ? targetSet.setLogId : undefined;
+      const logIds = targetSet.completed && targetSet.setLogId ? [targetSet.setLogId] : [];
 
       const nextExercises = activeWorkout.exercises.map((ed) =>
         ed.planDayExerciseId === planDayExerciseId
@@ -619,13 +608,7 @@ export default function App() {
       );
       setActiveWorkout({ ...activeWorkout, exercises: nextExercises });
 
-      if (persistedLogId) {
-        void db.setLogs.update(persistedLogId, {
-          isDeleted: true,
-          updatedAt: nowIso(),
-        });
-      }
-
+      setLogsDeleted(logIds, true);
       showUndo('Satz gelöscht', () => {
         setActiveWorkout(
           (cur) =>
@@ -638,15 +621,10 @@ export default function App() {
               ),
             }
         );
-        if (persistedLogId) {
-          void db.setLogs.update(persistedLogId, {
-            isDeleted: false,
-            updatedAt: nowIso(),
-          });
-        }
+        setLogsDeleted(logIds, false);
       });
     },
-    [activeWorkout, showUndo]
+    [activeWorkout, setLogsDeleted, showUndo]
   );
 
   const handleAddAdHocExercise = useCallback(
@@ -684,13 +662,6 @@ export default function App() {
     },
     [activeWorkout, appData.activeGymProfile, buildExerciseDraft]
   );
-
-  const setLogsDeleted = useCallback((logIds: string[], isDeleted: boolean) => {
-    if (logIds.length === 0) return;
-    void db.transaction('rw', db.setLogs, async () => {
-      for (const id of logIds) await db.setLogs.update(id, { isDeleted, updatedAt: nowIso() });
-    });
-  }, []);
 
   const handleRemoveWorkoutExercise = useCallback(
     (planDayExerciseId: string) => {
@@ -847,8 +818,9 @@ export default function App() {
       if (!activeWorkout || gym.id === activeWorkout.gymProfileId) return;
       const before = activeWorkout;
       const store = (id: string) => {
-        void db.workoutSessions.update(before.sessionId, { gymProfileId: id, updatedAt: nowIso() });
-        void db.settings.update('default', { activeGymProfileId: id, updatedAt: nowIso() });
+        const updatedAt = nowIso();
+        void writes.add(() => db.workoutSessions.update(before.sessionId, { gymProfileId: id, updatedAt }));
+        void writes.add(() => db.settings.update('default', { activeGymProfileId: id, updatedAt }));
       };
       setActiveWorkout({ ...before, gymProfileId: gym.id, exercises: refreshWorkout(before, gym) });
       store(gym.id);
@@ -858,7 +830,7 @@ export default function App() {
         if (isNew) void db.gymProfiles.update(gym.id, { isDeleted: true, updatedAt: nowIso() });
       });
     },
-    [activeWorkout, refreshWorkout, restoreNumbers, showUndo]
+    [activeWorkout, refreshWorkout, restoreNumbers, showUndo, writes]
   );
 
   const handleSaveDevice = useCallback(
@@ -911,11 +883,35 @@ export default function App() {
     });
   }, []);
 
+  const closingRef = useRef(false);
+  /**
+   * Finishing or discarding: only once at a time, and only what is really stored is over. If the
+   * phone refuses, the workout stays open with all its sets and says so.
+   */
+  const closeWorkout = useCallback(
+    async (store: () => Promise<unknown>): Promise<boolean> => {
+      if (closingRef.current) return false;
+      closingRef.current = true;
+      try {
+        if (!(await writes.flush())) return false;
+        await store();
+        return true;
+      } catch {
+        setNotStored(true);
+        return false;
+      } finally {
+        closingRef.current = false;
+      }
+    },
+    [writes]
+  );
+
   const handleFinishWorkout = useCallback(async () => {
     unlockAudio(); // the plate on the bar is heard a moment later, the tap allows it now
     if (!activeWorkout) return;
     dismissUndo();
-    const savedLogs = await db.setLogs.where('sessionId').equals(activeWorkout.sessionId).toArray();
+    // Only to know when the last set was. Not readable: then the workout ends now
+    const savedLogs = await db.setLogs.where('sessionId').equals(activeWorkout.sessionId).toArray().catch(() => []);
     const lastSetAt = savedLogs
       .filter((l) => !l.isDeleted)
       .reduce<string | undefined>((last, l) => (!last || l.updatedAt > last ? l.updatedAt : last), undefined);
@@ -929,34 +925,12 @@ export default function App() {
     const completedAt = activeWorkout.sessionDateUtc
       ? new Date(new Date(sessionDateUtc).getTime() + durationMs).toISOString()
       : finishedAtIso;
-    skipTimer();
 
-    const completedLogs: SetLog[] = [];
-    for (const exDraft of activeWorkout.exercises) {
-      for (const s of exDraft.sets) {
-        if (!s.completed) continue;
-        const { weightKg, reps } = enteredValues(s);
-        const id = s.setLogId ?? createId();
-        completedLogs.push({
-          id,
-          sessionId: activeWorkout.sessionId,
-          exerciseId: exDraft.exerciseId,
-          plannedExerciseId: exDraft.plannedExerciseId,
-          setIndex: s.setIndex,
-          setType: s.setType,
-          weightKg,
-          reps,
-          rir: s.rir,
-          e1rmEst:
-            s.setType === 'work'
-              ? calculateRirAdjustedE1rm(weightKg, reps, s.rir)
-              : 0,
-          sessionNote: s.sessionNote?.trim() || undefined,
-          updatedAt: completedAt,
-          isDeleted: false,
-        });
-      }
-    }
+    const completedLogs = activeWorkout.exercises.flatMap((exDraft) =>
+      exDraft.sets
+        .filter((s) => s.completed)
+        .map((s) => toSetLog(activeWorkout.sessionId, exDraft, s, s.setLogId ?? createId(), completedAt))
+    );
 
     const finishedSession: WorkoutSession = {
       id: activeWorkout.sessionId,
@@ -971,10 +945,14 @@ export default function App() {
       isDeleted: false,
     };
 
-    await db.transaction('rw', [db.workoutSessions, db.setLogs], async () => {
-      await db.workoutSessions.put(finishedSession);
-      await db.setLogs.bulkPut(completedLogs);
-    });
+    const stored = await closeWorkout(() =>
+      db.transaction('rw', [db.workoutSessions, db.setLogs], async () => {
+        await db.workoutSessions.put(finishedSession);
+        await db.setLogs.bulkPut(completedLogs);
+      })
+    );
+    if (!stored) return;
+    skipTimer();
 
     const allSessionsWithCurrent = [
       finishedSession,
@@ -1082,6 +1060,7 @@ export default function App() {
     appData.planDays,
     appData.settings,
     appData.activeGymProfile,
+    closeWorkout,
     dismissUndo,
     skipTimer,
   ]);
@@ -1089,34 +1068,26 @@ export default function App() {
   const handleDiscardWorkout = useCallback(async () => {
     if (!activeWorkout) return;
     const prevSnapshot = activeWorkout;
-    const sessionId = activeWorkout.sessionId;
+    const { sessionId } = activeWorkout;
+    let logIds: string[] = [];
+    const mark = (isDeleted: boolean) =>
+      db.transaction('rw', [db.workoutSessions, db.setLogs], async () => {
+        const updatedAt = nowIso();
+        if (isDeleted) {
+          const logs = await db.setLogs.where('sessionId').equals(sessionId).toArray();
+          logIds = logs.filter((l) => !l.isDeleted).map((l) => l.id);
+        }
+        await db.workoutSessions.update(sessionId, { isDeleted, updatedAt });
+        for (const id of logIds) await db.setLogs.update(id, { isDeleted, updatedAt });
+      });
+    if (!(await closeWorkout(() => mark(true)))) return;
     skipTimer();
     setActiveWorkout(null);
-    const ts = nowIso();
-    const logs = await db.setLogs.where('sessionId').equals(sessionId).toArray();
-    const activeLogIds = logs.filter((l) => !l.isDeleted).map((l) => l.id);
-
-    await db.transaction('rw', [db.workoutSessions, db.setLogs], async () => {
-      await db.workoutSessions.update(sessionId, { isDeleted: true, updatedAt: ts });
-      for (const id of activeLogIds) {
-        await db.setLogs.update(id, { isDeleted: true, updatedAt: ts });
-      }
-    });
-
     showUndo('Training verworfen', () => {
-      const restoreTs = nowIso();
       setActiveWorkout(prevSnapshot);
-      void db.transaction('rw', [db.workoutSessions, db.setLogs], async () => {
-        await db.workoutSessions.update(sessionId, {
-          isDeleted: false,
-          updatedAt: restoreTs,
-        });
-        for (const id of activeLogIds) {
-          await db.setLogs.update(id, { isDeleted: false, updatedAt: restoreTs });
-        }
-      });
+      void writes.add(() => mark(false));
     });
-  }, [activeWorkout, skipTimer, showUndo]);
+  }, [activeWorkout, closeWorkout, skipTimer, showUndo, writes]);
 
   const handleSetExternalOverrideForDate = useCallback(
     (dateKey: string, intensity: ExternalIntensity | null) => setExternalForDate(dateKey, intensity),
@@ -1380,7 +1351,19 @@ export default function App() {
         />
       )}
 
-      <UndoBanner action={undoAction} aboveBar={Boolean(activeWorkout)} />
+      <UndoBanner
+        action={
+          notStored
+            ? {
+                id: 'not-stored',
+                message: 'Noch nicht gespeichert. Ist der Speicher vom Handy voll?',
+                label: 'Nochmal versuchen',
+                onUndo: () => void writes.flush(),
+              }
+            : undoAction
+        }
+        aboveBar={Boolean(activeWorkout)}
+      />
     </Layout>
   );
 }

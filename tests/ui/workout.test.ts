@@ -13,7 +13,7 @@ async function trainAll(kilo: Kilo) {
     if (text === 'Training abschließen') break;
     const open = (await kilo.rows()).find((r) => !r.done)!;
     expect(open).toBeDefined();
-    await kilo.big.click();
+    await kilo.tick();
     await expect(kilo.big).not.toHaveText(text, { timeout: 500 }).catch(() => undefined);
     // Shown on the button, shown in the row, stored: three times the same
     const [, kg, reps] = /(?:([\d,]+) kg × )?(\d+)(?: Wdh\.)?$/.exec(text)!;
@@ -70,7 +70,7 @@ test('a workout from start to end, and the same day a week later', async ({ kilo
 test('closed in the middle: everything is still there', async ({ kilo }) => {
   await kilo.open();
   await kilo.start();
-  for (let i = 0; i < 4; i++) await kilo.big.click();
+  for (let i = 0; i < 4; i++) await kilo.tick();
   await expect.poll(async () => (await kilo.stored()).length).toBe(4);
   const [rows, names] = [await kilo.rows(), await kilo.names()];
   await kilo.reload();
@@ -113,17 +113,137 @@ test('swapped, taken back, in another order, taken back', async ({ kilo }) => {
   expect((await kilo.names()).sort()).toEqual([...before.names].sort());
 });
 
+/** The first working set with some weight, and how to reach it */
+async function heavySet(kilo: Kilo) {
+  const row = (await kilo.rows()).find((r) => r.label === 'Satz 1' && r.kg > 20)!;
+  const card = kilo.exercise(row.exercise);
+  return {
+    row,
+    card,
+    field: card.getByLabel('Satz 1: Gewicht in kg', { exact: true }),
+    reps: card.getByLabel('Satz 1: Wiederholungen', { exact: true }),
+    tick: card.getByRole('button', { name: 'Satz 1 abhaken', exact: true }),
+  };
+}
+
+test('a zero too many is asked about once, and never stored by mistake', async ({ kilo }) => {
+  await kilo.open();
+  await kilo.start();
+  const { row, card, field, tick } = await heavySet(kilo);
+  const slip = String(row.kg * 10);
+  await field.fill(slip);
+  await tick.click();
+  const question = card.getByRole('alert').filter({ hasText: 'Letztes Mal waren es' });
+  await expect(question).toBeVisible();
+  await tick.dblclick({ delay: 5 }).catch(() => undefined); // impatient taps are no answer
+  await kilo.page.waitForTimeout(100);
+  // Corrected: nobody asks any more, the right number is stored
+  await field.fill(String(row.kg));
+  await expect(question).toHaveCount(0);
+  await kilo.page.waitForTimeout(450);
+  await tick.click();
+  await expect.poll(async () => (await kilo.stored()).map((l) => l.weightKg)).toEqual([row.kg]);
+
+  // Changed afterwards: the stored number stays until somebody says yes
+  await field.fill(slip);
+  await field.blur();
+  await expect(question).toBeVisible();
+  expect((await kilo.rows()).find((r) => r.done)!.kg).toBe(row.kg);
+  expect((await kilo.stored()).map((l) => l.weightKg)).toEqual([row.kg]);
+  await question.getByRole('button', { name: 'Stimmt so' }).click();
+  await expect.poll(async () => (await kilo.stored()).map((l) => l.weightKg)).toEqual([row.kg * 10]);
+
+  // Meant once, it is meant for the whole exercise
+  await card.getByLabel('Satz 2: Gewicht in kg', { exact: true }).fill(slip);
+  await kilo.page.waitForTimeout(450);
+  await card.getByRole('button', { name: 'Satz 2 abhaken', exact: true }).click();
+  await expect.poll(async () => (await kilo.stored()).map((l) => l.weightKg)).toEqual([row.kg * 10, row.kg * 10]);
+});
+
+test('the big button says what is stored, also with empty and unclear fields', async ({ kilo }) => {
+  await kilo.open();
+  await kilo.start();
+  const [first] = await kilo.rows();
+  const card = kilo.exercise(first.exercise);
+  const kg = card.getByLabel(`${first.label}: Gewicht in kg`, { exact: true });
+  const reps = card.getByLabel(`${first.label}: Wiederholungen`, { exact: true });
+  await kg.fill('62,5,5');
+  await expect(kilo.big).toContainText('Gewicht fehlt');
+  await kilo.big.click();
+  await expect(kg).toBeFocused();
+  expect(await kilo.stored()).toHaveLength(0);
+
+  await kg.fill('');
+  await reps.fill('');
+  const suggested = `${String(first.kg).replace('.', ',')} kg × ${first.reps}`;
+  await expect(kilo.big).toContainText(suggested);
+  await kilo.page.waitForTimeout(450);
+  // Two quick taps: one set, not two
+  await kilo.big.click();
+  await kilo.big.click();
+  await expect.poll(async () => (await kilo.stored()).map((l) => [l.weightKg, l.reps])).toEqual([[first.kg, first.reps]]);
+  await kilo.page.waitForTimeout(450);
+  expect(await kilo.stored()).toHaveLength(1);
+  const rows = await kilo.rows();
+  await kilo.reload();
+  expect(await kilo.rows()).toEqual(rows);
+});
+
+test('the phone refuses to store: it says so, keeps everything and stores it later', async ({ kilo }) => {
+  const { page } = kilo;
+  await page.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+      if ((window as { full?: boolean }).full && ['setLogs', 'workoutSessions'].includes(this.name)) {
+        throw new DOMException('no space left', 'QuotaExceededError');
+      }
+      return put.apply(this, args);
+    };
+  });
+  const full = (is: boolean) => page.evaluate((v) => void ((window as { full?: boolean }).full = v), is);
+  await kilo.open();
+  await kilo.start();
+  await kilo.tick();
+  await expect.poll(async () => (await kilo.stored()).length).toBe(1);
+
+  await full(true);
+  const said = page.getByRole('status').filter({ hasText: 'Noch nicht gespeichert' });
+  await kilo.tick();
+  await expect(said).toBeVisible();
+  await kilo.button('Nochmal versuchen').click();
+  await expect(said).toBeVisible();
+  // Not finished either as long as it is not stored
+  await kilo.button(/^Training abschließen/).click();
+  await expect(kilo.button('Menü des Trainings')).toBeVisible();
+  expect((await kilo.rows()).filter((r) => r.done)).toHaveLength(2);
+  expect(await kilo.stored()).toHaveLength(1);
+
+  await full(false);
+  await kilo.button('Nochmal versuchen').click();
+  await expect(said).toHaveCount(0);
+  expect(await kilo.stored()).toHaveLength(2);
+
+  // Closed while it could not be stored: opened again, the set is there and is stored now
+  await full(true);
+  await kilo.tick();
+  await expect(said).toBeVisible();
+  const rows = await kilo.rows();
+  await kilo.reload();
+  expect(await kilo.rows()).toEqual(rows);
+  await expect.poll(async () => (await kilo.stored()).length).toBe(3);
+  await kilo.button(/^Training abschließen/).click();
+  await expect(page.getByText('Geschafft')).toBeVisible();
+  expect(await kilo.stored()).toHaveLength(3);
+});
+
 test('a slip of the finger is noticed and quickly taken back', async ({ kilo }) => {
   await kilo.open();
   await kilo.start();
-  const row = (await kilo.rows()).find((r) => r.label === 'Satz 1' && r.kg > 20)!;
-  const card = kilo.exercise(row.exercise);
-  const field = card.getByLabel('Satz 1: Gewicht in kg', { exact: true });
-  const tick = card.getByRole('button', { name: 'Satz 1 abhaken', exact: true });
-  await field.fill(String(row.kg * 10));
+  const { row, field, tick } = await heavySet(kilo);
+  await field.fill(String(row.kg * 2 + 10));
   await tick.click();
   await expect(kilo.page.getByRole('status').filter({ hasText: 'gespeichert, letztes Mal' })).toBeVisible();
-  expect((await kilo.stored()).map((l) => l.weightKg)).toEqual([row.kg * 10]);
+  await expect.poll(async () => (await kilo.stored()).map((l) => l.weightKg)).toEqual([row.kg * 2 + 10]);
   await kilo.undo.click();
   await expect(tick).toBeVisible();
   await expect.poll(async () => (await kilo.stored()).length).toBe(0);
@@ -194,6 +314,10 @@ test('standing in a gym Kilo does not know yet', async ({ kilo }) => {
   await expect.poll(async () => (await gyms()).length).toBe(1);
 
   await create('Urlaub');
+  const holiday = (await table<{ id: string; name: string; isDeleted: boolean }>(page, 'gymProfiles')).find(
+    (g) => g.name === 'Urlaub' && !g.isDeleted
+  )!;
+  await expect.poll(async () => (await kilo.saved())?.gymProfileId).toBe(holiday.id);
   await kilo.reload();
   await kilo.button('Menü des Trainings').click();
   await expect(page.getByRole('combobox', { name: /^Studio/ }).locator('option:checked')).toHaveText('Urlaub');

@@ -4,7 +4,8 @@ import { BarPlate } from '../../design/BarPlate';
 import { formatKgDe, resolveDeviceWeightSpec, stepWeightKg } from '../../engine/progression';
 import { nextTime, takenOverLine } from '../../engine/feedback';
 import { findSwapCandidates } from '../../engine/swap';
-import { enteredValues, nextOpenSet } from '../../engine/workoutDraft';
+import { enteredValues, type EntryField, type EntryIssue } from '../../engine/entry';
+import { nextOpenSet } from '../../engine/workoutDraft';
 import type {
   ActiveWorkoutExerciseDraft,
   ActiveWorkoutSetDraft,
@@ -32,9 +33,14 @@ interface ExerciseCardProps {
   onUpdateSetField: (
     planDayExerciseId: string,
     setId: string,
-    field: 'weightKg' | 'reps' | 'rir',
-    value: string | number | undefined
+    field: EntryField | 'rir',
+    value: string | number | undefined,
+    confirmed?: boolean
   ) => void;
+  /** What has to be settled about the numbers of a set before they count */
+  issueOf: (set: ActiveWorkoutSetDraft) => EntryIssue | undefined;
+  /** This set was tapped with a surprising number and waits for a yes */
+  isAsked: (set: ActiveWorkoutSetDraft) => boolean;
   onToggleSetComplete: (planDayExerciseId: string, setId: string) => void;
   onAddSet: (planDayExerciseId: string, setType: 'work' | 'warmup') => void;
   onRemoveSet: (planDayExerciseId: string, setId: string) => void;
@@ -45,16 +51,12 @@ interface ExerciseCardProps {
   onOpenDevice?: () => void;
 }
 
-function parseWeight(raw: string): number {
-  const n = parseFloat(raw.replace(',', '.'));
-  return Number.isFinite(n) && n >= 0 ? n : 0;
-}
-
 function doneSummary(workSets: ActiveWorkoutSetDraft[], isBodyweight: boolean): string {
-  const weights = workSets.map((s) => parseWeight(s.weightKg));
+  const values = workSets.map(enteredValues);
+  const weights = values.map((v) => v.weightKg);
   const max = Math.max(...weights);
   if (isBodyweight && max === 0) {
-    return `${workSets.length} × ${Math.max(...workSets.map((s) => parseInt(s.reps, 10) || 0))} Wdh.`;
+    return `${workSets.length} × ${Math.max(...values.map((v) => v.reps))} Wdh.`;
   }
   const same = Math.abs(max - Math.min(...weights)) < 1e-6;
   return same ? `${workSets.length} × ${formatKgDe(max)} kg` : `${workSets.length} Sätze, bis ${formatKgDe(max)} kg`;
@@ -74,6 +76,8 @@ export function ExerciseCard({
   preferLowGrip,
   onInteract,
   onUpdateSetField,
+  issueOf,
+  isAsked,
   onToggleSetComplete,
   onAddSet,
   onRemoveSet,
@@ -99,7 +103,7 @@ export function ExerciseCard({
 
   // No kg column on pure bodyweight exercises until weight is added
   const showWeight =
-    !exercise.isBodyweight || addWeight || draft.sets.some((s) => parseWeight(s.weightKg) > 0);
+    !exercise.isBodyweight || addWeight || draft.sets.some((s) => enteredValues(s).weightKg > 0);
 
   // Exactly ONE focus set: same rule as the big button (nextOpenSet)
   const focusSetId = isCurrentExercise ? nextOpenSet(draft.sets)?.id ?? null : null;
@@ -225,9 +229,11 @@ export function ExerciseCard({
         onInteract();
         setOpenSetMenu(null);
       }}
-      onUpdateField={(field, value) => {
+      issueOf={issueOf}
+      isAsked={isAsked(set)}
+      onUpdateField={(field, value, confirmed) => {
         onInteract();
-        onUpdateSetField(id, set.id, field, value);
+        onUpdateSetField(id, set.id, field, value, confirmed);
       }}
       onToggleComplete={() => {
         onInteract();

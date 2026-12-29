@@ -7,7 +7,8 @@ import { BarSteel } from '../../design/BarPlate';
 import { deltaForExercise, deltaForSet } from '../../design/focusScroll';
 import { tagStyle } from '../../design/tags';
 import { formatDayLabelDe } from '../../engine/externalLoad';
-import { formatKgDe } from '../../engine/progression';
+import { entryIssue, enteredValues, type EntryField } from '../../engine/entry';
+import { formatKgDe, resolveDeviceWeightSpec } from '../../engine/progression';
 import { evaluatePullForwardOptions } from '../../engine/swap';
 import { nextOpenSet } from '../../engine/workoutDraft';
 import { ExerciseCard } from './ExerciseCard';
@@ -15,6 +16,8 @@ import { OrderSheet } from './OrderSheet';
 import { RestTimerBar, type FocusSetInfo, type ReservePromptInfo } from './RestTimerBar';
 import type { RestTimerState } from '../../hooks/useRestTimer';
 import type {
+  ActiveWorkoutExerciseDraft,
+  ActiveWorkoutSetDraft,
   ActiveWorkoutState,
   Exercise,
   GymExerciseOverride,
@@ -38,10 +41,12 @@ interface ActiveWorkoutViewProps {
   onUpdateSetField: (
     planDayExerciseId: string,
     setId: string,
-    field: 'weightKg' | 'reps' | 'rir',
-    value: string | number | undefined
+    field: EntryField | 'rir',
+    value: string | number | undefined,
+    confirmed?: boolean
   ) => void;
-  onToggleSetComplete: (planDayExerciseId: string, setId: string) => void;
+  /** `confirmed`: this surprising number was asked about and is meant */
+  onToggleSetComplete: (planDayExerciseId: string, setId: string, confirmed?: EntryField) => void;
   onAddSet: (planDayExerciseId: string, setType: 'work' | 'warmup') => void;
   onRemoveSet: (planDayExerciseId: string, setId: string) => void;
   onAddAdHocExercise: (exercise: Exercise) => void;
@@ -67,6 +72,15 @@ function readTops(list: HTMLElement | null): Map<Element, number> {
 /** One short glide, however tall the finished exercise was */
 const GLIDE_MS = 260;
 const GLIDE_MAX_PX = 240;
+
+/**
+ * Under the thumb the next set appears where the last one was: a second tap this soon is a double
+ * tap and must not tick it as well (Android itself counts 300 ms as one).
+ */
+const DOUBLE_TAP_MS = 400;
+
+/** The question belongs to exactly these numbers: another number is another question */
+const askKey = (s: ActiveWorkoutSetDraft) => `${s.id} ${s.weightKg} ${s.reps}`;
 
 export function ActiveWorkoutView({
   workout,
@@ -118,9 +132,34 @@ export function ActiveWorkoutView({
   }
   // The working set completed last: its reserve can be added with one tap until the next set is done
   const [lastDoneSet, setLastDoneSet] = useState<{ exerciseId: string; setId: string } | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  // A number that contradicts everything Kilo knows is asked about once, before it counts
+  const [asked, setAsked] = useState<string | null>(null);
+  const issueOf = (draft: ActiveWorkoutExerciseDraft, set: ActiveWorkoutSetDraft) => {
+    const ex = exercisesById.get(draft.exerciseId);
+    return entryIssue(set, draft.sets, ex && resolveDeviceWeightSpec(ex, gymProfile).maxWeightKg);
+  };
+  const lastTapRef = useRef(-DOUBLE_TAP_MS);
   const toggleSetComplete = (planDayExerciseId: string, setId: string) => {
-    const sets = workout.exercises.find((e) => e.planDayExerciseId === planDayExerciseId)?.sets;
+    const now = performance.now();
+    if (now - lastTapRef.current < DOUBLE_TAP_MS) return;
+    lastTapRef.current = now;
+
+    const draft = workout.exercises.find((e) => e.planDayExerciseId === planDayExerciseId);
+    const sets = draft?.sets;
     const set = sets?.find((s) => s.id === setId);
+    const issue = draft && set && !set.completed ? issueOf(draft, set) : undefined;
+    if (issue?.kind === 'unclear') {
+      listRef.current
+        ?.querySelector<HTMLElement>(`[data-set-id="${setId}"] input[aria-invalid="true"]`)
+        ?.focus();
+      return;
+    }
+    if (issue && set && asked !== askKey(set)) {
+      setAsked(askKey(set));
+      return;
+    }
+    setAsked(null);
     if (sets && set && !set.completed) {
       setLastDoneSet(set.setType === 'work' ? { exerciseId: planDayExerciseId, setId } : null);
       const finishesExercise =
@@ -128,9 +167,8 @@ export function ActiveWorkoutView({
         sets.every((s) => s.setType !== 'work' || s.completed || s.id === setId);
       foldFromRef.current = finishesExercise ? readTops(listRef.current) : null;
     }
-    onToggleSetComplete(planDayExerciseId, setId);
+    onToggleSetComplete(planDayExerciseId, setId, issue?.field);
   };
-  const listRef = useRef<HTMLDivElement | null>(null);
   /** Where everything stood on screen before an exercise folded, moved or was swapped */
   const foldFromRef = useRef<Map<Element, number> | null>(null);
   // Another exercise is up: same short glide as after a finished one, not a scroll through the page
@@ -193,15 +231,20 @@ export function ActiveWorkoutView({
   const focusSetDraft = activeDraft ? nextOpenSet(activeDraft.sets) : undefined;
   let focusSet: FocusSetInfo | null = null;
   if (activeDraft && activeMeta && focusSetDraft) {
-    const kg = parseFloat(focusSetDraft.weightKg.replace(',', '.')) || 0;
-    const reps = parseInt(focusSetDraft.reps, 10) || 0;
+    // Exactly what will be stored, also for a field that was left empty
+    const { weightKg: kg, reps } = enteredValues(focusSetDraft);
+    const issue = issueOf(activeDraft, focusSetDraft);
+    const set = focusSetDraft.setType === 'warmup' ? 'Aufwärmsatz' : `Satz ${focusSetDraft.setIndex}`;
     focusSet = {
-      label:
-        focusSetDraft.setType === 'warmup' ? 'Aufwärmsatz' : `Satz ${focusSetDraft.setIndex}`,
+      label: asked === askKey(focusSetDraft) ? 'Stimmt so' : `${set} fertig`,
       valueLabel:
-        activeMeta.isBodyweight && kg === 0
-          ? `${reps} Wdh.`
-          : `${formatKgDe(kg)} kg × ${reps}`,
+        issue?.kind === 'unclear'
+          ? issue.field === 'weightKg'
+            ? 'Gewicht fehlt'
+            : 'Wiederholungen fehlen'
+          : activeMeta.isBodyweight && kg === 0
+            ? `${reps} Wdh.`
+            : `${formatKgDe(kg)} kg × ${reps}`,
       exerciseName: activeMeta.name,
     };
   }
@@ -490,8 +533,13 @@ export function ActiveWorkoutView({
                 lastPerformanceByExerciseId={lastPerformanceByExerciseId}
                 preferLowGrip={preferLowGrip}
                 onInteract={() => setLastInteractedId(draft.planDayExerciseId)}
-                onUpdateSetField={onUpdateSetField}
+                onUpdateSetField={(...change) => {
+                  lastTapRef.current = -DOUBLE_TAP_MS; // whoever changes a number in between means the next tap
+                  onUpdateSetField(...change);
+                }}
                 onToggleSetComplete={toggleSetComplete}
+                issueOf={(set) => issueOf(draft, set)}
+                isAsked={(set) => asked === askKey(set)}
                 onAddSet={onAddSet}
                 onRemoveSet={onRemoveSet}
                 onRemoveExercise={onRemoveWorkoutExercise}

@@ -16,21 +16,6 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 
 **Frischer Blick.** Bei einer langen, aber schlüssigen Bearbeitung reicht ein Zwischenstand. Wenn zwei Korrekturen dasselbe Problem nicht lösen, frühere Annahmen der aktuellen Aufgabe widersprechen oder ein unabhängiger Blick auf eine riskante Änderung hilft, einen neuen Chat anbieten. Übergabe in höchstens fünf Zeilen mit Ziel und Grenzen, Zweig und Commit samt ungesicherten Änderungen, kleinstem Beispiel mit Soll und Ist, ausgeführten Prüfungen und nächstem offenen Punkt. Für eine unabhängige Prüfung zuerst den Fall beurteilen lassen, bevor die bevorzugte Lösung gezeigt wird. Neue Sitzung liest den aktuellen Stand. Keine Gesprächsprotokolle, Zugangsdaten oder privaten Angaben ins Repository. Hintergrund bei [Anthropic](https://code.claude.com/docs/en/best-practices).
 
-## P0-1 Eingabe und Speicherung
-
-**Ziel** Auf dem großen Knopf steht genau der Satz, den Kilo dauerhaft speichert. Erst ein erfolgreicher Schreibvorgang darf als gespeichert bestätigt werden.
-
-**Ausgangslage** In `ActiveWorkoutView.tsx` entstehen Vorschauwerte mit Zahlenparser und Ersatzwert 0. `enteredValues` in `workoutDraft.ts` ersetzt leere Felder durch den Vorschlag. Bei 60 kg und 10 Wiederholungen können so nach dem Leeren unten 0 und 0 stehen, während 60 und 10 gespeichert werden. `App.tsx` stößt das Schreiben des Satzes ohne Abwarten an. Fehlerpfad prüfen.
-
-**Soll**
-
-1. Möglichst eine gemeinsame Auswertung für Zeile, Abschlussknopf, gespeicherten Satz, Rückmeldung und nächste Empfehlung. Das editierbare Feld darf beim Tippen vorübergehend leer sein. Wird dann der Vorschlag übernommen, muss er beim Bestätigen eindeutig sichtbar sein. Bewusst eingegebene 0, fehlender Wert und ungültiger Text bleiben unterscheidbar.
-2. `62,5` und `62.5` gleich behandeln. Unvollständige Eingaben beim Tippen zulassen. Mehrdeutiges wie `62,5,5` vor Übernahme direkt am Feld klären. Keine stillen Teilwerte. Eigengewicht ohne Zusatz bleibt möglich. Last pro Hantel, Gesamtlast, Zusatzlast und Unterstützung nicht vermischen.
-3. **Vertipper ohne Historie.** Bei der ersten Brustpresse werden 600 kg statt 60 bisher mangels Vergleich nicht erkannt. Nach dem Speichern kann 600 wieder Ziel werden. Eingetragene Gerätegrenzen, tatsächliche Stufen, bestätigte Vorgaben und realistische Abweichungen prüfen. Keine universelle Kilogrenze. Bei grobem Widerspruch genau einmal den Wert zeigen und Korrektur oder bewusste Bestätigung ermöglichen. Bei einer tatsächlich anderen Maschine die Zuordnung prüfen. Ein verdächtiger, ungeklärter Wert darf keinen Rekord oder Folgeauftrag auslösen. Auch nachträgliche Bearbeitung abdecken.
-4. Normale Sätze weiterhin mit einem Tipp. Sofortige Druckreaktion, gegen Doppeltippen absichern. Bei Schreibfehler Eingabe behalten, Speichern erneut anbieten und keinen Erfolg behaupten. Wiederholung desselben Schreibvorgangs erzeugt keinen zweiten Satz. Rückgängig, Pause, Anzeige und gespeicherter Stand müssen wieder zusammenpassen.
-
-**Kleine Abnahme** Eine Tabelle für leer, explizite 0, Dezimaltrennzeichen, ungültige Zahl und erste Eingabe 600. Ein Bedienfall mit leeren Feldern vergleicht Knopf, IndexedDB und wieder geöffnetes Training. Einen abgewiesenen Schreibvorgang mit anschließendem Wiederholen in der Speicherprüfung simulieren.
-
 ## P0-2 Studio und Gerät
 
 **Ziel** Eine Maschine erhält den richtigen Verlauf. Ein Wechsel darf keinen fremden Wert unterschieben. Bei einem Studio kein zusätzlicher Schritt. Bei mehreren Studios das zuletzt gewählte am Start erkennbar und direkt änderbar machen.
