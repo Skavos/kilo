@@ -537,7 +537,10 @@ test('left out, deleted and brought back: tapping and wiping do the same, and a 
 
   const row = async (label: string) => (await kilo.list(exercise)).getByRole('button', { name: new RegExp(`^${exercise}, ${label}, `) });
   const wipe = async (label: string, dx: number) => {
-    const at = (await (await row(label)).boundingBox())!;
+    // As a thumb would: scrolled to where it can be seen, not under the head of the sheet
+    const line = await row(label);
+    await line.scrollIntoViewIfNeeded();
+    const at = (await line.boundingBox())!;
     const { mouse } = kilo.page;
     const [x, y] = [at.x + at.width * 0.7, at.y + at.height / 2];
     await mouse.move(x, y);

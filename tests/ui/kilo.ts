@@ -158,6 +158,14 @@ export class Kilo {
   }
 
   async reload() {
+    // A sheet just closed may still be taking its step in the history back (useBack.ts), a reload in between is aborted
+    await this.page.evaluate(
+      () =>
+        new Promise<void>((done) => {
+          window.addEventListener('popstate', () => done(), { once: true });
+          setTimeout(done, 200);
+        })
+    );
     await this.page.reload();
     await expect(this.page.locator('header').first()).toBeVisible();
   }
