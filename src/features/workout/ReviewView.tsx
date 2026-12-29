@@ -76,6 +76,7 @@ export function ReviewView({
                     <button
                       key={s.id}
                       type="button"
+                      data-set-id={s.id}
                       onClick={() => onEditSet(draft.planDayExerciseId, s.id)}
                       aria-label={`${name}, ${setName(s, draft.sets)}, ${setValue(values, true)}, ${setState(s)}. Ändern`}
                       className={`min-h-[46px] px-[0.65em] rounded-md tabular-nums ${

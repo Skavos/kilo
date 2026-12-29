@@ -1,5 +1,4 @@
-import type { Log } from './kilo';
-import { expect, table, test, type Kilo } from './kilo';
+import { expect, table, test, type Kilo, type Log } from './kilo';
 
 /**
  * Somebody taps on anything, in any order. After every single tap: what is ticked on the screen is
@@ -28,29 +27,24 @@ async function check(kilo: Kilo, what: string) {
   await expect
     .poll(
       async () => {
-        if (!(await kilo.button('Menü des Trainings').isVisible())) return 'same'; // no workout is running
-        const [saved] = await table<{ workout: { sessionId: string } }>(page, 'current', 'kilo-active-workout');
+        if (!(await kilo.bar.isVisible())) return 'same'; // no workout is running
+        const saved = await kilo.saved();
         if (!saved) return 'no workout stored';
         const names = await kilo.exerciseNames();
-        const logs = (await table<Log>(page, 'setLogs')).filter((l) => l.sessionId === saved.workout.sessionId && !l.isDeleted);
+        const logs = (await table<Log>(page, 'setLogs')).filter((l) => l.sessionId === saved.sessionId && !l.isDeleted);
+        // Whatever set is on the screen says the same as the stored workout, or this throws
         const rows = await kilo.rows();
-        const key = (l: { kg: number; reps: number }) => `${l.kg}x${l.reps}`;
-        const wrong = rows.filter((r) => {
-          if (!r.done) return false;
-          const type = r.label.startsWith('Satz') ? 'work' : 'warmup';
-          const index = Number(r.label.split(' ').at(-1));
-          return !logs.some(
-            (l) =>
-              l.setType === type && l.setIndex === index && names.get(l.exerciseId) === r.exercise &&
-              key({ kg: l.weightKg, reps: l.reps }) === key(r)
-          );
-        });
-        const head = await page.locator('header [role=status]').innerText({ timeout: 500 }).catch(() => '');
-        if (!head) return 'just closing'; // finished between two looks
-        const all = /(\d+) Sätze geschafft|(\d+) von \d+ Sätzen/.exec(head);
+        const key = (type: string, exercise: string, index: number, kg: number, reps: number) => `${type} ${index} ${exercise} ${kg}x${reps}`;
+        const done = rows
+          .filter((r) => r.done)
+          .map((r) => key(r.label.startsWith('Satz') ? 'work' : 'warmup', r.exercise, Number(/ (\d+)$/.exec(r.label)?.[1] ?? 1), r.kg, r.reps));
+        const stored = logs.map((l) => key(l.setType, names.get(l.exerciseId)!, l.setType === 'warmup' && rows.filter((r) => r.exercise === names.get(l.exerciseId) && r.label.startsWith('Aufwärmen')).length === 1 ? 1 : l.setIndex, l.weightKg, l.reps));
+        const said = (await kilo.bar.getAttribute('aria-label', { timeout: 500 }).catch(() => null)) ?? '';
+        if (!said) return 'just closing'; // finished between two looks
+        const shown = Number(/^(\d+) von/.exec(said)![1]);
         const count = logs.filter((l) => l.setType === 'work').length;
-        const shown = all ? Number(all[1] ?? all[2]) : count;
-        return wrong.length === 0 && shown === count ? 'same' : `${head}, stored ${count}, wrong ${JSON.stringify(wrong)}`;
+        const same = JSON.stringify(done.sort()) === JSON.stringify(stored.sort());
+        return same && shown === count ? 'same' : `${said}, stored ${stored.join(', ')}, shown ${done.join(', ')}`;
       },
       { message: what, timeout: 3000 }
     )
@@ -67,17 +61,15 @@ for (const seed of SEEDS) {
       // Mostly in a workout: that is where something can get lost
       const start = kilo.button(/^(Training starten|Heute schon machen)$/);
       if (i % 12 === 0 && (await start.isVisible())) await start.click();
-      const fields = page.locator('input[aria-label*="Satz"]:visible');
-      if (roll(5) === 0 && (await fields.count()) > 0) {
-        const field = fields.nth(roll(await fields.count()));
-        const value = ['', '0', '62,5', '7', '12', '100', 'abc', '-5', '8.5'][roll(9)];
-        done.push(`„${value}“ in ${await field.getAttribute('aria-label')}`);
-        await field.fill(value);
-        await field.blur(); // as every tap outside does. Half typed numbers: workout.test.ts
+      // A set is entered now and then, otherwise there is little that can get lost
+      if (roll(6) === 0 && (await kilo.big.isVisible()) && (await page.getByRole('dialog').count()) === 0) {
+        done.push(await kilo.big.innerText());
+        await page.clock.fastForward(2100);
+        if (!/verwerfen|abschließen/.test(done.at(-1)!)) await kilo.big.click();
       } else {
         const step = await page.evaluate(
           ([n, not]) => {
-            const top = document.querySelector('[role=dialog]') ?? document;
+            const top = [...document.querySelectorAll('[role=dialog]')].at(-1) ?? document;
             const list = [...top.querySelectorAll<HTMLButtonElement>('button:not([disabled])')].filter(
               (b) => b.offsetParent !== null && !new RegExp(not).test(b.innerText + b.ariaLabel)
             );

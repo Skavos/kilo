@@ -19,12 +19,12 @@ const pages: Record<string, (kilo: Kilo) => Promise<unknown>> = {
     await k.button(/^Plan$/).click();
     await k.button('Plan wechseln').click();
     await k.button('Neuen Plan erstellen').click();
-    await expect(k.button('Freien Hanteln')).toBeVisible();
+    await expect(k.button('Hanteln')).toBeVisible();
   },
   'Eigene Übung': async (k) => {
     await k.button(/^Plan$/).click();
     await k.button('Alle Übungen').click();
-    await k.button('Eigene Übung').click();
+    await k.button('Eigene Übung anlegen').click();
     await k.page.getByLabel('Name', { exact: true }).fill('Rudern KH');
     await expect(k.page.getByRole('button', { name: 'Kurzhantel', exact: true })).toHaveAttribute('aria-pressed', 'true');
   },
@@ -47,27 +47,72 @@ const pages: Record<string, (kilo: Kilo) => Promise<unknown>> = {
     await k.button('Einstellungen').click();
     await k.button(/^Studio /).click();
   },
+  'Plan, Tag offen': async (k) => {
+    await k.button(/^Plan$/).click();
+    await k.button(/^Ganzkörper A/).click();
+  },
+  'Plan, Tag ändern': async (k) => {
+    await k.button(/^Plan$/).click();
+    await k.button(/^Ganzkörper A/).click();
+    await k.button('Tag ändern: Ganzkörper A').click();
+  },
+  'Plan, Übung': async (k) => {
+    await k.button(/^Plan$/).click();
+    await k.button(/^Ganzkörper A/).click();
+    await k.page.getByRole('region', { name: 'Ganzkörper A' }).getByRole('button', { name: /^Beinpresse, / }).click();
+    await k.sheet.getByRole('button', { name: 'Mehr' }).click();
+  },
+  'Plan, Muskeln': async (k) => {
+    await k.button(/^Plan$/).click();
+    await k.button('Reicht das für jeden Muskel?').click();
+  },
   Training: (k) => k.start(),
   'Training, Pause': async (k) => {
     await k.start();
     for (let i = 0; i < 4; i++) await k.tick();
-    await expect(k.button('Pause überspringen')).toBeVisible();
+    await expect(k.rest).toBeVisible();
   },
-  'Training, Optionen': async (k) => {
+  'Training, Übungen': async (k) => {
     await k.start();
     const [first] = await k.names();
-    await k.menu(first, 'Übung tauschen');
+    await (await k.list(first)).getByRole('button', { name: 'Mehr', exact: true }).click();
+  },
+  'Training, Gewicht': async (k) => {
+    await k.start();
+    await k.edit((await k.names())[0], 'Satz 1');
+  },
+  'Training, Tasten': async (k) => {
+    await k.start();
+    await k.edit((await k.names())[0], 'Satz 1');
+    await k.type('Gewicht', '1300');
+    await expect(k.button('Ja, 1300 kg')).toBeVisible();
+  },
+  'Training, Andere Zahl': async (k) => {
+    await k.start();
+    await k.button('Andere Zahl').click();
+  },
+  'Training, Ersetzen': async (k) => {
+    await k.start();
+    await k.menu((await k.names())[0], 'Ersetzen');
+  },
+  'Training, Notiz': async (k) => {
+    await k.start();
+    await k.menu((await k.names())[0], 'Notiz schreiben');
   },
   'Training, Gewichtsstufen': async (k) => {
     await k.start();
-    const [first] = await k.names();
-    await k.menu(first, 'Gewichtsstufen ändern');
-    await expect(k.page.getByRole('dialog')).toBeVisible();
+    await k.menu((await k.names())[0], 'Gewichtsstufen ändern');
+  },
+  'Training, Überblick': async (k) => {
+    await k.start();
+    for (let i = 0; i < 4; i++) await k.tick();
+    await (await k.list()).getByRole('button', { name: 'Training abschließen' }).click();
+    await expect(k.page.getByRole('region', { name: 'Überblick' })).toBeVisible();
   },
   Abschluss: async (k) => {
     await k.start();
     for (let i = 0; i < 4; i++) await k.tick();
-    await k.button('Training abschließen').click();
+    await k.finish();
     await expect(k.page.getByText('Geschafft')).toBeVisible();
   },
 };
@@ -81,7 +126,7 @@ const firstPages: typeof pages = {
   },
   'Eigener Plan': async (k) => {
     await k.button('Eigenen Plan eintragen').click();
-    await expect(k.button('Trainingstag hinzufügen')).toBeVisible();
+    await expect(k.button('Tag hinzufügen')).toBeVisible();
   },
   'Eigener Plan, Heute': async (k) => {
     await k.button('Eigenen Plan eintragen').click();
@@ -148,10 +193,14 @@ test('back closes the window first, and nothing is left behind', async ({ kilo }
   await kilo.start();
   const [first] = await kilo.names();
   await kilo.menu(first, 'Gewichtsstufen ändern');
-  await expect(kilo.page.getByRole('dialog')).toBeVisible();
+  // One step at a time: first the sheet on top, then the list below it, then the workout stays
+  await expect(kilo.page.getByRole('dialog')).toHaveCount(2);
+  await kilo.page.goBack();
+  await expect(kilo.page.getByRole('dialog')).toHaveCount(1);
+  await expect(kilo.sheet).toHaveAccessibleName('Übungen');
   await kilo.page.goBack();
   await expect(kilo.page.getByRole('dialog')).toHaveCount(0);
-  await expect(kilo.button('Menü des Trainings')).toBeVisible();
+  await expect(kilo.bar).toBeVisible();
 });
 
 test.describe('without a network', () => {

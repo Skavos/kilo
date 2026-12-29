@@ -189,7 +189,7 @@ export function SettingsView({
     const from = backup?.exportedAt ? ` vom ${formatDateKeyDe(toLocalDateKey(new Date(backup.exportedAt)))}` : '';
     setPendingRestore({
       text,
-      question: `Die Sicherung${from} hat ${trainings(backup?.workouts ?? 0)}. Sie ersetzt alles auf diesem Handy, auch deinen Plan. Hier ${here === 1 ? 'ist' : here === 0 ? 'ist es' : 'sind es'} ${trainings(here)}.${looseEndsNote(text)}`,
+      question: `Die Sicherung${from} hat ${trainings(backup?.workouts ?? 0)}. Sie ersetzt alles auf diesem Handy, auch deinen Plan. Hier ${here > 1 ? 'sind es' : 'ist'} ${trainings(here)}.${looseEndsNote(text)}`,
     });
   };
 

@@ -221,6 +221,13 @@ export function ActiveWorkoutView({
   };
   const lastDone = place.lastDone ? inHand(place.lastDone.exerciseId, place.lastDone.setId) : undefined;
   const last = lastDone?.set.completed ? lastDone : undefined;
+  // The set just entered was taken back: nothing to rest from, it is up again
+  const isTakenBack = Boolean(lastDone && !last);
+  useEffect(() => {
+    if (!isTakenBack) return;
+    onPlace({ lastDone: null });
+    if (timerActive) onSkipTimer();
+  }, [isTakenBack, timerActive, onPlace, onSkipTimer]);
   const setReserve = (value: number | undefined) =>
     last && onUpdateSet(last.draft.planDayExerciseId, last.set.id, { rir: value });
 

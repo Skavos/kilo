@@ -76,7 +76,7 @@ test('typing goes on, the new version comes once the app is put away', async ({ 
 test('a workout is never interrupted, not even with the screen off', async ({ page }) => {
   await newVersionWaits(page);
   await page.getByRole('button', { name: /^(Training starten|Heute schon machen)/ }).first().click();
-  await expect(page.getByRole('button', { name: 'Menü des Trainings' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Alle Übungen ansehen$/ }).first()).toBeVisible();
   await show(page, 'hidden');
   await page.waitForTimeout(1500);
   expect(await samePage(page)).toBe(true);

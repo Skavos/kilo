@@ -18,7 +18,7 @@ export function PlanPreview({ result, exercisesById }: { result: GeneratedPlanRe
 
       <div className="space-y-5">
         {result.days.map((day) => (
-          <section key={day.id} aria-label={day.name} className="space-y-2">
+          <section key={day.id} className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-x-3">
               <h2 className="flex items-center gap-2.5 text-[1.0625rem] font-bold">
                 <Disc size={24} />

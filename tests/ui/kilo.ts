@@ -15,6 +15,48 @@ export interface Log {
   isDeleted: boolean;
 }
 
+/** The running workout as it is stored */
+export interface Draft {
+  sessionId: string;
+  gymProfileId: string;
+  place?: { exerciseId?: string };
+  exercises: {
+    planDayExerciseId: string;
+    exerciseId: string;
+    sets: {
+      id: string;
+      setIndex: number;
+      setType: 'work' | 'warmup';
+      weightKg: string;
+      reps: string;
+      targetWeightKg: number;
+      targetReps: number;
+      previousWeightKg?: number;
+      previousReps?: number;
+      completed: boolean;
+      skipped?: boolean;
+    }[];
+  }[];
+}
+
+export interface Row {
+  id: string;
+  exercise: string;
+  /** „Satz 2“, „Aufwärmen 1“ */
+  label: string;
+  kg: number;
+  reps: number;
+  done: boolean;
+  skipped: boolean;
+  /** The same set last time */
+  before?: { kg: number; reps: number };
+}
+
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const de = (n: number) => String(n).replace('.', ',');
+/** „130 kg × 8“, without any weight „8 Wdh.“ */
+export const value = ({ kg, reps }: { kg: number; reps: number }) => (kg > 0 ? `${de(kg)} kg × ${reps}` : `${reps} Wdh.`);
+
 /** What is stored in one table, read past the app */
 export function table<T>(page: Page, name: string, database = 'kilo-strength-db'): Promise<T[]> {
   return page.evaluate(
@@ -134,68 +176,162 @@ export class Kilo {
     return this.page.getByRole('button', { name });
   }
 
-  /** The one big button at the bottom */
+  /** The one big button of the workout: enters a set, or finishes at the end. While it takes nothing it is disabled */
   get big(): Locator {
-    return this.page.locator('[data-bottom-bar] .btn-primary');
+    return this.page.locator('footer').getByRole('button', { name: /eintragen$|^Training (abschließen|verwerfen)$/ });
   }
 
-  /** Ticks the next set. A second tap right after it is a double tap to Kilo and does not count */
+  /** The bar on top: how far it is, and the way to all exercises. There during the whole workout */
+  get bar(): Locator {
+    return this.button(/geschafft.*Alle Übungen ansehen$/);
+  }
+
+  /** The clock of the rest */
+  get rest(): Locator {
+    return this.page.getByRole('timer');
+  }
+
+  /** The sheet on top */
+  get sheet(): Locator {
+    return this.page.getByRole('dialog').last();
+  }
+
+  /** What the big button waits for after a new picture, without waiting for it */
+  async settle() {
+    await this.page.clock.fastForward(750);
+  }
+
+  async endRest() {
+    if (await this.rest.isVisible()) {
+      await this.button('Pause beenden').click();
+      await expect(this.rest).toBeHidden();
+      await this.settle();
+    }
+  }
+
+  /** The next set exactly as it stands there. A rest that is still running is ended first */
   async tick() {
+    await this.endRest();
     await this.big.click();
-    await this.page.waitForTimeout(450);
+    await this.settle();
+  }
+
+  async start() {
+    await this.button('Training starten').click();
+    await expect(this.bar).toBeVisible();
+    await this.settle();
+  }
+
+  /** All exercises, with one of them unfolded */
+  async list(exercise?: string): Promise<Locator> {
+    const list = this.page.getByRole('dialog', { name: 'Übungen', exact: true });
+    if (!(await list.isVisible())) await this.bar.click();
+    await expect(list).toBeVisible();
+    if (!exercise) return list;
+    const item = list.getByRole('listitem', { name: exercise, exact: true });
+    const head = item.getByRole('button', { name: new RegExp(`^${literal(exercise)}, `) }).first();
+    if ((await head.getAttribute('aria-expanded')) === 'false') await head.click();
+    await expect(head).toHaveAttribute('aria-expanded', 'true');
+    return item;
+  }
+
+  /** Something in the list, rare things are behind „Mehr“ */
+  async menu(exercise: string, entry: string | RegExp) {
+    const item = await this.list(exercise);
+    const button = item.getByRole('button', { name: entry });
+    if (!(await button.isVisible())) await item.getByRole('button', { name: 'Mehr', exact: true }).click();
+    await button.click();
+  }
+
+  /** Closes everything that lies on top */
+  async close() {
+    const all = this.page.getByRole('dialog');
+    for (let n = await all.count(); n > 0; n--) {
+      await this.sheet.getByRole('button', { name: 'Schließen', exact: true }).click();
+      await expect(all).toHaveCount(n - 1);
+    }
+  }
+
+  /** The numbers of one set, opened from the list */
+  async edit(exercise: string, label: string): Promise<Locator> {
+    const item = await this.list(exercise);
+    await item.getByRole('button', { name: new RegExp(`^${literal(exercise)}, ${label}, .*Ändern$`) }).click();
+    await expect(this.sheet).toHaveAccessibleName(label);
+    return this.sheet;
+  }
+
+  /** Digit by digit, with the keys of the open sheet */
+  async type(field: 'Gewicht' | 'Wiederholungen', digits: string) {
+    await this.sheet.getByRole('button', { name: new RegExp(`^${field}: `) }).click();
+    await this.sheet.getByRole('button', { name: 'Andere', exact: true }).click();
+    for (const d of digits) await this.sheet.getByRole('button', { name: d === ',' ? 'Komma' : d, exact: true }).click();
+  }
+
+  /** Other numbers for one set only, and back to the workout */
+  async change(exercise: string, label: string, to: { kg?: string; reps?: string }) {
+    await this.edit(exercise, label);
+    if (to.kg !== undefined) await this.type('Gewicht', to.kg);
+    if (to.reps !== undefined) await this.type('Wiederholungen', to.reps);
+    await this.sheet.getByRole('button', { name: `${label} ändern` }).click();
+    await this.close();
+  }
+
+  /** To the look at everything, and from there to the end */
+  async finish() {
+    if (!(await this.page.getByRole('region', { name: 'Überblick' }).isVisible())) {
+      await (await this.list()).getByRole('button', { name: 'Training abschließen' }).click();
+    }
+    await this.settle();
+    await this.big.click();
   }
 
   /** What the phone holds of the running workout, so it can be closed now */
-  async saved(): Promise<{ gymProfileId: string } | undefined> {
-    return (await table<{ workout: { gymProfileId: string } }>(this.page, 'current', 'kilo-active-workout'))[0]?.workout;
+  async saved(): Promise<Draft | undefined> {
+    return (await table<{ workout: Draft }>(this.page, 'current', 'kilo-active-workout'))[0]?.workout;
   }
 
   get undo() {
     return this.button('Rückgängig');
   }
 
-  async start() {
-    await this.button('Training starten').click();
-    await expect(this.button('Menü des Trainings')).toBeVisible();
-  }
-
-  exercise(name: string) {
-    return this.page.getByRole('region', { name, exact: true });
-  }
-
-  async menu(exercise: string, entry: string | RegExp) {
-    await this.exercise(exercise).getByRole('button', { name: `Optionen für ${exercise}` }).click();
-    await this.exercise(exercise).getByRole('button', { name: entry }).click();
-  }
-
-  /** Names of all exercises of the running workout, from top to bottom, finished ones too */
+  /** Names of all exercises of the running workout in their order, finished ones too */
   async names(): Promise<string[]> {
-    const labels = await this.page
-      .locator('main section[aria-label]')
-      .evaluateAll((list) => list.map((el) => el.getAttribute('aria-label')!));
-    return labels.map((l) => l.replace(/, erledigt$/, ''));
+    return [...new Set((await this.rows()).map((r) => r.exercise))];
   }
 
-  /** What the open exercises show, row by row */
-  rows(): Promise<{ exercise: string; label: string; kg: number; reps: number; done: boolean; previous: string }[]> {
-    return this.page.locator('[data-set-id]').evaluateAll((list) =>
-      list.map((row) => {
-        // An empty field shows in grey what will count
-        const field = (what: string) => {
-          const input = row.querySelector<HTMLInputElement>(`input[aria-label$="${what}"]`);
-          return input?.value || input?.placeholder;
-        };
-        const check = row.querySelector('button[aria-pressed]')!;
-        return {
-          exercise: row.closest('section')!.getAttribute('aria-label')!,
-          label: check.getAttribute('aria-label')!.replace(/ (abhaken|wieder öffnen)$/, ''),
-          kg: parseFloat((field('Gewicht in kg') ?? '0').replace(',', '.')) || 0,
-          reps: parseInt(field('Wiederholungen') ?? '0', 10) || 0,
-          done: check.getAttribute('aria-pressed') === 'true',
-          previous: row.querySelector('.truncate')?.textContent ?? '',
-        };
-      })
-    );
+  /**
+   * All sets of the running workout as they are stored. Whatever set is on the screen right now has to say the same:
+   * a few milliseconds may lie between the two, never more.
+   */
+  async rows(): Promise<Row[]> {
+    let rows: Row[] = [];
+    const wrong = async () => {
+      const names = await this.exerciseNames();
+      rows = ((await this.saved())?.exercises ?? []).flatMap((e) =>
+        e.sets.map((s) => ({
+          id: s.id,
+          exercise: names.get(e.exerciseId)!,
+          label: s.setType === 'work' ? `Satz ${s.setIndex}` : e.sets.filter((x) => x.setType === 'warmup').length > 1 ? `Aufwärmen ${s.setIndex}` : 'Aufwärmen',
+          kg: s.weightKg.trim() === '' ? s.targetWeightKg : parseFloat(s.weightKg.replace(',', '.')),
+          reps: s.reps.trim() === '' ? s.targetReps : parseInt(s.reps, 10),
+          done: s.completed,
+          skipped: Boolean(s.skipped),
+          before: s.previousReps === undefined ? undefined : { kg: s.previousWeightKg ?? 0, reps: s.previousReps },
+        }))
+      );
+      const shown = await this.page.locator('[data-set-id]').evaluateAll((list) =>
+        list.map((el) => ({
+          id: el.getAttribute('data-set-id')!,
+          says: (el.matches('button') ? el : el.querySelector('button[aria-label$="Ändern"]'))?.getAttribute('aria-label') ?? '',
+        }))
+      );
+      return shown.filter(({ id, says }) => {
+        const row = rows.find((r) => r.id === id);
+        return !row || !says.replaceAll('\u00a0', ' ').includes(`${row.label}, ${value(row)}, ${row.done ? 'eingetragen' : row.skipped ? 'übersprungen' : ''}`);
+      });
+    };
+    await expect.poll(wrong, { message: 'shown and stored are the same', timeout: 3000 }).toEqual([]);
+    return rows;
   }
 
   /** Everything stored for the workout that is running, or was finished last */

@@ -314,7 +314,6 @@ export function PlansView({
       exercises: [...day.exercises, newItem],
       updatedAt: nowIso(),
     });
-    setOpenPde({ dayId: day.id, id: newItem.id });
   };
 
   const handleUpdatePlanDayWeekday = async (

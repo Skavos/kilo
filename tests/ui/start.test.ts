@@ -34,8 +34,10 @@ test('a suggested plan: the days are the chosen ones, and nothing was missed bef
     b.click();
     b.click();
   });
-  await expect(page.getByText('von 3 Trainings')).toBeVisible();
-  await expect(page.getByText('offen')).toHaveCount(0);
+  const week = page.getByRole('group', { name: 'Wochenplan Montag bis Sonntag' }).getByRole('button');
+  await expect(week.filter({ visible: true })).toHaveCount(7);
+  const said = await week.evaluateAll((l) => l.map((b) => b.getAttribute('aria-label')!));
+  expect(said.map((t) => t.split(', ').at(-1))).toEqual(['frei', 'frei', 'frei', 'geplant', 'frei', 'geplant', 'frei']);
   await expect(page.getByText('Als Nächstes am Donnerstag')).toBeVisible();
   const plans = (await table<Stored>(page, 'plans')).filter((p) => !p.isDeleted);
   expect(plans).toHaveLength(1);
@@ -57,9 +59,9 @@ test("a plan of one's own: written down, trained, and there again next time", as
     await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${name}`) }).first().click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   };
-  await kilo.button('Umbenennen: Training A').click();
-  await page.getByLabel('Name des Trainingstags').fill('Beine');
-  await kilo.button('Speichern').click();
+  await kilo.button('Tag ändern: Training A').click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Beine');
+  await kilo.button('Fertig').click();
   await add('beinp', 'Beinpresse');
   await add('latz', 'Latzug');
 
@@ -68,8 +70,7 @@ test("a plan of one's own: written down, trained, and there again next time", as
   await kilo.start();
   expect(await kilo.names()).toEqual(['Beinpresse', 'Latzug']);
   for (let i = 0; i < 6; i++) await kilo.tick();
-  await page.waitForTimeout(500); // right after the last set it would be a double tap
-  await kilo.button('Training abschließen').click();
+  await kilo.finish();
   await kilo.button('Fertig').click();
   // The step back that „Fertig“ takes in the browser history is over; a reload in the middle of it is aborted
   await expect.poll(() => page.evaluate(() => (history.state as { kilo?: boolean } | null)?.kilo ?? false)).toBe(false);
@@ -77,32 +78,36 @@ test("a plan of one's own: written down, trained, and there again next time", as
   // The other day still waits for its exercises: it cannot be started empty
   await kilo.later(3);
   await kilo.button('Übungen eintragen').click();
-  await expect(kilo.button('Umbenennen: Training B')).toBeVisible();
-  await expect(kilo.button('Umbenennen: Beine')).toHaveCount(0);
+  await expect(kilo.button('Tag ändern: Training B')).toBeVisible();
+  await expect(kilo.button('Tag ändern: Beine')).toHaveCount(0);
 });
 
 test('days of a plan can be added and deleted, and both can be taken back', async ({ kilo }) => {
   const { page } = kilo;
   await kilo.open({ history: false });
   await kilo.button(/^Plan$/).click();
-  const names = () => page.locator('main section h3').allInnerTexts();
+  const names = () => page.locator('main section h2').allInnerTexts();
 
-  await kilo.button('Trainingstag hinzufügen').click();
+  await kilo.button('Tag hinzufügen').click();
   await expect(page.getByText('Training A hinzugefügt, Wochenziel 3')).toBeVisible();
   expect(await names()).toEqual(['Ganzkörper A', 'Ganzkörper B', 'Training A']);
   await kilo.undo.click();
   await expect.poll(names).toEqual(['Ganzkörper A', 'Ganzkörper B']);
 
   await kilo.button(/^Ganzkörper B/).click();
-  await kilo.button('Löschen: Ganzkörper B').click();
+  await kilo.button('Tag ändern: Ganzkörper B').click();
+  await kilo.button('Tag löschen').click();
   await expect(page.getByText('Ganzkörper B gelöscht, Wochenziel 1')).toBeVisible();
   // The last one stays: a plan has at least one day
   await kilo.button(/^Ganzkörper A/).click();
-  await expect(kilo.button('Löschen: Ganzkörper A')).toHaveCount(0);
+  await kilo.button('Tag ändern: Ganzkörper A').click();
+  await expect(kilo.button('Fertig')).toBeVisible();
+  await expect(kilo.button('Tag löschen')).toHaveCount(0);
+  await kilo.button('Fertig').click();
   await kilo.undo.click();
   await expect.poll(names).toEqual(['Ganzkörper A', 'Ganzkörper B']);
-  await kilo.button(/^Heute$/).click();
-  await expect(page.getByText('von 2 Trainings')).toBeVisible();
+  // The goal of the week came back with it
+  expect((await table<{ weeklyGymTarget: number }>(page, 'settings'))[0].weeklyGymTarget).toBe(2);
 });
 
 test('no day or every day is no plan', async ({ kilo }) => {
@@ -137,4 +142,97 @@ test('a backup skips the first page, a wrong file changes nothing', async ({ kil
   await expect(kilo.button('Training starten')).toBeVisible();
   await kilo.reload();
   await expect(kilo.button('Training starten')).toBeVisible();
+});
+
+/** Everything a backup would hold, as it lies in the storage right now */
+const TABLES = ['exercises', 'gymProfiles', 'plans', 'planDays', 'workoutSessions', 'setLogs', 'settings'];
+const everything = async (page: Parameters<typeof table>[0]) =>
+  Object.fromEntries(await Promise.all(TABLES.map(async (n) => [n, await table<Record<string, unknown>>(page, n)])));
+
+test("loading a backup asks first, even without a single workout: there is a plan of one's own to lose", async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.open({ history: false });
+  const old = JSON.stringify(await everything(page));
+  await kilo.button(/^Plan$/).click();
+  await kilo.button(/^Ganzkörper A/).click();
+  await kilo.button('Tag ändern: Ganzkörper A').click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Selbst geschrieben');
+  await kilo.button('Fertig').click();
+  await expect(page.getByRole('heading', { name: 'Selbst geschrieben' })).toBeVisible();
+  const mine = await everything(page);
+
+  await kilo.button(/^Heute$/).click();
+  await kilo.button('Einstellungen').click();
+  await kilo.button(/^Sicherung/).click();
+  const load = () => page.locator('input[type=file]').setInputFiles({ name: 'kilo.json', mimeType: 'application/json', buffer: Buffer.from(old) });
+  const question = page.getByRole('alert').filter({ hasText: 'Sie ersetzt alles auf diesem Handy, auch deinen Plan.' });
+  await load();
+  await expect(question).toBeVisible();
+  expect(await everything(page)).toEqual(mine);
+  await kilo.button('Abbrechen').click();
+  await expect(question).toHaveCount(0);
+  await kilo.reload();
+  expect(await everything(page)).toEqual(mine);
+
+  await kilo.button('Einstellungen').click();
+  await kilo.button(/^Sicherung/).click();
+  await load();
+  await kilo.button('Alles ersetzen').click();
+  await expect.poll(async () => (await table<Stored>(page, 'planDays')).filter((d) => !d.isDeleted).map((d) => d.name).sort()).toEqual(['Ganzkörper A', 'Ganzkörper B']);
+});
+
+test('a range of repetitions that runs backwards is never stored', async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.open({ history: false });
+  await kilo.button(/^Plan$/).click();
+  await kilo.button(/^Ganzkörper A/).click();
+  await page.getByRole('region', { name: 'Ganzkörper A' }).getByRole('button', { name: /^Beinpresse, / }).click();
+  await kilo.sheet.getByRole('button', { name: 'Mehr' }).click();
+  const [from, to] = [page.getByLabel('Wiederholungen von'), page.getByLabel('bis', { exact: true })];
+  type Day = Stored & { exercises: { exerciseId: string; repMin: number; repMax: number }[] };
+  const stored = async () => {
+    const id = [...(await kilo.exerciseNames())].find(([, name]) => name === 'Beinpresse')![0];
+    const pe = (await table<Day>(page, 'planDays')).filter((d) => !d.isDeleted).flatMap((d) => d.exercises).find((x) => x.exerciseId === id)!;
+    return [pe.repMin, pe.repMax];
+  };
+  expect(await stored()).toEqual([8, 12]);
+  await from.fill('15');
+  await from.blur();
+  await expect(page.getByRole('alert').filter({ hasText: 'Es gilt weiter 8 bis 12.' })).toBeVisible();
+  expect(await stored()).toEqual([8, 12]);
+  // On the way to 15 to 20: the second number makes it right
+  await to.fill('20');
+  await to.blur();
+  await expect.poll(stored).toEqual([15, 20]);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('an exercise with only failed sets can be opened under „Fortschritt“ and says why nothing is drawn', async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.open({ history: false });
+  await kilo.start();
+  const [first] = await kilo.names();
+  while ((await kilo.rows()).some((x) => x.exercise === first && !x.done)) {
+    await kilo.endRest();
+    if ((await kilo.big.innerText()).startsWith('Satz')) {
+      await kilo.button('Andere Zahl').click();
+      await kilo.sheet.getByRole('button', { name: '0', exact: true }).click();
+    }
+    await kilo.tick();
+  }
+  await kilo.endRest();
+  const second = (await kilo.names())[1];
+  while (!(await kilo.rows()).some((x) => x.exercise === second && x.label === 'Satz 1' && x.done)) await kilo.tick();
+  await kilo.finish();
+  await kilo.button('Fertig').click();
+
+  await kilo.button('Fortschritt').click();
+  // The one with something to show comes first, the other one is there as well
+  await kilo.button(new RegExp(`^${second.replace(/[()]/g, '\\$&')}`)).first().click();
+  await kilo.sheet.getByRole('button', { name: new RegExp(`^${first}`) }).click();
+  await expect(kilo.button(new RegExp(`^${first}`))).toBeVisible();
+  await expect(page.getByText('Noch kein Satz, der hier zählt.')).toBeVisible();
+  await kilo.button('Wochen').click();
+  await kilo.button('Kraft').click();
+  await expect(kilo.button(new RegExp(`^${first}`))).toBeVisible();
 });

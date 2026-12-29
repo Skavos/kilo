@@ -9,7 +9,7 @@ interface ChoiceProps<T extends string | number | boolean> {
   className?: string;
 }
 
-/** One of a few: always the same strip, what is chosen lies light in it. */
+/** One of a few: always the same strip, what is chosen lies light in it. Tapping it again changes nothing */
 export function Choice<T extends string | number | boolean>({ label, value, options, onChange, className = '' }: ChoiceProps<T>) {
   return (
     <div role="group" aria-label={label} className={`choice ${className}`}>
@@ -19,7 +19,7 @@ export function Choice<T extends string | number | boolean>({ label, value, opti
           type="button"
           aria-pressed={o.value === value}
           aria-label={o.name}
-          onClick={() => onChange(o.value)}
+          onClick={() => o.value !== value && onChange(o.value)}
           className={`tabular-nums ${o.value === value ? 'seg-on' : 'seg-off'}`}
         >
           {o.label}

@@ -450,8 +450,8 @@ export function TodayView({
         />
       </section>
 
-      {/* Always at the bottom, always in the same place */}
-      <div ref={footRef} className="px-4 pt-3 pb-2 grid gap-2">
+      {/* Always at the bottom, always in the same place: on a small phone a hint scrolls below it */}
+      <div ref={footRef} className="sticky bottom-[var(--nav-h)] z-10 bg-ground px-4 pt-3 pb-2 grid gap-2">
         {openClash && <p className="text-[0.9375rem] leading-snug text-ink-2">{clashHint(openClash)}</p>}
         {(done ? done.exerciseRows.length > 0 : canAdjust) && (
           <div className="tiles">
