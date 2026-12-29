@@ -23,7 +23,7 @@ Bei einem Umsetzungsauftrag mit dem ersten offenen Punkt beginnen. Zuerst den Fa
 
 - [x] P1-1 Einstieg – erste Seite nur auf einem neuen Handy: Tage antippen, dann „Plan vorschlagen“ oder „Eigenen Plan eintragen“. Trainingstage lassen sich hinzufügen, umbenennen und löschen. Ein neuer Plan hat keine versäumten Tage. Tests: `tests/ui/start.test.ts`, `weekRound.test.ts`, `planRules.test.ts`. Offen: Der Nutzer hat das Aussehen noch nicht bestätigt, und noch kein Neuling hat es ausprobiert.
 - [x] P1-2 Gewicht einmal eingeben – auch von Satz 2 auf Satz 3 bei gleicher Vorgabe. Bei der Überarbeitung [Übernahme prüfen](UMSETZUNG.md#gewicht). „kg je Hantel“ und bestehende Aufwärmregel behalten.
-- [ ] [P1-3 Trainingsansicht](DESIGN.md#trainingsansicht) – B mit Übungsfokus ausarbeiten. [Bedienung prüfen](UMSETZUNG.md#belastung), insbesondere Tastatur, große Schrift und Wiederaufnahme.
+- [ ] [P1-3 Trainingsansicht](DESIGN.md#trainingsansicht) – [Fassung 1 im Prototyp prüfen](UMSETZUNG.md#fassung-1-im-hochformat). Zuerst eine normale Trainingsrunde auf dem Handy, dann [kleine Displays, große Schrift und Tastatur](UMSETZUNG.md#belastung). Die Entscheidung über den Umbau ist offen.
 - [x] P1-4 „Wenig Zeit“ – kürzt einmalig und gehört fest zu einem Training. Tageswechsel, Verschieben mit „Rückgängig“ und alle drei Gerätewünsche sind geprüft. Tests: `planRules.test.ts`, `tests/ui/workout.test.ts`. Offen: Stimmen die Minuten im echten Studio?
 - [ ] [P1-5 Plan anpassen](UMSETZUNG.md#planübernahme) – zusätzliche Übungen und Arbeitssätze im Abschluss einzeln auswählbar machen.
 - [ ] [P1-6 Erstes und zweites Training](UMSETZUNG.md#einstieg) – am Gerät und mit echten Einsteigern prüfen, wie viel Hilfe der Startwert braucht.

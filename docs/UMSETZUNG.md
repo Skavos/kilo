@@ -18,6 +18,27 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 
 ## Abnahme der Trainingsrunde
 
+### Fassung 1 im Hochformat
+
+**P1-3, nächster Entwurf.** Die Arbeitsgrundlage ist die zusammengeführte Fassung mit großen Zahlen, waagerechter Satzfolge, Wiederholungswahl und eigener Taste zum Eintragen. In der Pause steht die Uhr im Mittelpunkt. Die Buchstaben älterer Vergleiche sind nicht eindeutig. Vor dem Fortsetzen den jüngsten bearbeitbaren Prototyp sichern und seinen Stand festhalten. Die Bilder zeigen die Gestaltung. Das Verhalten am aktuellen Stand prüfen, bevor ein Fehler der App zugeschrieben wird.
+
+**Zuerst den normalen Ablauf gestalten.** Als Referenz 390 × 844 CSS-Pixel bei Standardschrift verwenden. Dieselbe Runde bei 360 × 640 gegenprüfen. Die Zahlen, die Satzfolge und die Bestätigung unten beibehalten, solange die Aufgabe damit gelingt.
+
+| Versuch mit Beispieldaten | Erwartetes Ergebnis |
+| --- | --- |
+| Beinpresse, drei Arbeitssätze, Vorschlag 130 kg × 8. Erst 7 wählen, dann eintragen. | Vor dem Eintragen ist der Satz offen. Ziel 8 und Auswahl 7 bleiben unterscheidbar. Ein Tipp auf die Hauptaktion speichert genau 130 kg × 7. Bei unverändertem Vorschlag genügt ein Tipp. |
+| Nach dem Eintragen zweimal schnell und nochmals nach einer halben Sekunde an dieselbe Stelle tippen. Anschließend die Pause bewusst beenden. | Kein zweiter Satz, kein ungewolltes Pausenende. Eine absichtliche Eingabe bleibt zeitnah möglich. Prüfen, ob wiederholte Tipps eine Sperre immer weiter verlängern. |
+| Nur Satz 1 auf 140 kg korrigieren, wieder öffnen und erneut eintragen. In der Pause Satz 2 auf 120 kg vorbereiten. | Beim Öffnen bleiben 140 kg und 7 erhalten. Danach steht im Protokoll genau ein Satz. Satz 2 ist offen, Satz 3 bleibt bei 130 kg. Die [Übernahme](#gewicht) getrennt prüfen. |
+| Eine Gewichtsänderung für offene Folgesätze übernehmen, anschließend einen Satz speichern und die frühere Änderung zurücknehmen, falls noch angeboten. | Die spätere Buchung bleibt erhalten. Nach Unterbrechung stimmen Übung, Satz, letzte Leistung und nächste Last. Der Timer allein speichert nichts. |
+
+**Danach nur gezielt verfeinern.**
+
+- **Rückmeldung zuerst.** Die helle Meldung kann große Werte verdecken. Solange sie sichtbar ist, müssen Gewicht, Einheit, Wiederholungen und die Hauptaktion lesbar und erreichbar bleiben. Bei Platzmangel eine verzichtbare Hinweiszeile ersetzen. Die Hauptaktion darf dabei nicht unter dem Daumen wegrutschen.
+- **Bedienung vereinfachen.** „Ändern“ eindeutig dem Wert zuordnen. Doppelte Nebenwege und die Häufung unterstrichener Links prüfen. Bei der Korrektur zuerst die Änderung für genau diesen Satz zeigen. Übernahme, Wiederöffnen und Löschen klar voneinander trennen. Die Werte im Bestätigungsknopf dienen der letzten Kontrolle.
+- **Farbe zuletzt.** Den blauen Trainingstag unverändert und mit tieferem Pausenblau bei identischem Satz, Timer und Layout vergleichen. Eine dritte Farbe wie Petrol nur als optionale Gegenprobe. Kontrast und Erkennbarkeit der übrigen Tagesfarben prüfen. Die [Bedeutung der Farben](DESIGN.md#bausteine) bleibt erhalten. Das bisherige Blau bleibt, wenn es keinen klaren Vorteil gibt.
+
+**Für die nächste Entscheidung reichen** ein bedienbarer Durchlauf und vergleichbare Bilder von Satz, Pause und Korrektur. Vorher kurz mit langem Namen und großer Schrift prüfen, ob Werte verdeckt werden. Die vollständige [Belastungsprüfung](#belastung) folgt vor der Übernahme, einschließlich Dezimalgewicht je Hantel, Körpergewicht ohne irreführende „0 kg“, sechs Sätzen und Querformat. Offene Fälle festhalten. Eine App-Änderung oder Veröffentlichung ist damit nicht beschlossen.
+
 ### Belastung
 
 **P1-3** [Entwurfsrichtung](DESIGN.md#trainingsansicht) mit derselben Aufgabe gegen den Bestand prüfen. In Firefox bei 360 × 640 wuchs die untere Leiste von 94 auf 207 px. Bei 320 × 568 mit 200 % Grundschrift belegte sie nach Reload in einer Pause 564 px. Bei simulierten 360 × 360 war das fokussierte Gewicht verdeckt. Das sind Browsermessungen ohne echte Android-Tastatur.
