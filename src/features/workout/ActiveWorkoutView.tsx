@@ -85,7 +85,7 @@ type OnTop =
   | { kind: 'gym' };
 
 /**
- * The workout. Three pictures and never two at once: lift (iron), rest (the colour of the day, running out) and a
+ * The workout. Three pictures and never two at once: lift (iron), rest (burgundy, running out) and a
  * last look at everything. Which one it is follows from what is entered and from the clock, nothing is stored.
  */
 export function ActiveWorkoutView({

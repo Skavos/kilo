@@ -1,3 +1,4 @@
+import { Choice } from '../../components/Choice';
 import type { EquipmentPreference } from '../../types/domain';
 
 interface ChoiceProps<T> {
@@ -5,55 +6,36 @@ interface ChoiceProps<T> {
   onChange: (value: T) => void;
 }
 
-function Choice<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-  className,
-}: ChoiceProps<T> & { label: string; options: { id: T; label: string }[]; className: string }) {
+const LABEL = 'mb-1.5 text-[0.9375rem] text-ink-2';
+
+export function MinutesChoice(props: ChoiceProps<number>) {
+  const label = 'Minuten je Training, höchstens';
   return (
-    <div role="group" aria-label={label} className="space-y-1.5">
-      <span className="block text-[0.875rem] text-ink-2">{label}</span>
-      <div className="grid grid-cols-3 gap-2">
-        {options.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            onClick={() => onChange(o.id)}
-            aria-pressed={value === o.id}
-            className={`min-h-[48px] rounded-[3px] ${className} ${value === o.id ? 'seg-on' : 'seg-off'}`}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
+    <div>
+      <p aria-hidden="true" className={LABEL}>
+        {label}
+      </p>
+      <Choice label={label} options={[45, 60, 75].map((m) => ({ value: m, label: m }))} {...props} />
     </div>
   );
 }
 
-export function MinutesChoice(props: ChoiceProps<number>) {
-  return (
-    <Choice
-      label="Minuten je Training, höchstens"
-      options={[45, 60, 75].map((m) => ({ id: m, label: String(m) }))}
-      className="text-[1.0625rem] font-semibold tabular-nums"
-      {...props}
-    />
-  );
-}
-
 export function EquipmentChoice(props: ChoiceProps<EquipmentPreference>) {
+  const label = 'Am liebsten mit';
   return (
-    <Choice
-      label="Am liebsten mit"
-      options={[
-        { id: 'maschinen_kabel', label: 'Maschinen, Kabel' },
-        { id: 'gemischt', label: 'Beidem' },
-        { id: 'freihantel', label: 'Freien Hanteln' },
-      ]}
-      className="px-1 text-[min(0.9375rem,4.2vw)] font-medium"
-      {...props}
-    />
+    <div>
+      <p aria-hidden="true" className={LABEL}>
+        {label}
+      </p>
+      <Choice
+        label={label}
+        options={[
+          { value: 'maschinen_kabel' as const, label: 'Maschinen' },
+          { value: 'gemischt' as const, label: 'Beidem' },
+          { value: 'freihantel' as const, label: 'Hanteln' },
+        ]}
+        {...props}
+      />
+    </div>
   );
 }

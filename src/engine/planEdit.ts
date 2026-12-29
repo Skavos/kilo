@@ -16,7 +16,7 @@ export function repRangesFor({ repMin, repMax }: Pick<PlanDayExercise, 'repMin' 
 
 /** One to six sets, and always one more than there are: larger numbers appear once they are near */
 export function setChoicesFor(targetSets: number): number[] {
-  const last = Math.max(6, Math.min(12, targetSets + 1));
+  const last = Math.max(6, targetSets, Math.min(12, targetSets + 1));
   return Array.from({ length: last }, (_, i) => i + 1);
 }
 

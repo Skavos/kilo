@@ -44,7 +44,7 @@ export function ExercisePickerSheet({
     <Sheet title={title} subtitle={subtitle} onClose={onClose}>
         {mode === 'search' ? (
           <div className="min-h-[70dvh]">
-            <div className="sticky top-0 z-10 bg-surface px-4 pt-4 pb-2 border-b border-line">
+            <div className="sticky top-0 z-10 bg-surface px-4 pt-2 pb-2">
               <div className="relative">
                 <Search className="w-4 h-4 text-ink-2 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -63,13 +63,13 @@ export function ExercisePickerSheet({
                   setCreateName(query.trim());
                   setMode('create');
                 }}
-                className="w-full min-h-[48px] px-3 bg-raised text-[0.9375rem] font-medium text-ink flex items-center gap-2"
+                className="btn-text mt-2 w-full min-h-[50px]"
               >
                 <span>Eigene Übung anlegen</span>
               </button>
             </div>
 
-            <div className="divide-y divide-line px-4">
+            <div className="px-4">
               {eligible.length === 0 ? (
                 <p className="py-6 text-[0.9375rem] text-ink-2">
                   Nichts gefunden. Du kannst oben eine eigene Übung anlegen.
@@ -86,10 +86,10 @@ export function ExercisePickerSheet({
                     className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left"
                   >
                     <div className="min-w-0">
-                      <div className="text-[1rem] font-medium text-ink">
+                      <div className="font-semibold">
                         {ex.name}
                       </div>
-                      <div className="text-[0.875rem] text-ink-2 tabular-nums mt-0.5">
+                      <div className="text-[0.9375rem] text-ink-2 tabular-nums mt-0.5">
                         {exerciseMeta(ex)}
                       </div>
                     </div>

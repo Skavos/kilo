@@ -127,7 +127,7 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
             </div>
 
             {errorMsg && (
-              <p role="alert" className="pl-3 border-l-[3px] border-ink leading-snug">{errorMsg}</p>
+              <p role="alert" className="font-semibold leading-snug">{errorMsg}</p>
             )}
 
             <button

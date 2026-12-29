@@ -232,7 +232,7 @@ function SetItem({
         <i
           aria-hidden="true"
           className={`grid place-items-center w-7 h-7 rounded-full ${
-            set.completed ? 'bg-lit text-white' : 'shadow-[inset_0_0_0_2px_var(--color-steel)]'
+            set.completed ? 'bg-wine text-white' : 'shadow-[inset_0_0_0_2px_var(--color-steel)]'
           }`}
         >
           {set.completed && <Check className="w-[18px] h-[18px]" strokeWidth={3.4} />}

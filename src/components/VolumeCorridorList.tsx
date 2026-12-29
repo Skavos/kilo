@@ -101,8 +101,8 @@ function Muscle({ item, planned, zone = false }: { item: MuscleVolumeSummary; pl
                 left: pct(i),
                 width: `calc(${pct(part)} - 3px)`,
                 ...(planned
-                  ? { background: 'var(--color-ground)', boxShadow: 'inset 0 0 0 1.75px var(--color-lit)' }
-                  : { background: 'var(--color-lit)' }),
+                  ? { background: 'var(--color-ground)', boxShadow: 'inset 0 0 0 1.75px var(--color-wine)' }
+                  : { background: 'var(--color-wine)' }),
               }}
             />
           );

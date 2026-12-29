@@ -1383,7 +1383,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="btn-primary min-h-[60px] rounded-[3px] px-4 font-semibold"
+          className="btn-primary min-h-[60px] px-4"
         >
           Nochmal versuchen
         </button>

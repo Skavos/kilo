@@ -37,6 +37,13 @@ interface ProgressViewProps {
   onShowUndo: (message: string, onUndo: () => void) => void;
 }
 
+/** What of the strength page is chosen */
+interface Shown {
+  exerciseId: string;
+  gymId: string;
+  view: 'map' | 'time';
+}
+
 type Area = 'strength' | 'muscles' | 'weeks';
 const AREAS: { value: Area; label: string }[] = [
   { value: 'strength', label: 'Kraft' },
@@ -62,6 +69,8 @@ export function ProgressView({
   onShowUndo,
 }: ProgressViewProps) {
   const [area, setArea] = useState<Area>('strength');
+  // Kept here, so that a look at the weeks does not lose the exercise
+  const [shown, setShown] = useState<Shown>({ exerciseId: '', gymId: '', view: 'time' });
   const [openSession, setOpenSession] = useState<WorkoutSession | null>(null);
 
   const weeklyVolume = useMemo(
@@ -99,6 +108,8 @@ export function ProgressView({
             planDays={planDays}
             gymProfile={gymProfile}
             gymProfiles={gymProfiles}
+            shown={shown}
+            onShow={(patch) => setShown((was) => ({ ...was, ...patch }))}
           />
         )}
 
@@ -114,7 +125,7 @@ export function ProgressView({
             <WeekRack
               sessions={sessions}
               setLogs={setLogs}
-                externalLabel={settings.externalLoadLabel}
+              externalLabel={settings.externalLoadLabel}
               onOpenSession={setOpenSession}
             />
           </section>
@@ -146,13 +157,12 @@ function Strength({
   planDays,
   gymProfile,
   gymProfiles,
+  shown: { exerciseId: selectedId, gymId: selectedGymId, view },
+  onShow,
 }: Pick<
   ProgressViewProps,
   'exercisesById' | 'sessionsById' | 'setLogs' | 'planDays' | 'gymProfile' | 'gymProfiles'
->) {
-  const [selectedId, setSelectedId] = useState('');
-  const [selectedGymId, setSelectedGymId] = useState('');
-  const [view, setView] = useState<'map' | 'time'>('time');
+> & { shown: Shown; onShow: (patch: Partial<Shown>) => void }) {
   const [picking, setPicking] = useState(false);
 
   // Big lifts first (a meaningful default), then by number of sets
@@ -187,7 +197,10 @@ function Strength({
     return status === 'fatigue_regression' || status === 'stimulus_plateau';
   });
 
-  const exId = trainedIds.includes(selectedId) ? selectedId : trainedIds[0];
+  // Only failed attempts or only deload weeks: nothing to show yet, so it is never the first one
+  const exId = trainedIds.includes(selectedId)
+    ? selectedId
+    : (trainedIds.find((id) => trends.get(id)!.points.length > 0) ?? trainedIds[0]);
   const exercise = exId ? exercisesById.get(exId) : undefined;
   // The same machine exercise in two gyms is two curves. Otherwise the choice is not there
   const gymIds = useMemo(
@@ -229,11 +242,71 @@ function Strength({
     return first ? { set: first } : undefined;
   }, [exercise, trend, planDays, setLogs, sessionsById, gym]);
 
-  if (!exercise || !trend || trend.points.length === 0) {
+  if (!exercise || !trend) {
     return (
       <p className="text-[1.0625rem] leading-snug text-ink-2">
         Nach deinem ersten Training siehst du hier, wie deine Kraft wächst.
       </p>
+    );
+  }
+
+  const pick = (exerciseId: string) => {
+    onShow({ exerciseId });
+    setPicking(false);
+    window.scrollTo({ top: 0 });
+  };
+  const head = (
+    <>
+      <h2 className="cast text-[min(1.55rem,7.4vw)] leading-[1.15]">
+        <button
+          type="button"
+          aria-label={`${exercise.name}. Andere Übung wählen`}
+          aria-expanded={picking}
+          onClick={() => setPicking(true)}
+          className="plain min-h-[48px] py-1 text-left break-words hyphens-auto"
+        >
+          <NameWithArrow name={exercise.name} />
+        </button>
+      </h2>
+      {gymIds.length > 1 && (
+        <Choice
+          label="Studio wählen"
+          value={gymId}
+          options={gymIds.map((id) => ({ value: id, label: gymName(id, gymProfiles) }))}
+          onChange={(id) => onShow({ gymId: id })}
+          className="mt-2"
+        />
+      )}
+    </>
+  );
+  const picker = picking && (
+    <Sheet title="Übung wählen" onClose={() => setPicking(false)}>
+      <ul className="px-4 pb-4">
+        {trainedIds.map((id) => (
+          <li key={id}>
+            <button
+              type="button"
+              aria-current={id === exercise.id ? 'true' : undefined}
+              onClick={() => pick(id)}
+              className={`w-full min-h-[54px] py-2 text-left text-[1.0625rem] leading-tight ${id === exercise.id ? 'font-bold' : 'text-ink-2'}`}
+            >
+              {exercisesById.get(id)?.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  );
+
+  if (trend.points.length === 0) {
+    return (
+      <section aria-label="Kraft">
+        {head}
+        <p className="mt-4 leading-snug text-ink-2">
+          Noch kein Satz, der hier zählt. Fehlversuche und Entlastung stehen bei „Wochen“.
+        </p>
+        {picker}
+      </section>
     );
   }
 
@@ -268,26 +341,7 @@ function Strength({
 
   return (
     <section aria-label="Kraft">
-      <h2 className="cast text-[min(1.55rem,7.4vw)] leading-[1.15]">
-        <button
-          type="button"
-          aria-label={`${exercise.name}. Andere Übung wählen`}
-          aria-expanded={picking}
-          onClick={() => setPicking(true)}
-          className="plain min-h-[48px] py-1 text-left break-words hyphens-auto"
-        >
-          <NameWithArrow name={exercise.name} />
-        </button>
-      </h2>
-      {gymIds.length > 1 && (
-        <Choice
-          label="Studio wählen"
-          value={gymId}
-          options={gymIds.map((id) => ({ value: id, label: gymName(id, gymProfiles) }))}
-          onChange={setSelectedGymId}
-          className="mt-2"
-        />
-      )}
+      {head}
 
       <p className="digits mt-4 -ml-[0.03em] text-[min(6.4rem,29vw)] leading-[0.9] whitespace-nowrap">
         {byHelp ? formatKgDe(latest.value) : Math.round(latest.value)}
@@ -329,7 +383,7 @@ function Strength({
             { value: 'time' as const, label: 'Zeitverlauf' },
             { value: 'map' as const, label: 'Kraftlinien' },
           ]}
-          onChange={setView}
+          onChange={(v) => onShow({ view: v })}
           className="mt-4"
         />
       )}
@@ -342,10 +396,7 @@ function Strength({
               <li key={id}>
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedId(id);
-                    window.scrollTo({ top: 0 });
-                  }}
+                  onClick={() => pick(id)}
                   className="w-full min-h-[52px] py-2 flex items-center justify-between gap-3 text-left"
                 >
                   <span className="min-w-0 font-semibold leading-snug">{exercisesById.get(id)?.name}</span>
@@ -359,28 +410,7 @@ function Strength({
         </div>
       )}
 
-      {picking && (
-        <Sheet title="Übung wählen" onClose={() => setPicking(false)}>
-          <ul className="px-4 pb-4">
-            {trainedIds.map((id) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  aria-current={id === exercise.id ? 'true' : undefined}
-                  onClick={() => {
-                    setSelectedId(id);
-                    setPicking(false);
-                    window.scrollTo({ top: 0 });
-                  }}
-                  className={`w-full min-h-[54px] py-2 text-left text-[1.0625rem] leading-tight ${id === exercise.id ? 'font-bold' : 'text-ink-2'}`}
-                >
-                  {exercisesById.get(id)?.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Sheet>
-      )}
+      {picker}
     </section>
   );
 }

@@ -83,6 +83,19 @@ function hasProgressed(from: ExerciseSessionPoint, to: ExerciseSessionPoint): bo
   return to.avgReps > from.avgReps + 1e-6;
 }
 
+/**
+ * How much more was left in reserve than before, on average over the sets that have an entry both times.
+ * The last set always has less left than the first: comparing two different ones says nothing about effort.
+ */
+function reserveChange(from: readonly SetLog[], to: readonly SetLog[]): number | undefined {
+  const before = new Map(from.map((l) => [l.setIndex, l.rir]));
+  const diffs = to.flatMap((l) => {
+    const was = before.get(l.setIndex);
+    return l.rir === undefined || was === undefined ? [] : [l.rir - was];
+  });
+  return diffs.length > 0 ? diffs.reduce((a, b) => a + b, 0) / diffs.length : undefined;
+}
+
 export function analyzeExerciseTrend(
   exerciseId: string,
   allSetLogs: SetLog[],
@@ -120,8 +133,9 @@ export function analyzeExerciseTrend(
     const sess = sessionsById.get(sessionId);
     if (!sess) continue;
 
-    // Primarily calibrated on reps <= 10 and (rir ?? 2) <= 3, fallback to all work sets
-    const calibrated = logs.filter((l) => l.reps <= 10 && (l.rir ?? 2) <= 3);
+    // The best of all sets, only a reserve above 3 is too rough a guess as long as there is another set.
+    // No limit on the repetitions: whoever went from 10 to 12 would drop out and leave a weaker set behind
+    const calibrated = logs.filter((l) => (l.rir ?? 2) <= 3);
     // Without weight the estimate is always 0: there the repetitions of every set count
     const noWeight = logs.every((l) => l.weightKg <= 0);
     const source = calibrated.length > 0 && !noWeight ? calibrated : logs;
@@ -204,7 +218,9 @@ export function analyzeExerciseTrend(
     points.length >= 3 &&
     !deloadSince &&
     !isStale &&
-    latest.topWeightKg <= points[points.length - 3].topWeightKg + 1e-6
+    latest.topWeightKg <= points[points.length - 3].topWeightKg + 1e-6 &&
+    // Whoever lifted more is not told to have lifted less, whatever the estimate makes of it
+    !hasProgressed(points[points.length - 3], latest)
   ) {
     const p3 = points[points.length - 3];
     const p2 = points[points.length - 2];
@@ -213,10 +229,9 @@ export function analyzeExerciseTrend(
     const e1rmDecliningOrFlat = strength(p2) <= strength(p3) * 1.005 && strength(p1) <= strength(p2) * 1.005;
     const e1rmDroppedOverall = strength(p1) < strength(p3) * 0.99;
     const hasRir = p1.avgRir !== undefined && p3.avgRir !== undefined;
+    const setsOf = (p: ExerciseSessionPoint) => bySession.get(p.sessionId)!;
     const rirDropping =
-      hasRir &&
-      p1.avgRir! < p3.avgRir! - 0.3 &&
-      (p2.avgRir === undefined || p1.avgRir! <= p2.avgRir);
+      (reserveChange(setsOf(p3), setsOf(p1)) ?? 0) < -0.3 && (reserveChange(setsOf(p2), setsOf(p1)) ?? 0) <= 0;
     const clearDropWithoutRir =
       !hasRir && strength(p2) < strength(p3) && strength(p1) < strength(p2) && strength(p1) <= strength(p3) * 0.97;
 
@@ -231,7 +246,7 @@ export function analyzeExerciseTrend(
         latestE1rm: latest.bestE1rm,
         deltaE1rmPct: deltaPct,
         message: rirDropping
-          ? 'Du schaffst weniger, obwohl du dich mehr anstrengst. Eine Entlastung kann helfen, du findest sie auf „Heute“.'
+          ? `${hasProgressed(p1, p3) ? 'Du schaffst weniger, obwohl du dich mehr anstrengst.' : 'Dasselbe strengt dich mehr an als vorher.'} Eine Entlastung kann helfen, du findest sie auf „Heute“.`
           : 'Du schaffst seit zwei Trainings weniger. Eine Entlastung kann helfen, du findest sie auf „Heute“.',
         suggestDeload: true,
       };
@@ -247,8 +262,7 @@ export function analyzeExerciseTrend(
     const last = slice[slice.length - 1];
     const windowGainPct =
       strength(first) > 0 ? ((strength(last) - strength(first)) / strength(first)) * 100 : 0;
-    const rirSteadyOrUp =
-      last.avgRir === undefined || first.avgRir === undefined || last.avgRir >= first.avgRir - 0.2;
+    const rirSteadyOrUp = (reserveChange(bySession.get(first.sessionId)!, bySession.get(last.sessionId)!) ?? 0) >= -0.2;
 
     if (!hasProgressed(first, last) && windowGainPct < 1.0 && windowGainPct > -2.5 && rirSteadyOrUp) {
       return {

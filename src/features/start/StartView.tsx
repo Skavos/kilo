@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
 import { APP_CONFIG } from '../../config/appConfig';
 import { savePlan } from '../../db/planRepo';
 import { restoreDatabaseFromJson } from '../../engine/fitnotesImport';
 import { buildEmptyPlan, buildGuidedPlan } from '../../engine/planBuilder';
+import { PageHead } from '../../components/PageHead';
 import { useBack } from '../../hooks/useBack';
 import type { EquipmentPreference, Exercise, GymProfile, Plan, PlanDay } from '../../types/domain';
 import { PlanPreview } from '../plans/PlanPreview';
@@ -75,27 +75,23 @@ export function StartView({ exercises, exercisesById, gymProfile, onOwnPlan }: S
 
   if (showPlan) {
     return (
-      <div className="px-4 pt-safe pb-6 flex-1 flex flex-col">
-        <button type="button" onClick={() => setShowPlan(false)} className="btn-text self-start min-h-[48px]">
-          Zurück
-        </button>
-        <h1 className={`mt-2 ${HEAD}`}>Dein Plan</h1>
-        <div className="mt-6 space-y-5">
+      <div className="flex-1 flex flex-col">
+        <PageHead title="Dein Plan" onBack={() => setShowPlan(false)} />
+        <div className="px-4 mt-5 space-y-5">
           <MinutesChoice value={minutes} onChange={setMinutes} />
           <EquipmentChoice value={equipment} onChange={setEquipment} />
         </div>
-        <div className="mt-6">
+        <div className="px-4 mt-5">
           <PlanPreview result={suggestion} exercisesById={exercisesById} />
         </div>
-        <div className="sticky bottom-0 mt-6 -mx-4 px-4 pt-3 pb-safe bg-ground border-t border-line">
+        <div className="sticky bottom-0 mt-6 px-4 pt-2 pb-safe bg-ground">
           {alert}
           <button
             type="button"
             onClick={() => void save(suggestion.plan, suggestion.days).catch(() => undefined)}
-            className="btn-primary w-full min-h-[60px] px-4 rounded-[3px] text-[1.1875rem] text-left flex items-center justify-between gap-3"
+            className="btn-primary w-full min-h-[64px] px-4 text-[1.125rem]"
           >
-            <span>Plan nutzen</span>
-            <ArrowRight aria-hidden="true" className="w-6 h-6 shrink-0" />
+            Plan nutzen
           </button>
         </div>
       </div>
@@ -132,10 +128,9 @@ export function StartView({ exercises, exercisesById, gymProfile, onOwnPlan }: S
             setShowPlan(true);
             window.scrollTo(0, 0);
           }}
-          className="btn-primary w-full min-h-[60px] px-4 rounded-[3px] text-[1.1875rem] text-left flex items-center justify-between gap-3 disabled:opacity-40"
+          className="btn-primary w-full min-h-[64px] px-4 text-[1.125rem]"
         >
-          <span>Plan vorschlagen</span>
-          <ArrowRight aria-hidden="true" className="w-6 h-6 shrink-0" />
+          Plan vorschlagen
         </button>
         <button
           type="button"
@@ -147,11 +142,11 @@ export function StartView({ exercises, exercisesById, gymProfile, onOwnPlan }: S
               () => undefined
             );
           }}
-          className="btn-secondary mt-2 w-full min-h-[52px] px-4 rounded-[3px] font-semibold text-left disabled:opacity-40"
+          className="btn-secondary mt-2 w-full min-h-[54px] px-4"
         >
           Eigenen Plan eintragen
         </button>
-        <label className="btn-text mt-1 min-h-[48px] inline-flex items-center text-[0.9375rem] cursor-pointer focus-within:outline-3 focus-within:outline-ink">
+        <label className="mt-2 w-full min-h-[48px] flex items-center justify-center font-bold text-ink-2 cursor-pointer focus-within:outline-3 focus-within:outline-ink">
           Sicherung laden
           <input
             type="file"

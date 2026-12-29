@@ -61,7 +61,7 @@ export function StrengthMapChart({ map, target, targetReps }: StrengthMapChartPr
           {gained && (
             <path
               d={`M${line(latest.max)}L${line(first.max).split('L').reverse().join('L')}Z`}
-              fill="var(--color-lit)"
+              fill="var(--color-wine)"
               opacity="0.38"
             />
           )}
@@ -150,7 +150,7 @@ export function StrengthMapChart({ map, target, targetReps }: StrengthMapChartPr
               cx={x(p.reps)}
               cy={y(p.weightKg)}
               r={isLast ? 7 : 4.5}
-              fill={isLast ? 'var(--color-lit)' : 'var(--color-ink)'}
+              fill={isLast ? 'var(--color-wine)' : 'var(--color-ink)'}
               stroke={isLast ? 'var(--color-ink)' : 'var(--color-ground)'}
               strokeWidth="2"
               opacity={isLast ? 1 : 0.45 + (0.5 * (i + 1)) / points.length}
@@ -189,7 +189,7 @@ export function StrengthMapChart({ map, target, targetReps }: StrengthMapChartPr
         <span className="flex items-center gap-2">
           <span
             aria-hidden="true"
-            className={`w-3.5 h-3.5 rounded-[50%] border-2 border-ink ${shown === latest ? 'bg-lit' : ''}`}
+            className={`w-3.5 h-3.5 rounded-[50%] border-2 border-ink ${shown === latest ? 'bg-wine' : ''}`}
           />
           <span className="text-ink-2">{shown === latest ? 'Zuletzt' : shortDate(shown.dateUtc)}</span>
           <strong className="font-bold">

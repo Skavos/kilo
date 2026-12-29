@@ -36,7 +36,7 @@ export function NewGymSheet({ onSave, onClose }: { onSave: (name: string) => voi
           onSave(name);
         }}
       >
-        <label htmlFor="new-gym-name" className="block text-[0.875rem] text-ink-2">
+        <label htmlFor="new-gym-name" className="block text-[0.9375rem] text-ink-2">
           Name des Studios
         </label>
         <input

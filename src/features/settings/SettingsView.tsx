@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronUp, X } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
+import { Choice } from '../../components/Choice';
 import { NumberField } from '../../components/NumberField';
+import { PageHead } from '../../components/PageHead';
 import { db, nowIso } from '../../db/database';
 import {
   countWorkouts,
@@ -153,7 +155,7 @@ export function SettingsView({
     setStatusFeedback('Tabelle gespeichert.');
   };
 
-  // Loading replaces everything: with workouts on this phone it takes a second tap
+  // Loading replaces everything: it always takes a second tap
   const [pendingRestore, setPendingRestore] = useState<{ text: string; question: string } | null>(null);
 
   const restore = async (text: string) => {
@@ -180,17 +182,14 @@ export function SettingsView({
       setStatusFeedback(refusal(error));
       return;
     }
+    // Here everything has been set up already: even without a workout there is a plan, gyms and exercises to lose
     const backup = describeBackup(text);
     const here = countWorkouts(await db.workoutSessions.toArray());
-    if (!backup || here === 0) {
-      await restore(text);
-      return;
-    }
-    const trainings = (n: number) => (n === 1 ? '1 Training' : `${n} Trainings`);
-    const from = backup.exportedAt ? ` vom ${formatDateKeyDe(toLocalDateKey(new Date(backup.exportedAt)))}` : '';
+    const trainings = (n: number) => (n === 0 ? 'noch kein Training' : n === 1 ? '1 Training' : `${n} Trainings`);
+    const from = backup?.exportedAt ? ` vom ${formatDateKeyDe(toLocalDateKey(new Date(backup.exportedAt)))}` : '';
     setPendingRestore({
       text,
-      question: `Die Sicherung${from} hat ${trainings(backup.workouts)}. Sie ersetzt alles auf diesem Handy, hier sind es ${trainings(here)}.${looseEndsNote(text)}`,
+      question: `Die Sicherung${from} hat ${trainings(backup?.workouts ?? 0)}. Sie ersetzt alles auf diesem Handy, auch deinen Plan. Hier ${here === 1 ? 'ist' : here === 0 ? 'ist es' : 'sind es'} ${trainings(here)}.${looseEndsNote(text)}`,
     });
   };
 
@@ -212,17 +211,13 @@ export function SettingsView({
           type="button"
           aria-expanded={open}
           onClick={() => setOpenSection(open ? null : key)}
-          className="w-full min-h-[72px] py-3 flex items-center justify-between gap-3 text-left"
+          className="w-full min-h-[68px] py-2.5 flex items-center justify-between gap-3 text-left"
         >
           <span className="min-w-0">
-            <span className="block text-[1.0625rem] font-bold leading-snug">{title}</span>
+            <span className="block text-[1.125rem] font-bold leading-snug">{title}</span>
             <span className="block mt-0.5 text-[0.9375rem] font-normal text-ink-2 leading-snug">{summary}</span>
           </span>
-          {open ? (
-            <ChevronUp aria-hidden="true" className="w-5 h-5 text-ink-2 shrink-0" />
-          ) : (
-            <ChevronDown aria-hidden="true" className="w-5 h-5 text-ink-2 shrink-0" />
-          )}
+          <ChevronDown aria-hidden="true" className={`w-5 h-5 text-steel shrink-0 ${open ? 'rotate-180' : ''}`} strokeWidth={2.6} />
         </button>
       </h2>
     );
@@ -230,20 +225,10 @@ export function SettingsView({
 
   return (
     <div className="flex flex-col pb-8">
-      <header className="pl-1 pr-4 pt-safe pb-2 flex items-center">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Zurück"
-          className="w-12 h-12 shrink-0 flex items-center justify-center"
-        >
-          <ArrowLeft className="w-6 h-6" />
-        </button>
-        <h1 className="cast text-[min(1.375rem,8.6vw)] leading-tight">Einstellungen</h1>
-      </header>
+      <PageHead title="Einstellungen" onBack={onBack} />
 
       {statusFeedback && (
-        <div role="status" className="mx-4 mb-3 pl-4 bg-ink text-ground rounded-[3px] flex items-center justify-between gap-2">
+        <div role="status" className="mx-4 mt-3 pl-4 bg-ink text-ground rounded-xl flex items-center justify-between gap-2">
           <span className="py-2 leading-snug">{statusFeedback}</span>
           <button
             type="button"
@@ -256,30 +241,18 @@ export function SettingsView({
         </div>
       )}
 
-      <div className="px-4 border-t border-line divide-y divide-line">
-        <section className="py-5">
-          <h2 id="weekly-target" className="text-[1.0625rem] font-bold">
-            Wochenziel
-          </h2>
-          <p className="mt-1 text-[0.9375rem] text-ink-2 leading-snug">
-            So viele Trainings willst du schaffen. Dein Plan hat {planDayCount}{' '}
-            {planDayCount === 1 ? 'Trainingstag' : 'Trainingstage'}.
+      <div className="px-4 pt-5">
+        <section className="mb-3">
+          <h2 className="text-[1.125rem] font-bold leading-snug">Trainings pro Woche</h2>
+          <p className="mt-0.5 mb-3 text-[0.9375rem] text-ink-2 leading-snug">
+            So viele willst du schaffen. Dein Plan hat {planDayCount} {planDayCount === 1 ? 'Trainingstag' : 'Trainingstage'}.
           </p>
-          <div role="group" aria-labelledby="weekly-target" className="mt-3 grid grid-cols-5 gap-1.5">
-            {[2, 3, 4, 5, 6].map((target) => (
-              <button
-                key={target}
-                type="button"
-                onClick={() => void updateSettings({ weeklyGymTarget: target })}
-                aria-pressed={settings.weeklyGymTarget === target}
-                className={`min-h-[52px] rounded-[3px] text-[1.125rem] font-bold tabular-nums ${
-                  settings.weeklyGymTarget === target ? 'seg-on' : 'seg-off'
-                }`}
-              >
-                {target}
-              </button>
-            ))}
-          </div>
+          <Choice
+            label="Trainings pro Woche"
+            value={settings.weeklyGymTarget}
+            options={[...new Set([2, 3, 4, 5, 6, settings.weeklyGymTarget])].sort((x, y) => x - y).map((n) => ({ value: n, label: n }))}
+            onChange={(weeklyGymTarget) => void updateSettings({ weeklyGymTarget })}
+          />
         </section>
 
         <section>
@@ -307,7 +280,7 @@ export function SettingsView({
                   <div>
                     <p className={LABEL}>Feste Termine</p>
                     {settings.plannedExternalSchedule.length > 0 && (
-                      <ul className="mt-1 border-y border-line divide-y divide-line">
+                      <ul className="mt-1">
                         {settings.plannedExternalSchedule.map((slot, idx) => (
                           <li
                             key={`${slot.dayOfWeek}-${slot.timeLabel}-${idx}`}
@@ -351,37 +324,26 @@ export function SettingsView({
                     <button
                       type="button"
                       onClick={() => void handleAddExternalSlot()}
-                      className="btn-secondary mt-2 w-full min-h-[48px] px-4 rounded-[3px] font-semibold text-left"
+                      className="btn-text mt-2 w-full min-h-[50px]"
                     >
                       Termin hinzufügen
                     </button>
                   </div>
 
                   <div>
-                    <p id="ext-default" className={LABEL}>
+                    <p aria-hidden="true" className={LABEL}>
                       So zählt ein Termin, wenn du nichts einträgst
                     </p>
-                    <div role="group" aria-labelledby="ext-default" className="mt-2 grid grid-cols-2 gap-1.5">
-                      {(
-                        [
-                          { id: 'hard_sparring', label: 'Sparring' },
-                          { id: 'light_tech', label: 'Technik' },
-                        ] as { id: 'hard_sparring' | 'light_tech'; label: string }[]
-                      ).map((opt) => {
-                        const active = (settings.defaultExternalIntensity ?? 'hard_sparring') === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => void updateSettings({ defaultExternalIntensity: opt.id })}
-                            aria-pressed={active}
-                            className={`min-h-[48px] rounded-[3px] font-medium ${active ? 'seg-on' : 'seg-off'}`}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <Choice
+                      label="So zählt ein Termin, wenn du nichts einträgst"
+                      className="mt-2"
+                      value={settings.defaultExternalIntensity ?? 'hard_sparring'}
+                      options={[
+                        { value: 'hard_sparring' as const, label: 'Sparring' },
+                        { value: 'light_tech' as const, label: 'Technik' },
+                      ]}
+                      onChange={(defaultExternalIntensity) => void updateSettings({ defaultExternalIntensity })}
+                    />
                   </div>
                 </>
               )}
@@ -444,7 +406,7 @@ export function SettingsView({
               <p className="mt-4 mb-2 text-ink-2 leading-snug">
                 Pausen in Sekunden. Im Plan kannst du sie für jede Übung einzeln ändern.
               </p>
-              <div className="divide-y divide-line border-y border-line">
+              <div>
                 {(
                   [
                     { key: 'defaultCompoundRestSec', label: 'Große Übungen', min: 30 },
@@ -456,7 +418,7 @@ export function SettingsView({
                     min: number;
                   }[]
                 ).map((f) => (
-                  <label key={f.key} className="py-2 flex items-center justify-between gap-3">
+                  <label key={f.key} className="py-1.5 flex items-center justify-between gap-3">
                     <span>{f.label}</span>
                     <span className="w-24">
                       <NumberField
@@ -503,22 +465,18 @@ export function SettingsView({
               <button type="button" onClick={() => void handleExportJson()} className={DATA_BTN}>
                 Sicherung speichern
               </button>
-              <label className={`${DATA_BTN} flex items-center cursor-pointer focus-within:outline-3 focus-within:outline-ink`}>
+              <label className={`${DATA_BTN} flex items-center justify-center cursor-pointer focus-within:outline-3 focus-within:outline-ink`}>
                 Sicherung laden
                 <input type="file" accept="application/json,.json,text/plain,.txt" onChange={(e) => void handleRestoreJson(e)} className="sr-only" />
               </label>
               {pendingRestore && (
-                <div role="alert" className="my-3 pl-3 border-l-[3px] border-ink">
+                <div role="alert" className="py-3">
                   <p className="leading-snug">{pendingRestore.question}</p>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
-                    <button
-                      type="button"
-                      onClick={() => void restore(pendingRestore.text)}
-                      className="btn-secondary min-h-[48px] px-4 rounded-[3px] font-semibold"
-                    >
-                      Ersetzen
+                  <div className="tiles mt-3">
+                    <button type="button" onClick={() => void restore(pendingRestore.text)}>
+                      Alles ersetzen
                     </button>
-                    <button type="button" onClick={() => setPendingRestore(null)} className="btn-text min-h-[48px]">
+                    <button type="button" onClick={() => setPendingRestore(null)}>
                       Abbrechen
                     </button>
                   </div>
@@ -548,9 +506,9 @@ export function SettingsView({
 }
 
 const LABEL = 'block text-[0.9375rem] text-ink-2 leading-snug';
-const DATA_BTN = 'btn-secondary w-full min-h-[52px] px-4 rounded-[3px] font-semibold text-left';
+const DATA_BTN = 'btn-text w-full min-h-[52px]';
 
-/** The whole row switches. Same rule as everywhere: outlined = off, filled = on. */
+/** The whole row switches. Outlined and left = off, light and right = on, like what is chosen in a strip. */
 function ToggleRow({
   title,
   hint,
@@ -576,13 +534,13 @@ function ToggleRow({
       </span>
       <span
         aria-hidden="true"
-        className={`relative w-[54px] h-[30px] shrink-0 rounded-[3px] border-2 ${
+        className={`relative w-[54px] h-[32px] shrink-0 rounded-[10px] border-2 ${
           checked ? 'bg-ink border-ink' : 'border-line-strong'
         }`}
       >
         <span
-          className={`absolute inset-y-[3px] w-[18px] rounded-[1px] transition-transform ${
-            checked ? 'translate-x-[29px] bg-ground' : 'translate-x-[3px] bg-line-strong'
+          className={`absolute inset-y-[3px] w-[22px] rounded-[6px] transition-transform ${
+            checked ? 'translate-x-[25px] bg-ground' : 'translate-x-[3px] bg-line-strong'
           }`}
         />
       </span>

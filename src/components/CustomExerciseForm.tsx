@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { createId, db, nowIso } from '../db/database';
 import { readDeviceWeights } from '../engine/entry';
+import { formatKgDe } from '../engine/progression';
 import { equipmentOf } from '../engine/equipment';
 import {
   MOVEMENT_PATTERN_LABELS,
@@ -10,6 +11,7 @@ import {
   type Exercise,
   type MovementPattern,
 } from '../types/domain';
+import { Choice } from './Choice';
 import { FieldIssue } from './FieldIssue';
 
 interface CustomExerciseFormProps {
@@ -21,7 +23,7 @@ interface CustomExerciseFormProps {
 
 const INPUT =
   'field tabular-nums placeholder:text-ink-3';
-const LABEL = 'block text-[0.875rem] text-ink-2';
+const LABEL = 'block text-[0.9375rem] text-ink-2';
 const EQUIPMENT: [Equipment, string][] = [
   ['machine', 'Maschine, Kabel'],
   ['barbell', 'Langhantel'],
@@ -89,11 +91,6 @@ export function CustomExerciseForm({
     await db.exercises.put(exercise);
     onCreated(exercise);
   };
-
-  const seg = (active: boolean) =>
-    `min-h-[48px] rounded-[3px] text-[0.9375rem] font-medium tabular-nums ${
-      active ? 'seg-on' : 'seg-off'
-    }`;
 
   return (
     <form onSubmit={handleSubmit} className="p-4 space-y-4">
@@ -164,7 +161,7 @@ export function CustomExerciseForm({
             Weitere Muskeln
             {secondaryMuscles.length > 0 ? ` (${secondaryMuscles.length})` : ''}
           </span>
-          {showSecondary ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          <ChevronDown aria-hidden="true" className={`w-5 h-5 text-steel ${showSecondary ? 'rotate-180' : ''}`} strokeWidth={2.6} />
         </button>
         {showSecondary && (
           <div className="flex flex-wrap gap-1.5 pt-1">
@@ -174,7 +171,7 @@ export function CustomExerciseForm({
                 type="button"
                 aria-pressed={secondaryMuscles.includes(m)}
                 onClick={() => toggleSecondary(m)}
-                className={`${seg(secondaryMuscles.includes(m))} px-3 text-[0.875rem]`}
+                className={`min-h-[46px] px-3 rounded-lg ${secondaryMuscles.includes(m) ? 'seg-on' : 'seg-off bg-track'}`}
               >
                 {m}
               </button>
@@ -185,50 +182,32 @@ export function CustomExerciseForm({
 
       <div className="space-y-1.5">
         <span className={LABEL}>Wie viele Gelenke bewegen sich?</span>
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" aria-pressed={isCompound} onClick={() => setIsCompound(true)} className={seg(isCompound)}>
-            Mehrere
-          </button>
-          <button type="button" aria-pressed={!isCompound} onClick={() => setIsCompound(false)} className={seg(!isCompound)}>
-            Eins
-          </button>
-        </div>
+        <Choice
+          label="Wie viele Gelenke bewegen sich?"
+          value={isCompound}
+          options={[
+            { value: true, label: 'Mehrere' },
+            { value: false, label: 'Eins' },
+          ]}
+          onChange={setIsCompound}
+        />
       </div>
 
       <div className="space-y-1.5">
         <span className={LABEL}>Womit?</span>
-        <div className="grid grid-cols-2 gap-2">
-          {EQUIPMENT.map(([kind, label]) => (
-            <button
-              key={kind}
-              type="button"
-              aria-pressed={equipment === kind}
-              onClick={() => setEquipment(kind)}
-              className={seg(equipment === kind)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Choice label="Womit?" value={equipment} options={EQUIPMENT.map(([value, label]) => ({ value, label }))} onChange={setEquipment} />
       </div>
 
       {!isBodyweight && (
         <div className="space-y-3">
           <div className="space-y-1.5">
             <span className={LABEL}>Kleinster Schritt</span>
-            <div className="grid grid-cols-3 gap-2">
-              {[1.25, 2.5, 5].map((inc) => (
-                <button
-                  key={inc}
-                  type="button"
-                  aria-pressed={minIncrementKg === inc}
-                  onClick={() => setMinIncrementKg(inc)}
-                  className={seg(minIncrementKg === inc)}
-                >
-                  {inc.toString().replace('.', ',')} kg
-                </button>
-              ))}
-            </div>
+            <Choice
+              label="Kleinster Schritt"
+              value={minIncrementKg}
+              options={[1.25, 2.5, 5].map((kg) => ({ value: kg, label: `${formatKgDe(kg)} kg` }))}
+              onChange={setMinIncrementKg}
+            />
           </div>
           <div className="space-y-1.5">
             <label htmlFor="cx-steps" className={LABEL}>

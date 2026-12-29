@@ -30,11 +30,11 @@ export function Plate({ sets, groups = [sets], done = false, className }: PlateP
     pos += between;
   }
   const groove = done ? 'rgb(0 0 0 / 0.22)' : 'var(--color-line)';
-  const rim = done ? groove : 'var(--color-lit)';
+  const rim = done ? groove : 'var(--color-wine)';
 
   return (
     <svg aria-hidden="true" viewBox="0 0 200 200" className={className}>
-      <circle cx={R} cy={R} r={R} fill={done ? 'var(--color-blood)' : 'var(--color-raised)'} />
+      <circle cx={R} cy={R} r={R} fill={done ? 'var(--color-wine)' : 'var(--color-raised)'} />
       {n === 1 ? (
         <circle cx={R} cy={R} r={RIM} fill="none" stroke={rim} strokeWidth="9" />
       ) : (

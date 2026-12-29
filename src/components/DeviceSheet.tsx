@@ -7,7 +7,7 @@ import { FieldIssue } from './FieldIssue';
 import { Sheet } from './Sheet';
 
 const INPUT = 'field tabular-nums placeholder:text-ink-3';
-const LABEL = 'block text-[0.875rem] text-ink-2';
+const LABEL = 'block text-[0.9375rem] text-ink-2';
 
 /** Stores what is special about a machine in this gym. Returns the gym as it is now. */
 export async function saveDeviceOverride(
@@ -155,7 +155,7 @@ export function DeviceSheet({ exercise, gym, onSave, onClose }: DeviceSheetProps
             <FieldIssue text={unclear.maxWeightKg} />
           </div>
         )}
-        <p className="text-[0.875rem] text-ink-2">Leere Felder bleiben, wie es üblich ist.</p>
+        <p className="text-[0.9375rem] text-ink-2">Leere Felder bleiben, wie es üblich ist.</p>
       </div>
     </Sheet>
   );

@@ -6,7 +6,7 @@ export function Discs({ sets, done = 0 }: { sets: number; done?: number }) {
         <i
           key={i}
           className="block flex-[0_1_6px] min-w-0 w-1.5 h-[18px] rounded-[2.5px]"
-          style={i < done ? { background: 'var(--color-lit)' } : { boxShadow: 'inset 0 0 0 1.5px var(--color-steel)' }}
+          style={i < done ? { background: 'var(--color-wine)' } : { boxShadow: 'inset 0 0 0 1.5px var(--color-steel)' }}
         />
       ))}
     </span>

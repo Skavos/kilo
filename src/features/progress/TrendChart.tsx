@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type PointerEvent } from 'react';
 import { formatDayLabelDe } from '../../engine/externalLoad';
 import { formatE1rmDe } from '../../engine/progression';
 
@@ -40,11 +40,20 @@ export function TrendChart({ points, unit, label }: { points: TrendPoint[]; unit
     t1 === t0 ? (L + W - R) / 2 : L + 8 + ((new Date(iso).getTime() - t0) / (t1 - t0)) * (W - L - R - 16);
   const y = (v: number) => T + (1 - (v - v0) / (v1 - v0)) * (H - T - B);
 
+  // The nearest workout answers, also while the finger moves along: with a year of them each one alone would be 3 px wide
+  const pick = (e: PointerEvent<SVGSVGElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const at = ((e.clientX - box.left) / box.width) * W;
+    setPicked(points.reduce((a, b) => (Math.abs(x(b.dateUtc) - at) < Math.abs(x(a.dateUtc) - at) ? b : a)).id);
+  };
+
   return (
     <figure>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-auto block select-none"
+        className="w-full h-auto block select-none touch-pan-y cursor-pointer"
+        onPointerDown={pick}
+        onPointerMove={pick}
         role="img"
         aria-label={`${label}: ${formatE1rmDe(points[0].value)} auf ${formatE1rmDe(last.value)} ${unit} in ${points.length} Trainings`}
       >
@@ -69,7 +78,7 @@ export function TrendChart({ points, unit, label }: { points: TrendPoint[]; unit
             cx={x(p.dateUtc)}
             cy={y(p.value)}
             r={p === shown ? 6.5 : 3.5}
-            fill={p === shown ? 'var(--color-lit)' : 'var(--color-ink)'}
+            fill={p === shown ? 'var(--color-wine)' : 'var(--color-ink)'}
             stroke={p === shown ? 'var(--color-ink)' : 'var(--color-ground)'}
             strokeWidth={p === shown ? 2 : 1.5}
           />
@@ -84,22 +93,6 @@ export function TrendChart({ points, unit, label }: { points: TrendPoint[]; unit
             </text>
           )}
         </g>
-        {points.map((p, i) => {
-          const left = i === 0 ? L : (x(points[i - 1].dateUtc) + x(p.dateUtc)) / 2;
-          const right = i === points.length - 1 ? W : (x(points[i + 1].dateUtc) + x(p.dateUtc)) / 2;
-          return (
-            <rect
-              key={`hit-${p.id}`}
-              x={left}
-              y={0}
-              width={Math.max(1, right - left)}
-              height={H}
-              fill="transparent"
-              onClick={() => setPicked(p.id)}
-              onMouseEnter={() => setPicked(p.id)}
-            />
-          );
-        })}
       </svg>
       <figcaption className="mt-2 text-[0.9375rem] tabular-nums">
         <span className="text-ink-2">{formatDayLabelDe(new Date(shown.dateUtc))} </span>

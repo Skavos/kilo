@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronRight, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { CustomExerciseForm } from '../../components/CustomExerciseForm';
 import { exerciseMeta } from '../../components/exerciseMeta';
 import { Sheet } from '../../components/Sheet';
@@ -71,7 +71,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
           type="button"
           aria-label="Eigene Übung anlegen"
           onClick={() => setShowCreate(true)}
-          className="min-h-[48px] px-3.5 btn-secondary text-[0.9375rem] font-medium inline-flex items-center gap-1.5 shrink-0"
+          className="min-h-[48px] px-3.5 btn-secondary shrink-0"
         >
           Neu
         </button>
@@ -93,7 +93,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
       )}
 
       {/* Whole row opens the exercise sheet (Sperren / Freigeben) */}
-      <div className="divide-y divide-line border-t border-line">
+      <div className="pt-1">
         {filtered.map((ex) => (
           <button
             key={ex.id}
@@ -104,23 +104,22 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
             <div className="min-w-0">
               <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className={`text-[1rem] font-medium ${
+                  className={`font-semibold ${
                     ex.isExcluded ? 'text-ink-2' : 'text-ink'
                   }`}
                 >
                   {ex.name}
                 </span>
                 {ex.isExcluded && (
-                  <span className="text-[0.875rem] text-ink-2 shrink-0">
+                  <span className="text-[0.9375rem] text-ink-2 shrink-0">
                     gesperrt
                   </span>
                 )}
               </div>
-              <div className="text-[0.875rem] text-ink-2 tabular-nums mt-0.5">
+              <div className="text-[0.9375rem] text-ink-2 tabular-nums mt-0.5">
                 {exerciseMeta(ex)}
               </div>
             </div>
-            <ChevronRight className="w-4 h-4 text-ink-3 shrink-0" />
           </button>
         ))}
       </div>
@@ -134,13 +133,13 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
           <div className="p-4 space-y-4">
             <p className="text-[0.9375rem] leading-relaxed text-ink-2">
               {openExercise.isExcluded
-                ? 'Gesperrt: Kilo plant diese Übung nicht ein und schlägt sie nicht zum Tauschen vor.'
-                : 'Wenn du sie sperrst, plant Kilo diese Übung nicht mehr ein und schlägt sie nicht zum Tauschen vor.'}
+                ? 'Gesperrt: Kilo plant diese Übung nicht ein und schlägt sie nicht zum Ersetzen vor.'
+                : 'Wenn du sie sperrst, plant Kilo diese Übung nicht mehr ein und schlägt sie nicht zum Ersetzen vor.'}
             </p>
 
             {!openExercise.isExcluded && (
               <div className="space-y-1.5">
-                <label htmlFor="lock-reason" className="block text-[0.875rem] text-ink-2">
+                <label htmlFor="lock-reason" className="block text-[0.9375rem] text-ink-2">
                   Grund, wenn du magst
                 </label>
                 <input

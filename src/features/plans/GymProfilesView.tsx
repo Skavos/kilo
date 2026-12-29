@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { ChevronDown, Trash2 } from 'lucide-react';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
 import { DeviceSheet, saveDeviceOverride } from '../../components/DeviceSheet';
 import { createGym } from '../../components/NewGymSheet';
@@ -17,7 +17,7 @@ interface GymProfilesViewProps {
 
 const INPUT =
   'field tabular-nums placeholder:text-ink-3';
-const LABEL = 'block text-[0.875rem] text-ink-2';
+const LABEL = 'block text-[0.9375rem] text-ink-2';
 
 function describeOverride(ov: GymExerciseOverride, isBodyweight: boolean): string {
   if (!ov.available) return 'Nicht vorhanden';
@@ -89,7 +89,7 @@ export function GymProfilesView({
               setShowAdd(true);
               setEditingGymId(null);
             }}
-            className="min-h-[48px] px-3.5 btn-secondary text-[0.9375rem] font-medium inline-flex items-center gap-1 shrink-0"
+            className="min-h-[48px] btn-text shrink-0"
           >
             Neues Studio
           </button>
@@ -97,7 +97,7 @@ export function GymProfilesView({
       </div>
 
       {showAdd && (
-        <form onSubmit={handleCreateGym} className="rounded-[3px] border-y border-line py-4 space-y-3">
+        <form onSubmit={handleCreateGym} className="py-2 space-y-3">
           <div className="space-y-1.5">
             <label htmlFor="gym-name" className={LABEL}>
               Name des Studios
@@ -131,20 +131,20 @@ export function GymProfilesView({
         </form>
       )}
 
-      <div className="divide-y divide-line border-t border-line">
+      <div className="">
         {gymProfiles.map((gym) => {
           const isActive = gym.id === activeGymProfileId;
           const isEditing = editingGymId === gym.id;
           const overrideEntries = Object.entries(gym.exerciseOverrides ?? {});
 
           return (
-            <div key={gym.id} className="py-4 space-y-3">
+            <div key={gym.id} className="py-3 space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-[1.0625rem] font-semibold text-ink">{gym.name}</h3>
                   </div>
-                  <p className="text-[0.875rem] text-ink-2 tabular-nums mt-1">
+                  <p className="text-[0.9375rem] text-ink-2 tabular-nums mt-1">
                     {overrideEntries.length === 0
                       ? 'Übliche Gewichte'
                       : `${overrideEntries.length} ${overrideEntries.length === 1 ? 'Gerät' : 'Geräte'} angepasst`}
@@ -159,7 +159,7 @@ export function GymProfilesView({
                   <button
                     type="button"
                     onClick={() => onSelectGymProfile(gym.id)}
-                    className="min-h-[48px] px-3 btn-secondary text-[0.9375rem] font-semibold"
+                    className="min-h-[48px] px-3.5 btn-secondary"
                   >
                     Hier trainiere ich
                   </button>
@@ -173,9 +173,10 @@ export function GymProfilesView({
                   setEditingGymId(isEditing ? null : gym.id);
                   setShowAdd(false);
                 }}
-                className="min-h-[48px] btn-text text-[0.9375rem]"
+                className="min-h-[48px] w-full flex items-center justify-between gap-3 text-left font-semibold"
               >
                 <span>Geräte anpassen</span>
+                <ChevronDown aria-hidden="true" className={`w-5 h-5 text-steel shrink-0 ${isEditing ? 'rotate-180' : ''}`} strokeWidth={2.6} />
               </button>
 
               {isEditing && (
@@ -189,14 +190,14 @@ export function GymProfilesView({
                         .map(([exId, ov]) => {
                           const ex = exercisesById.get(exId);
                           return (
-                            <li key={exId} className="flex items-center gap-1 pl-3 border-l-[3px] border-steel">
+                            <li key={exId} className="flex items-center gap-1">
                               <button
                                 type="button"
                                 onClick={() => openOverrideForm(gym, exId)}
                                 className="flex-1 min-w-0 min-h-[48px] py-1.5 text-left"
                               >
                                 <div className="text-[0.9375rem] text-ink">{ex?.name ?? exId}</div>
-                                <div className="text-[0.875rem] text-ink-2 tabular-nums">
+                                <div className="text-[0.9375rem] text-ink-2 tabular-nums">
                                   {describeOverride(ov, Boolean(ex?.isBodyweight))}
                                 </div>
                               </button>
@@ -216,9 +217,9 @@ export function GymProfilesView({
                   <button
                     type="button"
                     onClick={() => setPickerGymId(gym.id)}
-                    className="w-full min-h-[48px] px-3 btn-secondary text-[0.9375rem] font-medium inline-flex items-center justify-center gap-1.5"
+                    className="btn-text w-full min-h-[50px]"
                   >
-                            <span>Gerät hinzufügen</span>
+                    Gerät hinzufügen
                   </button>
                 </div>
               )}

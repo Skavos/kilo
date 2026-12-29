@@ -15,7 +15,7 @@ interface BarPlateProps {
  * open = planned but the day is over (thin steel rim, never red).
  */
 export function BarPlate({ width, height, state, quiet = false, style, className = '' }: BarPlateProps) {
-  const colour = quiet ? 'var(--color-ink)' : 'var(--color-lit)';
+  const colour = quiet ? 'var(--color-ink)' : 'var(--color-wine)';
   return (
     <span
       aria-hidden="true"

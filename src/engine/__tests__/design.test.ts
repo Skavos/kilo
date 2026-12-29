@@ -35,6 +35,24 @@ describe('Gestaltung: Kontraste', () => {
     expect(contrast(token('line-strong'), token('ground'))).toBeGreaterThanOrEqual(3);
     expect(contrast(token('line-strong'), token('surface'))).toBeGreaterThanOrEqual(3);
   });
+  it('burgundy: a thin rim can be seen on the iron, and text on it can be read', () => {
+    for (const bg of ['ground', 'surface']) expect(contrast(token('wine'), token(bg)), bg).toBeGreaterThanOrEqual(bg === 'ground' ? 3 : 2.7);
+    expect(contrast('#ffffff', token('wine'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token('ink'), token('wine'))).toBeGreaterThanOrEqual(4.5);
+  });
+  it('the rest: text and plates stand out while it runs and once it is over', () => {
+    const lighter = (share: number) =>
+      '#' + [1, 3, 5].map((i) => Math.round(parseInt(token('wine-deep').slice(i, i + 2), 16) * share + 255 * (1 - share)).toString(16).padStart(2, '0')).join('');
+    for (const bg of ['wine-deep', 'wine-dark']) {
+      expect(contrast(token('ink'), token(bg)), bg).toBeGreaterThanOrEqual(7);
+      expect(contrast(token('gold'), token(bg)), `Gold auf ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    // As in workout.css: --iron 55 %, --rod 75 %
+    expect(contrast(lighter(0.55), token('wine-deep'))).toBeGreaterThanOrEqual(3);
+  });
+  it('gold, only for records: readable, and not to be mixed up with the rest', () => {
+    for (const bg of ['ground', 'surface', 'raised']) expect(contrast(token('gold'), token(bg)), bg).toBeGreaterThanOrEqual(4.5);
+  });
   it('more sets make a taller plate', () => {
     expect(plateHeight(23)).toBeGreaterThan(plateHeight(10));
     expect(plateHeight(99)).toBe(1);

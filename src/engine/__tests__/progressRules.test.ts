@@ -207,3 +207,44 @@ describe('swapping, for every exercise Kilo brings along', () => {
     expect(repeated(['x', 'x', 'x', 'e'])).toBe(0);
   });
 });
+
+/** Leg press, three sets a week, reserve 2, 2 and 1 every time. Only what is named differs. */
+describe('one set passes ten repetitions: that is no loss', () => {
+  type SetOf = [kg: number, reps: number, rir?: number];
+  const same: SetOf[] = [[120, 11, 2], [120, 10, 2], [120, 9, 1]];
+  const run = (...workouts: SetOf[][]) => {
+    const sessions = new Map<string, WorkoutSession>();
+    const logs = workouts.flatMap((sets, i) => {
+      const id = `w${i}`;
+      const dateUtc = new Date(Date.UTC(2026, 11, 8 + i * 7, 17)).toISOString();
+      sessions.set(id, { id, type: 'gym', dateUtc, completedAt: dateUtc, isDeload: false, isDeleted: false, updatedAt: '' });
+      return sets.map(([kg, reps, rir], k) => log(k + 1, kg, reps, rir, id));
+    });
+    return analyzeExerciseTrend('e', logs, sessions, new Date(Date.UTC(2026, 11, 29, 12)));
+  };
+
+  it('two sets with one more, the last one lighter', () => {
+    const t = run(same, same, [[120, 12, 2], [120, 11, 2], [110, 10, 1]]);
+    expect(t.status).toBe('progressing');
+    // By hand: 120 × (1 + 13 / 30) and 120 × (1 + 14 / 30)
+    expect(t.points.map((p) => [p.bestWeightKg, p.bestReps, p.bestE1rm])).toEqual([[120, 11, 172], [120, 11, 172], [120, 12, 176]]);
+  });
+  it('every set with one more', () => {
+    expect(run(same, same, [[120, 12, 2], [120, 11, 2], [120, 10, 1]]).status).toBe('progressing');
+  });
+  it('a real loss with more effort is still said', () => {
+    const t = run(same, [[120, 10, 1], [120, 9, 1], [120, 8, 1]], [[120, 9, 0], [120, 8, 0], [120, 7, 0]]);
+    expect(t).toMatchObject({ status: 'fatigue_regression', suggestDeload: true });
+    expect(t.message).toMatch(/^Du schaffst weniger, obwohl/);
+  });
+  it('the same with less and less in reserve is not called less', () => {
+    const t = run([[120, 10, 3]], [[120, 10, 2]], [[120, 10, 0]]);
+    expect(t.suggestDeload).toBe(true);
+    expect(t.message).toMatch(/^Dasselbe strengt dich mehr an/);
+  });
+  it('the reserve of another set says nothing about the effort', () => {
+    // The first set has always more left than the last one
+    const t = run([[120, 10, 2], [120, 9], [120, 8]], [[120, 10, 2], [120, 9], [120, 8]], [[120, 10], [120, 9], [120, 8, 0]]);
+    expect(t.suggestDeload).toBe(false);
+  });
+});

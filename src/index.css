@@ -4,8 +4,8 @@
 /*
  * Design system "Hantelscheibe" (see docs/DESIGN.md)
  *  - One typeface, TeX Gyre Heros (the free Helvetica), in two weights. Large and tight for numbers.
- *  - One ink on iron and one colour, blood red: done, now, the one main action. Large surfaces are exactly
- *    #660000 (blood). Thin and small parts would vanish on the iron in it, they are lit: the same red, brighter.
+ *  - One ink on iron and one colour, burgundy (wine): done, planned, the one main action. The rest fills the screen
+ *    with a deeper tone of it. Anything darker than wine would vanish on the iron as a thin line (3:1, design.test.ts).
  *  - What something does shows in its shape:
  *      filled with colour      the one main action (btn-primary)
  *      calm surface            any other action (btn-secondary, btn-text)
@@ -46,9 +46,10 @@
   --color-steel: #8e897d;
   --color-iron: #6b665b;
   --color-rod: #57524a;
-  --color-blood: #660000;
-  --color-blood-dark: #260404;
-  --color-lit: #c22626;
+  --color-wine: #b33856;
+  --color-wine-deep: #841f3a;
+  --color-wine-dark: #3a141f;
+  --color-gold: #e3b54f;
   --color-ink: #f2eee4;
   --color-ink-2: #bdb8ab;
   --color-ink-3: #aaa598;
@@ -86,7 +87,7 @@
 /* The one main action of a screen, in colour */
 @utility btn-primary {
   border-radius: var(--radius-xl);
-  background-color: var(--color-blood);
+  background-color: var(--color-wine);
   color: #fff;
   font-weight: 700;
   text-align: center;
@@ -337,8 +338,8 @@ input[type='search']::-webkit-search-cancel-button {
 
 /* Rest is over: the frame lights up twice */
 @keyframes rest-over {
-  0%, 45%, 100% { box-shadow: inset 0 0 0 0 var(--color-lit); }
-  18%, 70% { box-shadow: inset 0 0 0 6px var(--color-lit); }
+  0%, 45%, 100% { box-shadow: inset 0 0 0 0 var(--color-wine); }
+  18%, 70% { box-shadow: inset 0 0 0 6px var(--color-wine); }
 }
 .animate-rest-over {
   animation: rest-over 1.8s ease-out 2;

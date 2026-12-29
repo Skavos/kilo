@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Choice } from '../../components/Choice';
 import { Sheet } from '../../components/Sheet';
 import { provenExercises } from '../../engine/exerciseChoice';
 import { buildGuidedPlan } from '../../engine/planBuilder';
@@ -81,7 +82,7 @@ export function PlanWizardModal({
             </p>
 
             <div className="space-y-1.5">
-              <label htmlFor="new-plan-name" className="block text-[0.875rem] text-ink-2">Name</label>
+              <label htmlFor="new-plan-name" className="block text-[0.9375rem] text-ink-2">Name</label>
               <input
                 id="new-plan-name"
                 type="text"
@@ -91,25 +92,16 @@ export function PlanWizardModal({
               />
             </div>
 
-            <div className="space-y-1.5">
-              <span className="block text-[0.875rem] text-ink-2">
+            <div>
+              <p aria-hidden="true" className="mb-1.5 text-[0.9375rem] text-ink-2">
                 Trainingstage pro Woche, auch dein Wochenziel
-              </span>
-              <div className="grid grid-cols-5 gap-2">
-                {[2, 3, 4, 5, 6].map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => setDaysPerWeek(d)}
-                    aria-pressed={daysPerWeek === d}
-                    className={`min-h-[48px] rounded-[3px] text-[1.0625rem] font-semibold tabular-nums ${
-                      daysPerWeek === d ? 'seg-on' : 'seg-off'
-                    }`}
-                  >
-                    {d}
-                  </button>
-                ))}
-              </div>
+              </p>
+              <Choice
+                label="Trainingstage pro Woche, auch dein Wochenziel"
+                value={daysPerWeek}
+                options={[2, 3, 4, 5, 6].map((d) => ({ value: d, label: d }))}
+                onChange={setDaysPerWeek}
+              />
             </div>
 
             <MinutesChoice value={minutes} onChange={setMinutes} />

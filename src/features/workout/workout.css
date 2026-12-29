@@ -85,7 +85,7 @@
     transition: background-color 200ms;
   }
   .wo-bar .is-done {
-    background: var(--color-lit);
+    background: var(--color-wine);
   }
   .wo-bar .is-now {
     background: var(--color-ink);
@@ -94,8 +94,8 @@
     height: 14px;
   }
   .wo-rest .wo-bar {
-    --iron: color-mix(in srgb, var(--color-blood) 55%, white);
-    --rod: color-mix(in srgb, var(--color-blood) 75%, white);
+    --iron: color-mix(in srgb, var(--color-wine-deep) 55%, white);
+    --rod: color-mix(in srgb, var(--color-wine-deep) 75%, white);
   }
   .wo-rest .wo-bar .is-now {
     background: var(--iron);
@@ -172,7 +172,7 @@
     font-variant-numeric: tabular-nums;
   }
   .wo-sets .is-done {
-    background: var(--color-blood);
+    background: var(--color-wine);
     color: #fff;
     font-weight: 700;
   }
@@ -292,15 +292,15 @@
     opacity: 0.5;
   }
 
-  /* The rest fills the screen with the colour of the day and runs out with the time */
+  /* The rest fills the screen with deep burgundy and runs out with the time */
   .wo-rest {
-    background: var(--color-blood-dark);
+    background: var(--color-wine-dark);
   }
   .wo-v > .wo-level {
     position: absolute;
     z-index: 0;
     inset: 0;
-    background: var(--color-blood);
+    background: var(--color-wine-deep);
     transform-origin: 50% 100%;
     transition: transform 1s linear;
   }
@@ -356,10 +356,10 @@
     place-items: center;
     border-radius: 50%;
     background: var(--color-ink);
-    color: var(--color-blood);
+    color: var(--color-wine-deep);
   }
   .wo-review .wo-ok {
-    background: var(--color-blood);
+    background: var(--color-wine);
     color: #fff;
   }
   .wo-reserve {
@@ -526,7 +526,7 @@
     overflow-y: auto !important;
   }
 }
-/* On the colour of the day a calm surface is a shade of that colour. Outside the layer: it has to win over the
+/* On burgundy a calm surface is a shade of that colour. Outside the layer: it has to win over the
    utilities these parts wear everywhere else */
 .wo-rest .choice,
 .wo-rest .btn-secondary {

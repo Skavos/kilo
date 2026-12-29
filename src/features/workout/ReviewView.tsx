@@ -79,7 +79,7 @@ export function ReviewView({
                       onClick={() => onEditSet(draft.planDayExerciseId, s.id)}
                       aria-label={`${name}, ${setName(s, draft.sets)}, ${setValue(values, true)}, ${setState(s)}. Ändern`}
                       className={`min-h-[46px] px-[0.65em] rounded-md tabular-nums ${
-                        s.completed ? 'bg-blood text-white font-bold' : 'bg-track'
+                        s.completed ? 'bg-wine text-white font-bold' : 'bg-track'
                       } ${s.skipped ? 'text-ink-2 line-through' : ''}`}
                     >
                       {s.setType === 'warmup' && 'Aufw. '}
