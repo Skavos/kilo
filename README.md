@@ -5,9 +5,9 @@ Krafttraining planen und festhalten, ohne Konto, ohne Server, komplett offline. 
 
 ## Was Kilo kann
 
-- **Heute:** die Woche als Hantelstange, das nächste Training als Scheibe, ein Knopf zum Starten. Verschieben, nachtragen, kürzer oder leichter trainieren.
+- **Heute:** die Woche als Hantelstange, das nächste Training als Scheibe mit seinen Übungen und Sätzen, ein Knopf zum Starten. Verschieben, nachtragen, kürzer oder leichter trainieren.
 - **Training:** Gewichte sind ausgefüllt und steigen nach Plan. Ein großer Knopf trägt den Satz ein und startet die Pause mit Ton am Ende. Reserve eintragen ist freiwillig. Mehr Gewicht, mehr Wiederholungen und Rekorde stehen gleich nach dem Satz da. Übungen lassen sich ersetzen, vorziehen, später machen und am Griff umordnen, das Studio lässt sich wechseln. Was über den Plan hinausging, kann am Ende hinein.
-- **Fortschritt:** Zeitverlauf und Kraftlinien je Übung, Sätze pro Muskel, alle Wochen im Rückblick.
+- **Fortschritt:** der letzte beste Satz, der erste und der nächste, Zeitverlauf und Kraftlinien je Übung, Sätze pro Muskel, alle Wochen im Rückblick.
 - **Plan:** beim ersten Öffnen Tage antippen, dann vorschlagen lassen oder selbst eintragen. Mehrere Pläne, Assistent für zwei bis sechs Tage und 45 bis 75 Minuten, eigene Übungen.
 - **Einstellungen:** Wochenziel, zweite Sportart, Pausen und Töne, Studios, Sicherung, Übernahme aus FitNotes.
 
@@ -46,6 +46,8 @@ tests/ui/        Tests, die die fertige App bedienen
 ## Schrift
 
 TeX Gyre Heros, freie Fassung der Helvetica, unter der [GUST Font License](src/fonts/GUST-FONT-LICENSE.txt).
+
+Klang am Trainingsende: „click-rocker-soft“ und „impact-light-firm“ aus dem SFX Kit von Wyzowl, gemeinfrei ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.de)), bearbeitet.
 
 ## Dokumentation
 

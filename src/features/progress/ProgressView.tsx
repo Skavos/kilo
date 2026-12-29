@@ -338,8 +338,13 @@ function Strength({
   const showMap = map !== null && (view === 'map' || series.length === 1);
   const first =
     showMap ? { dateUtc: map.first.dateUtc, value: map.first.max } : series[0];
+  const drawn = byHelp || byReps ? trend.points : weighted;
+  const latestPoint = drawn[drawn.length - 1];
+  const firstPoint = drawn.find((p) => p.dateUtc === first.dateUtc) ?? drawn[0];
+  const showsWeight = latestPoint.bestWeightKg > 0;
+  const setText = (weightKg: number, reps: number) => doneSetText({ weightKg, reps }, weightKg === 0, isAssisted(exercise));
   const latest = series[series.length - 1];
-  const diff = byHelp ? first.value - latest.value : Math.round(latest.value) - Math.round(first.value);
+  const diff = Math.round(latest.value) - Math.round(first.value);
   // Within two weeks a jump is finding the right weight, not strength: no claim before that
   const showGain = diff > 0 && daysBetween(first.dateUtc, latest.dateUtc) >= 14;
   const otherAlerts = alerts.filter((id) => id !== exercise.id);
@@ -350,24 +355,60 @@ function Strength({
     <section aria-label="Kraft">
       {head}
 
-      <p className="digits mt-4 -ml-[0.03em] text-[min(6.4rem,29vw)] leading-[0.9] whitespace-nowrap">
-        {byHelp ? formatKgDe(latest.value) : Math.round(latest.value)}
-        <span className="ml-[0.4em] text-[0.24em] font-normal tracking-normal text-ink-2">{unit}</span>
-      </p>
-      <p className="mt-3 text-ink-2">
-        {byHelp ? 'Hilfe, weniger ist schwerer' : byReps ? 'bester Satz' : 'geschätztes Maximum'}
-        {showGain && (
-          <>
-            {', '}
-            <strong className="text-ink">{byHelp ? `${formatKgDe(diff)} kg weniger` : `+${diff} ${unit}`}</strong> seit{' '}
-            {longDate(first.dateUtc)}
-          </>
+      {/* What was really lifted comes first, the estimate only names the curve below */}
+      <p className="digits mt-3 text-[min(3.9rem,17vw)] leading-none">
+        {showsWeight && (
+          <span className="whitespace-nowrap">
+            {formatKgDe(latestPoint.bestWeightKg)}
+            <span className="ml-[0.25em] mr-[0.25em] text-[0.42em] font-normal tracking-normal text-ink-2">
+              {isAssisted(exercise) ? 'kg Hilfe' : 'kg'}
+            </span>
+          </span>
         )}
+        <span className="whitespace-nowrap">
+          {showsWeight && <span className="mr-[0.12em] text-[0.6em] font-normal text-ink-2">×</span>}
+          {latestPoint.bestReps}
+          {!showsWeight && <span className="ml-[0.25em] text-[0.42em] font-normal tracking-normal text-ink-2">Wdh.</span>}
+        </span>
       </p>
+      <p className="mt-2 text-ink-2">
+        Bester Satz am {longDate(latestPoint.dateUtc)}
+        {latestPoint.bestRir !== undefined && `, ${latestPoint.bestRir >= 3 ? '3+' : latestPoint.bestRir} in Reserve`}
+      </p>
+      {(firstPoint !== latestPoint || planned) && (
+        <dl className="mt-4 grid gap-1.5 text-[1.0625rem]">
+          {firstPoint !== latestPoint && (
+            <div className="flex flex-wrap justify-between gap-x-4">
+              <dt className="text-ink-2">Am {longDate(firstPoint.dateUtc)}</dt>
+              <dd className="ml-auto font-bold tabular-nums">{setText(firstPoint.bestWeightKg, firstPoint.bestReps)}</dd>
+            </div>
+          )}
+          {planned && (
+            <div className="flex flex-wrap justify-between gap-x-4">
+              <dt className="text-ink-2">Nächstes Mal</dt>
+              <dd className="ml-auto font-bold tabular-nums">{setText(planned.set.weightKg, planned.set.reps)}</dd>
+            </div>
+          )}
+        </dl>
+      )}
 
       {isAlert(trend) && trend.message && <p className="mt-3 font-semibold leading-snug">{trend.message}</p>}
 
-      <div className="mt-5">
+      <div className="mt-7">
+        {!byHelp && !byReps && (
+          <p className="mb-2 flex flex-wrap justify-between gap-x-4 text-ink-2">
+            <span>Geschätztes Maximum</span>
+            <span className="ml-auto tabular-nums">
+              {Math.round(latest.value)}&nbsp;kg
+              {showGain && (
+                <>
+                  {', '}
+                  <strong className="text-ink">+{diff}&nbsp;kg</strong>
+                </>
+              )}
+            </span>
+          </p>
+        )}
         {showMap ? (
           <StrengthMapChart key={exercise.id} map={map} target={target} targetReps={planned?.set.reps} />
         ) : series.length > 1 ? (
@@ -403,7 +444,7 @@ function Strength({
             <span className="text-ink-2"> {longDate(record.dateUtc)}</span>
           </span>
           <strong className="cast ml-auto text-[1.3rem] whitespace-nowrap text-gold">
-            {formatKgDe(record.set.weightKg)}&nbsp;kg{isAssisted(exercise) ? ' Hilfe' : ''}&nbsp;× {record.set.reps}
+            {formatKgDe(record.set.weightKg)}&nbsp;kg{isAssisted(exercise) ? ' Hilfe' : ''}
           </strong>
         </p>
       )}

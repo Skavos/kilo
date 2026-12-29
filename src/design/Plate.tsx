@@ -1,70 +1,150 @@
-interface PlateProps {
-  /** Working sets: one rim segment each */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { CX, CY, HEIGHT, WIDTH, edge, middles, pieces, pushApart, stacking } from './rim';
+
+export interface PlateRow {
+  name: string;
   sets: number;
-  /** The same sets by exercise: a small gap between two exercises */
-  groups?: number[];
-  /** Planned = iron with a coloured rim, done = full colour with the number of sets on it */
-  done?: boolean;
-  className?: string;
 }
 
-const R = 100;
-const RIM = 93.5;
+interface PlateProps {
+  /** The exercises with their sets, the first one at the top */
+  rows: PlateRow[];
+  /** Planned = iron with a coloured rim, done = full colour */
+  done?: boolean;
+  /** The sets roll in once and pile up: quickly when Kilo opens, slowly after a workout */
+  play?: 'quick' | 'slow';
+}
 
 const at = (deg: number, radius: number) => {
-  const a = ((deg - 90) * Math.PI) / 180;
-  return `${(R + radius * Math.cos(a)).toFixed(2)} ${(R + radius * Math.sin(a)).toFixed(2)}`;
+  const a = (deg * Math.PI) / 180;
+  return `${(CX + radius * Math.sin(a)).toFixed(2)} ${(CY - radius * Math.cos(a)).toFixed(2)}`;
 };
+const RIM = 88;
 
-/** Front view of a weight plate. Decorative for screen readers, the same facts stand next to it as text. */
-export function Plate({ sets, groups = [sets], done = false, className }: PlateProps) {
-  const n = Math.max(1, sets);
-  const parts = groups.reduce((sum, g) => sum + g, 0) === n ? groups.filter((g) => g > 0) : [n];
-  const between = parts.length > 1 ? 7 : 0;
-  const one = (360 - between * parts.length) / n;
-  const gap = Math.min(2.4, one / 4);
-  const starts: number[] = [];
-  let pos = between / 2;
-  for (const part of parts) {
-    for (let i = 0; i < part; i++, pos += one) starts.push(pos);
-    pos += between;
-  }
-  const groove = done ? 'rgb(0 0 0 / 0.22)' : 'var(--color-line)';
-  const rim = done ? groove : 'var(--color-wine)';
+const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Front view of the plate of a day, cut off by the screen. For screen readers the same facts stand around it. */
+export function Plate({ rows, done = false, play }: PlateProps) {
+  const key = rows.map((r) => r.sets).join();
+  // Only what is there when it appears rolls in: whatever changes later simply stands there
+  const [first] = useState(() => ({ key, play: play && !isStill() ? play : undefined }));
+  const [isOver, setIsOver] = useState(false);
+  const [landed, setLanded] = useState(0);
+  const plays = isOver || first.key !== key ? undefined : first.play;
+  const sets = useMemo(() => key.split(',').map(Number), [key]);
+  const all = useMemo(() => pieces(sets), [sets]);
+  const art = useRef<SVGGElement | null>(null);
+
+  useEffect(() => {
+    if (!plays) return;
+    const { way, fall, land, full } = stacking(sets, plays === 'quick');
+    const moves = [...(art.current?.children ?? [])].map((el, i) => {
+      const duration = fall[i] + 80;
+      return el.animate(
+        [
+          { transform: `rotate(${way[i]}deg)`, easing: 'cubic-bezier(0.333, 0, 0.667, 0.333)' },
+          { transform: 'rotate(0deg)', offset: fall[i] / duration, easing: 'ease-out' }, // touches
+          { transform: 'rotate(0.9deg)', offset: (fall[i] + 35) / duration, easing: 'ease-in' },
+          { transform: 'rotate(0deg)' },
+        ],
+        { duration, delay: land[i] - fall[i], fill: 'backwards' }
+      );
+    });
+    const timers = land.map((ms) => window.setTimeout(() => setLanded((n) => n + 1), ms));
+    timers.push(window.setTimeout(() => setIsOver(true), full));
+    return () => {
+      moves.forEach((m) => m.cancel());
+      timers.forEach((t) => window.clearTimeout(t));
+      setLanded(0);
+    };
+  }, [plays, sets]);
+
+  const count = plays ? Math.min(landed, all.length) : all.length;
+  const full = done && !plays;
+  // They pile up from below: the last exercise is there first
+  const isThere = (row: number) => !done || all.slice(all.length - count).some((p) => p.exercise === row);
 
   return (
-    <svg aria-hidden="true" viewBox="0 0 200 200" className={className}>
-      <circle cx={R} cy={R} r={R} fill={done ? 'var(--color-wine)' : 'var(--color-raised)'} />
-      {n === 1 ? (
-        <circle cx={R} cy={R} r={RIM} fill="none" stroke={rim} strokeWidth="9" />
-      ) : (
-        starts.map((start) => (
-          <path
-            key={start}
-            d={`M${at(start + gap / 2, RIM)}A${RIM} ${RIM} 0 0 1 ${at(start + one - gap / 2, RIM)}`}
-            fill="none"
-            stroke={rim}
-            strokeWidth="9"
-          />
-        ))
-      )}
-      <circle cx={R} cy={R} r="84" fill="none" stroke={groove} strokeWidth="1.5" />
-      {done ? (
-        <g fill="#fff" textAnchor="middle">
-          <text x="100" y="110" className="digits" style={{ fontSize: 82, fontStretch: '100%', fontWeight: 720 }}>
-            {sets}
+    <div className="plate" data-done={full || undefined} data-rolling={plays}>
+      <Names rows={rows} sets={sets} isThere={isThere} />
+      <svg aria-hidden="true" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
+        <circle cx={CX} cy={CY} r="100" className="p-edge" />
+        <circle cx={CX} cy={CY} r="96.5" className="p-groove" />
+        <g className="p-slot">
+          {all.map((p) => (
+            <path key={p.from} d={`M${at(p.from, RIM)}A${RIM} ${RIM} 0 0 1 ${at(p.to, RIM)}`} />
+          ))}
+        </g>
+        <g ref={art} className="p-set">
+          {all.map((p) => (
+            <path key={p.from} d={`M${at(p.from, RIM)}A${RIM} ${RIM} 0 0 1 ${at(p.to, RIM)}`} />
+          ))}
+        </g>
+        <circle cx={CX} cy={CY} r="79" className="p-edge" />
+        <circle cx={CX} cy={CY} r="76" className="p-face" />
+        <circle cx={CX} cy={CY} r="28" className="p-hub" />
+        <circle cx={CX} cy={CY} r="19" fill="var(--color-steel)" />
+        <circle cx={CX} cy={CY} r="15" fill="var(--color-ground)" />
+        {full && <circle cx={CX} cy={CY} r="13" fill="var(--color-ink-2)" />}
+        <g className="p-text" textAnchor="middle">
+          <text x="145" y="106" className="digits p-count">
+            {count}
           </text>
-          <text x="100" y="146" style={{ fontSize: 27, fontWeight: 600 }}>
-            {sets === 1 ? 'Satz' : 'Sätze'}
+          <text x="145" y="121" className="p-word">
+            {count === 1 ? 'Satz' : 'Sätze'}
           </text>
         </g>
-      ) : (
-        <>
-          <circle cx={R} cy={R} r="56" fill="none" stroke={groove} strokeWidth="1.5" />
-          <circle cx={R} cy={R} r="19" fill="none" stroke={groove} strokeWidth="4" />
-          <circle cx={R} cy={R} r="14" fill="var(--color-ground)" />
-        </>
-      )}
-    </svg>
+      </svg>
+    </div>
+  );
+}
+
+/** Every exercise at the height of its sets. If there is no room for all of them, none stands there */
+function Names({ rows, sets, isThere }: { rows: PlateRow[]; sets: number[]; isThere: (row: number) => boolean }) {
+  const list = useRef<HTMLOListElement | null>(null);
+  const [places, setPlaces] = useState<CSSProperties[]>();
+  const names = rows.map((r) => r.name).join('\n');
+
+  useLayoutEffect(() => {
+    const ol = list.current;
+    if (!ol) return;
+    const place = () => {
+      const [width, height] = [ol.clientWidth, ol.clientHeight];
+      const unit = Math.min(width / WIDTH, height / HEIGHT);
+      if (unit === 0) return;
+      const items = [...ol.children] as HTMLElement[];
+      const centres = middles(sets).map((y) => y * unit);
+      const room = (top: number, bottom: number) => width - (WIDTH - edge(top / unit, bottom / unit)) * unit - 28;
+      // The room decides on the lines, the lines on the place, and the place on the room
+      let tops: number[] | undefined = centres;
+      let widths = centres.map((c) => room(c, c));
+      for (let round = 0; round < 3 && tops; round += 1) {
+        items.forEach((li, i) => (li.style.width = `${Math.max(0, widths[i])}px`));
+        const heights = items.map((li) => li.offsetHeight);
+        tops = pushApart(centres, heights, height, 4);
+        if (tops) widths = tops.map((t, i) => Math.min(widths[i], room(t, t + heights[i])));
+      }
+      const fits = tops && items.every((li) => li.scrollWidth <= li.clientWidth + 1);
+      setPlaces(fits ? tops!.map((top, i) => ({ top, width: widths[i] })) : undefined);
+    };
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(ol);
+    let gone = false;
+    void document.fonts?.ready.then(() => !gone && place());
+    return () => {
+      gone = true;
+      watch.disconnect();
+    };
+  }, [names, sets]);
+
+  return (
+    <ol ref={list} aria-hidden="true">
+      {rows.map((row, i) => (
+        <li key={i} style={{ ...places?.[i], visibility: places ? undefined : 'hidden', opacity: isThere(i) ? 1 : 0.35 }}>
+          {row.name}
+        </li>
+      ))}
+    </ol>
   );
 }

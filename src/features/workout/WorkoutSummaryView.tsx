@@ -1,19 +1,17 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { PageHead } from '../../components/PageHead';
 import { Tick } from '../../components/Tick';
-import { Plate } from '../../design/Plate';
+import { Plate, type PlateRow } from '../../design/Plate';
+import { SLIDE_MS, stacking } from '../../design/rim';
 import { canStillAdd, hasAddition, type PlanAddition } from '../../engine/planEdit';
 import type { SilverLiningHighlight } from '../../engine/plateau';
 import { formatKgDe, minutesLabel } from '../../engine/progression';
 import type { PermanentSwapSuggestion } from '../../engine/swap';
 import { buildWeekSchedule } from '../../engine/weekSchedule';
 import { useBottomBar } from '../../hooks/useBottomBar';
-import { playPlateClank } from '../../services/plateSound';
+import { plateHits, playPlateHits } from '../../services/plateSound';
 import type { AppSettings, Exercise, PlanDay, PlanDayExercise, WorkoutSession } from '../../types/domain';
 import { WeekBar } from '../today/WeekBar';
-
-/** When the plate touches the bar: 180 ms delay + 60 % of 520 ms (`load-plate` in index.css). */
-const PLATE_HITS_S = 0.49;
 
 const WEEKDAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
@@ -30,8 +28,8 @@ interface WorkoutSummaryViewProps {
   setsBySession: Map<string, number>;
   planDayName: string;
   isDeload: boolean;
-  completedWorkSets: number;
-  exercisesCount: number;
+  /** What was done, by exercise */
+  rows: PlateRow[];
   durationMinutes: number;
   highlights: SilverLiningHighlight[];
   nextUp?: { planDayName: string; weekday?: number };
@@ -55,8 +53,7 @@ export function WorkoutSummaryView({
   setsBySession,
   planDayName,
   isDeload,
-  completedWorkSets,
-  exercisesCount,
+  rows,
   durationMinutes,
   highlights,
   nextUp,
@@ -80,14 +77,16 @@ export function WorkoutSummaryView({
     [planDays, sessions, settings, exercisesById]
   );
 
-  // The plate slides onto the bar and is heard when it hits. A workout added to an earlier week has no plate here.
-  const onBar = week.slots.some((s) => s.completedGymSession?.id === sessionId);
+  // The sets pile up. With the last hit the plate is full, and at the same moment it lies on the bar of the week
+  const sets = rows.reduce((n, r) => n + r.sets, 0);
+  const key = rows.map((r) => r.sets).join();
+  const full = useMemo(() => (key ? stacking(key.split(',').map(Number)) : undefined), [key]);
   const sound = settings.finishSoundEnabled ?? settings.soundEnabled;
   useEffect(() => {
-    if (!onBar || !sound) return;
+    if (!full || !sound) return;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return playPlateClank(still ? 0.05 : PLATE_HITS_S);
-  }, [onBar, sound]);
+    return playPlateHits(still ? plateHits([], 300) : plateHits(full.land, full.full));
+  }, [full, sound]);
 
   return (
     <div className="flex flex-col flex-1">
@@ -97,7 +96,11 @@ export function WorkoutSummaryView({
       />
 
       {/* Today's plate slides onto the bar of the week */}
-      <section aria-label="Deine Woche" className="px-4 pt-3">
+      <section
+        aria-label="Deine Woche"
+        className="px-4 pt-3"
+        style={full && ({ '--load-after': `${Math.round(full.full - SLIDE_MS)}ms` } as CSSProperties)}
+      >
         <WeekBar
           slots={week.slots}
           selectedDateKey={null}
@@ -108,13 +111,17 @@ export function WorkoutSummaryView({
       </section>
 
       <div className="flex-1 flex flex-col px-4 pt-5 pb-4">
-        <div
-          className="stage"
-          role="img"
-          aria-label={`${completedWorkSets} ${completedWorkSets === 1 ? 'Satz' : 'Sätze'}, ${exercisesCount} ${exercisesCount === 1 ? 'Übung' : 'Übungen'}`}
-        >
-          <Plate sets={completedWorkSets} done />
-        </div>
+        {sets > 0 ? (
+          <div
+            className="stage"
+            role="img"
+            aria-label={`${sets} ${sets === 1 ? 'Satz' : 'Sätze'}, ${rows.length} ${rows.length === 1 ? 'Übung' : 'Übungen'}`}
+          >
+            <Plate rows={rows} done play="slow" />
+          </div>
+        ) : (
+          <div className="flex-1" />
+        )}
 
         {/* What stood out today. Always true, never invented */}
         {gains.length > 0 && (

@@ -11,7 +11,16 @@ export function PageHead({ title, sub, onBack, children }: { title: string; sub?
         </button>
       )}
       <div className={`min-w-0 flex-1 ${onBack ? 'pt-2' : 'pt-1'}`}>
-        <h1 className={`cast leading-[1.1] break-words hyphens-auto ${onBack ? 'text-[min(1.5rem,7vw)]' : 'text-[min(1.9rem,8.6vw)]'}`}>
+        <h1
+          className={`cast break-words hyphens-auto ${
+            onBack
+              ? 'leading-[1.1] text-[min(1.5rem,7vw)]'
+              : // A long name keeps to two lines
+                title.length > 22
+                ? 'leading-[1.05] text-[min(1.75rem,8vw)]'
+                : 'leading-[1.05] text-[min(2.35rem,10.4vw)]'
+          }`}
+        >
           {title}
         </h1>
         {sub && <p className="mt-0.5 leading-snug text-ink-2">{sub}</p>}

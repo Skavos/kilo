@@ -94,15 +94,20 @@ export function TrendChart({ points, unit, label, estimated = false }: {
           )}
         </g>
       </svg>
-      <figcaption className="mt-2 flex flex-wrap justify-between gap-x-4 text-[0.9375rem] tabular-nums">
-        <span>
-          <span className="text-ink-2">{shortDate(shown.dateUtc)} </span>
-          <strong className="font-bold">{shown.done}</strong>
-        </span>
-        {estimated && (
-          <span className="text-ink-2">
-            geschätzt {formatE1rmDe(shown.value)}&nbsp;{unit}
-          </span>
+      {/* The last workout stands above the picture. Its place stays free, so that nothing moves when a point is tapped */}
+      <figcaption className="mt-2 min-h-[3em] min-[390px]:min-h-[1.5em] flex flex-wrap justify-between gap-x-4 text-[0.9375rem] tabular-nums">
+        {picked && (
+          <>
+            <span>
+              <span className="text-ink-2">{shortDate(shown.dateUtc)} </span>
+              <strong className="font-bold">{shown.done}</strong>
+            </span>
+            {estimated && (
+              <span className="text-ink-2">
+                geschätzt {formatE1rmDe(shown.value)}&nbsp;{unit}
+              </span>
+            )}
+          </>
         )}
       </figcaption>
     </figure>

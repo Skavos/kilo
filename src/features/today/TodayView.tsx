@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { Hint } from '../../components/Hint';
 import { PageHead } from '../../components/PageHead';
@@ -67,6 +67,9 @@ const WEEKDAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag'
 /** Nothing to train yet: a plan of one's own is written down day by day */
 const isEmpty = (day: PlanDay) => !day.exercises.some((pe) => pe.targetSets > 0);
 const FILL = 'Übungen eintragen';
+
+/** The sets roll in once when Kilo opens, not every time one comes back to this page */
+let hasOpened = false;
 
 const onWeekday = (weekday: number) =>
   weekday === (new Date().getDay() + 1) % 7 ? 'morgen' : `am ${WEEKDAY_NAMES[weekday]}`;
@@ -149,10 +152,11 @@ export function TodayView({
       allSessions: sessions,
       setLogs,
       exercisesById,
+      planDay: planDays.find((d) => d.id === slot.completedGymSession!.planDayId),
       weeklyGymDone: weekGymDone,
       weeklyGymTarget: settings.weeklyGymTarget,
     });
-  }, [flexibleDay, slot.completedGymSession, sessions, setLogs, exercisesById, weekGymDone, settings.weeklyGymTarget]);
+  }, [flexibleDay, slot.completedGymSession, sessions, setLogs, exercisesById, planDays, weekGymDone, settings.weeklyGymTarget]);
 
   const openDay: PlanDay | undefined = flexibleDay ?? (done ? undefined : slot.planDay);
   const once = onlyNow && onlyNow.planDayId === openDay?.id ? onlyNow.kind : 'normal';
@@ -304,7 +308,15 @@ export function TodayView({
           ? `Als Nächstes ${onWeekday(nextWeekday)}`
           : 'Als Nächstes';
   const upNextClash = upNext && !missed ? nextClash : null;
-  const upNextSets = upNext?.exercises.map((pe) => (deloadToday ? deloadSetCount(pe.targetSets) : pe.targetSets)) ?? [];
+  const rowsOf = (list: PlanDay['exercises'], setsOf: (pe: PlanDay['exercises'][number]) => number) =>
+    list
+      .map((pe) => ({ name: exercisesById.get(pe.exerciseId)?.name ?? '', sets: setsOf(pe) }))
+      .filter((row) => row.sets > 0);
+  const upNextRows = rowsOf(upNext?.exercises ?? [], (pe) => (deloadToday ? deloadSetCount(pe.targetSets) : pe.targetSets));
+  const [opening] = useState(!hasOpened);
+  const [firstKey] = useState(slot.dateKey);
+  useEffect(() => void (hasOpened = true), []);
+  const play = opening && slot.dateKey === firstKey && !flexibleDay ? ('quick' as const) : undefined;
 
   const canAdjust = Boolean(openDay);
   const backup = isToday && done ? sessions.filter((s) => s.completedAt).length : 0;
@@ -331,7 +343,7 @@ export function TodayView({
             : openDay
               ? line([
                   when,
-                  exercises.length === 0 ? 'noch keine Übungen' : null,
+                  exercises.length === 0 ? 'noch keine Übungen' : `${exercises.length} ${exercises.length === 1 ? 'Übung' : 'Übungen'}`,
                   minutesToday && !deload ? `etwa ${minutesToday} Minuten` : null,
                   deload
                     ? inDeloadWeek && deloadWeek
@@ -398,24 +410,24 @@ export function TodayView({
             onSetOverride={(intensity) => onSetExternalOverrideForDate(slot.dateKey, intensity)}
           />
         )}
-        {done || (openDay && setCount > 0) ? (
+        {(done ? done.workSetsCount > 0 : openDay && setCount > 0) ? (
           <div className="stage" role="img" aria-label={sizeLabel(done ? done.exercisesCount : exercises.length, done ? done.workSetsCount : setCount)}>
             {done ? (
-              <Plate sets={done.workSetsCount} done />
+              <Plate rows={done.exerciseRows.map((r) => ({ name: r.name, sets: r.setsCount }))} done play={play} />
             ) : (
-              <Plate sets={setCount} groups={exercises.map(setsToday)} />
+              <Plate rows={rowsOf(exercises, setsToday)} play={play} />
             )}
           </div>
         ) : upNext ? (
           <div className="flex-1 flex flex-col">
-            {upNextSets.some(Boolean) ? (
-              <div className="stage opacity-90">
-                <Plate sets={upNextSets.reduce((n, x) => n + x, 0)} groups={upNextSets} />
+            {upNextRows.length > 0 ? (
+              <div className="stage">
+                <Plate rows={upNextRows} play={play} />
               </div>
             ) : (
               <div className="flex-1" />
             )}
-            <p className="mt-2 text-ink-2">
+            <p className="mt-4 text-ink-2">
               {upNextLine}
               {deloadToday && ', mit Entlastung'}
             </p>

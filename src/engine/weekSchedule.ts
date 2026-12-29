@@ -546,6 +546,8 @@ export function computeCompletedDayStats(params: {
   allSessions: WorkoutSession[];
   setLogs: SetLog[];
   exercisesById: Map<string, Exercise>;
+  /** The day as it is planned: its order is the order of the rows */
+  planDay?: PlanDay;
   weeklyGymDone: number;
   weeklyGymTarget: number;
 }): CompletedDayStats {
@@ -554,6 +556,7 @@ export function computeCompletedDayStats(params: {
     allSessions,
     setLogs,
     exercisesById,
+    planDay,
     weeklyGymDone,
     weeklyGymTarget,
   } = params;
@@ -562,13 +565,9 @@ export function computeCompletedDayStats(params: {
     (l) => !l.isDeleted && l.sessionId === session.id && l.setType === 'work'
   );
 
-  // Group sets by exercise preserving order
-  const byExercise = new Map<string, SetLog[]>();
-  for (const l of sessionWorkLogs) {
-    const arr = byExercise.get(l.exerciseId) ?? [];
-    arr.push(l);
-    byExercise.set(l.exerciseId, arr);
-  }
+  const byExercise = new Map(
+    setsByExercise(sessionWorkLogs, planDay, exercisesById).map(({ exerciseId, logs }) => [exerciseId, logs])
+  );
 
   const sessionsById = new Map(allSessions.map((s) => [s.id, s]));
   const sessionDateMs = new Date(session.dateUtc).getTime();
@@ -669,6 +668,36 @@ export interface PlannedIncrease {
   exerciseName: string;
   weightKg: number;
   previousKg: number;
+}
+
+/**
+ * The working sets of one workout by exercise, in the order of the plan. In which order they were really done is not
+ * stored; what is not in the plan comes last, by name.
+ */
+export function setsByExercise(
+  logs: readonly SetLog[],
+  planDay: PlanDay | undefined,
+  exercisesById: ReadonlyMap<string, Exercise>
+): { exerciseId: string; name: string; logs: SetLog[] }[] {
+  const place = (l: SetLog) => {
+    const own = planDay?.exercises.findIndex((pe) => pe.exerciseId === l.exerciseId) ?? -1;
+    const instead = own >= 0 ? own : planDay?.exercises.findIndex((pe) => pe.exerciseId === l.plannedExerciseId) ?? -1;
+    return instead >= 0 ? instead : Infinity;
+  };
+  const rows = new Map<string, { exerciseId: string; name: string; logs: SetLog[]; at: number }>();
+  for (const l of logs) {
+    if (l.isDeleted || l.setType !== 'work') continue;
+    const row = rows.get(l.exerciseId);
+    if (row) {
+      row.logs.push(l);
+      row.at = Math.min(row.at, place(l));
+    } else {
+      rows.set(l.exerciseId, { exerciseId: l.exerciseId, name: exercisesById.get(l.exerciseId)?.name ?? l.exerciseId, logs: [l], at: place(l) });
+    }
+  }
+  return [...rows.values()]
+    .sort((a, b) => (a.at === b.at ? a.name.localeCompare(b.name, 'de') : a.at - b.at))
+    .map(({ exerciseId, name, logs: own }) => ({ exerciseId, name, logs: own }));
 }
 
 /**

@@ -1,78 +1,75 @@
 import { getAudioContext } from './audio';
+import file from './plate.wav?url';
 
 /**
- * The plate of the day hits the one already on the bar. Calculated, not recorded: no file, no licence, works offline.
- *
- * A cast-iron disc (45 cm across, 3 cm thick) rings in fixed ratios (free circular plate, thin-plate theory):
- * f = λ² · h / (2π·a²) · √(E / 12ρ(1−ν²)) ≈ 110 Hz · λ². These ratios are not a chord, so it sounds like iron and not
- * like a bell. On the bar it is held in the middle, and grey iron swallows vibration: short, and the high part first.
- * Two hits, because the plate on screen bounces once (`load-plate` in index.css).
+ * A finished workout is heard: one soft click for every set that lands on the rim, a deeper one for the full plate.
+ * Recordings, softened: „click-rocker-soft“ and „impact-light-firm“ from the SFX Kit by Wyzowl (CC0 1.0, npm package
+ * @fastmotion/sfx 0.7.0). In the file lie one behind the other the set and the full plate.
  */
-const MODES = [5.36, 9.0, 12.44, 20.5, 21.8, 33.5, 35.3, 38.4, 47.4, 53.0].map((l) => l * 110);
-const LENGTH_S = 0.75;
-/** Seconds between the hit and the bounce, same as in `load-plate`. */
-export const BOUNCE_S = 0.125;
+const SET_S = 0.15;
+const FULL_S = 0.45;
 
-export function plateClank(rate: number): Float32Array<ArrayBuffer> {
-  const hit = new Float32Array(Math.round(LENGTH_S * rate));
-  // Every mode swings and dies down on its own (a two-step recursion, a hundred times cheaper than Math.sin).
-  const swing = (freq: number, level: number, decay: number) => {
-    const w = (2 * Math.PI * freq) / rate;
-    const r = Math.exp(-1 / (decay * rate));
-    const turn = 2 * r * Math.cos(w);
-    let before = 0;
-    let now = level * r * Math.sin(w);
-    for (let i = 1; i < hit.length; i += 1) {
-      hit[i] += now;
-      [before, now] = [now, turn * now - r * r * before];
-    }
-  };
-  MODES.forEach((f, k) => {
-    const level = 1 / Math.sqrt(k + 1.5);
-    const decay = 0.17 / (1 + f / 2200);
-    // Two edges of the plate ring slightly apart, which gives the rough beating of real iron.
-    swing(f, level, decay);
-    swing(f * 1.013, 0.6 * level, decay);
-  });
-  swing(128, 1.6, 0.045); // the bar itself: a dull knock
-
-  // Contact: a few milliseconds of grit. Fixed noise, so the same plate always sounds the same.
-  let seed = 7;
-  let grit = 0;
-  for (let i = 0; i < 0.03 * rate; i += 1) {
-    seed = (seed * 16807) % 2147483647;
-    grit += 0.5 * ((seed / 2147483647) * 2 - 1 - grit);
-    hit[i] += 2.4 * grit * Math.exp(-i / (0.004 * rate));
-  }
-
-  const back = Math.round(BOUNCE_S * rate);
-  const out = hit.map((v, i) => v + (i < back ? 0 : 0.34 * hit[i - back]));
-  const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-  const fade = 0.05 * rate;
-  return out.map((v, i) => (v / peak) * 0.7 * Math.min(1, (out.length - i) / fade));
+export interface Hit {
+  /** Seconds after the start */
+  at: number;
+  rate: number;
+  level: number;
+  from: number;
+  length: number;
 }
 
-/** Plays it `inSeconds` from now on the audio clock. Returns a function that calls it off. */
-export function playPlateClank(inSeconds = 0): () => void {
+/** Each set a little lower and fuller than the one before: a pile grows, and no two clicks are the same */
+export function plateHits(landings: readonly number[], fullAt: number): Hit[] {
+  const inOrder = [...landings].sort((a, b) => a - b);
+  const last = Math.max(1, inOrder.length - 1);
+  return [
+    ...inOrder.map((ms, i) => ({ at: ms / 1000, rate: 1.07 - 0.14 * (i / last), level: 0.42 + 0.2 * (i / last), from: 0, length: SET_S })),
+    { at: fullAt / 1000, rate: 1, level: 0.9, from: SET_S, length: FULL_S },
+  ];
+}
+
+let recording: Promise<AudioBuffer> | undefined;
+function load(ctx: AudioContext): Promise<AudioBuffer> {
+  recording ??= fetch(file)
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+    .then((bytes) => ctx.decodeAudioData(bytes));
+  recording.catch(() => (recording = undefined)); // next time once more
+  return recording;
+}
+
+/**
+ * Plays along with a picture that starts right now. What takes a moment (reading the file, waking the sound) does not
+ * shift it: a hit that is over by then is left out. Returns a function that calls it off.
+ */
+export function playPlateHits(hits: readonly Hit[]): () => void {
   const ctx = getAudioContext();
   if (!ctx || ctx.state === 'closed') return () => {};
-  try {
-    if (ctx.state === 'suspended') void ctx.resume();
-    const at = ctx.currentTime + inSeconds;
-    const buffer = ctx.createBuffer(1, Math.round(LENGTH_S * ctx.sampleRate), ctx.sampleRate);
-    buffer.copyToChannel(plateClank(ctx.sampleRate), 0);
-    const node = ctx.createBufferSource();
-    node.buffer = buffer;
-    node.connect(ctx.destination);
-    node.start(at);
-    return () => {
-      try {
-        node.stop();
-      } catch {
-        // already over
+  const start = performance.now();
+  const nodes: AudioBufferSourceNode[] = [];
+  let isOff = false;
+  const awake = ctx.state === 'running' ? undefined : ctx.resume();
+  Promise.all([load(ctx), awake]).then(
+    ([buffer]) => {
+      if (isOff) return;
+      // Wireless headphones are late, and the browser knows by how much
+      const now = (performance.now() - start) / 1000 + Math.min(0.3, ctx.outputLatency || 0);
+      for (const hit of hits) {
+        if (hit.at < now) continue;
+        const node = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        node.buffer = buffer;
+        node.playbackRate.value = hit.rate;
+        gain.gain.value = hit.level;
+        node.connect(gain);
+        gain.connect(ctx.destination);
+        node.start(ctx.currentTime + hit.at - now, hit.from, hit.length);
+        nodes.push(node);
       }
-    };
-  } catch {
-    return () => {};
-  }
+    },
+    () => undefined // no sound is no reason to disturb
+  );
+  return () => {
+    isOff = true;
+    for (const node of nodes) node.stop();
+  };
 }

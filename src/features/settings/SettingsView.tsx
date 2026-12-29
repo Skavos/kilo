@@ -17,7 +17,7 @@ import { cloudText, cloudWhen } from '../../engine/cloud';
 import { useCloud } from '../../services/cloudSync';
 import { formatDateKeyDe, toLocalDateKey } from '../../engine/externalLoad';
 import { playRestEndPing, unlockAudio } from '../../services/audio';
-import { playPlateClank } from '../../services/plateSound';
+import { plateHits, playPlateHits } from '../../services/plateSound';
 import { isVibrationSupported, vibrateRestEnd } from '../../services/haptics';
 import {
   isNotificationSupported,
@@ -374,7 +374,7 @@ export function SettingsView({
                   void updateSettings({ finishSoundEnabled: !finishSound });
                   if (!finishSound) {
                     unlockAudio();
-                    playPlateClank();
+                    playPlateHits(plateHits([150, 260, 370], 560));
                   }
                 }}
               />

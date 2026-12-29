@@ -94,9 +94,22 @@ test('what was lifted is said as it was lifted, the estimate as an estimate, and
     { on: 15, sets: three(120, 8) },
     { on: 22, sets: three(120, 9, 1) },
   ]);
+  const strength = page.getByRole('region', { name: 'Kraft' });
+  await expect(strength).toContainText(/120\s*kg\s*×\s*9/);
+  await expect(strength).toContainText('Bester Satz am 22. Dezember, 1 in Reserve');
+  await expect(strength.getByRole('definition').first()).toHaveText('120 kg × 8');
+  await expect(strength.getByText('Nächstes Mal')).toBeVisible();
+  await expect(strength).toContainText(/Geschätztes Maximum\s*160\skg, \+8\skg/);
   const caption = page.locator('figcaption');
-  await expect(caption).toContainText('120 kg × 9, 1 in Reserve');
-  await expect(caption).toContainText('geschätzt 160 kg');
+  // Said once. Another workout answers below the curve when it is tapped, and nothing moves for it
+  await expect(caption).toHaveText('');
+  const choice = page.getByRole('group', { name: 'Darstellung' });
+  const before = await choice.boundingBox();
+  const curve = (await page.locator('figure svg').boundingBox())!;
+  await page.locator('figure svg').click({ position: { x: 45, y: curve.height / 2 } });
+  await expect(caption).toContainText('120 kg × 8, 0 in Reserve');
+  await expect(caption).toContainText('geschätzt 152 kg');
+  expect(await choice.boundingBox()).toEqual(before);
 
   await kilo.button('Kraftlinien').click();
   await expect(caption).toContainText('120 kg × 9, 1 in Reserve');
@@ -133,7 +146,8 @@ test('two gyms: what is said belongs to the curve that is shown', async ({ kilo 
   await first.click();
   await expect(same).toBeVisible();
   await gyms.locator('button').filter({ hasText: 'Süd' }).click();
-  await expect(kilo.page.locator('figcaption')).toContainText('90 kg');
+  await expect(kilo.page.getByText('Bester Satz am 26. Dezember, 2 in Reserve')).toBeVisible();
+  await expect(kilo.page.getByRole('region', { name: 'Kraft' })).toContainText(/90\s*kg\s*×\s*10/);
   await expect(same).toHaveCount(0);
 });
 
@@ -142,8 +156,25 @@ test('over the turn of the year the year is named', async ({ kilo }) => {
     { on: '2025-12-30T18:00:00+01:00', sets: three(100, 8, 2) },
     { on: 22, sets: three(120, 8, 2) },
   ]);
-  await expect(kilo.page.getByText('seit 30. Dezember 2025')).toBeVisible();
+  await expect(kilo.page.getByText('Am 30. Dezember 2025')).toBeVisible();
   const { labels } = await drawn(kilo.page);
   expect(labels).toContain('30. Dez. 2025');
   expect(labels).toContain('22. Dez.');
+});
+
+test('without weight the repetitions stand there, and a record is about the weight alone', async ({ kilo }) => {
+  await progress(kilo, [
+    { on: 1, sets: three(0, 8, 2), exercise: 'Dips (Brustfokus)' },
+    { on: 22, sets: three(0, 11, 2), exercise: 'Dips (Brustfokus)' },
+    ...[2, 9, 16].map((on, i) => ({ on, sets: three(100 + 5 * i, 8, 2) })),
+    { on: 23, sets: three(120, 6, 2) },
+  ]);
+  const strength = kilo.page.getByRole('region', { name: 'Kraft' });
+  await expect(strength.locator('p').filter({ hasText: 'Rekord' })).toHaveText(/^Rekord 23\. Dezember120\skg$/);
+  await kilo.button(/Andere Übung wählen/).click();
+  await kilo.button('Dips (Brustfokus)').click();
+  await expect(strength).toContainText(/11\s*Wdh\./);
+  await expect(strength.getByRole('definition').first()).toHaveText('8 Wdh.');
+  await expect(strength).not.toContainText('Geschätztes Maximum');
+  await kilo.fits();
 });

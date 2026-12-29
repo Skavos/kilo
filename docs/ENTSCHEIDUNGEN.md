@@ -89,7 +89,9 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Sicherung in die eigene Nextcloud über Klarheit, nur in eine Richtung | Nutzer: nichts von Hand sichern müssen. Kein Abgleich, damit nie ein alter Stand einen neuen überschreibt. |
 | Hinweis auf die Sicherung höchstens einmal im Monat, unter einem erledigten Training | Davor stört er. Mit Nextcloud entfällt er. |
 | Am Ende des Trainings schlägt die Scheibe hörbar an | Belohnung mit echtem Material statt Lob: Das Training liegt auf der Stange. Was sich sofort gut anfühlt, sagt besser voraus, ob man dranbleibt, als das ferne Ziel ([Woolley und Fishbach](https://www.chicagobooth.edu/media-relations-and-communications/press-releases/implement-immediate-rewards-as-you-pursue-that-long-term-goal), fünf Untersuchungen, eine im Studio). Zu Tönen in Apps sagen sie nichts. In einem Spiel wirkten mittlere Effekte besser als keine und als übertriebene ([Kao 2020](https://www.researchgate.net/publication/339467686_The_Effects_of_Juiciness_in_an_Action_RPG), 3018 Personen). |
-| Dieser Klang ist gerechnet, keine Aufnahme | Eine freie Aufnahme von Hantelscheiben war nicht zu bekommen. Gerechnet braucht er keine Datei und keine Lizenz. Ob er echt klingt, muss man hören. |
+| Der Klang besteht aus Aufnahmen, weich und kurz: ein Klick je Satz, ein tieferer am Schluss | Nutzer: Gerechnete Klänge klangen künstlich, erst zu hell, dann zu dumpf, echte Hantelscheiben noch nicht rund genug. Sein eigenes Beispiel war ein kurzer, weicher Schlag. Der Schwerpunkt liegt bei 500 bis 1000 Hz: Als unangenehm gilt vor allem der Bereich von etwa 2000 bis 5000 Hz ([Kumar u. a. 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3505833)), und deutlich unter 1000 Hz werden Handylautsprecher leise. Jeder Klick ist etwas tiefer und voller als der vorige, sonst klingt es wie eine Maschine. Gemessen, am Handy noch nicht gehört. |
+| Startseite mit angeschnittener Scheibe, Namen neben ihren Sätzen, Sätze rollen herein | Vom Nutzer aus vier Entwürfen gewählt. Verworfen: ganze Scheibe in der Mitte, räumlich gestapelte Scheiben, geprägter Schriftzug „KILO“. |
+| Fortschritt beginnt mit dem geschafften Satz statt mit dem geschätzten Maximum | Vom Nutzer gewählt. „160 kg“ groß zu sehen, ohne es je bewegt zu haben, war missverständlich. |
 | Knöpfe antworten sofort auf den Finger (`press.ts`) | Gemessen mit einem Tipp von 60 ms: Vorher war in Chromium und Firefox nichts zu sehen. Am besten wirkt eine Antwort nach 30 bis 85 ms ([Kaaresoja 2016](https://theses.gla.ac.uk/7075/)). Vibrieren hilft hier nicht: Firefox für Android meldet es als möglich, tut aber nichts ([Fehler 1653318](https://bugzilla.mozilla.org/show_bug.cgi?id=1653318)). |
 
 ## Entfernt und warum
@@ -109,7 +111,7 @@ Nicht wieder einbauen, außer der Nutzer will es. Alte Daten und Sicherungen ble
 | Reihenfolge-Vorschlag im Plan | der Plan-Assistent sortiert bereits, einzelne Übungen lassen sich schieben |
 | Tabelle „Das schaffst du etwa“ und Erklärtexte im Fortschritt | stand schon in den Kraftlinien, machte den Bildschirm voll |
 | Reserve vom letzten Mal in der Spalte „Vorher“ | zählt in der Berechnung weiter, stört aber beim Training |
-| Große Scheibe mit doppelter Zahl auf „Heute“, Satz über steigende Gewichte | wiederholte nur, was daneben stand |
+| Große ganze Scheibe mit doppelter Zahl auf „Heute“, Satz über steigende Gewichte | wiederholte nur, was daneben stand. Die angeschnittene Scheibe von heute zeigt etwas Eigenes: welche Übung wie viele Sätze hat |
 | Ziehen von Trainings in der Woche | versteckte Geste, dasselbe wie „Verschieben“ |
 
 „Studios“ und „Bildschirm anlassen“ stehen in den Einstellungen.

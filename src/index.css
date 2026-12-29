@@ -47,6 +47,7 @@
   --color-iron: #6b665b;
   --color-rod: #57524a;
   --color-wine: #b33856;
+  --color-wine-face: #a5314d;
   --color-wine-deep: #841f3a;
   --color-wine-dark: #3a141f;
   --color-gold: #e3b54f;
@@ -287,11 +288,65 @@ input[type='search']::-webkit-search-cancel-button {
   min-height: 108px;
   container-type: size;
   display: grid;
-  place-items: center;
+  align-items: center;
+  margin-inline: -16px;
 }
-.stage svg {
-  width: min(100cqw, 100cqh, 300px);
-  height: auto;
+/* From one edge of the screen to the other, cut off on the right (rim.ts) */
+.plate {
+  position: relative;
+  width: 100cqw;
+  height: min(100cqh, 100cqw * 200 / 190);
+}
+.plate svg {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+}
+.plate circle,
+.plate path {
+  transition: fill 180ms, stroke 180ms;
+}
+.plate .p-edge { fill: var(--color-raised-2); }
+.plate .p-groove { fill: var(--color-ground); }
+.plate .p-face { fill: var(--color-track); }
+.plate .p-hub { fill: var(--color-raised-2); }
+.plate .p-slot, .plate .p-set { fill: none; stroke: var(--color-surface); stroke-width: 13.5; }
+.plate .p-set { stroke: var(--color-wine); }
+.plate .p-set path { transform-origin: 196px 100px; }
+.plate .p-text { fill: var(--color-ink); font-weight: 700; }
+.plate .p-count { font-size: 40px; }
+.plate .p-word { font-size: 11.5px; }
+.plate[data-done] .p-edge { fill: var(--color-wine); }
+.plate[data-done] .p-groove { fill: var(--color-wine-deep); }
+.plate[data-done] .p-face { fill: var(--color-wine-face); }
+.plate[data-done] .p-hub { fill: var(--color-wine-deep); }
+.plate[data-done] .p-text { fill: #fff; }
+/* Never smaller than 13 px */
+@container (max-height: 226px) {
+  .plate .p-word { font-size: 14px; }
+}
+@container (max-height: 185px) {
+  .plate .p-word { display: none; }
+  .plate .p-count { translate: 0 8px; }
+}
+.plate ol {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.plate li {
+  position: absolute;
+  left: 16px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.15;
+  hyphens: auto;
+  overflow-wrap: break-word;
+  transition: opacity 90ms;
+}
+@container (max-height: 300px) {
+  .plate li { font-size: 0.8125rem; }
 }
 
 /* Lists that unfold, can be put in order and wiped away, the same everywhere */
@@ -372,7 +427,7 @@ input[type='search']::-webkit-search-cancel-button {
   100% { transform: none; opacity: 1; }
 }
 .animate-load-plate {
-  animation: load-plate 520ms linear 180ms both;
+  animation: load-plate 520ms linear var(--load-after, 180ms) both;
 }
 
 /* Under the finger: at once, only the way back takes a moment (press.ts) */

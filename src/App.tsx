@@ -52,6 +52,7 @@ import {
   derivePlanDayShortLabel,
   findPlannedIncrease,
   movePlanDayForWeek,
+  setsByExercise,
 } from './engine/weekSchedule';
 import {
   asShown,
@@ -84,6 +85,7 @@ import { StartView } from './features/start/StartView';
 import { TodayView } from './features/today/TodayView';
 import { ActiveWorkoutView } from './features/workout/ActiveWorkoutView';
 import { WorkoutSummaryView } from './features/workout/WorkoutSummaryView';
+import type { PlateRow } from './design/Plate';
 import { useBack } from './hooks/useBack';
 import { useClock } from './hooks/useClock';
 import { useAppData } from './hooks/useAppData';
@@ -113,8 +115,7 @@ interface SummaryPayload {
   planDayId: string;
   planDayName: string;
   isDeload: boolean;
-  completedWorkSets: number;
-  exercisesCount: number;
+  rows: PlateRow[];
   durationMinutes: number;
   highlights: SilverLiningHighlight[];
   permanentSwapSuggestions: PermanentSwapSuggestion[];
@@ -1202,10 +1203,7 @@ export default function App() {
       sessionsById: sessionsByIdWithCurrent,
     });
 
-    const workSetsCount = completedLogs.filter((l) => l.setType === 'work').length;
-    const distinctExercises = new Set(
-      completedLogs.filter((l) => l.setType === 'work').map((l) => l.exerciseId)
-    ).size;
+    const rows = setsByExercise(completedLogs, finishedPlanDay, appData.exercisesById).map(({ name, logs }) => ({ name, sets: logs.length }));
     const durationMinutes = Math.max(1, Math.round(durationMs / 60000));
 
     setActiveWorkout(null);
@@ -1214,8 +1212,7 @@ export default function App() {
       planDayId: activeWorkout.planDayId,
       planDayName: activeWorkout.planDayName,
       isDeload: activeWorkout.isDeload,
-      completedWorkSets: workSetsCount,
-      exercisesCount: distinctExercises,
+      rows,
       durationMinutes,
       highlights,
       permanentSwapSuggestions: swapSuggestions,
@@ -1502,8 +1499,7 @@ export default function App() {
           setsBySession={appData.setsBySession}
           planDayName={summary.planDayName}
           isDeload={summary.isDeload}
-          completedWorkSets={summary.completedWorkSets}
-          exercisesCount={summary.exercisesCount}
+          rows={summary.rows}
           durationMinutes={summary.durationMinutes}
           highlights={summary.highlights}
           nextUp={summary.nextUp}

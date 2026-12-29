@@ -55,7 +55,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,wav}'],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         // Tapping „Pause vorbei“ opens Kilo; without a handler Android does nothing

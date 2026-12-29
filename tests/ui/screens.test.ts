@@ -146,6 +146,7 @@ for (const [name, go] of Object.entries({ ...pages, ...firstPages })) {
     await (name in firstPages ? kilo.firstPage() : kilo.open());
     await go(kilo);
     await page.waitForTimeout(400);
+    await expect(page.locator('[data-rolling]')).toHaveCount(0);
     for (const s of sizes) {
       await page.setViewportSize(s);
       await page.evaluate((f) => (document.documentElement.style.fontSize = `${f}%`), s.font);

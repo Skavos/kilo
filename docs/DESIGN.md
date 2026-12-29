@@ -4,9 +4,9 @@ Wie Kilo aussieht und wo was steht. Was entfernt wurde, die Studien und was gepr
 
 ## Die Idee
 
-Jeder Trainingstag ist eine Hantelscheibe, die Woche ist die Stange. Beim Abschluss fährt die Scheibe auf die Stange. Das ist der besondere Moment.
+Jeder Trainingstag ist eine Hantelscheibe, die Woche ist die Stange. Beim Abschluss rollen die Sätze auf den Rand, die Scheibe wird voll und fährt auf die Stange. Das ist der besondere Moment.
 
-**Zwei Maßstäbe auseinanderhalten.** In der Woche steht eine Scheibe für einen Trainingstag. Im Training steht eine Gruppe für eine Übung und eine kleine Scheibe für einen Satz. Alle Scheiben einer Stange sind gleich groß, die Stange läuft durch.
+**Zwei Maßstäbe auseinanderhalten.** In der Woche steht eine Scheibe für einen Trainingstag. Auf der großen Scheibe ist ein rotes Stück am Rand ein Satz. Im Training steht eine Gruppe für eine Übung und eine kleine Scheibe für einen Satz. Alle Scheiben einer Stange sind gleich groß, die Stange läuft durch.
 
 ## Bausteine
 
@@ -36,7 +36,9 @@ Keine Tour, keine Körperdaten, keine Frage nach der Erfahrung. Mit den voreinge
 
 ## „Heute“ (SEEV und CRAP, auf Wunsch entschlackt)
 
-Oben Tag und Dauer, darunter die Woche als Stange, in der Mitte die Scheibe, unten „Übungen“, „Anpassen“ und der Start. Der Rand der Scheibe ist nach Übungen und Sätzen geteilt.
+Oben Tag, Zahl der Übungen und Dauer, darunter die Woche als Stange, in der Mitte die Scheibe, unten „Übungen“, „Anpassen“ und der Start.
+
+Die Scheibe ist rechts vom Bildschirm angeschnitten, flach und nicht räumlich. Auf ihr steht die Zahl der Sätze. Jedes rote Stück am Rand ist ein Satz, zwischen zwei Übungen ist die Lücke breiter, und links steht auf derselben Höhe der Name der Übung. Reicht der Platz nicht für alle Namen, steht keiner da, „Übungen“ zeigt sie weiter (`rim.ts`, `Plate.tsx`).
 
 - **Wert und Erwartung:** Der Startknopf steht immer an derselben Stelle ganz unten. Ein Hinweis steht darüber und nimmt der Scheibe den Platz, nie dem Knopf. Ist es zu eng, rollt der Hinweis hinter den Knöpfen. Höchstens einer auf einmal.
 - **Aufwand:** „Übungen“ zeigt alles zum Training, auch welches Gewicht steigt. „Anpassen“ enthält Verschieben, Wenig Zeit und Entlastung, alles selten. Wenig Zeit und Entlastung haben dieselben Schalter, und immer gilt nur eines.
@@ -45,6 +47,8 @@ Oben Tag und Dauer, darunter die Woche als Stange, in der Mitte die Scheibe, unt
 ## Kraftlinien (Fortschritt, Kraft)
 
 **Ziel:** Die letzte vergleichbare Leistung erkennen, danach die nächste Vorgabe und ihren Grund. Protokollierte Wiederholungen und auf eine gemeinsame Reserve umgerechnete Werte klar auseinanderhalten. Eine einzelne Leistung ist ein Ausgangspunkt. Wo kein Vergleich möglich ist, bleiben Übungswahl und Protokoll trotzdem erreichbar.
+
+Groß steht der beste Satz vom letzten Mal, wie er wirklich war. Darunter der erste Satz des gezeigten Zeitraums und die nächste Vorgabe. Das geschätzte Maximum steht klein über der Kurve, zu der es gehört. Ein früheres Training nennt die Zeile unter der Kurve erst nach einem Tipp, ihr Platz bleibt frei. Der Rekord nennt nur das Gewicht.
 
 Bei mehreren gewichteten Messpunkten startet der Zeitverlauf. Bei nur einem passenden Messpunkt erscheinen direkt die Kraftlinien. Der Zeitverlauf umfasst die verfügbare Serie, die Kraftlinien höchstens die letzten zwölf geeigneten Termine. Beim Wechsel kann sich der angezeigte Zuwachs ändern. Den Bezugszeitraum und den gewählten Satz erkennbar machen. [Gegenproben](UMSETZUNG.md#frühere-fehlerfälle).
 
@@ -70,13 +74,14 @@ Eine Übung, ein Satz, ein Knopf. Oben zeigt die Stange das ganze Training. Ein 
 - **Ziehen und Ersetzen** sind zweierlei: Ziehen am Griff ändert nur die Reihenfolge, auch mit den Pfeiltasten. „Ersetzen“ nimmt eine andere Übung, etwa wenn das Gerät besetzt ist.
 - **Löschen:** nach links wischen oder antippen und „Löschen“. Danach steht immer „Rückgängig“ da. Eintragen lässt sich durch Wischen nichts.
 - **Überblick:** „Training abschließen“ zeigt erst alle Sätze und was noch offen ist. Ist nichts eingetragen, heißt der Knopf „Training verwerfen“, sonst zählte ein leeres Training als erledigt.
-- **Abschluss:** Die Scheibe fährt auf die Stange der Woche und schlägt an. Der Klang (`plateSound.ts`) fällt genau auf den Anschlag, ein Test hält beides zusammen. Darunter, was besser war als letztes Mal. Wer mehr gemacht hat als geplant, kann es einzeln „In den Plan übernehmen“.
+- **Abschluss:** Die Sätze rollen einzeln auf den Rand und stapeln sich von unten, jeder mit einem weichen Klick, die Zahl zählt mit. Mit dem letzten Schlag ist die Scheibe voll weinrot und liegt im selben Moment auf der Stange der Woche. Bild und Klang rechnen mit denselben Zeiten (`stacking` in `rim.ts`). Bei 13 Sätzen dauert es gut 2 Sekunden, warten muss niemand darauf. Darunter, was besser war als letztes Mal. Wer mehr gemacht hat als geplant, kann es einzeln „In den Plan übernehmen“.
 
 **Woran sich Änderungen messen:** Falsche Einträge, unbemerkte Gewichtswechsel und verlorene Korrekturen wiegen schwerer als ein Tipp weniger.
 
 ## Bewegung
 
 Was der Finger trifft, antwortet sofort (`src/services/press.ts`). Sonst bewegt sich nur, was gerade kommt oder geht, und nur einmal. Fenster gleiten in 0,22 s von unten herein, der Hintergrund wird in 0,16 s dunkel, „Rückgängig“ kommt in 0,18 s.
+Beim Öffnen von Kilo rollen die Sätze einmal in unter einer Sekunde herein, stumm und nicht bei jedem Seitenwechsel.
 Wer auf dem Handy weniger Bewegung eingestellt hat, sieht keine davon.
 
 ## Wörter
