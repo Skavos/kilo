@@ -101,9 +101,8 @@ export function TodayView({
   const [, setHintsClosed] = useState(0);
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const [selectedFlexibleDayId, setSelectedFlexibleDayId] = useState<string | null>(null);
-  /** Only this once, one or the other */
-  const [once, setOnce] = useState<'normal' | 'deload' | 'short'>('normal');
-  const deloadOnce = once === 'deload';
+  /** Only this once, one or the other. Belongs to one workout: whatever comes to lie on its day stays whole */
+  const [onlyNow, setOnlyNow] = useState<{ planDayId: string; kind: 'deload' | 'short' }>();
   const [showExercises, setShowExercises] = useState(false);
   const [showAdjust, setShowAdjust] = useState(false);
 
@@ -137,7 +136,6 @@ export function TodayView({
   const todayKey = week.todaySlot.dateKey;
   const deloadToday = isDeloadDay(deloadWeek, todayKey);
   const inDeloadWeek = isDeloadDay(deloadWeek, flexibleDay ? todayKey : slot.dateKey);
-  const deload = inDeloadWeek || deloadOnce;
 
   const nextDay = week.nextRecommendedPlanDay ?? planDays[0];
   const nextWeekday = week.nextRecommendedWeekday;
@@ -157,6 +155,11 @@ export function TodayView({
   }, [flexibleDay, slot.completedGymSession, sessions, setLogs, exercisesById, weekGymDone, settings.weeklyGymTarget]);
 
   const openDay: PlanDay | undefined = flexibleDay ?? (done ? undefined : slot.planDay);
+  const once = onlyNow && onlyNow.planDayId === openDay?.id ? onlyNow.kind : 'normal';
+  const setOnce = (kind: 'normal' | 'deload' | 'short') =>
+    setOnlyNow(openDay && kind !== 'normal' ? { planDayId: openDay.id, kind } : undefined);
+  const deloadOnce = once === 'deload';
+  const deload = inDeloadWeek || deloadOnce;
 
   const recovery = useMemo(() => {
     void clock;

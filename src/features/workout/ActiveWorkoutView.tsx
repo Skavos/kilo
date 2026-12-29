@@ -25,6 +25,9 @@ import type {
   GymProfile,
 } from '../../types/domain';
 
+/** Height of the offer under a set (`SetRow`) */
+const CARRY_OVER_ROW_PX = 48;
+
 interface ActiveWorkoutViewProps {
   workout: ActiveWorkoutState;
   /** Position of the training day in its plan: decides the plate colour */
@@ -269,6 +272,8 @@ export function ActiveWorkoutView({
   // After a set is done: keep the next one in view. A layout effect, because a finished exercise
   // folds in the same render: measuring earlier would scroll by the height that just disappeared.
   const focusSetId = focusSetDraft?.id ?? null;
+  const mayCarryOver =
+    focusSetDraft?.setType === 'work' && (activeDraft?.sets.filter((s) => s.setType === 'work' && !s.completed).length ?? 0) > 1;
   // Opened again in the middle: straight to the next set, nobody should have to look for it
   const cameBackRef = useRef(anyDone);
   const prevFocusSetIdRef = useRef<string | null>(anyDone ? null : focusSetId);
@@ -286,7 +291,10 @@ export function ActiveWorkoutView({
     const headerBottom = headerRef.current?.getBoundingClientRect().bottom;
     if (!list || !row || !block || headerBottom === undefined) return;
 
-    const { top: rowTop, bottom: rowBottom } = row.getBoundingClientRect();
+    const { top: rowTop, bottom } = row.getBoundingClientRect();
+    // „60 kg auch für Satz 2 und 3“ may appear below: room for it now, instead of moving the page
+    // under the finger later
+    const rowBottom = bottom + (mayCarryOver ? CARRY_OVER_ROW_PX : 0);
     const headHeight = block.querySelector<HTMLElement>('[data-exercise-head]')?.offsetHeight ?? 0;
     const bar = document.querySelector('[data-bottom-bar]');
     const bottomLimit = (bar?.getBoundingClientRect().top ?? window.innerHeight) - 12;

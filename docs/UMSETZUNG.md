@@ -76,10 +76,6 @@ Nach der letzten Beinpresse blieb „Beinpresse“ im gespeicherten Timer, obwoh
 
 **P1-6 · Vorschlag** Den ersten Geräteversuch ohne Einweisung beobachten. Reicht der geschätzte Startwert oder hilft eine knappe Anleitung zum leichten Ausprobieren? Dauer als Schätzung kennzeichnen. Vier Tage mit 75 Minuten und Maschinenpräferenz ergaben im Rechentest 24, 21, 25 und 21 Arbeitssätze. Zeitbudget allein belegt keinen Bedarf. Kürzeren Einstieg gegen den Bestand bis zum zweiten Besuch prüfen.
 
-### Kurztraining
-
-**P1-4 · offene Prüfung** „Wenig Zeit“ für Tag A öffnen, vor dem Start B wählen, dann zurück zu A. Vorschau, tatsächliche Satzliste und Folgetermin dürfen keine Kürzung auf einen anderen Tag übertragen. In `planRules.test.ts` verwendete der Zufallstest „little time today“ `freie_gewichte` statt `freihantel`. Der Typcast verdeckt das, `matchesPreference` trifft damit die Maschinenvariante. Die drei echten Werte typisiert und mit unterscheidbaren Ergebnissen abdecken. Bereits vorhandene Korrekturen zuerst prüfen.
-
 ### Grenzfälle
 
 **P2 · bei Bedarf** Berlin 22.03. bis 05.04.2026 je 18 Uhr ergab in `trainingBreakDays` 13 volle 24-Stunden-Tage, lokal sind es 14 Kalendertage. Hinweise und Vorschläge an den Grenzen 14, 28 und 84 abgleichen. CSV kurz nach lokaler Mitternacht und FitNotes mit ergänzt importiertem Tag sowie unbekannter Übung prüfen. Vor Umbauten an `useAppData` oder Wake Lock Eingabe und Sperrwechsel mit langer Historie messen.

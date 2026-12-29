@@ -163,8 +163,10 @@ class Workout {
         const was = exercises[i];
         // Begun: the open sets belong to what was lifted
         if (was.sets.some((x) => x.setType === 'work' && x.completed)) expect(e).toBe(was);
-        // What was ticked is what was lifted. Only a suggested warm-up without a step here falls away
-        expect(e.sets.filter((x) => x.completed)).toEqual(was.sets.filter((x) => x.completed));
+        // What was ticked is what was lifted. Only a suggested warm-up without a step here falls away,
+        // a ticked one behind it moves up a place (`check` looks at the places)
+        const ticked = (x: ActiveWorkoutExerciseDraft) => x.sets.filter((y) => y.completed).map((y) => ({ ...y, setIndex: 0 }));
+        expect(ticked(e)).toEqual(ticked(was));
         const gone = was.sets.filter((x) => !e.sets.some((y) => y.id === x.id));
         for (const x of gone) expect([x.setType, x.completed, Boolean(x.isExtra), isAsSuggested(x)]).toEqual(['warmup', false, false, true]);
         expect(e.sets.map((x) => x.id)).toEqual(was.sets.filter((x) => !gone.includes(x)).map((x) => x.id));
@@ -222,7 +224,13 @@ describe('a workout used in any order', () => {
           w.run(s);
           w.check();
         }
-      })
+      }),
+      {
+        examples: [
+          // Third warm-up ticked first, then a gym that needs one less: found by `test:deep`
+          [[[0, 1], [0, 1], [2, 1]], [{ do: 'add', a: 2, b: 0 }, { do: 'tick', a: 2, b: 2 }, { do: 'gym', a: 0, b: 0 }]],
+        ],
+      }
     ));
 
   it('the big button leads through every open working set exactly once', () =>

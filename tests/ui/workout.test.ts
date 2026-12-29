@@ -599,3 +599,64 @@ test('little time today: shorter once, and next time the whole day is back', asy
     if (only) for (const s of next.filter((r) => r.exercise === name)) expect(s.kg, name).toBe(number(only[1]));
   }
 });
+
+test('the offer to take over a weight never hides behind the rest', async ({ kilo }) => {
+  await kilo.open({ history: false });
+  await kilo.start();
+  await kilo.tick();
+  await kilo.tick();
+  await kilo.page.waitForTimeout(600);
+  const more = kilo.button('Satz 1: Gewicht mehr');
+  const before = (await more.boundingBox())!;
+  await kilo.page.mouse.click(before.x + 20, before.y + 20);
+  const offer = kilo.page.getByRole('button', { name: /auch für Satz 2 und 3/ });
+  await expect(offer).toBeVisible();
+  await kilo.page.waitForTimeout(600);
+  const bar = (await kilo.page.locator('[data-bottom-bar]').boundingBox())!;
+  const place = (await offer.boundingBox())!;
+  expect(place.y + place.height).toBeLessThanOrEqual(bar.y);
+  // Nothing moves away under the finger when it appears
+  expect((await more.boundingBox())!.y).toBe(before.y);
+});
+
+test('little time belongs to one workout: another day, moving and undo never pass it on', async ({ kilo }) => {
+  await kilo.open();
+  const { page } = kilo;
+  const head = page.getByRole('region', { name: 'Geplantes Training' });
+  const day = (name: string) => page.getByRole('group', { name: 'Wochenplan Montag bis Sonntag' }).getByRole('button', { name: new RegExp(`^${name}`) });
+  const short = page.getByRole('group', { name: 'Wenig Zeit' });
+  const size = async () => /(\d+) Übungen, (\d+) Sätze/.exec(await head.innerText())!.slice(1).map(Number);
+  const shorten = async () => {
+    await kilo.button('Anpassen').click();
+    await short.getByRole('button', { name: 'Nur jetzt' }).click();
+  };
+  const a = await size();
+  await day('Mi').click();
+  await expect(head).toContainText('Ganzkörper B');
+  const b = await size();
+
+  // Shortened A, looked at B, back to A: both whole again, and the switch says so
+  await day('Mo').click();
+  await shorten();
+  expect((await size())[1]).toBeLessThan(a[1]);
+  await day('Mi').click();
+  expect(await size()).toEqual(b);
+  await day('Mo').click();
+  expect(await size()).toEqual(a);
+  await kilo.button('Anpassen').click();
+  await expect(short.getByRole('button', { name: 'Aus' })).toHaveAttribute('aria-pressed', 'true');
+
+  // Shortened A changes places with B, and is taken back: B lies on the chosen day again, whole
+  await short.getByRole('button', { name: 'Nur jetzt' }).click();
+  await page.getByRole('button', { name: /^Mi\s*GK B$/ }).click();
+  await expect(head).toContainText('Ganzkörper A');
+  await kilo.undo.click();
+  await expect(head).toContainText('Ganzkörper B');
+  expect(await size()).toEqual(b);
+
+  // What is shown is what starts
+  await page.getByRole('button', { name: 'Heute schon machen' }).or(kilo.button('Training starten')).first().click();
+  await expect(kilo.button('Menü des Trainings')).toBeVisible();
+  const works = (await kilo.rows()).filter((r) => r.label.startsWith('Satz'));
+  expect([new Set(works.map((r) => r.exercise)).size, works.length]).toEqual(b);
+});

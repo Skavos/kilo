@@ -1,8 +1,9 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { SEED_EXERCISES } from '../../db/seed';
-import type { Exercise } from '../../types/domain';
+import type { EquipmentPreference, Exercise } from '../../types/domain';
 import { estimateMinutes, shortenDay } from '../dayLength';
+import { equipmentOf } from '../equipment';
 import { buildEmptyPlan, buildGuidedPlan } from '../planBuilder';
 import { buildExerciseProgression, isAssisted, resolveDeviceWeightSpec, snapToDeviceWeight } from '../progression';
 import { planDayRegion } from '../recovery';
@@ -15,11 +16,13 @@ import './arbitraries';
 const all: Exercise[] = SEED_EXERCISES.map((e) => ({
   ...e, isCustom: false, isExcluded: e.isExcluded ?? false, updatedAt: '', isDeleted: false,
 }));
+/** All of them, and only real ones: a wrong word would quietly plan with machines */
+const PREFERENCES = ['maschinen_kabel', 'gemischt', 'freihantel'] as const satisfies readonly EquipmentPreference[];
 const wish = fc.record({
   daysPerWeek: fc.integer({ min: 1, max: 6 }),
   /** The days are chosen, or the best ones are found */
   chosen: fc.option(fc.shuffledSubarray([0, 1, 2, 3, 4, 5, 6], { minLength: 7 }), { nil: undefined }),
-  equipmentPreference: fc.constantFrom('maschinen_kabel' as const, 'gemischt' as const, 'freihantel' as const),
+  equipmentPreference: fc.constantFrom(...PREFERENCES),
   minutes: fc.constantFrom(undefined, 45, 60, 75),
   blocked: fc.subarray(all.map((e) => e.id), { maxLength: 15 }),
   sport: fc.uniqueArray(fc.integer({ min: 0, max: 6 }), { maxLength: 3 }),
@@ -73,7 +76,7 @@ describe('a new plan', () => {
   // Counted as in that review: every set in which the muscle works
   const byId = new Map(all.map((e) => [e.id, e]));
   const cases = [2, 3, 4, 5, 6].flatMap((n) =>
-    [45, 60, 75].flatMap((m) => (['maschinen_kabel', 'gemischt', 'freihantel'] as const).map((e) => [n, m, e] as const))
+    [45, 60, 75].flatMap((m) => PREFERENCES.map((e) => [n, m, e] as const))
   );
   it.each(cases)('%i days, %i minutes, %s: chest, back and legs get enough', (daysPerWeek, minutes, equipmentPreference) => {
     const { days } = buildGuidedPlan({ name: '', daysPerWeek, minutes, equipmentPreference, availableExercises: all });
@@ -135,10 +138,16 @@ describe('what the plan page says about it', () => {
 describe('little time today', () => {
   const byId = new Map(all.map((e) => [e.id, e]));
 
+  const wanted = fc.record({
+    daysPerWeek: fc.integer({ min: 1, max: 6 }),
+    minutes: fc.constantFrom(45, 60, 75),
+    equipmentPreference: fc.constantFrom(...PREFERENCES),
+  });
+
   it('about half an hour, with the big exercises of the day', () => {
     return fc.assert(
-      fc.property(fc.record({ daysPerWeek: fc.integer({ min: 1, max: 6 }), minutes: fc.constantFrom(45, 60, 75), equipmentPreference: fc.constantFrom('maschinen_kabel', 'gemischt', 'freie_gewichte') }), (wanted) => {
-        const { days } = buildGuidedPlan({ name: '', availableExercises: all, ...(wanted as { daysPerWeek: number; minutes: number; equipmentPreference: 'gemischt' }) });
+      fc.property(wanted, (w) => {
+        const { days } = buildGuidedPlan({ name: '', availableExercises: all, ...w });
         for (const day of days) {
           const before = JSON.stringify(day);
           const short = shortenDay(day, byId);
@@ -159,6 +168,21 @@ describe('little time today', () => {
         }
       })
     );
+  });
+
+  it('is another half hour with each kind of equipment', () => {
+    const [machines, mixed, free] = PREFERENCES.map((equipmentPreference) =>
+      buildGuidedPlan({ name: '', daysPerWeek: 2, minutes: 60, equipmentPreference, availableExercises: all }).days.flatMap((day) => {
+        const { sets } = shortenDay(day, byId)!;
+        return day.exercises.filter((pe) => sets.has(pe.id)).map((pe) => byId.get(pe.exerciseId)!);
+      })
+    );
+    const byHand = (list: Exercise[]) => list.filter((e) => ['barbell', 'dumbbell'].includes(equipmentOf(e))).length / list.length;
+    expect(byHand(machines)).toBe(0);
+    expect(byHand(mixed)).toBeGreaterThan(0);
+    // A wish, not a ban: the lat pulldown stays, pull-ups are too hard to be planned unasked
+    expect(byHand(free)).toBeGreaterThan(0.5);
+    expect(new Set([machines, mixed, free].map((list) => list.map((e) => e.id).join())).size).toBe(3);
   });
 
   it('goes by the real time as soon as it is known', () => {

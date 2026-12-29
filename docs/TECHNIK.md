@@ -115,7 +115,7 @@ möglichst nicht am Termintag und nicht drei Tage in Folge.
 - **Neue Installation:** Solange `settings.setupOpen` steht, kommt zuerst die Startseite (`StartView.tsx`). Der mitgelieferte Plan trägt nur bis dahin, `savePlan` (`planRepo.ts`) ersetzt ihn. Fehlt das Feld (jede ältere Installation, jede alte Sicherung), erscheint die Seite nie. Bestehende Pläne ändert Kilo nie.
 - Brust, Rücken, Oberschenkel vorn und Beinbeuger an mindestens zwei Tagen und mit mindestens vier Sätzen in der Woche, in den Kombinationen mit zwei bis sechs Tagen und vollständigem Katalog aus `planRules.test.ts`.
 - Zu lang (`fitToTime` in `dayLength.ts`): erst fallen vierte Sätze weg, dann dritte Sätze kleiner Übungen, dann kleine Übungen, zuletzt dritte Sätze der großen. Die Dauer ist geschätzt (40 s je Satz, 90 s Wechsel, dazu die Pausen). „Heute“ zeigt sie, bis der Tag einmal ganz trainiert wurde (mindestens 80 % der Sätze), danach die mittlere der letzten drei echten Zeiten.
-- **Wenig Zeit** (`shortenDay`): dieselben Regeln mit 30 Minuten, nur für dieses eine Training. Weggelassene Sätze gelten als ausgelassen, nicht als Fehlversuch. Das Angebot erscheint erst ab 10 Minuten Ersparnis und nicht in einer Entlastungswoche.
+- **Wenig Zeit** (`shortenDay`): dieselben Regeln mit 30 Minuten, nur für dieses eine Training. Weggelassene Sätze gelten als ausgelassen, nicht als Fehlversuch. Das Angebot erscheint erst ab 10 Minuten Ersparnis und nicht in einer Entlastungswoche. Die Wahl gehört zum Training, nicht zum Wochentag (`onlyNow` in `TodayView.tsx`), auch bei „Entlastung, nur jetzt“. Sonst ginge sie nach Verschieben und „Rückgängig“ auf das Training über, das dann dort liegt.
 
 ### Übernahme und Sicherung (`fitnotesImport.ts`)
 - FitNotes-CSV: Pfund werden umgerechnet, bekannte Namen erkannt, unbekannte zugeordnet, leichte erste Sätze (unter 75 % des Tageshöchsten) als Aufwärmen vorgeschlagen, doppelte Tage ausgelassen.
@@ -141,7 +141,7 @@ Gewicht und Verlauf müssen stimmen, deshalb vier Arten, die Verschiedenes finde
 | Absichtlich eingebaute Fehler | Stellen, an denen ein Fehler niemandem auffiele | `npm run test:mutation` |
 | Bedienen der fertigen App | ob das Bild zum Speicher passt, ob alles hinpasst, ob die App überhaupt startet | `tests/ui` |
 
-- `npm test`: alle Rechen-Tests, etwa eine halbe Minute. Zufallsfälle sind jedes Mal dieselben, damit ein Fehler wiederkommt.
+- `npm test`: alle Rechen-Tests, etwa eine halbe Minute. Zufallsfälle sind jedes Mal dieselben, damit ein Fehler wiederkommt. `fc.assert` immer mit `return` oder `await`: Sonst geht ein Fehler bei `asyncProperty` ganz verloren (`awaited.test.ts` wacht darüber).
 - `npm run test:deep`: dieselben Regeln mit 20.000 neuen Fällen. Nach Änderungen an der Steigerung einmal laufen lassen.
 - `npm run test:ui`: baut die App und bedient sie in Chromium und Firefox (360 × 640). Nur einer: `-- --project=chromium`. `anything.test.ts` tippt wahllos und vergleicht nach jedem Tipp Bild und Speicher.
 - `npm run test:mutation` prüft laut `stryker.config.json` derzeit nur `src/engine/progression.ts`. `ONLY=progressionTable,trust` beschränkt die mitlaufenden Tests. Bei neuen Regeln gezielt prüfen, ob eine falsche Vergleichsrichtung oder ein entfernter Filter auffällt.
