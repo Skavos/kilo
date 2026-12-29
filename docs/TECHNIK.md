@@ -74,13 +74,14 @@ Eine Regel für Vorschlag, „steigt“-Anzeige und Fortschritt: das letzte abge
 
 ### Sätze pro Muskel (`volume.ts`)
 Nur Arbeitssätze. Der Hauptmuskel zählt 1, mittrainierte je 0,5. Orientierung für elf Hauptmuskeln: 10 bis 16 in sieben Tagen. Unterarme, Waden, Rumpf, Adduktoren und unterer Rücken
-stehen ohne Ziel da. Der Plan warnt, wenn ein Tag mehr als 11 Sätze für denselben Muskel hat. Ab 14 Tagen Pause (`RE_ENTRY_GAP_DAYS`) begrüßt „Heute“ ruhig, ohne Vorwurf.
+stehen ohne Ziel da. „Reicht das für jeden Muskel?“ (`describePlanVolume`) nennt zuerst Muskeln, die ganz fehlen. Liegt mehr als die Hälfte unter 10 Sätzen, sind aber Brust, Lat, Oberschenkel vorn und Beinbeuger mit mindestens 4 dabei (jeder Satz ganz gezählt, wie bei Iversen u. a. 2021), heißt es „Ein guter Anfang“. Der Plan warnt, wenn ein Tag mehr als 11 Sätze für denselben Muskel hat. Ab 14 Tagen Pause (`RE_ENTRY_GAP_DAYS`) begrüßt „Heute“ ruhig, ohne Vorwurf.
 
 ### Woche (`weekSchedule.ts`)
 Alles wird jedes Mal aus den Trainings gerechnet (`placeWeek`), gespeichert ist nur, was der Nutzer verschoben hat.
 - **Was ansteht** (`workoutsOfWeek`): von der ersten Woche an, Woche für Woche. Erst der Rest der alten Runde, dann die ganze Runde einmal. Eine fertige Runde beginnt wieder von vorn.
 - **Was mitkommt** (`takenOver`): nur, was am längsten liegt. Wer eines mit Absicht auslässt und den Rest macht, bekommt es wieder an seinem Tag. Eine ganz ausgelassene Woche zählt nicht doppelt.
 - **Wohin** (`layOnDays`): der Reihe nach auf die Trainingstage, die noch kommen. Ist weniger übrig als Tage da sind, behält jedes seinen eigenen Wochentag. Wäre es dieselbe Körperhälfte wie am Tag davor, ist erst das nächste dran. Hat der Plan selbst solche Tage oder hat der Nutzer verschoben, gilt das nicht.
+- **Neuer Plan:** `since` am Trainingstag ist das Datum, seit dem es ihn gibt. Davor war nichts dran: In der ersten Woche gelten nur die Tage, die noch kommen, jeder mit seinem eigenen Training, danach beginnt die Runde von vorn. Fehlt es (alte Pläne), ändert sich nichts.
 - **Kein Platz mehr:** `laterPlanDays` mit dem Wochentag der nächsten Woche. `catchesUpToday` heißt: heute ist frei, und ein Training heute bringt die Woche auf den Plan.
 - `movePlanDayForWeek` verschiebt oder tauscht nur für diese Woche und merkt sich die Anordnung (`weekScheduleOverrides.arrangement`). Einträge älterer Fassungen ohne dieses Feld gelten weiter.
 
@@ -103,12 +104,12 @@ Alles wird jedes Mal aus den Trainings gerechnet (`placeWeek`), gespeichert ist 
 - Höchstens ein Hinweis auf „Heute“, in dieser Reihenfolge: schwerer Beintag vor einem Termin, der heute noch kommt oder morgen ist. Drei harte Tage in Folge. Mindestens zwei nachlassende Übungen (mit Angebot: 7 Tage Entlastung).
 
 ### Plan-Assistent (`planBuilder.ts`)
-Zwei bis sechs Tage und höchstens 45, 60 oder 75 Minuten: Ganzkörper, Oberkörper und Unterkörper, dazu Drücken, Ziehen, Beine. Nie zwei gleiche Körperhälften direkt hintereinander, kein Beintag am Tag vor einem festen Termin,
+Ein bis sechs Tage, gewählt oder selbst gesucht, und höchstens 45, 60 oder 75 Minuten: Ganzkörper, Oberkörper und Unterkörper, dazu Drücken, Ziehen, Beine. Nie zwei gleiche Körperhälften direkt hintereinander, kein Beintag am Tag vor einem festen Termin,
 möglichst nicht am Termintag und nicht drei Tage in Folge.
 - **Was hineinkommt** (`exerciseChoice.ts`): zuerst Eignung, dann Rangfolge. Ungefragt kommen nur Übungen aus einer festen Liste (`FIRST_CHOICE`) und eigene Übungen mit Gewicht. Klimmzüge, Dips und anderes mit dem eigenen Körper erst, wenn sie einmal mit 8 Wiederholungen eingetragen sind (`provenExercises`), Aufwärmvarianten, Kunststücke und unterstützte Klimmzüge nie. Von Hand bleibt alles wählbar.
 - **Rangfolge:** gewünschtes Gerät, Muskel, an keinem anderen Tag dabei, griffschonend (nur mit zweiter Sportart), schon trainiert, Liste. „Am liebsten mit“ ist ein Wunsch: Gibt es nichts Passendes, kommt ein anderes Gerät. Was es im Studio nicht gibt oder gesperrt ist, kommt nie. Bleibt ein Muskel ganz ohne Übung, sagt es die Vorschau (`missing`).
 - **Startwert:** `startIsGuess` an der Übung im Plan heißt „von Kilo geschätzt“. Fehlt es (alte Pläne), weiß niemand, woher die Zahl kommt, und der Text sagt nur, dass sie im Plan steht.
-- **Neue Installation:** zwei Tage mit 45 Minuten, Maschinen und Kabel (`seed.ts`). Bestehende Pläne ändert Kilo nie.
+- **Neue Installation:** Solange `settings.setupOpen` steht, kommt zuerst die Startseite (`StartView.tsx`). Der mitgelieferte Plan trägt nur bis dahin, `savePlan` (`planRepo.ts`) ersetzt ihn. Fehlt das Feld (jede ältere Installation, jede alte Sicherung), erscheint die Seite nie. Bestehende Pläne ändert Kilo nie.
 - Brust, Rücken, Oberschenkel vorn und Beinbeuger an mindestens zwei Tagen und mit mindestens vier Sätzen in der Woche, in jeder Kombination aus Tagen, Minuten und Geräten (Test).
 - Zu lang (`fitToTime`): erst fallen vierte Sätze weg, dann dritte Sätze kleiner Übungen, dann kleine Übungen, zuletzt dritte Sätze der großen. Die Dauer ist geschätzt (40 s je Satz, 90 s Wechsel, dazu die Pausen).
 

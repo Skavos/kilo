@@ -72,15 +72,33 @@ const pages: Record<string, (kilo: Kilo) => Promise<unknown>> = {
   },
 };
 
+/** On a new phone, before there is a plan */
+const firstPages: typeof pages = {
+  Start: async () => undefined,
+  'Start, Vorschlag': async (k) => {
+    await k.button('Plan vorschlagen').click();
+    await expect(k.button('Plan nutzen')).toBeVisible();
+  },
+  'Eigener Plan': async (k) => {
+    await k.button('Eigenen Plan eintragen').click();
+    await expect(k.button('Trainingstag hinzufügen')).toBeVisible();
+  },
+  'Eigener Plan, Heute': async (k) => {
+    await k.button('Eigenen Plan eintragen').click();
+    await k.button(/^Heute$/).click();
+    await expect(k.button('Übungen eintragen')).toBeVisible();
+  },
+};
+
 const sizes = [
   { name: '320 breit', width: 320, height: 568, font: 100 },
   { name: 'Schrift 200 %', width: 360, height: 640, font: 200 },
 ];
 
-for (const [name, go] of Object.entries(pages)) {
+for (const [name, go] of Object.entries({ ...pages, ...firstPages })) {
   test(`${name}: fits, reads and hits`, async ({ kilo, browserName }) => {
     const { page } = kilo;
-    await kilo.open();
+    await (name in firstPages ? kilo.firstPage() : kilo.open());
     await go(kilo);
     await page.waitForTimeout(400);
     for (const s of sizes) {
@@ -90,7 +108,10 @@ for (const [name, go] of Object.entries(pages)) {
       // 44 px high. Seven days next to each other are narrower on a small phone
       const small = await page.evaluate(() => {
         const layer = document.querySelector('[role=dialog]') ?? document;
-        return [...layer.querySelectorAll<HTMLElement>('button, select, a[href], input:not([type=checkbox])')]
+        return [...layer.querySelectorAll<HTMLElement>(
+          // A file is chosen by its label, the field itself is hidden
+          'button, select, a[href], label:has([type=file]), input:not([type=checkbox], [type=file])'
+        )]
           .filter((el) => el.offsetParent !== null)
           .map((el) => ({ el, r: el.getBoundingClientRect() }))
           .filter(({ r }) => r.width > 0 && (r.height < 43.5 || r.width < 32 || r.right > innerWidth + 1 || r.left < -1))
@@ -143,8 +164,9 @@ test.describe('without a network', () => {
     await page.waitForTimeout(1500); // everything is stored for later
     await context.setOffline(true);
     await kilo.reload();
+    await kilo.button('Plan vorschlagen').click();
+    await kilo.button('Plan nutzen').click();
     const start = kilo.button(/^(Training starten|Heute schon machen)$/);
-    if (!(await start.isVisible())) await kilo.button(/^(Mo|Di|Mi|Do|Fr)/).last().click();
     await start.click();
     await kilo.big.click();
     await expect.poll(async () => (await kilo.stored()).length).toBe(1);

@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Sheet } from '../../components/Sheet';
-import { tagFor } from '../../design/tags';
 import { provenExercises } from '../../engine/exerciseChoice';
-import { buildGuidedPlan, estimateMinutes } from '../../engine/planBuilder';
+import { buildGuidedPlan } from '../../engine/planBuilder';
 import type {
   AppSettings,
   EquipmentPreference,
@@ -12,7 +11,8 @@ import type {
   PlanDay,
   SetLog,
 } from '../../types/domain';
-import { DAY_OF_WEEK_LABELS } from '../../types/domain';
+import { PlanPreview } from './PlanPreview';
+import { EquipmentChoice, MinutesChoice } from './planChoices';
 
 interface PlanWizardModalProps {
   exercises: Exercise[];
@@ -22,9 +22,6 @@ interface PlanWizardModalProps {
   onSaveGeneratedPlan: (plan: Plan, days: PlanDay[]) => Promise<void>;
   onClose: () => void;
 }
-
-const listDe = (names: string[]) =>
-  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
 
 export function PlanWizardModal({
   exercises,
@@ -115,49 +112,8 @@ export function PlanWizardModal({
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <span className="block text-[0.875rem] text-ink-2">Minuten je Training, höchstens</span>
-              <div className="grid grid-cols-3 gap-2">
-                {[45, 60, 75].map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setMinutes(m)}
-                    aria-pressed={minutes === m}
-                    className={`min-h-[48px] rounded-[3px] text-[1.0625rem] font-semibold tabular-nums ${
-                      minutes === m ? 'seg-on' : 'seg-off'
-                    }`}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <span className="block text-[0.875rem] text-ink-2">Am liebsten mit</span>
-              <div className="grid grid-cols-3 gap-2">
-                {(
-                  [
-                    { id: 'maschinen_kabel', label: 'Maschinen, Kabel' },
-                    { id: 'gemischt', label: 'Beidem' },
-                    { id: 'freihantel', label: 'Freien Hanteln' },
-                  ] as { id: EquipmentPreference; label: string }[]
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setEquipment(opt.id)}
-                    aria-pressed={equipment === opt.id}
-                    className={`min-h-[48px] px-1 rounded-[3px] text-[min(0.9375rem,4.2vw)] font-medium ${
-                      equipment === opt.id ? 'seg-on' : 'seg-off'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <MinutesChoice value={minutes} onChange={setMinutes} />
+            <EquipmentChoice value={equipment} onChange={setEquipment} />
 
             {settings.enableExternalLoad && (
               <label className="flex items-start gap-3 py-2 cursor-pointer">
@@ -183,55 +139,7 @@ export function PlanWizardModal({
           </div>
         ) : (
           <div className="space-y-4">
-            {preview.schedulingNote && (
-              <div className="pl-3 border-l-[3px] border-ink leading-snug">
-                {preview.schedulingNote}
-              </div>
-            )}
-
-            {preview.missing.length > 0 && (
-              <p className="leading-snug">
-                Für {listDe(preview.missing)} ist keine passende Übung dabei. Du kannst im Plan selbst eine hinzufügen.
-              </p>
-            )}
-
-            <div className="space-y-3">
-              {preview.days.map((day, index) => (
-                <div
-                  key={day.id}
-                  className="pt-3 border-t border-line space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 text-[1.0625rem] font-bold">
-                      <span aria-hidden="true" className="w-[9px] h-6 rounded-[2px]" style={{ background: tagFor(index).fill }} />
-                      {day.name}
-                    </div>
-                    <span className="text-[0.875rem] font-medium text-ink-2 text-right">
-                      {day.defaultWeekday !== undefined && day.defaultWeekday !== null
-                        ? DAY_OF_WEEK_LABELS[day.defaultWeekday]
-                        : 'flexibel'}
-                      , etwa {estimateMinutes(day)} Minuten
-                    </span>
-                  </div>
-                  <ul className="space-y-1.5">
-                    {day.exercises.map((pe) => {
-                      const ex = exercisesById.get(pe.exerciseId);
-                      return (
-                        <li
-                          key={pe.id}
-                          className="flex items-center justify-between text-[0.9375rem] text-ink-2"
-                        >
-                          <span className="min-w-0">{ex?.name ?? pe.exerciseId}</span>
-                          <span className="tabular-nums shrink-0 ml-2">
-                            {pe.targetSets} × {pe.repMin}–{pe.repMax}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
-            </div>
+            <PlanPreview result={preview} exercisesById={exercisesById} />
 
             <div className="grid grid-cols-2 gap-2.5">
               <button

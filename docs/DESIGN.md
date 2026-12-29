@@ -26,6 +26,12 @@ farbigen Rand tragen. In Kilo steht die Farbe für den Tag, nicht für ein Gewic
 | Ecken, Flächen | 3 px, keine Schatten, keine Karten, Trennung durch Linien und Abstand |
 | Größen | Text mindestens 13 px, Ziele mindestens 44 px, meist 48 px und mehr |
 
+## Erste Seite (nur auf einem neuen Handy)
+
+Eine Frage: An welchen Tagen? Dieselbe Stange wie auf „Heute“, jeder Tipp hängt eine Scheibe auf. So ist das Bild der Woche schon bekannt, bevor es gebraucht wird.
+Zwei Wege, gleich viel Aufwand: vorschlagen lassen oder den eigenen Plan eintragen. Der Vorschlag steht sofort fertig da und ändert sich mit Minuten und Geräten, statt erst nach einem Fragebogen zu kommen.
+Keine Tour, keine Körperdaten, keine Frage nach der Erfahrung. Mit zwei Tipps ist man auf „Heute“.
+
 ## „Heute“ (SEEV und CRAP, auf Wunsch entschlackt)
 
 Eine Frage: Was trainiere ich, und los. Von oben nach unten: die Woche, der Tag mit Scheibe, **ein** Knopf, zwei Nebenwege.

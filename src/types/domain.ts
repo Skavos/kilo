@@ -128,6 +128,8 @@ export interface PlanDay extends BaseEntity {
   orderIndex: number;
   defaultWeekday?: number | null; // 1 = Mo .. 6 = Sa, 0 = So; null = Flexibel
   shortLabel?: string;
+  /** First date this day belongs to the plan (YYYY-MM-DD): nothing before it can be open */
+  since?: string;
   exercises: PlanDayExercise[];
 }
 
@@ -201,6 +203,8 @@ export interface AppSettings extends BaseEntity {
   notificationsEnabled: boolean;
   activeGymProfileId?: string;
   activePlanId?: string;
+  /** New on this phone: nobody has chosen a plan yet. Missing on every phone that was in use before */
+  setupOpen?: boolean;
   defaultWarmupRestSec: number;
   defaultIsolationRestSec: number;
   defaultCompoundRestSec: number;

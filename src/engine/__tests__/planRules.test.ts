@@ -2,10 +2,11 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { SEED_EXERCISES } from '../../db/seed';
 import type { Exercise } from '../../types/domain';
-import { buildGuidedPlan, estimateMinutes } from '../planBuilder';
+import { buildEmptyPlan, buildGuidedPlan, estimateMinutes } from '../planBuilder';
 import { buildExerciseProgression, isAssisted, resolveDeviceWeightSpec, snapToDeviceWeight } from '../progression';
 import { planDayRegion } from '../recovery';
-import { computePlanVolumeCheck } from '../volume';
+import { computePlanVolumeCheck, describePlanVolume, type MuscleVolumeSummary } from '../volume';
+import { MAIN_MUSCLE_GROUPS } from '../../types/domain';
 import './arbitraries';
 
 /** Every plan the assistant can make: all days, all kinds of equipment, any blocked exercise, any second sport. */
@@ -14,7 +15,9 @@ const all: Exercise[] = SEED_EXERCISES.map((e) => ({
   ...e, isCustom: false, isExcluded: e.isExcluded ?? false, updatedAt: '', isDeleted: false,
 }));
 const wish = fc.record({
-  daysPerWeek: fc.integer({ min: 2, max: 6 }),
+  daysPerWeek: fc.integer({ min: 1, max: 6 }),
+  /** The days are chosen, or the best ones are found */
+  chosen: fc.option(fc.shuffledSubarray([0, 1, 2, 3, 4, 5, 6], { minLength: 7 }), { nil: undefined }),
   equipmentPreference: fc.constantFrom('maschinen_kabel' as const, 'gemischt' as const, 'freihantel' as const),
   minutes: fc.constantFrom(undefined, 45, 60, 75),
   blocked: fc.subarray(all.map((e) => e.id), { maxLength: 15 }),
@@ -24,15 +27,17 @@ const wish = fc.record({
 describe('a new plan', () => {
   it('can be trained as it is', () =>
     fc.assert(
-      fc.property(wish, ({ blocked, sport, ...rest }) => {
+      fc.property(wish, ({ blocked, sport, chosen, ...rest }) => {
+        const weekdays = chosen?.slice(0, rest.daysPerWeek);
         const exercises = all.map((e) => ({ ...e, isExcluded: e.isExcluded || blocked.includes(e.id) }));
         const byId = new Map(exercises.map((e) => [e.id, e]));
         const { days, schedulingNote } = buildGuidedPlan({
-          ...rest, name: '', availableExercises: exercises,
+          ...rest, weekdays, name: '', availableExercises: exercises,
           externalSchedule: sport.map((dayOfWeek) => ({ dayOfWeek, timeLabel: '18:00' })),
         });
         expect(days).toHaveLength(rest.daysPerWeek);
         expect(new Set(days.map((d) => d.defaultWeekday)).size).toBe(rest.daysPerWeek);
+        if (weekdays) expect(days.map((d) => d.defaultWeekday).sort()).toEqual([...weekdays].sort());
         for (const d of days) {
           if (rest.minutes) expect(estimateMinutes(d)).toBeLessThanOrEqual(rest.minutes);
           expect(d.exercises.length).toBeGreaterThanOrEqual(2);
@@ -82,5 +87,46 @@ describe('a new plan', () => {
       ).length;
       expect(daysWithIt, muscle).toBeGreaterThanOrEqual(2);
     }
+  });
+});
+
+describe('a plan of one\'s own', () => {
+  it('has a day for every chosen weekday, Monday first, still without exercises', () => {
+    const { plan, days } = buildEmptyPlan('Mein Plan', [0, 5, 2]);
+    expect(days.map((d) => [d.name, d.shortLabel, d.defaultWeekday, d.orderIndex, d.exercises.length])).toEqual([
+      ['Training A', 'A', 2, 0, 0],
+      ['Training B', 'B', 5, 1, 0],
+      ['Training C', 'C', 0, 2, 0],
+    ]);
+    expect(days.every((d) => d.planId === plan.id && d.since)).toBe(true);
+  });
+});
+
+describe('what the plan page says about it', () => {
+  const byId = new Map(all.map((e) => [e.id, e]));
+  /** Sets that train the muscle itself, everything else not at all */
+  const only = (sets: Record<string, number>) =>
+    describePlanVolume(
+      Object.entries(sets).map(([muscle, n]) => ({ muscle, sets: n, directSets: n, secondarySets: 0 }) as MuscleVolumeSummary)
+    );
+  const everything = (n: number) => Object.fromEntries(MAIN_MUSCLE_GROUPS.map((m) => [m, n]));
+
+  it('does not run down a small plan it has made itself', () => {
+    for (const minutes of [45, 60, 75]) {
+      const { days } = buildGuidedPlan({ name: '', daysPerWeek: 2, minutes, equipmentPreference: 'maschinen_kabel', availableExercises: all });
+      expect(describePlanVolume(computePlanVolumeCheck(days, byId).weeklyVolume)).toMatch(/^Ein guter Anfang\. Am wenigsten/);
+    }
+  });
+
+  it('says yes only when no big muscle is left out', () => {
+    expect(only(everything(10))).toMatch(/^Ja, alle/);
+    expect(only({ Brust: 12, Bizeps: 12 })).toBe('Nicht dabei: Rücken (Lat), Oberer Rücken und 7 weitere');
+    expect(only({ ...everything(12), Trizeps: 0 })).toBe('Nicht dabei: Trizeps');
+    expect(only({ ...everything(12), Trizeps: 8, Brust: 9 })).toBe('Weniger als 10 Sätze pro Woche: Trizeps und Brust');
+  });
+
+  it('a plan without legs is no good start', () => {
+    expect(only({ ...everything(6), Beinbeuger: 3 })).toMatch(/^Weniger als 10/);
+    expect(only({ ...everything(6), Beinbeuger: 4 })).toMatch(/^Ein guter Anfang/);
   });
 });

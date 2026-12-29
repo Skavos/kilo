@@ -51,8 +51,12 @@ const world = fc.record({
   start,
   hour: fc.integer({ min: 0, max: 23 }),
   picks: fc.array(fc.option(fc.nat(20), { nil: undefined, freq: 2 }), { maxLength: 40 }),
+  /** Days since the plan was made */
+  age: fc.option(fc.nat(12), { nil: undefined }),
 });
-const build = ({ planDays, start: from, hour, picks }: { planDays: PlanDay[]; start: Date; hour: number; picks: (number | undefined)[] }) => {
+const build = ({ start: from, hour, picks, age, ...rest }: { planDays: PlanDay[]; start: Date; hour: number; picks: (number | undefined)[]; age?: number }) => {
+  const since = age === undefined ? undefined : toLocalDateKey(at(from, -age, 12));
+  const planDays = rest.planDays.map((d) => ({ ...d, since }));
   const sessions = picks.flatMap((n, i) =>
     n === undefined ? [] : [workout(planDays[n % planDays.length].id, at(from, i - picks.length, 7 + (n % 14)))]
   );
@@ -74,7 +78,11 @@ describe('the week, whatever happened before', () => {
           const there = params.sessions.filter((s) => toLocalDateKey(new Date(s.dateUtc)) === slot.dateKey);
           expect(slot.isCompleted).toBe(there.length > 0);
           if (there.length > 0) expect(slot.planDay?.id).toBe(slot.completedGymSession?.planDayId);
-          if (slot.isPast && !there.length && slot.planDay) expect(week.missedPlanDaySlots).toContain(slot);
+          if (slot.isPast && !there.length && slot.planDay) {
+            expect(week.missedPlanDaySlots).toContain(slot);
+            // Nobody misses a day of a plan that did not exist yet
+            expect(slot.dateKey >= (params.planDays[0].since ?? '')).toBe(true);
+          }
         }
       })
     ));

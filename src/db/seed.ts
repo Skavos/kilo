@@ -871,8 +871,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
     isDeleted: false,
   };
 
-  // A small plan to begin with, made by the same rules as „Neuer Plan“: two short days train every
-  // big muscle twice. More comes with „Neuer Plan“, not the other way round
+  // Something to stand on until the first page (StartView) is answered, then it is replaced
   const { plan: defaultPlan, days: defaultPlanDays } = buildGuidedPlan({
     name: 'Mein Plan',
     daysPerWeek: 2,
@@ -896,6 +895,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
     notificationsEnabled: false,
     activeGymProfileId: DEFAULT_GYM_PROFILE_ID,
     activePlanId: defaultPlan.id,
+    setupOpen: true,
     defaultWarmupRestSec: 45,
     defaultIsolationRestSec: 75,
     defaultCompoundRestSec: 150,

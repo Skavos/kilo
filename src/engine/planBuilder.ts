@@ -10,13 +10,16 @@ import type {
   PlanDayExercise,
 } from '../types/domain';
 import { chooseExercise } from './exerciseChoice';
+import { toLocalDateKey } from './externalLoad';
 import { planWarmups, startWeightKg } from './startWeight';
 import { optimizeExerciseOrder } from './swap';
 import { derivePlanDayShortLabel, WEEKDAYS_MON_TO_SUN } from './weekSchedule';
 
 export interface PlanWizardInput {
   name: string;
-  daysPerWeek: number; // 2..6
+  daysPerWeek: number; // 1..6
+  /** Days somebody chose. Not given: the best ones are found */
+  weekdays?: number[];
   equipmentPreference: EquipmentPreference;
   availableExercises: Exercise[];
   externalSchedule?: ExternalScheduleSlot[];
@@ -226,6 +229,8 @@ function getBlueprints(daysPerWeek: number): DayBlueprint[] {
   };
 
   switch (daysPerWeek) {
+    case 1:
+      return [{ ...fullA, name: 'Ganzkörper' }];
     case 2:
       return [fullA, fullB];
     case 3:
@@ -266,13 +271,15 @@ const HARD = 1000;
  * (incl. So→Mo), no lower day directly before a fixed external slot.
  * Soft: avoid gym on external days, avoid 3 training days in a row, keep A before B.
  * Ties resolve to the earliest weekdays in Mon–Sun order and the original blueprint order.
+ * With `chosen` weekdays only their order is left to find.
  */
 export function assignBlueprintWeekdays(
   kinds: DayBlueprint['kind'][],
-  externalWeekdays: Set<number>
+  externalWeekdays: Set<number>,
+  chosen?: number[]
 ): { weekdays: number[]; cost: number } {
   const n = kinds.length;
-  const positions = [0, 1, 2, 3, 4, 5, 6];
+  const positions = [0, 1, 2, 3, 4, 5, 6].filter((pos) => !chosen || chosen.includes(WEEKDAYS_MON_TO_SUN[pos]));
   const weekdayAt = (pos: number) => WEEKDAYS_MON_TO_SUN[(pos + 7) % 7];
   const isUpperish = (k: DayBlueprint['kind']) => k === 'upper' || k === 'push' || k === 'pull';
 
@@ -337,14 +344,15 @@ export function buildGuidedPlan(input: PlanWizardInput): GeneratedPlanResult {
   const ts = nowIso();
   const planId = createId();
   const hasExternalSchedule = (input.externalSchedule?.length ?? 0) > 0;
-  const blueprints = getBlueprints(Math.max(2, Math.min(6, input.daysPerWeek)));
+  const blueprints = getBlueprints(Math.max(1, Math.min(6, input.daysPerWeek)));
 
   const externalDays = new Set(
     (input.externalSchedule ?? []).map((slot) => slot.dayOfWeek)
   );
   const { weekdays, cost } = assignBlueprintWeekdays(
     blueprints.map((bp) => bp.kind),
-    externalDays
+    externalDays,
+    input.weekdays
   );
 
   // Plan order follows the calendar week (Mo → So)
@@ -409,6 +417,7 @@ export function buildGuidedPlan(input: PlanWizardInput): GeneratedPlanResult {
       orderIndex: dayIdx,
       defaultWeekday: weekday,
       shortLabel: derivePlanDayShortLabel({ name: bp.name }),
+      since: toLocalDateKey(new Date()),
       exercises: fitting,
       updatedAt: ts,
       isDeleted: false,
@@ -430,4 +439,31 @@ export function buildGuidedPlan(input: PlanWizardInput): GeneratedPlanResult {
     })
   );
   return { plan, days, schedulingNote, missing: [...unfilled].filter((muscle) => !trained.has(muscle)) };
+}
+
+/** A new training day without exercises. `taken` = names of the other days */
+export function emptyDay(planId: string, orderIndex: number, defaultWeekday: number | null, taken: string[]): PlanDay {
+  const letter = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find((l) => !taken.includes(`Training ${l}`)) ?? 'A';
+  return {
+    id: createId(),
+    planId,
+    name: `Training ${letter}`,
+    orderIndex,
+    defaultWeekday,
+    shortLabel: letter,
+    since: toLocalDateKey(new Date()),
+    exercises: [],
+    updatedAt: nowIso(),
+    isDeleted: false,
+  };
+}
+
+/** For somebody who brings a plan along: the chosen days, still without exercises */
+export function buildEmptyPlan(name: string, weekdays: number[]): { plan: Plan; days: PlanDay[] } {
+  const plan: Plan = { id: createId(), name, isActive: true, updatedAt: nowIso(), isDeleted: false };
+  const days: PlanDay[] = [];
+  for (const weekday of WEEKDAYS_MON_TO_SUN.filter((wd) => weekdays.includes(wd))) {
+    days.push(emptyDay(plan.id, days.length, weekday, days.map((d) => d.name)));
+  }
+  return { plan, days };
 }

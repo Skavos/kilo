@@ -16,26 +16,7 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 
 **Frischer Blick.** Bei einer langen, aber schlüssigen Bearbeitung reicht ein Zwischenstand. Wenn zwei Korrekturen dasselbe Problem nicht lösen, frühere Annahmen der aktuellen Aufgabe widersprechen oder ein unabhängiger Blick auf eine riskante Änderung hilft, einen neuen Chat anbieten. Übergabe in höchstens fünf Zeilen mit Ziel und Grenzen, Zweig und Commit samt ungesicherten Änderungen, kleinstem Beispiel mit Soll und Ist, ausgeführten Prüfungen und nächstem offenen Punkt. Für eine unabhängige Prüfung zuerst den Fall beurteilen lassen, bevor die bevorzugte Lösung gezeigt wird. Neue Sitzung liest den aktuellen Stand. Keine Gesprächsprotokolle, Zugangsdaten oder privaten Angaben ins Repository. Hintergrund bei [Anthropic](https://code.claude.com/docs/en/best-practices).
 
-## P1-1 Vom ersten Start bis zum zweiten Besuch
-
-**Annahme für den Einstieg** Die meisten wollen einen Vorschlag, manche haben schon einen Plan. Beide Wege ohne Konto und offline zugänglich halten. Keine Tour, keine Frage nach Körperdaten oder Maximalgewicht. Wer schon trainiert, landet wie bisher direkt auf „Heute“.
-
-### Einstieg je nach Bedarf
-
-**Entwurf zum Ausprobieren.** Auf einer frischen Installation den ersten normalen Trainingstag zum Einstieg nutzen. Ein vorhandenes Training hat Vorrang. Ein wiederhergestellter oder eigener Plan überspringt die Einrichtung. In `seed.ts` gibt es schon beim ersten Start einen aktiven Plan und Einstellungen. Weder „Plan vorhanden“ noch „noch kein Satz“ reicht zur Erkennung einer frischen Installation. Bei älteren Installationen im Zweifel den bisherigen Start belassen. Keine neue Startseite für Stammnutzer.
-
-| Moment | Textvorschlag | Wirkung der Antwort |
-| --- | --- | --- |
-| Erste Wahl | „Wie möchtest du starten?“ mit „Plan vorschlagen“ und „Ich habe einen Plan“ | Eigener Plan führt direkt zum Anlegen des heutigen Tages. Die Möglichkeit, eine Sicherung zu laden, bleibt dezent erreichbar. Wer sofort trainieren will, darf mit einer Übung beginnen. |
-| Nur beim Vorschlag, falls es den Plan wirklich ändert | „Wie vertraut bist du mit Krafttraining?“ mit „Ich fange an“, „Ich steige wieder ein“, „Ich trainiere regelmäßig“ | Neue erhalten wenige gut einstellbare Übungen mit direkter Hilfe. Beim Wiedereinstieg nach früherem Plan oder Sicherung schauen und die Last neu prüfen. Bei regelmäßigem Training die Einführung überspringen. Kein Rückschluss von Erfahrung auf Kilogramm. |
-| Rahmen | „Wie oft passt es in deine Woche?“ und „Wie viel Zeit hast du meistens?“ | Tage und Dauer auf einer Ansicht wählen. Die bestehenden 45, 60 und 75 Minuten nutzen. Bei Unsicherheit 2 Tage und 45 Minuten als editierbaren Entwurf testen. „Maschinen und Kabel“ als sichtbare, änderbare Präferenz. Fehlende Geräte oder harte Ausschlüsse respektieren. |
-| Vorschau | „Dein erstes Training“ mit tatsächlicher Übungszahl, geschätzter Dauer und erster Übung | Einen Tag aufklappen, restliche Woche auf Wunsch anzeigen. Dauer nicht als garantiertes Maximum bezeichnen. „Plan nutzen“ speichert. „Training starten“ startet die Uhr erst am Gerät. Zurück erhält die Auswahl. |
-
-**Eigener Plan.** Den aktuellen Tag zuerst eintragen lassen. Übung, Sätze und Wiederholungen genügen. Bereits bekannte Last freiwillig. Weitere Tage bei Bedarf ergänzen. Namen und Wochenschema nicht vor dem ersten Satz erzwingen. Falls jemand nur protokollieren will, dürfen Vorschläge keine festen Lasten oder Satzfolgen umschreiben. Eine fehlende Übung direkt am passenden Platz vorschlagen. Wer nur an einem Gerät Hilfe braucht, findet dort „Übung ansehen“, auch nach übersprungener Einführung. Kein zweiter Fragebogen.
-
-**Die kurze Gegenprobe.** Variante A fragt die Erfahrung ab. Variante B schlägt direkt einen einfachen Tag vor und bietet Hilfe am Gerät. Wenn beide Wege gleich gut passen, die Frage streichen. Prüfen, ob ein erfahrener Nutzer an einer unbekannten Maschine die Hilfe findet und ein Anfänger mit Trainerplan sofort seinen eigenen Plan verwenden kann. Das sind zwei voneinander unabhängige Bedürfnisse.
-
-**Anschluss an den Bestand.** `PlanWizardModal.tsx` bietet schon Tage, Minuten, Geräte und Vorschau. Die erste Einrichtung kann denselben Planer mit weniger Feldern nutzen. `PlansView.handleSaveGeneratedPlan` aktiviert den Plan und setzt das Wochenziel. Vorher darf eine abgebrochene Vorschau keines von beiden ändern. Beim Übernehmen beide Auswirkungen kenntlich machen und doppelte Anlage durch zwei schnelle Tipps verhindern.
+## P1-2 Am Gerät
 
 ### Die erste Übung
 
@@ -43,24 +24,6 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 - **Beim Eintragen** Ein Probesatz bleibt ein Probesatz. Ein wirklich als Arbeit ausgeführter Satz kann direkt als erster Arbeitssatz erfasst werden. Keine doppelte Eingabe und kein Pflichtfeld zur Reserve. Zusatzhilfe nur auf Wunsch, etwa „Viel zu leicht?“ mit einer passenden nächsten Gerätestufe zur Auswahl. Die Entscheidung bleibt beim Trainierenden.
 - **Nach dem Speichern** Einmal kurz erklären, wie das nächste Training entsteht. Beispiel „25 kg und 10 Wiederholungen gespeichert. Damit planen wir das nächste Mal.“ Nur bei erfolgreich gespeicherter, vergleichbarer Arbeit. Korrektur oder Rücknahme aktualisiert die Grundlage. Im weiteren Training reicht der Haken.
 - **Bei der Rückkehr** Erst die echte Leistung, dann die Änderung. Beispiel „Zuletzt 25 kg mit 10. Heute versuchst du 11.“ Nur wenn die gewählte Regel das ergibt. Sitz und Gerätestufen wiederverwenden. Sind keine früheren Arbeitssätze da, erneut bei der Lastfindung einsteigen. Im Verlauf nur vergleichbare Leistungen hervorheben und eine Hochrechnung der Maximalkraft als Schätzung benennen. Keine vermeintlich persönliche Steigerung allein nach Zeitablauf.
-
-### Umfang und Übungsauswahl
-
-Für einen neuen Nutzer mit zwei bis drei Tagen einen überschaubaren Ganzkörperplan gegen den heutigen Einstieg testen. Beispiel für zwei Tage je 45 Minuten mit Maschinen siehe unten. Bekannte Bewegungen über mehrere Wochen behalten. Geräte mit wenig Einrichtungsaufwand und gut dosierbarer Last bevorzugen. Freie Gewichte nach Wunsch. Zeit, Erfahrung und Verträglichkeit gehen vor zusätzlichen Sätzen. Mehr Arbeit erst nach mehreren gut bewältigten Terminen und bei erkennbarem Bedarf anbieten.
-
-| Beispiel | Tag A | Tag B |
-| --- | --- | --- |
-| Beine | Beinpresse | Beinpresse |
-| Drücken | Brustpresse | Brustpresse |
-| Ziehen | Rudern mit Brustpolster | Latzug |
-| Beine hinten | Beinbeuger | Beinbeuger |
-| Falls Zeit und Wunsch | eine passende Ergänzung | eine passende Ergänzung |
-
-**Zu testende Startwerte, keine universellen Optima.** Zwei Arbeitssätze pro Hauptübung ergeben hier acht je Tag. Große Übungen etwa 8 bis 12, kleinere etwa 10 bis 15 Wiederholungen. Bei den ersten Begegnungen mit einer Übung ungefähr drei saubere Wiederholungen übrig lassen. Später meist zwei bei anspruchsvollen und ein bis zwei bei vertrauten, gut kontrollierbaren Übungen. Kein pauschales Ziel von exakt einer. Anstrengung verständlich machen, etwa „Zwei saubere Wiederholungen wären noch gegangen.“ Reserve bleibt optional. Einsteiger dürfen unsicher sein. Kein Satz bis zum Scheitern als Eintrittstest.
-
-**Abnahme** Mit leerem Speicher starten, ersten passenden Plan erstellen, eine Übung einrichten, Training beenden, offline neu öffnen und die nächste Vorgabe samt Begründung prüfen. Zusätzlich mit einem bestehenden eigenen Plan öffnen. Keine ungefragte Neuerstellung.
-
-## P1-2 Am Gerät
 
 ### Aufwärmen und Arbeit
 

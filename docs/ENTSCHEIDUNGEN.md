@@ -19,6 +19,11 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | „Jetzt machen“ und „Später machen“ an der Übung selbst | „Vorziehen“ musste man bei der falschen Übung öffnen. |
 | „Reihenfolge ändern“ als eigene Liste mit Griff zum Ziehen | Nutzer: wollte Übungen im Training frei umordnen. Eine eigene Liste, weil die Übungen im Training zu hoch sind: Man sähe beim Ziehen nur eine davon. Ein sichtbarer Griff statt langem Drücken, weil langes Drücken niemand findet und das Rollen stört. Ohne Ziehen geht es mit „Jetzt machen“, „Später machen“ und den Pfeiltasten. |
 | Nach einer Entlastung geht es beim letzten normalen Training weiter | Sonst wirft jede Entlastung zurück. |
+| Startseite fragt nur nach den Tagen | Die Tage braucht Kilo jede Woche, und niemand kann sie erraten. Minuten und Geräte haben eine gute Voreinstellung und stehen erst beim fertigen Vorschlag. Wer die Tage selbst wählt, hat zugleich einen Vorsatz mit Zeitpunkt. Das hilft im Mittel beim Umsetzen ([Gollwitzer und Sheeran 2006](https://doi.org/10.1016/S0065-2601(06)38002-1)), für eine Trainings-App ist es nicht gezeigt. |
+| Keine Frage nach der Erfahrung | Sie hätte am Plan nichts geändert: Wer viel kann, zeigt es mit dem ersten eingetragenen Satz, und `provenExercises` merkt es sich. |
+| Ein neuer Plan hat keine versäumten Tage (`since`) | Wer Kilo an einem Dienstag einrichtete, las „Seit Montag offen“ und „Heute nachholen“, bevor es überhaupt ein Training gab. |
+| Trainingstage hinzufügen, umbenennen, löschen | Vorher ließ sich ein mitgebrachter Plan gar nicht eintragen: Es gab nur den Assistenten. Beides mit „Rückgängig“, das Wochenziel geht mit, wenn es bisher „jeder Tag des Plans“ war, und die Meldung sagt es. |
+| „Ein guter Anfang“ statt „und 8 weitere“ | Kilo schlug zwei kurze Tage vor und bemängelte darunter fast jeden Muskel. Umgekehrt stand „Ja, alle großen Muskeln“ auch bei einem Plan ohne Beine, weil fehlende Muskeln nicht mitgezählt wurden. |
 | Neue Versionen warten auf einen ruhigen Moment | Kilo lud sich vorher wenige Sekunden nach dem Öffnen neu, auch mitten im Tippen: Das Fenster war zu, die Eingabe weg. In einer Pause mit ausgeschaltetem Bildschirm hätte das auch das Signal verschluckt. Nachgestellt mit zwei Versionen (`tests/ui/update.test.ts`). |
 | Laufendes Training in IndexedDB | In `localStorage` kam ein beendetes Training nach schnellem Schließen zurück. |
 | Leeres Training heißt am Ende „Training verwerfen“ | Es zählte sonst als erledigt. |
@@ -117,7 +122,7 @@ Die folgenden Ableitungen sind Vorschläge für [UMSETZUNG.md](UMSETZUNG.md). Ei
 
 ## Hinweise zum Einstieg und zur Bedienung
 
-**Produktvergleich, Dezember 2026.** Öffentlich dokumentierte Funktionen. Daraus lässt sich weder die beste Reihenfolge noch eine höhere Bindung ableiten. Die Übertragung auf Kilo ist ein Entwurf für [P1-1](UMSETZUNG.md#einstieg-je-nach-bedarf).
+**Produktvergleich, Dezember 2026.** Öffentlich dokumentierte Funktionen. Daraus lässt sich weder die beste Reihenfolge noch eine höhere Bindung ableiten. Die Übertragung auf Kilo ist ein Entwurf für die [erste Seite](DESIGN.md#erste-seite-nur-auf-einem-neuen-handy).
 
 | Beobachtung | Für Kilo prüfen |
 | --- | --- |

@@ -8,7 +8,7 @@ Krafttraining planen und festhalten, ohne Konto, ohne Server, komplett offline. 
 - **Heute:** die Woche als Hantelstange, das nächste Training als Scheibe, ein Knopf zum Starten. Verschieben, nachtragen, leichter trainieren.
 - **Training:** Gewichte sind ausgefüllt und steigen nach Plan. Ein großer Knopf hakt den Satz ab und startet die Pause. Reserve eintragen ist freiwillig. Bei jeder Übung steht, woher das Gewicht kommt und was beim nächsten Mal dran ist. Übungen lassen sich tauschen, vorziehen, später machen und in einer Liste umordnen, das Studio lässt sich wechseln.
 - **Fortschritt:** Zeitverlauf und Kraftlinien je Übung, Sätze pro Muskel, alle Wochen im Rückblick.
-- **Plan:** mehrere Pläne, Assistent für zwei bis sechs Tage und 45 bis 75 Minuten, eigene Übungen.
+- **Plan:** beim ersten Öffnen Tage antippen, dann vorschlagen lassen oder selbst eintragen. Mehrere Pläne, Assistent für zwei bis sechs Tage und 45 bis 75 Minuten, eigene Übungen.
 - **Einstellungen:** Wochenziel, zweite Sportart, Pausen und Töne, Studios, Sicherung, Übernahme aus FitNotes.
 
 **Sicherung:** als Datei in den Einstellungen, Sätze auch als CSV. Ist Klarheit im selben Browser mit der eigenen Nextcloud verbunden, sichert sich Kilo dort von selbst (Symbol oben auf „Heute“),
@@ -36,7 +36,7 @@ src/
 ├── db/          Dexie-Schema, mitgelieferte Übungen, laufendes Training
 ├── services/    Ton, Vibration, Bildschirm an, Mitteilung, Nextcloud-Sicherung
 ├── design/      Scheibe, Stange, Tagesfarben
-├── features/    Seiten: today, workout, plans, progress, settings
+├── features/    Seiten: start, today, workout, plans, progress, settings
 ├── components/  gemeinsame Bausteine
 ├── hooks/       Daten, Pausenuhr, Zurück-Geste
 └── types/       alle Datentypen

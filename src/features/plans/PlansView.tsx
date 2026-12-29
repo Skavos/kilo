@@ -4,10 +4,13 @@ import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
 import { Sheet } from '../../components/Sheet';
 import { VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { createId, db, nowIso } from '../../db/database';
+import { savePlan } from '../../db/planRepo';
 import { tagStyle } from '../../design/tags';
+import { toLocalDateKey } from '../../engine/externalLoad';
+import { emptyDay } from '../../engine/planBuilder';
 import { startWeightKg } from '../../engine/startWeight';
-import { computePlanVolumeCheck } from '../../engine/volume';
-import { WEEKDAYS_MON_TO_SUN } from '../../engine/weekSchedule';
+import { computePlanVolumeCheck, describePlanVolume } from '../../engine/volume';
+import { WEEKDAYS_MON_TO_SUN, derivePlanDayShortLabel } from '../../engine/weekSchedule';
 import {
   DAY_OF_WEEK_LABELS,
   PROGRESSION_MODE_HINTS,
@@ -36,6 +39,8 @@ interface PlansViewProps {
   dayOrder: Map<string, number>;
   gymProfile?: GymProfile;
   setLogs: SetLog[];
+  /** This day is open from the start: it still needs exercises */
+  openDayId?: string;
   onSelectPlan: (planId: string) => void;
   onShowUndo: (message: string, onUndo: () => void) => void;
 }
@@ -53,6 +58,7 @@ export function PlansView({
   dayOrder,
   gymProfile,
   setLogs,
+  openDayId,
   onSelectPlan,
   onShowUndo,
 }: PlansViewProps) {
@@ -60,10 +66,11 @@ export function PlansView({
   const [showWizard, setShowWizard] = useState(false);
   const [showPlanSheet, setShowPlanSheet] = useState(false);
   const [renamingPlanId, setRenamingPlanId] = useState<string | null>(null);
+  const [renamingDayId, setRenamingDayId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [showPlanCheck, setShowPlanCheck] = useState(false);
   // Calm overview first: all training days collapsed until one is tapped
-  const [expandedDayId, setExpandedDayId] = useState<string | null>(null);
+  const [expandedDayId, setExpandedDayId] = useState<string | null>(openDayId ?? null);
   const [expandedPdeId, setExpandedPdeId] = useState<string | null>(null);
   const [pickerDay, setPickerDay] = useState<PlanDay | null>(null);
 
@@ -76,13 +83,7 @@ export function PlansView({
     () => planCheck.weeklyVolume.filter((v) => v.tier === 'main'),
     [planCheck.weeklyVolume]
   );
-  // Names instead of a count: only then it says what to do
-  const volumeSummary = useMemo(() => {
-    const low = mainVolumeItems.filter((v) => v.sets < 10).sort((a, b) => a.sets - b.sets);
-    if (low.length === 0) return 'Ja, alle großen Muskeln bekommen mindestens 10 Sätze pro Woche';
-    const names = low.slice(0, 2).map((v) => v.muscle).join(low.length === 2 ? ' und ' : ', ');
-    return `Weniger als 10 Sätze pro Woche: ${names}${low.length > 2 ? ` und ${low.length - 2} weitere` : ''}`;
-  }, [mainVolumeItems]);
+  const volumeSummary = useMemo(() => describePlanVolume(planCheck.weeklyVolume), [planCheck.weeklyVolume]);
 
   const dayCountByPlanId = useMemo(() => {
     const map = new Map<string, number>();
@@ -94,19 +95,7 @@ export function PlansView({
   }, [allPlanDays]);
 
   const handleSaveGeneratedPlan = async (plan: Plan, days: PlanDay[]) => {
-    const ts = nowIso();
-    await db.transaction('rw', [db.plans, db.planDays, db.settings], async () => {
-      const existingPlans = await db.plans.toArray();
-      for (const p of existingPlans) {
-        if (p.isActive) {
-          await db.plans.update(p.id, { isActive: false, updatedAt: ts });
-        }
-      }
-      await db.plans.put(plan);
-      await db.planDays.bulkPut(days);
-      // „Tage pro Woche“ was answered a moment ago: it is the weekly goal, too
-      await db.settings.update('default', { activePlanId: plan.id, weeklyGymTarget: days.length, updatedAt: ts });
-    });
+    await savePlan(plan, days);
     setExpandedDayId(days[0]?.id ?? null);
     setExpandedPdeId(null);
   };
@@ -130,6 +119,7 @@ export function PlansView({
       ...d,
       id: createId(),
       planId: newPlanId,
+      since: toLocalDateKey(new Date()),
       exercises: d.exercises.map((pe) => ({ ...pe, id: createId() })),
       updatedAt: ts,
       isDeleted: false,
@@ -214,6 +204,54 @@ export function PlansView({
         }
       });
     });
+  };
+
+  /** The weekly goal goes along while it is „every day of the plan“, and the banner says so */
+  const saveDays = async (change: () => Promise<void>, by: 1 | -1, message: string, back: () => Promise<void>) => {
+    const target = settings.weeklyGymTarget;
+    const next = target === planDays.length && target + by >= 1 && target + by <= 7 ? target + by : target;
+    const save = (write: () => Promise<void>, weeklyGymTarget: number) =>
+      db.transaction('rw', [db.planDays, db.settings], async () => {
+        await write();
+        await db.settings.update('default', { weeklyGymTarget, updatedAt: nowIso() });
+      });
+    await save(change, next);
+    onShowUndo(next === target ? message : `${message}, Wochenziel ${next}`, () => void save(back, target));
+  };
+
+  const handleAddDay = async () => {
+    if (!activePlan) return;
+    // Deleted days keep their colour, so the new one comes after them
+    const all = await db.planDays.where('planId').equals(activePlan.id).toArray();
+    const day = emptyDay(
+      activePlan.id,
+      Math.max(-1, ...all.map((d) => d.orderIndex)) + 1,
+      null,
+      planDays.map((d) => d.name)
+    );
+    await saveDays(
+      async () => void (await db.planDays.put(day)),
+      1,
+      `${day.name} hinzugefügt`,
+      async () => void (await db.planDays.update(day.id, { isDeleted: true, updatedAt: nowIso() }))
+    );
+    setExpandedDayId(day.id);
+    setExpandedPdeId(null);
+  };
+
+  const handleRemoveDay = (day: PlanDay) =>
+    saveDays(
+      async () => void (await db.planDays.update(day.id, { isDeleted: true, updatedAt: nowIso() })),
+      -1,
+      `${day.name} gelöscht`,
+      async () => void (await db.planDays.update(day.id, { isDeleted: false, updatedAt: nowIso() }))
+    );
+
+  const handleRenameDay = async (day: PlanDay) => {
+    const name = renameDraft.trim();
+    setRenamingDayId(null);
+    if (!name || name === day.name) return;
+    await db.planDays.update(day.id, { name, shortLabel: derivePlanDayShortLabel({ name }), updatedAt: nowIso() });
   };
 
   const handleUpdatePlanDayExercise = async (
@@ -380,7 +418,9 @@ export function PlansView({
                     >
                       <h3 className="text-[1.125rem] font-bold leading-tight break-words">{day.name}</h3>
                       <p className="mt-1 text-[0.9375rem] text-ink-2 tabular-nums">
-                        {sets === 1 ? '1 Satz' : `${sets} Sätze`}, {count} {count === 1 ? 'Übung' : 'Übungen'}
+                        {day.exercises.length === 0
+                          ? 'Noch keine Übungen'
+                          : `${sets === 1 ? '1 Satz' : `${sets} Sätze`}, ${count} ${count === 1 ? 'Übung' : 'Übungen'}`}
                       </p>
                     </button>
                     <label className="relative shrink-0">
@@ -460,12 +500,52 @@ export function PlansView({
                       >
                         Übung hinzufügen
                       </button>
+                      {renamingDayId === day.id ? (
+                        <NameForm
+                          label="Name des Trainingstags"
+                          value={renameDraft}
+                          onChange={setRenameDraft}
+                          onSave={() => void handleRenameDay(day)}
+                          className="mt-3"
+                        />
+                      ) : (
+                        <div className="mt-1 flex flex-wrap gap-x-6 text-[0.9375rem]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRenameDraft(day.name);
+                              setRenamingDayId(day.id);
+                            }}
+                            aria-label={`Umbenennen: ${day.name}`}
+                            className="btn-text min-h-[48px]"
+                          >
+                            Umbenennen
+                          </button>
+                          {planDays.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => void handleRemoveDay(day)}
+                              aria-label={`Löschen: ${day.name}`}
+                              className="btn-text min-h-[48px]"
+                            >
+                              Löschen
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </section>
               );
             })}
           </div>
+          {activePlan && (
+            <div className="px-4 border-t border-line">
+              <button type="button" onClick={() => void handleAddDay()} className="btn-text min-h-[56px] text-[0.9375rem]">
+                Trainingstag hinzufügen
+              </button>
+            </div>
+          )}
 
           {/* Does the plan give every muscle enough? */}
           {mainVolumeItems.length > 0 && (
@@ -540,25 +620,12 @@ export function PlansView({
               if (renamingPlanId === p.id) {
                 return (
                   <li key={p.id} className="py-3">
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void handleRenamePlan(p.id);
-                      }}
-                      className="flex gap-2"
-                    >
-                      <input
-                        type="text"
-                        autoFocus
-                        aria-label="Name des Plans"
-                        value={renameDraft}
-                        onChange={(e) => setRenameDraft(e.target.value)}
-                        className="field"
-                      />
-                      <button type="submit" className="btn-secondary min-h-[48px] px-4 rounded-[3px] font-semibold">
-                        Speichern
-                      </button>
-                    </form>
+                    <NameForm
+                      label="Name des Plans"
+                      value={renameDraft}
+                      onChange={setRenameDraft}
+                      onSave={() => void handleRenamePlan(p.id)}
+                    />
                   </li>
                 );
               }
@@ -639,6 +706,42 @@ export function PlansView({
 }
 
 const LABEL = 'block text-[0.9375rem] text-ink-2 leading-snug';
+
+function NameForm({
+  label,
+  value,
+  onChange,
+  onSave,
+  className = '',
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  onSave: () => void;
+  className?: string;
+}) {
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave();
+      }}
+      className={`flex gap-2 ${className}`}
+    >
+      <input
+        type="text"
+        autoFocus
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="field"
+      />
+      <button type="submit" className="btn-secondary min-h-[48px] px-4 rounded-[3px] font-semibold">
+        Speichern
+      </button>
+    </form>
+  );
+}
 
 /** All values of one exercise in the plan. Every change is saved at once. */
 function ExerciseSettings({

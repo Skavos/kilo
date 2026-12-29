@@ -66,6 +66,7 @@ import {
 import { PlansView } from './features/plans/PlansView';
 import { ProgressView } from './features/progress/ProgressView';
 import { SettingsView } from './features/settings/SettingsView';
+import { StartView } from './features/start/StartView';
 import { TodayView } from './features/today/TodayView';
 import { ActiveWorkoutView } from './features/workout/ActiveWorkoutView';
 import { WorkoutSummaryView } from './features/workout/WorkoutSummaryView';
@@ -128,6 +129,8 @@ export default function App() {
   const [seeded, setSeeded] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>('today');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Day of the plan that was sent here for its exercises */
+  const [dayToFill, setDayToFill] = useState<string>();
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkoutState | null>(null);
   const [workoutLoaded, setWorkoutLoaded] = useState(false);
   const [summary, setSummary] = useState<SummaryPayload | null>(null);
@@ -1235,12 +1238,30 @@ export default function App() {
     );
   }
 
+  // Only on a phone nobody has used Kilo on yet. A workout that is running always comes first
+  if (appData.settings.setupOpen && !activeWorkout && !summary) {
+    return (
+      <Layout viewKey="start" activeTab="today" onSelectTab={setActiveTab} hideBottomNav>
+        <StartView
+          exercises={appData.exercises}
+          exercisesById={appData.exercisesById}
+          gymProfile={appData.activeGymProfile}
+          onOwnPlan={(firstDayId) => {
+            setDayToFill(firstDayId);
+            setActiveTab('plans');
+          }}
+        />
+      </Layout>
+    );
+  }
+
   return (
     <Layout
       viewKey={activeWorkout ? 'workout' : summary ? 'summary' : settingsOpen ? 'settings' : activeTab}
       activeTab={activeTab}
       onSelectTab={(tab) => {
         setSettingsOpen(false);
+        setDayToFill(undefined);
         setActiveTab(tab);
       }}
       hideBottomNav={Boolean(activeWorkout || summary || settingsOpen)}
@@ -1345,6 +1366,10 @@ export default function App() {
           onMovePlanDayForWeek={handleMovePlanDayForWeek}
           onSelectGymProfile={handleSelectGymProfile}
           onOpenSettings={() => setSettingsOpen(true)}
+          onFillDay={(planDayId) => {
+            setDayToFill(planDayId);
+            setActiveTab('plans');
+          }}
         />
       ) : activeTab === 'plans' ? (
         <PlansView
@@ -1358,6 +1383,7 @@ export default function App() {
           dayOrder={appData.dayOrder}
           gymProfile={appData.activeGymProfile}
           setLogs={appData.setLogs}
+          openDayId={dayToFill}
           onSelectPlan={handleSelectPlan}
           onShowUndo={showUndo}
         />

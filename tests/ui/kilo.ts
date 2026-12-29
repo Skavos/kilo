@@ -50,7 +50,7 @@ async function writeHistory(page: Page, weeks: number[]) {
       });
     type Pde = { id: string; exerciseId: string; targetSets: number; repMin: number; repMax: number; orderIndex: number; initialWeightKg?: number };
     type Day = { id: string; name: string; orderIndex: number; defaultWeekday: number; exercises: Pde[] };
-    const days = await all<Day>('planDays');
+    const days = (await all<Day & { isDeleted: boolean }>('planDays')).filter((d) => !d.isDeleted);
     const gym = (await all<{ id: string }>('gymProfiles'))[0].id;
     const tx = db.transaction(['workoutSessions', 'setLogs'], 'readwrite');
     const monday = new Date(now);
@@ -88,9 +88,20 @@ async function writeHistory(page: Page, weeks: number[]) {
 export class Kilo {
   constructor(readonly page: Page) {}
 
-  async open({ history = true } = {}) {
-    await this.page.clock.install({ time: new Date(START) });
+  /** The very first page on a new phone */
+  async firstPage(time = START) {
+    await this.page.clock.install({ time: new Date(time) });
     await this.page.goto('./');
+    await expect(this.button('Plan vorschlagen')).toBeVisible();
+  }
+
+  /** Two days, Monday and Wednesday */
+  async open({ history = true } = {}) {
+    await this.firstPage();
+    await this.button('Donnerstag').click();
+    await this.button('Mittwoch').click();
+    await this.button('Plan vorschlagen').click();
+    await this.button('Plan nutzen').click();
     await expect(this.page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible();
     if (history) {
       await writeHistory(this.page, [3, 2, 1]);

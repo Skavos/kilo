@@ -190,25 +190,27 @@ function takenOver(ids: string[], left: string[], age: (id: string) => number): 
  * Everything the week starting on `monday` has to offer, in order: first what is left of the round
  * before, then the whole round once. Skipped workouts never fall out, they push the rest back.
  * One more workout on a free day brings the week back to the weekdays of the plan.
+ * `roundOf` = what the plan has for a week: less than all of it in the week it was made.
  */
-function workoutsOfWeek(ids: string[], done: DoneWorkout[], monday: Date): string[] {
+function workoutsOfWeek(ids: string[], done: DoneWorkout[], monday: Date, roundOf: (monday: Date) => string[]): string[] {
   const byWeek = new Map<string, DoneWorkout[]>();
   for (const d of done) byWeek.set(d.weekStartKey, [...(byWeek.get(d.weekStartKey) ?? []), d]);
   const last = new Map<string, number>();
   let count = 0;
-  let list = ids;
-  if (done.length === 0) return list;
+  if (done.length === 0) return roundOf(monday);
   const [y, m, d] = done[0].weekStartKey.split('-').map(Number);
+  let list = roundOf(new Date(y, m - 1, d));
   for (let week = new Date(y, m - 1, d); week < monday; week = addDays(week, 7)) {
     const trained = byWeek.get(toLocalDateKey(week)) ?? [];
     for (const t of trained) if (t.planDayId) last.set(t.planDayId, count++);
     const { left, extra } = takeOff(list, trained);
+    const round = roundOf(addDays(week, 7));
     if (left.length > 0) {
-      list = [...takenOver(ids, left, (id) => last.get(id) ?? -1), ...ids];
+      list = [...takenOver(ids, left, (id) => last.get(id) ?? -1), ...round];
     } else {
       // Round finished: from the top again, without what was already done early
-      list = ids.filter((id) => !extra.includes(id));
-      if (list.length === 0) list = ids;
+      list = round.filter((id) => !extra.includes(id));
+      if (list.length === 0) list = round;
     }
   }
   return list;
@@ -292,8 +294,12 @@ function placeWeek({ planDays, sessions, settings, exercisesById, now = new Date
     list = [...ids].sort((a, b) => byWeekday(ownDay(a)!, ownDay(b)!));
     days = [...new Set(list.map((id) => ownDay(id)!))];
   } else {
-    list = workoutsOfWeek(ids, all, getMondayOfWeek(now));
-    days = fixed.map((d) => d.defaultWeekday!);
+    // A plan made on Wednesday had no Monday yet: nothing was missed there
+    const there = (monday: Date) =>
+      fixed.filter((d) => !d.since || d.since <= toLocalDateKey(addDays(monday, (d.defaultWeekday! + 6) % 7)));
+    const monday = getMondayOfWeek(now);
+    list = workoutsOfWeek(ids, all, monday, (week) => there(week).map((d) => d.id));
+    days = there(monday).map((d) => d.defaultWeekday!);
   }
 
   const { left } = takeOff(list, done);

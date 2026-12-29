@@ -4,9 +4,9 @@
 
 ## Nächster Schritt
 
-Bei einem Umsetzungsauftrag mit dem ersten offenen P0-Punkt beginnen. Zuerst den Fall am aktuellen Stand nachstellen. [Vorgehen und eigener Spielraum](UMSETZUNG.md#vorgehen) und danach nur den jeweils verlinkten Abschnitt lesen. Den Plan als lebende Arbeitsliste pflegen. Bei neuer Evidenz Reihenfolge und Lösung anpassen, kurz begründen und den nächsten Schritt aktualisieren.
+Bei einem Umsetzungsauftrag mit dem ersten offenen Punkt beginnen. Zuerst den Fall am aktuellen Stand nachstellen. [Vorgehen und eigener Spielraum](UMSETZUNG.md#vorgehen) und danach nur den jeweils verlinkten Abschnitt lesen. Den Plan als lebende Arbeitsliste pflegen. Bei neuer Evidenz Reihenfolge und Lösung anpassen, kurz begründen und den nächsten Schritt aktualisieren.
 
-**Stand der Bestandsaufnahme** Dezember 2026, Code `4ff46ba`. Offene Punkte sind Prüffälle und Vorschläge. Der Stand unten beschreibt vorhandene Bausteine. Eine grüne Testsammlung allein belegt noch keinen fehlerfreien Ablauf.
+**Stand der Bestandsaufnahme** Dezember 2026. Offene Punkte sind Prüffälle und Vorschläge. Der Stand unten beschreibt vorhandene Bausteine. Eine grüne Testsammlung allein belegt noch keinen fehlerfreien Ablauf.
 
 ### P0 vor weiteren Funktionen
 
@@ -18,8 +18,8 @@ Bei einem Umsetzungsauftrag mit dem ersten offenen P0-Punkt beginnen. Zuerst den
 
 ### P1 vor der ersten Testrunde mit anderen
 
-- [ ] [P1-1 Einstieg und zweiter Besuch](UMSETZUNG.md#p1-1-vom-ersten-start-bis-zum-zweiten-besuch) – [Einstieg je nach Bedarf](UMSETZUNG.md#einstieg-je-nach-bedarf), eigene Vorgaben erhalten und die erste Last am Gerät finden.
-- [ ] [P1-2 Am Gerät](UMSETZUNG.md#p1-2-am-gerät) – Aufwärmen, Stufen, einmaliges Übernehmen einer Korrektur, Steigerung und Rückkehr nach Pausen.
+- [x] P1-1 Einstieg – erste Seite nur auf einem neuen Handy: Tage antippen, dann „Plan vorschlagen“ oder „Eigenen Plan eintragen“. Trainingstage lassen sich hinzufügen, umbenennen und löschen. Ein neuer Plan hat keine versäumten Tage. Tests: `tests/ui/start.test.ts`, `weekRound.test.ts`, `planRules.test.ts`. Offen: Der Nutzer hat das Aussehen noch nicht bestätigt, und noch kein Neuling hat es ausprobiert.
+- [ ] [P1-2 Am Gerät](UMSETZUNG.md#p1-2-am-gerät) – die erste Übung, Aufwärmen, Stufen, einmaliges Übernehmen einer Korrektur, Steigerung und Rückkehr nach Pausen.
 - [ ] [P1-3 Bedienung unter Belastung](UMSETZUNG.md#p1-3-bedienung-unter-belastung) – [Wiedereinstieg nach Unterbrechungen](UMSETZUNG.md#nach-einer-unterbrechung), Übungswechsel und Rückgängig aus einer Hand.
 - [ ] [P1-4 Zeit und Pausensignal](UMSETZUNG.md#p1-4-zeit-und-pausensignal) – nur heute kürzen, realistische Minuten, automatische Zeitmessung und Hörtest.
 
@@ -54,7 +54,7 @@ Bei einem Umsetzungsauftrag mit dem ersten offenen P0-Punkt beginnen. Zuerst den
 | Empfohlenes Aufwärmen | 50 % und 75 % bei der ersten großen Übung, 75 % bei jeder weiteren, wächst mit | `engine/startWeight.ts` |
 | Reserve voreingestellt | Ziel 1 bis 2 je Übung, Eintragen freiwillig | `engine/planBuilder.ts` |
 | Wiederholungen und Sätze | Assistent mit Bereichen je Übung. Nur geeignete Übungen | `engine/planBuilder.ts`, `engine/exerciseChoice.ts` |
-| Wie oft und wie lang auswählen | Tage und „Minuten je Training, höchstens“ | `PlanWizardModal.tsx`, `fitToTime` |
+| Wie oft und wie lang auswählen | Tage und „Minuten je Training, höchstens“ | `StartView.tsx`, `PlanWizardModal.tsx`, `fitToTime` |
 | Gewicht je Übung voreingestellt | Startvorschlag, danach Verlauf | `engine/startWeight.ts` |
 | Nach einer Pause | ab 2 Wochen keine Steigerung, ab 4 Wochen rund 10 % leichter, ab 12 Wochen rund 20 % | `engine/lastSession.ts`, `trainingBreakDays` |
 | Mehrere Studios | Maschinen nach Studio getrennt, beim ersten Mal rund 20 % leichter „zum Ausprobieren“ | `engine/lastSession.ts`, `gymOfLogs` |

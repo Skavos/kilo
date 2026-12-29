@@ -171,3 +171,47 @@ describe('the order goes on after skipped workouts', () => {
     }
   });
 });
+
+describe('the week a plan was made in', () => {
+  /** Made on that day: Monday, 7 December 2026 is day 0 */
+  const madeOn = (day: number, p = alternating) =>
+    p.map((d) => ({ ...d, since: `2026-12-${String(7 + day).padStart(2, '0')}` }));
+
+  it('knows no missed Monday, and every other day has what the plan says', () => {
+    const tuesday = weekOn(1, {}, madeOn(1));
+    expect(tuesday.slots.map((x) => x.shortLabel).join(' ')).toBe('— — U1 — O2 U2 —');
+    expect(tuesday.missedPlanDaySlots).toEqual([]);
+    expect(tuesday.laterPlanDays).toEqual([]);
+    expect(tuesday.catchesUpToday).toBe(false);
+    expect(tuesday.nextRecommendedPlanDay?.id).toBe('U1');
+    // The day it was made on counts
+    expect(bar(2, {}, madeOn(2))).toBe('— — U1 — O2 U2 —');
+  });
+
+  it('is followed by the whole round from the top, whatever was trained before by another plan', () => {
+    expect(bar(7, { 2: 'U1', 4: 'O2', 5: 'U2' }, madeOn(1))).toBe('O1 — U1 — O2 U2 —');
+    expect(bar(7, { [-7]: 'old', [-5]: 'old', 4: 'O2', 5: 'U2' }, madeOn(3))).toBe('O1 — U1 — O2 U2 —');
+    expect(bar(7, {}, madeOn(6))).toBe('O1 — U1 — O2 U2 —');
+  });
+
+  it('a day missed after that is open as always', () => {
+    const w = weekOn(3, {}, madeOn(1));
+    expect(w.missedPlanDaySlots.map((s) => `${s.weekdayLabel} ${s.planDay?.id}`)).toEqual(['Mi U1']);
+    expect(w.nextRecommendedPlanDay?.id).toBe('U1');
+  });
+
+  it('made at the end of the week: nothing is due before Monday, but it can start today', () => {
+    const sunday = weekOn(6, {}, madeOn(6));
+    expect(sunday.todayStatus.kind).toBe('rest');
+    expect(sunday.missedPlanDaySlots).toEqual([]);
+    expect(`${sunday.nextRecommendedPlanDay?.id} ${sunday.nextRecommendedWeekday}`).toBe('O1 1');
+  });
+
+  it('moved in its first week: the missing Monday does not come back', () => {
+    const planDays = madeOn(1);
+    const moved = movePlanDayForWeek({
+      planDays, sessions: [], settings, exercisesById, now: date(1, 9), fromWeekday: 3, targetWeekday: 4,
+    });
+    expect(bar(1, {}, planDays, { ...settings, weekScheduleOverrides: moved })).toBe('— — — U1 O2 U2 —');
+  });
+});

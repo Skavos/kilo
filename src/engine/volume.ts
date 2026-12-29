@@ -1,4 +1,5 @@
 import {
+  MAIN_MUSCLE_GROUPS,
   SECONDARY_MUSCLE_GROUPS,
   type Exercise,
   type PlanDay,
@@ -212,4 +213,27 @@ export function formatGapDe(days: number): string {
   if (days < 28) return `${Math.max(1, Math.round(days / 7))} Wochen`;
   const months = Math.max(1, Math.round(days / 30));
   return months === 1 ? 'einem Monat' : `${months} Monaten`;
+}
+
+/** Trained by hardly anything else: whoever has these has the whole body */
+const BASIC: readonly string[] = ['Brust', 'Rücken (Lat)', 'Oberschenkel vorn', 'Beinbeuger'];
+/** The least that is advised when time is short (Iversen et al. 2021, every set counted in which it works) */
+const START_MIN = 4;
+
+/** Is the plan enough for every muscle? Names instead of a count: only then it says what to do. */
+export function describePlanVolume(weeklyVolume: MuscleVolumeSummary[]): string {
+  const byMuscle = new Map(weeklyVolume.map((v) => [v.muscle, v]));
+  const setsOf = (muscle: string) => byMuscle.get(muscle)?.sets ?? 0;
+  const low = MAIN_MUSCLE_GROUPS.filter((m) => setsOf(m) < TARGET_MIN).sort((a, b) => setsOf(a) - setsOf(b));
+  if (low.length === 0) return `Ja, alle großen Muskeln bekommen mindestens ${TARGET_MIN} Sätze pro Woche`;
+
+  // Two short days are small on purpose: naming almost every muscle would only run the plan down
+  const worked = (muscle: string) => (byMuscle.get(muscle)?.directSets ?? 0) + 2 * (byMuscle.get(muscle)?.secondarySets ?? 0);
+  if (low.length > MAIN_MUSCLE_GROUPS.length / 2 && BASIC.every((m) => worked(m) >= START_MIN)) {
+    return `Ein guter Anfang. Am wenigsten bekommen ${low[0]} und ${low[1]}`;
+  }
+  const missing = low.filter((m) => setsOf(m) === 0);
+  const names = missing.length > 0 ? missing : low;
+  const list = names.slice(0, 2).join(names.length === 2 ? ' und ' : ', ');
+  return `${missing.length > 0 ? 'Nicht dabei' : `Weniger als ${TARGET_MIN} Sätze pro Woche`}: ${list}${names.length > 2 ? ` und ${names.length - 2} weitere` : ''}`;
 }

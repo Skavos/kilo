@@ -56,9 +56,15 @@ interface TodayViewProps {
   onMovePlanDayForWeek: (fromWeekday: number, targetWeekday: number) => void;
   onSelectGymProfile: (gymProfileId: string) => void;
   onOpenSettings: () => void;
+  /** A day without exercises cannot be trained yet: opens it in the plan */
+  onFillDay: (planDayId: string) => void;
 }
 
 const WEEKDAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+
+/** Nothing to train yet: a plan of one's own is written down day by day */
+const isEmpty = (day: PlanDay) => !day.exercises.some((pe) => pe.targetSets > 0);
+const FILL = 'Übungen eintragen';
 
 const onWeekday = (weekday: number) =>
   weekday === (new Date().getDay() + 1) % 7 ? 'morgen' : `am ${WEEKDAY_NAMES[weekday]}`;
@@ -87,6 +93,7 @@ export function TodayView({
   onMovePlanDayForWeek,
   onSelectGymProfile,
   onOpenSettings,
+  onFillDay,
   clock,
 }: TodayViewProps) {
   const [, setHintsClosed] = useState(0);
@@ -404,11 +411,13 @@ export function TodayView({
 
           <button
             type="button"
-            onClick={() => onStartWorkout(openDay, deload, isPast ? slot.dateKey : undefined)}
+            onClick={() => (isEmpty(openDay) ? onFillDay(openDay.id) : onStartWorkout(openDay, deload, isPast ? slot.dateKey : undefined))}
             className={`${openClash ? 'btn-secondary font-semibold' : 'btn-primary'} mt-6 w-full min-h-[60px] px-4 rounded-[3px] text-[1.1875rem] text-left flex items-center justify-between gap-3`}
           >
             <span>
-              {isPast
+              {isEmpty(openDay)
+                ? FILL
+                : isPast
                 ? `Für ${WEEKDAY_NAMES[slot.weekday]} nachtragen`
                 : isToday || (flexibleDay && !laterDay)
                   ? 'Training starten'
@@ -418,7 +427,7 @@ export function TodayView({
           </button>
 
           {openClash && <p className="mt-2 text-[0.9375rem] text-ink-2">{clashHint(openClash)}</p>}
-          {isPast && (
+          {isPast && !isEmpty(openDay) && (
             <button
               type="button"
               onClick={() => onStartWorkout(openDay, deloadToday || deloadOnce)}
@@ -640,9 +649,9 @@ export function TodayView({
               order={dayOrder.get(missed.planDay.id)}
               line={`Seit ${WEEKDAY_NAMES[missed.weekday]} offen`}
               note={catchUpNote}
-              action="Heute nachholen"
+              action={isEmpty(missed.planDay) ? FILL : 'Heute nachholen'}
               deload={deloadToday}
-              onStart={() => onStartWorkout(missed.planDay, deloadToday)}
+              onStart={() => (isEmpty(missed.planDay) ? onFillDay(missed.planDay.id) : onStartWorkout(missed.planDay, deloadToday))}
             />
           ) : (
             nextDay &&
@@ -658,9 +667,9 @@ export function TodayView({
                       : 'Als Nächstes'
                 }
                 note={nextClash ? clashHint(nextClash) : catchUpNote}
-                action={nextClash ? undefined : nextIsToday ? 'Training starten' : 'Heute schon machen'}
+                action={isEmpty(nextDay) ? FILL : nextClash ? undefined : nextIsToday ? 'Training starten' : 'Heute schon machen'}
                 deload={deloadToday}
-                onStart={() => onStartWorkout(nextDay, deloadToday)}
+                onStart={() => (isEmpty(nextDay) ? onFillDay(nextDay.id) : onStartWorkout(nextDay, deloadToday))}
               />
             )
           )}
@@ -730,7 +739,9 @@ function DayHead({
         <p className="text-[0.9375rem] text-ink-2">{when}</p>
         <h1 className="cast mt-0.5 text-[min(1.5rem,7vw)] leading-[1.1] break-words hyphens-auto">{name}</h1>
         <p className="mt-1.5 text-[0.9375rem] leading-snug text-ink-2">
-          {exercises} {exercises === 1 ? 'Übung' : 'Übungen'}, {sets} {sets === 1 ? 'Satz' : 'Sätze'}
+          {exercises === 0
+            ? 'Noch keine Übungen'
+            : `${exercises} ${exercises === 1 ? 'Übung' : 'Übungen'}, ${sets} ${sets === 1 ? 'Satz' : 'Sätze'}`}
           {extra.filter(Boolean).map((x) => (
             <span key={x} className="block">
               {x}

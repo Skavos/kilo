@@ -41,6 +41,8 @@ const isWaiting = (page: Page) =>
 
 async function newVersionWaits(page: Page) {
   await page.goto(url());
+  await page.getByRole('button', { name: 'Plan vorschlagen' }).click();
+  await page.getByRole('button', { name: 'Plan nutzen' }).click();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     (window as { mark?: number }).mark = 1;
@@ -73,7 +75,7 @@ test('typing goes on, the new version comes once the app is put away', async ({ 
 
 test('a workout is never interrupted, not even with the screen off', async ({ page }) => {
   await newVersionWaits(page);
-  await page.getByRole('button', { name: /^(Training starten|Heute schon machen|Heute nachholen)/ }).first().click();
+  await page.getByRole('button', { name: /^(Training starten|Heute schon machen)/ }).first().click();
   await expect(page.getByRole('button', { name: 'Menü des Trainings' })).toBeVisible();
   await show(page, 'hidden');
   await page.waitForTimeout(1500);
