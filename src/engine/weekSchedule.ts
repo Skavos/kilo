@@ -19,8 +19,8 @@ import {
   ownHistoryDayId,
   trainingBreakDays,
 } from './lastSession';
-import { calculateRirAdjustedE1rm, isNewBest } from './plateau';
-import { buildExerciseProgression, formatKgDe } from './progression';
+import { calculateRirAdjustedE1rm, hardestSet, isHarderSet, isNewBest } from './plateau';
+import { buildExerciseProgression, formatKgDe, isAssisted } from './progression';
 import { planDayRegion } from './recovery';
 
 export const WEEKDAYS_MON_TO_SUN = [1, 2, 3, 4, 5, 6, 0] as const;
@@ -581,23 +581,17 @@ export function computeCompletedDayStats(params: {
     const ex = exercisesById.get(exId);
     const exName = ex?.name ?? exId;
 
-    // Top set in this session
-    let topLog = logs[0];
-    let curBestE1rm = 0;
-    for (const l of logs) {
-      const e1rm = l.e1rmEst > 0 ? l.e1rmEst : calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir);
-      if (e1rm > curBestE1rm) curBestE1rm = e1rm;
-      if (
-        l.weightKg > topLog.weightKg ||
-        (l.weightKg === topLog.weightKg && l.reps > topLog.reps)
-      ) {
-        topLog = l;
-      }
-    }
+    const assisted = isAssisted({ id: exId });
+    // Only failed attempts: then the first of them stands there as it was
+    const hardest = hardestSet({ id: exId }, logs);
+    const topLog = hardest ?? logs[0];
+    const curBestE1rm = Math.max(
+      ...logs.map((l) => (l.e1rmEst > 0 ? l.e1rmEst : calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir)))
+    );
 
     const topSetLabel =
       topLog.weightKg > 0
-        ? `${formatKgDe(topLog.weightKg)} kg × ${topLog.reps}`
+        ? `${formatKgDe(topLog.weightKg)} kg${assisted ? ' Hilfe' : ''} × ${topLog.reps}`
         : `${topLog.reps} Wdh.`;
 
     exerciseRows.push({
@@ -609,7 +603,7 @@ export function computeCompletedDayStats(params: {
 
     // Compare against prior completed gym logs for this exercise
     const priorLogs = setLogs.filter((l) => {
-      if (l.isDeleted || l.setType !== 'work' || l.exerciseId !== exId) return false;
+      if (l.isDeleted || l.setType !== 'work' || l.exerciseId !== exId || !wasLifted(l)) return false;
       if (l.sessionId === session.id) return false;
       const s = sessionsById.get(l.sessionId);
       if (!s || s.isDeleted || s.type !== 'gym' || !s.completedAt) return false;
@@ -617,23 +611,18 @@ export function computeCompletedDayStats(params: {
       return new Date(s.dateUtc).getTime() < sessionDateMs;
     });
 
-    if (priorLogs.length > 0) {
+    const priorHardest = hardestSet({ id: exId }, priorLogs);
+    if (hardest && priorHardest) {
       const histBestE1rm = Math.max(
         ...priorLogs.map((l) =>
           l.e1rmEst > 0 ? l.e1rmEst : calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir)
         )
       );
-      if (isNewBest(curBestE1rm, histBestE1rm)) {
+      if (!assisted && isNewBest(curBestE1rm, histBestE1rm)) {
         progressedCount += 1;
         if (!bestPrExercise) bestPrExercise = exName;
-      } else {
-        const priorMaxReps = Math.max(...priorLogs.map((l) => l.reps));
-        const priorMaxWeight = Math.max(...priorLogs.map((l) => l.weightKg));
-        const curMaxReps = Math.max(...logs.map((l) => l.reps));
-        const curMaxWeight = Math.max(...logs.map((l) => l.weightKg));
-        if (curMaxWeight > priorMaxWeight || (curMaxWeight === priorMaxWeight && curMaxReps > priorMaxReps)) {
-          progressedCount += 1;
-        }
+      } else if (isHarderSet({ id: exId }, hardest, priorHardest)) {
+        progressedCount += 1;
       }
     }
   }
@@ -703,7 +692,8 @@ export function findPlannedIncreases(params: {
   for (const pe of planDay.exercises) {
     if (pe.targetSets <= 0) continue;
     const ex = exercisesById.get(pe.exerciseId);
-    if (!ex || ex.isBodyweight) continue;
+    // With assistance more kilos are more help, never an increase
+    if (!ex || ex.isBodyweight || isAssisted(ex)) continue;
 
     const lastLogs = latestReferenceLogs({
       exerciseId: ex.id,

@@ -6,6 +6,7 @@ import {
   type SetLog,
   type WorkoutSession,
 } from '../types/domain';
+import { wasLifted } from './lastSession';
 
 export type MuscleVolumeTier = 'main' | 'secondary';
 
@@ -50,7 +51,7 @@ function classifyVolume(
 
 /**
  * Computes fractional weekly sets from logged working sets in the last 7 days.
- * Primary muscle = 1.0, each secondary muscle = 0.5. Warmups are excluded.
+ * Primary muscle = 1.0, each secondary muscle = 0.5. Warmups and failed attempts are excluded.
  */
 export function computeTrailing7DayVolume(
   sessions: WorkoutSession[],
@@ -75,7 +76,7 @@ export function computeTrailing7DayVolume(
 
   for (const log of setLogs) {
     if (log.isDeleted || log.setType !== 'work') continue;
-    if (!recentGymSessionIds.has(log.sessionId)) continue;
+    if (!wasLifted(log) || !recentGymSessionIds.has(log.sessionId)) continue;
     const ex = exercisesById.get(log.exerciseId);
     if (!ex) continue;
 

@@ -14,7 +14,7 @@ import {
   trainingBreakDays,
 } from '../../engine/lastSession';
 import { analyzeExerciseTrend } from '../../engine/plateau';
-import { buildExerciseProgression } from '../../engine/progression';
+import { buildExerciseProgression, formatKgDe, isAssisted } from '../../engine/progression';
 import { MAP_RESERVE, buildStrengthMap } from '../../engine/strengthMap';
 import { computeTrailing7DayVolume, isSecondaryMuscleGroup } from '../../engine/volume';
 import type { AppSettings, Exercise, GymProfile, PlanDay, SetLog, WorkoutSession } from '../../types/domain';
@@ -253,16 +253,20 @@ function Strength({
     );
   }
 
+  // A machine that helps: the help tells the story, and once that stays the same the repetitions do
+  const byHelp = isAssisted(exercise) && new Set(trend.points.map((p) => p.bestWeightKg)).size > 1;
   const weighted = trend.points.filter((p) => p.bestWeightKg > 0);
   // With added weight now and then the weighted sessions tell the story, otherwise repetitions do
-  const byReps = weighted.length === 0;
+  const byReps = !byHelp && (weighted.length === 0 || isAssisted(exercise));
   const target =
-    planned && planned.set.weightKg > 0
+    planned && planned.set.weightKg > 0 && !isAssisted(exercise)
       ? { weightKg: planned.set.weightKg, reps: planned.set.reps + planned.set.targetRir - MAP_RESERVE }
       : undefined;
-  const map = byReps ? null : buildStrengthMap(trend.points, { target });
+  const map = byReps || byHelp ? null : buildStrengthMap(trend.points, { target });
 
-  const series = byReps
+  const series = byHelp
+    ? trend.points.map((p) => ({ id: p.sessionId, dateUtc: p.dateUtc, value: p.bestWeightKg }))
+    : byReps
     ? trend.points.map((p) => ({ id: p.sessionId, dateUtc: p.dateUtc, value: p.bestReps }))
     : weighted.map((p) => ({ id: p.sessionId, dateUtc: p.dateUtc, value: p.bestE1rm }));
   // The comparison always covers what the picture below shows
@@ -270,7 +274,7 @@ function Strength({
   const first =
     showMap ? { dateUtc: map.first.dateUtc, value: map.first.max } : series[0];
   const latest = series[series.length - 1];
-  const diff = Math.round(latest.value) - Math.round(first.value);
+  const diff = byHelp ? first.value - latest.value : Math.round(latest.value) - Math.round(first.value);
   // Within two weeks a jump is finding the right weight, not strength: no claim before that
   const showGain = diff > 0 && daysBetween(first.dateUtc, latest.dateUtc) >= 14;
   const hasAlert = alerts.includes(exercise.id);
@@ -317,15 +321,15 @@ function Strength({
       <div className="mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div>
           <p className="cast text-[2.5rem] leading-none whitespace-nowrap">
-            {Math.round(latest.value)}
+            {byHelp ? formatKgDe(latest.value) : Math.round(latest.value)}
             <span className="text-[1.25rem]"> {byReps ? 'Wdh.' : 'kg'}</span>
           </p>
-          <p className="mt-2 text-[0.9375rem] text-ink-2">{byReps ? 'bester Satz' : 'geschätztes Maximum'}</p>
+          <p className="mt-2 text-[0.9375rem] text-ink-2">{byHelp ? 'Hilfe, weniger ist schwerer' : byReps ? 'bester Satz' : 'geschätztes Maximum'}</p>
         </div>
         {showGain && (
           <div className="text-right">
             <p className="text-[1.1875rem] font-bold leading-tight tabular-nums whitespace-nowrap">
-              +{diff} {byReps ? 'Wdh.' : 'kg'}
+              {byHelp ? `${formatKgDe(diff)} kg weniger` : `+${diff} ${byReps ? 'Wdh.' : 'kg'}`}
             </p>
             <p className="mt-1 text-[0.9375rem] text-ink-2">seit {longDate(first.dateUtc)}</p>
           </div>
@@ -344,7 +348,7 @@ function Strength({
             key={exercise.id}
             points={series}
             unit={byReps ? 'Wdh.' : 'kg'}
-            label={byReps ? 'Bester Satz' : 'Geschätztes Maximum'}
+            label={byHelp ? 'Hilfe' : byReps ? 'Bester Satz' : 'Geschätztes Maximum'}
           />
         ) : (
           <p className="text-ink-2">Ab dem zweiten Training siehst du hier eine Kurve.</p>
