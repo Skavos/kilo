@@ -369,7 +369,10 @@ export function buildExerciseProgression(params: ProgressionParams): ExercisePro
     ...plan,
     sets: plan.sets.map((s, i) => {
       // „65 × 0“ belongs to its own line as well, but only from the workout the others come from
-      const before = own[i] ?? failed.find((f) => f.setIndex === i + 1 && f.sessionId === lifted[0]?.sessionId);
+      // Another machine is no „last time“: nothing here is more or less than there
+      const before = params.otherGym
+        ? undefined
+        : own[i] ?? failed.find((f) => f.setIndex === i + 1 && f.sessionId === lifted[0]?.sessionId);
       return {
         ...s,
         previousLabel: formatPrevSet(before, params.exercise.isBodyweight),
@@ -518,7 +521,7 @@ function computeProgression(params: ProgressionParams): Targets {
   const { exercise, planExercise, lastSessionWorkLogs, isDeload, breakDays = 0 } = params;
   if (lastSessionWorkLogs.length > 0 && !isDeload && planExercise.targetSets > 0) {
     if (isAssisted(exercise)) return assistedPlan(params);
-    if (params.otherGym) return planCarefully(params, OTHER_GYM_SHARE, 'In diesem Studio zum ersten Mal, deshalb');
+    if (params.otherGym) return firstTryPlan(params);
     if (breakDays >= RE_ENTRY_GAP_DAYS) {
       return planCarefully(params, shareAfterBreak(breakDays), `Nach ${formatGapDe(breakDays)} Pause`);
     }
@@ -546,7 +549,7 @@ function assistedPlan({ planExercise, lastSessionWorkLogs, breakDays = 0 }: Prog
 }
 
 /**
- * After a break or in a new gym: as last time or a share of it, never more. `because` begins the
+ * After a break or on another machine: as last time or a share of it, never more. `because` begins the
  * sentence that says so.
  */
 function planCarefully(params: ProgressionParams, share: number, because: string): Targets {
@@ -586,6 +589,24 @@ function planCarefully(params: ProgressionParams, share: number, because: string
       : fewerReps
         ? `${because} erst einmal weniger Wiederholungen.`
         : `${because} erst einmal wie letztes Mal, ohne Steigerung.`,
+  };
+}
+
+/**
+ * The first time on this machine. Kilo cannot know what it weighs, so the number is a guess to begin
+ * with and is called one.
+ */
+function firstTryPlan(params: ProgressionParams): Targets {
+  const plan = planCarefully(params, OTHER_GYM_SHARE, 'An diesem Gerät zum ersten Mal, deshalb');
+  const one = (kg: number[]) => (new Set(kg).size === 1 && kg[0] > 0 ? `${formatKgDe(kg[0])} kg` : undefined);
+  const here = one(plan.sets.map((s) => s.weightKg));
+  const there = one(params.lastSessionWorkLogs.map((l) => l.weightKg));
+  if (plan.sets.every((s) => s.weightKg <= 0)) return plan;
+  return {
+    ...plan,
+    summaryExplanation: `An diesem Gerät zum ersten Mal: ${here ?? 'Gewichte'} zum Ausprobieren${
+      here && there ? `. Am anderen waren es ${there}.` : ', etwas leichter als am anderen.'
+    }`,
   };
 }
 
@@ -964,15 +985,22 @@ function regularProgression(params: ProgressionParams): Targets {
     if (rirDelta > 0) {
       // Easier than planned: heavier, if the device allows a sensible step; else more reps
       const fullStep = getNextWeightUp(prev.weightKg, spec);
+      // A step that is too much at once does not rule out a smaller one below it
+      let heavier = snapped;
+      while (heavier > prev.weightKg + 1e-6 && wouldExceedTwelvePercentJump(prev.weightKg, heavier)) {
+        const down = getNextWeightDown(heavier, spec);
+        heavier = down < heavier - 1e-6 ? down : prev.weightKg;
+      }
       const earnedMore =
         prev.reps >= planExercise.repMax &&
-        fullStep > snapped &&
+        fullStep > heavier &&
         !mustBridgeJump(prev.weightKg, fullStep, prev.reps, planExercise.repMax);
-      if (snapped > prev.weightKg + 1e-6 && !earnedMore && !wouldExceedTwelvePercentJump(prev.weightKg, snapped)) {
-        shortReasons.push({ set: idx + 1, text: `${formatKgDe(snapped)} kg, weil letztes Mal noch ${prev.rir} Wiederholungen gegangen wären` });
+      if (heavier > prev.weightKg + 1e-6 && !earnedMore) {
+        const left = prev.rir === 1 ? 'noch eine Wiederholung gegangen wäre' : `noch ${prev.rir} Wiederholungen gegangen wären`;
+        shortReasons.push({ set: idx + 1, text: `${formatKgDe(heavier)} kg, weil letztes Mal ${left}` });
         return {
           setIndex: idx + 1,
-          weightKg: snapped,
+          weightKg: heavier,
           reps: Math.min(prev.reps, planExercise.repMax),
           targetRir: planExercise.targetRir,
         };

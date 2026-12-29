@@ -1,4 +1,5 @@
 import type { Exercise, GymProfile, WarmupSetSpec } from '../types/domain';
+import { equipmentOf } from './equipment';
 import { isAssisted, resolveDeviceWeightSpec, snapToDeviceWeight } from './progression';
 
 /**
@@ -13,7 +14,7 @@ export function startWeightKg(exercise: Exercise, gymProfile?: GymProfile): numb
 
 function roughStart(ex: Exercise): number {
   if (isAssisted(ex)) return 40; // the other way round: a lot of help to begin with
-  if (/kurzhantel|bulgarisch/i.test(ex.name)) return ex.isCompound ? 8 : 4;
+  if (equipmentOf(ex) === 'dumbbell') return ex.isCompound ? 8 : 4;
   if (/beinpresse/i.test(ex.name)) return 40;
   return ex.isCompound ? 20 : 10;
 }

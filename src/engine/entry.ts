@@ -22,6 +22,42 @@ export function readEntry(field: EntryField, raw: string): number | 'empty' | 'u
   return Math.round(parseFloat(text.replace(',', '.')) * 100) / 100;
 }
 
+const UNCLEAR = 'Hier fehlt eine klare Zahl, zum Beispiel 62,5.';
+
+export interface DeviceWeights {
+  minIncrementKg?: number;
+  weightStepsKg?: number[];
+  maxWeightKg?: number;
+}
+
+/**
+ * The weights of a machine as somebody typed them. Nothing is guessed: „10,20,30“ could be a list
+ * or a slip, and read as 10,2 kg it would decide every weight from then on.
+ */
+export function readDeviceWeights(raw: Partial<Record<keyof DeviceWeights, string>>): {
+  values: DeviceWeights;
+  unclear: Partial<Record<keyof DeviceWeights, string>>;
+} {
+  const values: DeviceWeights = {};
+  const unclear: Partial<Record<keyof DeviceWeights, string>> = {};
+  for (const field of ['minIncrementKg', 'maxWeightKg'] as const) {
+    const kg = readEntry('weightKg', raw[field] ?? '');
+    if (kg === 'unclear') unclear[field] = UNCLEAR;
+    else if (kg !== 'empty' && kg > 0) values[field] = kg;
+  }
+  const steps = (raw.weightStepsKg ?? '')
+    .split(/[;/\s]+|,(?=\s)/)
+    .filter(Boolean)
+    .map((token) => readEntry('weightKg', token));
+  if (steps.some((s) => typeof s !== 'number')) {
+    unclear.weightStepsKg = 'Mit Leerzeichen trennen, zum Beispiel 10 12,5 15.';
+  } else {
+    const kg = [...new Set(steps as number[])].filter((n) => n > 0).sort((a, b) => a - b);
+    if (kg.length > 0) values.weightStepsKg = kg;
+  }
+  return { values, unclear };
+}
+
 /** What a set counts as. A field left empty means „as suggested“, never 0. */
 export function enteredValues(set: ActiveWorkoutSetDraft): { weightKg: number; reps: number } {
   const weight = readEntry('weightKg', set.weightKg);
@@ -88,7 +124,7 @@ export function entryIssue(
   limitKg?: number
 ): EntryIssue | undefined {
   if (readEntry('weightKg', set.weightKg) === 'unclear') {
-    return { field: 'weightKg', kind: 'unclear', text: 'Hier fehlt eine klare Zahl, zum Beispiel 62,5.' };
+    return { field: 'weightKg', kind: 'unclear', text: UNCLEAR };
   }
   if (readEntry('reps', set.reps) === 'unclear') {
     return { field: 'reps', kind: 'unclear', text: 'Hier fehlt eine klare Zahl, zum Beispiel 10.' };

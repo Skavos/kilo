@@ -54,8 +54,13 @@ export interface BaseEntity {
   isDeleted: boolean;
 }
 
+/** What the weight hangs on. Machines and cables differ from gym to gym, the rest weighs the same everywhere. */
+export type Equipment = 'machine' | 'barbell' | 'dumbbell' | 'bodyweight';
+
 export interface Exercise extends BaseEntity {
   name: string;
+  /** Chosen for an own exercise. Without it the name tells (`equipmentOf`). */
+  equipment?: Equipment;
   movementPattern: MovementPattern;
   isCompound: boolean;
   isBodyweight: boolean;
@@ -80,6 +85,8 @@ export interface GymExerciseOverride {
   maxWeightKg?: number;
   /** When the steps were entered: weights lifted before that may not exist on this machine */
   changedAt?: string;
+  /** Seat, pad, name of this machine. With one gym only, the note stays at the exercise. */
+  note?: string;
 }
 
 export interface GymProfile extends BaseEntity {

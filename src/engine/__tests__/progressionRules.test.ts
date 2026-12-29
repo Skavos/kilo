@@ -46,8 +46,9 @@ describe('the next workout, whatever happened in the last one', () => {
           expect(set.setIndex).toBe(i + 1);
           expect(Number.isFinite(set.weightKg) && set.weightKg > 0).toBe(true);
           expect(Number.isInteger(set.reps) && set.reps > 0).toBe(true);
-          expect(set.previousWeightKg).toBe(s.logs[i]?.weightKg);
-          expect(set.previousReps).toBe(s.logs[i]?.reps);
+          // The sets from another machine are no „last time“
+          expect(set.previousWeightKg).toBe(s.otherGym ? undefined : s.logs[i]?.weightKg);
+          expect(set.previousReps).toBe(s.otherGym ? undefined : s.logs[i]?.reps);
         });
         expect(p.summaryExplanation).toMatch(/^[^…→·]+[.]$/);
         expect(p.summaryExplanation).not.toMatch(/undefined|NaN|Infinity|-\d/);

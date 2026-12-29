@@ -260,40 +260,76 @@ test('a slip of the finger is noticed and quickly taken back', async ({ kilo }) 
 });
 
 test('another gym in the middle of a workout, with its own machine', async ({ kilo }) => {
+  const { page } = kilo;
   await kilo.open();
   await kilo.button('Einstellungen').click();
   await kilo.button(/^Studio /).click();
   await kilo.button('Neues Studio').click();
-  await kilo.page.getByLabel('Name des Studios').fill('Zweites Studio');
+  await page.getByLabel('Name des Studios').fill('Zweites Studio');
   await kilo.button('Speichern').click();
   await expect(kilo.button('Hier trainiere ich')).toBeVisible();
   await kilo.button('Zurück').click();
   await kilo.start();
   const before = await kilo.rows();
+  const first = before[0].exercise;
+  const go = async (name: string) => {
+    await kilo.button('Menü des Trainings').click();
+    await page.getByRole('combobox', { name: /^Studio/ }).selectOption({ label: name });
+  };
+  const gymOfWorkout = async () => {
+    const id = (await kilo.saved())?.gymProfileId;
+    const stored = (await table<{ id: string; gymProfileId: string; completedAt?: string }>(page, 'workoutSessions')).find((x) => !x.completedAt);
+    expect(stored?.gymProfileId).toBe(id);
+    return (await table<{ id: string; name: string }>(page, 'gymProfiles')).find((g) => g.id === id)?.name;
+  };
+
+  // Only warmed up: that set stays, all others are for the new gym
+  expect(before[0].label).toMatch(/^Aufwärm/);
   await kilo.big.click();
   await expect.poll(async () => (await kilo.stored()).length).toBe(1);
-  const begun = await kilo.rows();
-
-  await kilo.button('Menü des Trainings').click();
-  await kilo.page.getByRole('combobox', { name: /^Studio/ }).selectOption({ label: 'Zweites Studio' });
-  await expect(kilo.page.getByText('Dieses Training ist in Zweites Studio')).toBeVisible();
+  const warm = await kilo.rows();
+  await go('Zweites Studio');
+  await expect(page.getByText('Dieses Training ist in Zweites Studio. Offene Gewichte neu berechnet')).toBeVisible();
   const there = await kilo.rows();
-  // The exercise that was begun stays as it is, machines start lighter, nothing appears or is lost
-  expect(there.filter((r) => r.exercise === before[0].exercise)).toEqual(begun.filter((r) => r.exercise === before[0].exercise));
-  expect(there.map((r) => [r.exercise, r.label])).toEqual(before.map((r) => [r.exercise, r.label]));
-  there.forEach((r, i) => expect(r.kg).toBeLessThanOrEqual(before[i].kg));
-  expect(there.some((r, i) => r.kg < before[i].kg)).toBe(true);
+  expect(there.map((r) => [r.exercise, r.label, r.done])).toEqual(warm.map((r) => [r.exercise, r.label, r.done]));
+  expect(there[0]).toEqual(warm[0]);
+  there.forEach((r, i) => expect(r.kg).toBeLessThanOrEqual(warm[i].kg));
+  const firstWork = (rows: typeof there) => rows.find((r) => r.exercise === first && r.label === 'Satz 1')!;
+  expect(firstWork(there).kg).toBeLessThan(firstWork(warm).kg);
+  // Numbers of the other machine are not „last time“
+  expect(firstWork(warm).previous).toMatch(/kg/);
+  expect(firstWork(there).previous).not.toMatch(/kg/);
+  await expect(kilo.exercise(first).getByText(/An diesem Gerät zum ersten Mal: .* zum Ausprobieren/)).toBeVisible();
+  await expect.poll(gymOfWorkout).toBe('Zweites Studio');
+  await kilo.undo.click();
+  await expect.poll(() => kilo.rows()).toEqual(warm);
+  await expect.poll(gymOfWorkout).toBe('Mein Studio');
+  await kilo.reload();
+  await expect.poll(() => kilo.rows()).toEqual(warm);
+  await expect.poll(gymOfWorkout).toBe('Mein Studio');
+
+  // A working set is done: its exercise stays as it is, and the banner says that the set moves along
+  while (!(await kilo.stored()).some((l) => l.setType === 'work')) await kilo.tick();
+  const begun = await kilo.rows();
+  await go('Zweites Studio');
+  await expect(page.getByText('Dieses Training ist in Zweites Studio, auch der fertige Satz.')).toBeVisible();
+  const own = (rows: typeof there) => rows.filter((r) => r.exercise === first);
+  expect(own(await kilo.rows())).toEqual(own(begun));
   await kilo.undo.click();
   await expect.poll(() => kilo.rows()).toEqual(begun);
 
   // The steps of one machine, told right at the machine
   const machine = before.find((r) => r.exercise !== before[0].exercise && r.kg > 30)!;
   await kilo.menu(machine.exercise, 'Gewichtsstufen ändern');
-  await kilo.page.getByLabel('Feste Stufen in kg').fill('11; 22; 33; 44; 55; 66; 77; 88; 99; 110; 121; 132; 143');
+  const steps = kilo.page.getByLabel('Feste Stufen in kg');
+  await steps.fill('11,22,33'); // three steps or 11,22 kg? Kilo asks instead of guessing
+  await kilo.button('Speichern').click();
+  await expect(kilo.page.getByRole('alert').filter({ hasText: 'Mit Leerzeichen trennen' })).toBeVisible();
+  await steps.fill('11 22 33 44 55 66 77 88 99 110 121 132 143');
   await kilo.button('Speichern').click();
   await expect(kilo.page.getByText(`Gewichtsstufen für ${machine.exercise} gespeichert`)).toBeVisible();
-  const steps = (await kilo.rows()).filter((r) => r.exercise === machine.exercise);
-  expect(steps.filter((r) => r.kg % 11 !== 0)).toEqual([]);
+  const own11 = (await kilo.rows()).filter((r) => r.exercise === machine.exercise);
+  expect(own11.filter((r) => r.kg % 11 !== 0)).toEqual([]);
 });
 
 test('standing in a gym Kilo does not know yet', async ({ kilo }) => {
@@ -326,6 +362,57 @@ test('standing in a gym Kilo does not know yet', async ({ kilo }) => {
   await kilo.reload();
   await kilo.button('Menü des Trainings').click();
   await expect(page.getByRole('combobox', { name: /^Studio/ }).locator('option:checked')).toHaveText('Urlaub');
+});
+
+test('two gyms: every machine keeps its own note, and a wrong gym can be put right later', async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.open();
+  await kilo.start();
+  const machine = (await kilo.rows())[0].exercise;
+  const write = async (entry: string | RegExp, text: string) => {
+    await kilo.menu(machine, entry);
+    await kilo.exercise(machine).getByLabel('Notiz, steht ab jetzt immer hier').fill(text);
+    await kilo.exercise(machine).getByRole('button', { name: 'Fertig' }).click();
+  };
+  const note = (text: string) => kilo.exercise(machine).getByRole('button', { name: `Notiz ändern: ${text}` });
+  const go = async (name: string) => {
+    await kilo.button('Menü des Trainings').click();
+    await page.getByRole('combobox', { name: /^Studio/ }).selectOption({ label: name });
+    await expect(page.getByText(`Dieses Training ist in ${name}`)).toBeVisible();
+  };
+  await write('Notiz schreiben', 'Sitz 4');
+  await expect(note('Sitz 4')).toBeVisible();
+  await kilo.button('Menü des Trainings').click();
+  await page.getByRole('combobox', { name: /^Studio/ }).selectOption('Neues Studio');
+  await page.getByLabel('Name des Studios').fill('Urlaub');
+  await kilo.button('Speichern').click();
+  await expect(page.getByText('Dieses Training ist in Urlaub')).toBeVisible();
+  await write(/^Notiz ändern$/, 'Sitz 7');
+  await expect(note('Sitz 7')).toBeVisible();
+  await go('Mein Studio');
+  await expect(note('Sitz 4')).toBeVisible();
+  await go('Urlaub');
+  await expect(note('Sitz 7')).toBeVisible();
+
+  // Trained at home after all, noticed only later
+  while (!(await kilo.stored()).some((l) => l.setType === 'work')) await kilo.tick();
+  await kilo.button('Training abschließen').click();
+  await kilo.button('Fertig').click();
+  await kilo.button('Fortschritt').click();
+  await kilo.button('Wochen').click();
+  const weeks = page.getByRole('region', { name: 'Wochen' });
+  await weeks.getByRole('button').first().click();
+  await weeks.locator('li li button').first().click();
+  const gym = page.getByRole('dialog').getByRole('combobox', { name: 'Studio' });
+  await expect(gym.locator('option:checked')).toHaveText('Urlaub');
+  await gym.selectOption({ label: 'Mein Studio' });
+  await expect(gym.locator('option:checked')).toHaveText('Mein Studio');
+  await expect
+    .poll(async () => {
+      const own = (await table<{ dateUtc: string; gymProfileId: string }>(page, 'workoutSessions')).sort((a, b) => b.dateUtc.localeCompare(a.dateUtc))[0];
+      return own.gymProfileId;
+    })
+    .toBe('gym-default');
 });
 
 test('six weeks away: lighter, and it says why', async ({ kilo }) => {

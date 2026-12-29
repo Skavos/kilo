@@ -1,19 +1,32 @@
 import { Sheet } from '../../components/Sheet';
 import { formatKgDe } from '../../engine/progression';
-import type { Exercise, SetLog, WorkoutSession } from '../../types/domain';
+import { gymName, gymOfSession } from '../../engine/lastSession';
+import type { Exercise, GymProfile, SetLog, WorkoutSession } from '../../types/domain';
 
 interface SessionSheetProps {
   session: WorkoutSession;
   logs: SetLog[];
   exercisesById: Map<string, Exercise>;
   externalLabel: string;
+  gymProfiles: GymProfile[];
+  onChangeGym: (gymProfileId: string) => void;
   onDelete: () => void;
   onClose: () => void;
 }
 
-export function SessionSheet({ session, logs, exercisesById, externalLabel, onDelete, onClose }: SessionSheetProps) {
+export function SessionSheet({
+  session,
+  logs,
+  exercisesById,
+  externalLabel,
+  gymProfiles,
+  onChangeGym,
+  onDelete,
+  onClose,
+}: SessionSheetProps) {
   const date = new Date(session.dateUtc);
   const isGym = session.type === 'gym';
+  const gymId = gymOfSession(session);
   const minutes = session.completedAt
     ? Math.round((new Date(session.completedAt).getTime() - date.getTime()) / 60000)
     : 0;
@@ -65,6 +78,24 @@ export function SessionSheet({ session, logs, exercisesById, externalLabel, onDe
           <p className="py-4">
             {session.externalIntensity === 'hard_sparring' ? 'Hartes Sparring' : 'Technik, eher locker'}
           </p>
+        )}
+        {/* The wrong gym mixes up the numbers of two machines, so it can be put right later */}
+        {isGym && gymProfiles.length > 1 && (
+          <label className="mt-2 min-h-[52px] flex items-center justify-between gap-3 border-t border-line">
+            <span className="font-medium">Studio</span>
+            <select
+              value={gymId}
+              onChange={(e) => onChangeGym(e.target.value)}
+              className="bg-surface min-h-[48px] min-w-0 max-w-[60%] text-right"
+            >
+              {gymProfiles.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+              {!gymProfiles.some((g) => g.id === gymId) && <option value={gymId}>{gymName(gymId, gymProfiles)}</option>}
+            </select>
+          </label>
         )}
         <button
           type="button"

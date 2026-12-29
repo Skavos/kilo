@@ -5,6 +5,7 @@ import { formatKgDe, resolveDeviceWeightSpec, stepWeightKg } from '../../engine/
 import { nextTime, takenOverLine } from '../../engine/feedback';
 import { findSwapCandidates } from '../../engine/swap';
 import { enteredValues, type EntryField, type EntryIssue } from '../../engine/entry';
+import { noteOf } from '../../engine/lastSession';
 import { nextOpenSet } from '../../engine/workoutDraft';
 import type {
   ActiveWorkoutExerciseDraft,
@@ -100,6 +101,7 @@ export function ExerciseCard({
   const [menu, setMenu] = useState<'closed' | 'open' | 'swap'>('closed');
   const [addWeight, setAddWeight] = useState(false);
   const [noteDraft, setNoteDraft] = useState<string | null>(null);
+  const note = noteOf(exercise, gymProfile);
 
   // No kg column on pure bodyweight exercises until weight is added
   const showWeight =
@@ -208,7 +210,7 @@ export function ExerciseCard({
 
   const saveNote = () => {
     if (noteDraft === null) return;
-    onSavePinnedNote(exercise.id, noteDraft.trim());
+    if (noteDraft.trim() !== (note ?? '')) onSavePinnedNote(exercise.id, noteDraft.trim());
     setNoteDraft(null);
   };
 
@@ -393,12 +395,12 @@ export function ExerciseCard({
           <button
             type="button"
             onClick={() => {
-              setNoteDraft(exercise.pinnedNote ?? '');
+              setNoteDraft(note ?? '');
               setMenu('closed');
             }}
             className={action}
           >
-            {exercise.pinnedNote ? 'Notiz ändern' : 'Notiz schreiben'}
+            {note ? 'Notiz ändern' : 'Notiz schreiben'}
           </button>
           {onOpenDevice && (
             <button
@@ -427,7 +429,7 @@ export function ExerciseCard({
         </div>
       )}
 
-      {/* One lasting note per exercise: seat position, grip, technique */}
+      {/* One lasting note: seat position, grip, technique. With several gyms a machine has one in each */}
       {noteDraft !== null ? (
         <div className="px-4 mb-3">
           <label htmlFor={`note-${id}`} className="text-[0.9375rem] text-ink-2">
@@ -451,14 +453,14 @@ export function ExerciseCard({
           </div>
         </div>
       ) : (
-        exercise.pinnedNote && (
+        note && (
           <button
             type="button"
-            onClick={() => setNoteDraft(exercise.pinnedNote ?? '')}
-            aria-label={`Notiz ändern: ${exercise.pinnedNote}`}
+            onClick={() => setNoteDraft(note ?? '')}
+            aria-label={`Notiz ändern: ${note}`}
             className="mx-4 mb-2 min-h-[44px] pl-3 border-l-[3px] border-steel text-left leading-snug"
           >
-            {exercise.pinnedNote}
+            {note}
           </button>
         )
       )}

@@ -513,7 +513,14 @@ export function SettingsView({
         </section>
       </div>
 
-      {showFitNotes && <FitNotesImportModal exercises={exercises} onClose={() => setShowFitNotes(false)} />}
+      {showFitNotes && (
+        <FitNotesImportModal
+          exercises={exercises}
+          gymProfiles={gymProfiles}
+          activeGymProfileId={activeGym?.id}
+          onClose={() => setShowFitNotes(false)}
+        />
+      )}
     </div>
   );
 }

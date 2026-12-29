@@ -110,28 +110,75 @@ export function splitForSwap(draft: ActiveWorkoutExerciseDraft): {
   };
 }
 
+const hasLifted = (e: ActiveWorkoutExerciseDraft) => e.sets.some((s) => s.setType === 'work' && s.completed);
+
 /**
- * New numbers for a workout that is already running (another gym, other steps of the machine). Only
- * what is still open and was not typed over changes. Sets that were added stay and go along.
+ * New numbers for a workout that is already running (another gym, other steps of the machine). What
+ * is ticked was lifted and stays, typed numbers stay as well but are measured against the new
+ * machine. From the first working set on, the open ones belong to it and nothing changes any more.
+ * A warm-up falls away if this machine has no step for it.
  */
 export function refreshOpenSets(
   old: ActiveWorkoutExerciseDraft,
   fresh: ActiveWorkoutExerciseDraft
 ): ActiveWorkoutExerciseDraft {
-  // Begun: what was ticked was lifted, and the open sets belong to it
-  if (old.sets.some((s) => s.completed)) return old;
-  const sets = old.sets.map((s) => {
+  if (hasLifted(old)) return old;
+  const sets = old.sets.flatMap((s): ActiveWorkoutSetDraft[] => {
+    if (s.completed) return [s];
     const same = fresh.sets.filter((f) => f.setType === s.setType);
-    const next = same[s.setIndex - 1] ?? same[same.length - 1];
-    return next && isAsSuggested(s)
-      ? { ...next, id: s.id, setIndex: s.setIndex, isExtra: s.isExtra, rir: s.rir, completed: false, setLogId: s.setLogId }
-      : s;
+    const own: ActiveWorkoutSetDraft | undefined = same[s.setIndex - 1];
+    const next = own ?? same[same.length - 1];
+    if (!own && s.setType === 'warmup' && !s.isExtra && isAsSuggested(s)) return [];
+    if (!next) return [s];
+    return [
+      {
+        ...next,
+        id: s.id,
+        setIndex: s.setIndex,
+        isExtra: s.isExtra,
+        rir: s.rir,
+        completed: false,
+        setLogId: s.setLogId,
+        ...(isAsSuggested(s) ? {} : { weightKg: s.weightKg, reps: s.reps }),
+        ...(s.isExtra
+          ? { previousLabel: s.previousLabel, previousWeightKg: s.previousWeightKg, previousReps: s.previousReps }
+          : {}),
+      },
+    ];
   });
   return {
     ...old,
-    sets,
+    sets: reindexSets(sets),
     progressionExplanation: fresh.progressionExplanation,
     hasReason: fresh.hasReason,
+  };
+}
+
+/**
+ * Undo of `refreshOpenSets`: the numbers from before and the warm-ups that fell away. What was
+ * ticked, typed or added in the meantime stays.
+ */
+export function restoreOpenSets(
+  now: ActiveWorkoutExerciseDraft,
+  before: ActiveWorkoutExerciseDraft
+): ActiveWorkoutExerciseDraft {
+  if (hasLifted(now)) return now;
+  const current = new Map(now.sets.map((s) => [s.id, s]));
+  const known = new Set(before.sets.map((s) => s.id));
+  const sets = [
+    ...before.sets.map((b) => {
+      const s = current.get(b.id);
+      if (!s) return b;
+      if (s.completed || b.completed) return s;
+      return isAsSuggested(s) ? b : { ...b, weightKg: s.weightKg, reps: s.reps };
+    }),
+    ...now.sets.filter((s) => !known.has(s.id)),
+  ];
+  return {
+    ...now,
+    sets: reindexSets([...sets.filter((s) => s.setType === 'warmup'), ...sets.filter((s) => s.setType === 'work')]),
+    progressionExplanation: before.progressionExplanation,
+    hasReason: before.hasReason,
   };
 }
 

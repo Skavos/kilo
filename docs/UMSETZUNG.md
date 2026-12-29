@@ -16,25 +16,6 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 
 **Frischer Blick.** Bei einer langen, aber schlüssigen Bearbeitung reicht ein Zwischenstand. Wenn zwei Korrekturen dasselbe Problem nicht lösen, frühere Annahmen der aktuellen Aufgabe widersprechen oder ein unabhängiger Blick auf eine riskante Änderung hilft, einen neuen Chat anbieten. Übergabe in höchstens fünf Zeilen mit Ziel und Grenzen, Zweig und Commit samt ungesicherten Änderungen, kleinstem Beispiel mit Soll und Ist, ausgeführten Prüfungen und nächstem offenen Punkt. Für eine unabhängige Prüfung zuerst den Fall beurteilen lassen, bevor die bevorzugte Lösung gezeigt wird. Neue Sitzung liest den aktuellen Stand. Keine Gesprächsprotokolle, Zugangsdaten oder privaten Angaben ins Repository. Hintergrund bei [Anthropic](https://code.claude.com/docs/en/best-practices).
 
-## P0-2 Studio und Gerät
-
-**Ziel** Eine Maschine erhält den richtigen Verlauf. Ein Wechsel darf keinen fremden Wert unterschieben. Bei einem Studio kein zusätzlicher Schritt. Bei mehreren Studios das zuletzt gewählte am Start erkennbar und direkt änderbar machen.
-
-**Beispiel** An Brustpresse A sind 100 kg bestätigt, an B 60 kg. Für den Test jeweils im gleichen Wiederholungsbereich bleiben. Vor dem ersten Satz von A auf B wechseln, dann denselben Versuch nach genau einem Aufwärmsatz wiederholen. `refreshOpenSets` bricht bisher nach jedem erledigten Satz ab. `handleChangeGym` wechselt gleichzeitig das Studio für das gesamte Training. Dadurch können offene Arbeitssätze bei 100 kg bleiben, obwohl das Zielgerät nur 60 kg zulässt. Ein bestehender UI-Test schreibt das bisherige Verhalten fest. Erst die fachliche Erwartung korrigieren, dann gezielt die betroffene Assertion ersetzen.
-
-| Situation | Erwartetes Ergebnis |
-| --- | --- |
-| Noch nichts erledigt | Offene automatische Werte samt Stufen, Grenzen, Aufwärmen, Vergleich und Begründung aus B neu berechnen. Keine doppelte Aufwärmzeile, wenn beim Runden eine Stufe entfällt. |
-| Nur aufgewärmt | Tatsächlichen Aufwärmsatz behalten. Noch nicht begonnene Arbeitssätze auf B prüfen. Bestätigte Eingaben nicht still überschreiben. Unpassende manuelle Werte vor dem Abhaken klären. |
-| Bereits gearbeitet | Falsche Studioauswahl korrigieren und tatsächlichen Gerätewechsel unterscheiden. Bei einer Korrektur den Umfang eindeutig zeigen. Bei einem echten Wechsel erledigte Leistungen bei A belassen. Solange das Datenmodell nur ein Studio je Training unterstützt, lieber den Wechsel der laufenden Zuordnung begrenzen und eine sichere Alternative anbieten. |
-| Neue oder unbekannte Maschine | Kein automatisches Übertragen als gültiges Arbeitsgewicht. Auch 80 % des alten Geräts sind keine Kalibrierung. Leichten Probesatz oder selbst gewählten Wert anbieten. Am nächsten Besuch die bestätigte Einstellung verwenden. |
-| Rückkehr nach A | Verlauf, Sitz und Gewichte von A wiederfinden. Kein falscher Bestwert, Kraftverlust oder Entlastungshinweis durch B. Gerätetausch innerhalb desselben Studios ebenfalls bedenken. |
-| Aus Datei übernommen, Studio unbekannt | Historie behalten, Herkunft erkennbar machen und vor Verwendung als Maschinenreferenz zuordnen. Kein stiller Vergleich mit jedem Studio. |
-
-**Umsetzungshinweise** `lastSession.ts`, `progression.ts`, `workoutDraft.ts`, `App.tsx` und `ExerciseCard.tsx` gemeinsam prüfen. Die bisherige Zuordnung über Namensbestandteile bei eigenen oder umbenannten Übungen hinterfragen. Für neue Fälle explizite Gerätemerkmale bevorzugen. Freie Gewichte nur bei gleicher Variante und Lastdefinition zusammenführen. Techniknotizen dürfen übungsspezifisch bleiben, Sitz, Polster, Gerätebezeichnung und Stufen gehören zum jeweiligen Gerät. Bestehende Notizen erhalten. Keine ungefragte Zuordnung alter Einträge.
-
-**Abnahme** A, B, neues Studio, zurück nach A mit einer kleinen synthetischen Historie. Ein UI-Ablauf wechselt nach dem Aufwärmen, nimmt zurück, öffnet erneut und prüft das tatsächlich gespeicherte Studio. Für echte Studio- und Datenkorrekturen bei unklarer Absicht kurz fragen.
-
 ## P0-3 Erster Plan
 
 **Befund am geprüften Stand** Der Startplan aus `seed.ts` enthält vier Tage mit 24, 21, 25 und 21 Arbeitssätzen. Das sind 91 Sätze und geschätzt 265 Minuten. Die früheren persönlichen Lasten sind entfernt. Der Umfang eignet sich noch nicht als allgemeiner Einstieg. Bestehende Installationen, eigene Pläne und erreichte Werte unangetastet lassen.

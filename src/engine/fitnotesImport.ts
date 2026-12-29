@@ -232,6 +232,8 @@ export async function commitFitNotesImport(params: {
   rows: ParsedFitNotesRow[];
   mapping: Record<string, string | 'CREATE_CUSTOM'>;
   confirmedWarmupRowIndices: Set<number>;
+  /** Asked for only if there are several. The numbers of a machine belong to one gym. */
+  gymProfileId?: string;
 }): Promise<{ sessionsCreated: number; setsCreated: number; exercisesCreated: number }> {
   const { rows, mapping, confirmedWarmupRowIndices } = params;
   const ts = nowIso();
@@ -294,6 +296,7 @@ export async function commitFitNotesImport(params: {
       dateUtc: dateIso,
       type: 'gym',
       planDayName: 'FitNotes Import',
+      ...(params.gymProfileId ? { gymProfileId: params.gymProfileId } : {}),
       isDeload: false,
       completedAt: dateIso,
       updatedAt: ts,

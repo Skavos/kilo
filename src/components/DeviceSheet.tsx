@@ -1,26 +1,13 @@
 import { useState } from 'react';
 import { db, nowIso } from '../db/database';
+import { readDeviceWeights } from '../engine/entry';
 import { formatKgDe } from '../engine/progression';
 import type { Exercise, GymExerciseOverride, GymProfile } from '../types/domain';
+import { FieldIssue } from './FieldIssue';
 import { Sheet } from './Sheet';
 
 const INPUT = 'field tabular-nums placeholder:text-ink-3';
 const LABEL = 'block text-[0.875rem] text-ink-2';
-
-function parseKg(raw: string): number {
-  return parseFloat(raw.replace(',', '.'));
-}
-
-function parseSteps(raw: string): number[] {
-  return Array.from(
-    new Set(
-      raw
-        .split(/[;\s]+|,(?=\s)/)
-        .map(parseKg)
-        .filter((n) => Number.isFinite(n) && n > 0)
-    )
-  ).sort((a, b) => a - b);
-}
 
 /** Stores what is special about a machine in this gym. Returns the gym as it is now. */
 export async function saveDeviceOverride(
@@ -31,6 +18,14 @@ export async function saveDeviceOverride(
   const exerciseOverrides = { ...gym.exerciseOverrides, [exerciseId]: override };
   await db.gymProfiles.update(gym.id, { exerciseOverrides, updatedAt: nowIso() });
   return { ...gym, exerciseOverrides };
+}
+
+/** Seat and pad of a machine in this gym. An empty note is remembered, so no other one shows up in its place. */
+export function saveDeviceNote(gymId: string, exerciseId: string, note: string): Promise<unknown> {
+  return db.transaction('rw', db.gymProfiles, async () => {
+    const gym = await db.gymProfiles.get(gymId);
+    if (gym) await saveDeviceOverride(gym, exerciseId, { ...(gym.exerciseOverrides?.[exerciseId] ?? { available: true }), note });
+  });
 }
 
 interface DeviceSheetProps {
@@ -45,21 +40,21 @@ export function DeviceSheet({ exercise, gym, onSave, onClose }: DeviceSheetProps
   const saved = gym.exerciseOverrides?.[exercise.id];
   const [available, setAvailable] = useState(saved?.available ?? true);
   const [minInc, setMinInc] = useState(saved?.minIncrementKg ? formatKgDe(saved.minIncrementKg) : '');
-  const [steps, setSteps] = useState(saved?.weightStepsKg?.map(formatKgDe).join('; ') ?? '');
+  const [steps, setSteps] = useState(saved?.weightStepsKg?.map(formatKgDe).join(' ') ?? '');
   const [maxWeight, setMaxWeight] = useState(saved?.maxWeightKg ? formatKgDe(saved.maxWeightKg) : '');
   const { isBodyweight } = exercise;
 
+  const [unclear, setUnclear] = useState<ReturnType<typeof readDeviceWeights>['unclear']>({});
+
   const save = () => {
-    const list = isBodyweight ? [] : parseSteps(steps);
-    const inc = isBodyweight ? NaN : parseKg(minInc);
-    const max = parseKg(maxWeight);
-    onSave({
-      changedAt: nowIso(),
-      available,
-      minIncrementKg: Number.isFinite(inc) && inc > 0 ? inc : undefined,
-      weightStepsKg: list.length > 0 ? list : undefined,
-      maxWeightKg: Number.isFinite(max) && max > 0 ? max : undefined,
-    });
+    const read = readDeviceWeights(
+      isBodyweight ? { maxWeightKg: maxWeight } : { minIncrementKg: minInc, weightStepsKg: steps, maxWeightKg: maxWeight }
+    );
+    // Not there: its fields are hidden, so nothing in them can be asked about
+    const asked = available ? read.unclear : {};
+    setUnclear(asked);
+    if (Object.keys(asked).length > 0) return;
+    onSave({ changedAt: nowIso(), available, ...read.values, note: saved?.note });
     onClose();
   };
 
@@ -106,6 +101,7 @@ export function DeviceSheet({ exercise, gym, onSave, onClose }: DeviceSheetProps
                   placeholder="üblich"
                   className={INPUT}
                 />
+                <FieldIssue text={unclear.minIncrementKg} />
               </div>
               <div className="space-y-1.5">
                 <label htmlFor="ov-max" className={LABEL}>
@@ -120,6 +116,7 @@ export function DeviceSheet({ exercise, gym, onSave, onClose }: DeviceSheetProps
                   placeholder="üblich"
                   className={INPUT}
                 />
+                <FieldIssue text={unclear.maxWeightKg} />
               </div>
             </div>
             <div className="space-y-1.5">
@@ -129,12 +126,13 @@ export function DeviceSheet({ exercise, gym, onSave, onClose }: DeviceSheetProps
               <input
                 id="ov-steps"
                 type="text"
-                inputMode="decimal"
+                autoComplete="off"
                 value={steps}
                 onChange={(e) => setSteps(e.target.value)}
-                placeholder="z. B. 141; 157; 173"
+                placeholder="z. B. 141 157 173"
                 className={INPUT}
               />
+              <FieldIssue text={unclear.weightStepsKg} />
             </div>
           </>
         )}
@@ -152,6 +150,7 @@ export function DeviceSheet({ exercise, gym, onSave, onClose }: DeviceSheetProps
               placeholder="z. B. 20"
               className={INPUT}
             />
+            <FieldIssue text={unclear.maxWeightKg} />
           </div>
         )}
         <p className="text-[0.875rem] text-ink-2">Leere Felder bleiben, wie es üblich ist.</p>

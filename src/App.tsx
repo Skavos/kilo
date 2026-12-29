@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { saveDeviceOverride } from './components/DeviceSheet';
+import { saveDeviceNote, saveDeviceOverride } from './components/DeviceSheet';
 import { createGym } from './components/NewGymSheet';
 import { Layout, type NavTab } from './components/Layout';
 import { UNDO_MS, UndoBanner, type UndoAction } from './components/UndoBanner';
@@ -12,9 +12,11 @@ import {
   type SilverLiningHighlight,
 } from './engine/plateau';
 import {
+  FIRST_GYM_ID,
   comparableLogs,
   dependsOnGym,
   gymOfLogs,
+  isSameGym,
   latestReferenceLogs,
   wasLifted,
   ownHistoryDayId,
@@ -50,6 +52,7 @@ import {
 import { cleanInput, confirmEntry, enteredValues, looksLikeTypo, type EntryField } from './engine/entry';
 import {
   refreshOpenSets,
+  restoreOpenSets,
   removeSetFromDraft,
   reorderExercises,
   restoreExerciseInDraft,
@@ -209,12 +212,18 @@ export default function App() {
     return set;
   }, [appData.setLogs]);
 
+  // While training, the gym of the workout counts, not the one chosen for the next time
+  const workoutGym =
+    appData.gymProfiles.find((g) => g.id === activeWorkout?.gymProfileId) ?? appData.activeGymProfile;
+
   const lastPerformanceByExerciseId = useMemo(() => {
     const bestByEx = new Map<string, { dateUtc: string; log: SetLog }>();
     for (const l of appData.setLogs) {
       if (l.isDeleted || l.setType !== 'work') continue;
       const sess = appData.sessionsById.get(l.sessionId);
       if (!sess || sess.isDeleted || sess.type !== 'gym' || !sess.completedAt) continue;
+      const ex = appData.exercisesById.get(l.exerciseId);
+      if (ex && dependsOnGym(ex) && !isSameGym(sess, workoutGym?.id)) continue;
       const existing = bestByEx.get(l.exerciseId);
       if (
         !existing ||
@@ -236,7 +245,7 @@ export default function App() {
       labels.set(exId, label);
     }
     return labels;
-  }, [appData.setLogs, appData.sessionsById, appData.exercisesById]);
+  }, [appData.setLogs, appData.sessionsById, appData.exercisesById, workoutGym?.id]);
 
   // „clock“ in the lists below: what depends on today is worked out again when the day or hour changes
   const recoveryOverview = useMemo(() => {
@@ -272,7 +281,7 @@ export default function App() {
       planDayId: string,
       /** Swapped or added today: `initialWeightKg` is only a first guess, not from the plan */
       unplanned?: { warmupsForKg: number },
-      gymProfile: GymProfile | undefined = appData.activeGymProfile
+      gymProfile: GymProfile | undefined = workoutGym
     ): ActiveWorkoutExerciseDraft => {
       const lastLogs = latestReferenceLogs({
         exerciseId: exercise.id,
@@ -357,7 +366,7 @@ export default function App() {
       appData.setLogs,
       appData.sessionsById,
       appData.planDays,
-      appData.activeGymProfile,
+      workoutGym,
       appData.settings,
       recoveryOverview.recentHardExternalLoad,
     ]
@@ -375,7 +384,7 @@ export default function App() {
         const [y, m, d] = targetDateKey.split('-').map(Number);
         sessionDateUtc = new Date(y, m - 1, d, 18, 0, 0, 0).toISOString();
       }
-      const gymProfileId = appData.activeGymProfile?.id ?? 'gym-default';
+      const gymProfileId = workoutGym?.id ?? FIRST_GYM_ID;
 
       const exerciseDrafts: ActiveWorkoutExerciseDraft[] = [];
       for (const pe of [...planDay.exercises].sort((a, b) => a.orderIndex - b.orderIndex)) {
@@ -414,7 +423,7 @@ export default function App() {
 
       void writes.add(() => db.workoutSessions.put(newSession));
     },
-    [appData.activeGymProfile, appData.exercisesById, buildExerciseDraft, dismissUndo, writes]
+    [workoutGym?.id, appData.exercisesById, buildExerciseDraft, dismissUndo, writes]
   );
 
   const persistSetLog = useCallback(
@@ -642,7 +651,7 @@ export default function App() {
         progressionMode: exercise.isCompound ? 'dynamic_dp' : 'standard_dp',
         orderIndex: activeWorkout.exercises.length,
         defaultRestSec: exercise.defaultRestSec,
-        initialWeightKg: startWeightKg(exercise, appData.activeGymProfile),
+        initialWeightKg: startWeightKg(exercise, workoutGym),
       };
       const draft: ActiveWorkoutExerciseDraft = {
         ...buildExerciseDraft(
@@ -661,7 +670,7 @@ export default function App() {
         exercises: [...activeWorkout.exercises, draft],
       });
     },
-    [activeWorkout, appData.activeGymProfile, buildExerciseDraft]
+    [activeWorkout, workoutGym, buildExerciseDraft]
   );
 
   const handleRemoveWorkoutExercise = useCallback(
@@ -720,7 +729,7 @@ export default function App() {
           progressionMode: currentDraft.progressionMode,
           orderIndex: currentDraft.orderIndex,
           defaultRestSec: replacementEx.defaultRestSec,
-          initialWeightKg: startWeightKg(replacementEx, appData.activeGymProfile),
+          initialWeightKg: startWeightKg(replacementEx, workoutGym),
         },
         replacementEx,
         // keeps plannedExerciseId cleanly separated; an added exercise was never planned
@@ -761,7 +770,7 @@ export default function App() {
         setLogsDeleted(droppedLogIds, false);
       });
     },
-    [activeWorkout, appData.exercisesById, appData.activeGymProfile, buildExerciseDraft, setLogsDeleted, showUndo]
+    [activeWorkout, appData.exercisesById, workoutGym, buildExerciseDraft, setLogsDeleted, showUndo]
   );
 
   /** The numbers of today for another gym, or for other steps of one machine */
@@ -808,7 +817,7 @@ export default function App() {
         ...cur,
         gymProfileId: before.gymProfileId,
         exercises: cur.exercises.map((e) =>
-          refreshOpenSets(e, before.exercises.find((b) => b.planDayExerciseId === e.planDayExerciseId) ?? e)
+          restoreOpenSets(e, before.exercises.find((b) => b.planDayExerciseId === e.planDayExerciseId) ?? e)
         ),
       },
     []
@@ -825,7 +834,10 @@ export default function App() {
       };
       setActiveWorkout({ ...before, gymProfileId: gym.id, exercises: refreshWorkout(before, gym) });
       store(gym.id);
-      showUndo(`Dieses Training ist in ${gym.name}, offene Gewichte neu berechnet`, () => {
+      // A workout has one gym. What is done belongs to it as well, and that must not happen in silence
+      const done = before.exercises.flatMap((e) => e.sets).filter((s) => s.setType === 'work' && s.completed).length;
+      const too = done === 0 ? '' : `, auch ${done === 1 ? 'der fertige Satz' : `die ${done} fertigen Sätze`}`;
+      showUndo(`Dieses Training ist in ${gym.name}${too}. Offene Gewichte neu berechnet`, () => {
         setActiveWorkout(restoreNumbers(before));
         store(before.gymProfileId);
         if (isNew) void db.gymProfiles.update(gym.id, { isDeleted: true, updatedAt: nowIso() });
@@ -836,7 +848,7 @@ export default function App() {
 
   const handleSaveDevice = useCallback(
     async (exercise: Exercise, override: GymExerciseOverride) => {
-      const gym = appData.activeGymProfile;
+      const gym = workoutGym;
       if (!activeWorkout || !gym) return;
       const before = activeWorkout;
       const now = await saveDeviceOverride(gym, exercise.id, override);
@@ -846,7 +858,7 @@ export default function App() {
         setActiveWorkout(restoreNumbers(before));
       });
     },
-    [activeWorkout, appData.activeGymProfile, refreshWorkout, restoreNumbers, showUndo]
+    [activeWorkout, workoutGym, refreshWorkout, restoreNumbers, showUndo]
   );
 
   const handlePullForward = useCallback(
@@ -877,12 +889,18 @@ export default function App() {
     setActiveWorkout((cur) => cur && { ...cur, exercises: reorderExercises(cur.exercises, ids) });
   }, []);
 
-  const handleSavePinnedNote = useCallback((exerciseId: string, note: string) => {
-    void db.exercises.update(exerciseId, {
-      pinnedNote: note || undefined,
-      updatedAt: nowIso(),
-    });
-  }, []);
+  const handleSavePinnedNote = useCallback(
+    (exerciseId: string, note: string) => {
+      const exercise = appData.exercisesById.get(exerciseId);
+      // With one gym there is one machine, and the note simply stays at the exercise
+      if (exercise && workoutGym && appData.gymProfiles.length > 1 && dependsOnGym(exercise)) {
+        void saveDeviceNote(workoutGym.id, exerciseId, note);
+        return;
+      }
+      void db.exercises.update(exerciseId, { pinnedNote: note || undefined, updatedAt: nowIso() });
+    },
+    [appData.exercisesById, appData.gymProfiles.length, workoutGym]
+  );
 
   const closingRef = useRef(false);
   /**
@@ -1016,7 +1034,7 @@ export default function App() {
             exercisesById: appData.exercisesById,
             sessions: allSessionsWithCurrent,
             setLogs: allLogsWithCurrent,
-            gymProfile: appData.activeGymProfile,
+            gymProfile: workoutGym,
             planDays: appData.planDays,
           })
         : null;
@@ -1060,7 +1078,7 @@ export default function App() {
     appData.activePlanDays,
     appData.planDays,
     appData.settings,
-    appData.activeGymProfile,
+    workoutGym,
     closeWorkout,
     dismissUndo,
     skipTimer,
@@ -1229,7 +1247,7 @@ export default function App() {
           dayOrder={appData.dayOrder.get(activeWorkout.planDayId)}
           exercises={appData.exercises}
           exercisesById={appData.exercisesById}
-          gymProfile={appData.activeGymProfile}
+          gymProfile={workoutGym}
           historicalExerciseIds={historicalExerciseIds}
           lastPerformanceByExerciseId={lastPerformanceByExerciseId}
           preferLowGrip={recoveryOverview.recentHardExternalLoad}

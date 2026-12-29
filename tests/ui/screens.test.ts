@@ -15,6 +15,26 @@ const pages: Record<string, (kilo: Kilo) => Promise<unknown>> = {
     await k.button('Plan ansehen').click();
     await expect(k.button('Plan nutzen')).toBeVisible();
   },
+  'Eigene Übung': async (k) => {
+    await k.button(/^Plan$/).click();
+    await k.button('Alle Übungen').click();
+    await k.button('Eigene Übung').click();
+    await k.page.getByLabel('Name', { exact: true }).fill('Rudern KH');
+    await expect(k.page.getByRole('button', { name: 'Kurzhantel', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  },
+  'Früheres Training': async (k) => {
+    await k.button('Einstellungen').click();
+    await k.button(/^Studio /).click();
+    await k.button('Neues Studio').click();
+    await k.page.getByLabel('Name des Studios').fill('Fitnessstudio am anderen Ende der Stadt');
+    await k.button('Speichern').click();
+    await k.button('Zurück').click();
+    await k.button('Fortschritt').click();
+    await k.button('Wochen').click();
+    await k.button(/^Letzte Woche/).click();
+    await k.page.getByRole('region', { name: 'Wochen' }).locator('li li button').first().click();
+    await expect(k.page.getByRole('dialog').getByRole('combobox', { name: 'Studio' })).toBeVisible();
+  },
   Fortschritt: (k) => k.button('Fortschritt').click(),
   Einstellungen: (k) => k.button('Einstellungen').click(),
   Studios: async (k) => {
@@ -74,6 +94,8 @@ for (const [name, go] of Object.entries(pages)) {
     }
     await page.setViewportSize({ width: 360, height: 640 });
     await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+    // To look at the pages: SHOTS=folder npm run test:ui -- screens --project=chromium
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
     // The rules are the same in every browser, one is enough
     if (browserName === 'chromium') {
       const { violations } = await new AxeBuilder({ page: page as never })

@@ -122,6 +122,31 @@ describe('big device steps are bridged, but not forever', () => {
   });
 });
 
+describe('more in reserve is never worth less', () => {
+  // 92,5 → 95 is a small step, 105 would be 13,5 % at once
+  const next = (rir: number, kg = 92.5) =>
+    buildExerciseProgression({
+      exercise: { ...exercise, weightStepsKg: [92.5, 95, 105] },
+      planExercise: plan({ targetSets: 1, targetRir: 0, progressionMode: 'rir_auto' }),
+      lastSessionWorkLogs: [
+        { id: 'l', sessionId: 's', exerciseId: 'ex', plannedExerciseId: 'ex', setIndex: 1, setType: 'work', weightKg: kg, reps: 9, rir, e1rmEst: 0, updatedAt: '', isDeleted: false },
+      ],
+      isDeload: false,
+    });
+
+  it('the big step is too much, the small one is not', () => {
+    for (const rir of [1, 2, 3]) expect(next(rir).sets[0].weightKg).toBe(95);
+    expect(next(1).summaryExplanation).toBe('Satz 1: 95 kg, weil letztes Mal noch eine Wiederholung gegangen wäre.');
+    expect(next(3).summaryExplanation).toBe('Satz 1: 95 kg, weil letztes Mal noch 3 Wiederholungen gegangen wären.');
+  });
+
+  it('lighter than the lightest known step: no jump, and it comes to an end', () => {
+    const [set] = next(3, 40).sets;
+    expect(set.weightKg).toBe(40);
+    expect(set.reps).toBeGreaterThan(9); // the reserve becomes repetitions instead
+  });
+});
+
 describe('trend analysis with sporadic RIR', () => {
   const sessions: WorkoutSession[] = ['a', 'b', 'c'].map((id, i) => ({
     id,

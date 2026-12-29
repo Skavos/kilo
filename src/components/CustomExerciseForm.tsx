@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { createId, db, nowIso } from '../db/database';
+import { readDeviceWeights } from '../engine/entry';
+import { equipmentOf } from '../engine/equipment';
 import {
   MOVEMENT_PATTERN_LABELS,
   MUSCLE_GROUPS,
+  type Equipment,
   type Exercise,
   type MovementPattern,
 } from '../types/domain';
+import { FieldIssue } from './FieldIssue';
 
 interface CustomExerciseFormProps {
   initialName?: string;
@@ -18,10 +22,12 @@ interface CustomExerciseFormProps {
 const INPUT =
   'field tabular-nums placeholder:text-ink-3';
 const LABEL = 'block text-[0.875rem] text-ink-2';
-
-function parseKg(raw: string): number {
-  return parseFloat(raw.replace(',', '.'));
-}
+const EQUIPMENT: [Equipment, string][] = [
+  ['machine', 'Maschine, Kabel'],
+  ['barbell', 'Langhantel'],
+  ['dumbbell', 'Kurzhantel'],
+  ['bodyweight', 'Eigengewicht'],
+];
 
 /** Single source of truth for creating a custom exercise (library + picker). */
 export function CustomExerciseForm({
@@ -36,10 +42,14 @@ export function CustomExerciseForm({
   const [showSecondary, setShowSecondary] = useState(false);
   const [movementPattern, setMovementPattern] = useState<MovementPattern>('horizontal_push');
   const [isCompound, setIsCompound] = useState(true);
-  const [isBodyweight, setIsBodyweight] = useState(false);
+  // The name often tells already („Rudern KH“), one tap says otherwise
+  const [chosenEquipment, setEquipment] = useState<Equipment | null>(null);
+  const equipment = chosenEquipment ?? equipmentOf({ name, isBodyweight: false });
+  const isBodyweight = equipment === 'bodyweight';
   const [minIncrementKg, setMinIncrementKg] = useState<number>(2.5);
   const [stepsInput, setStepsInput] = useState('');
   const [maxWeightInput, setMaxWeightInput] = useState('');
+  const [unclear, setUnclear] = useState<ReturnType<typeof readDeviceWeights>['unclear']>({});
 
   const toggleSecondary = (muscle: string) =>
     setSecondaryMuscles((prev) =>
@@ -51,12 +61,9 @@ export function CustomExerciseForm({
     const trimmed = name.trim();
     if (!trimmed) return;
 
-    const steps = stepsInput
-      .split(/[;\s]+|,(?=\s)/)
-      .map((token) => parseKg(token))
-      .filter((n) => Number.isFinite(n) && n > 0)
-      .sort((a, b) => a - b);
-    const max = parseKg(maxWeightInput);
+    const read = readDeviceWeights(isBodyweight ? {} : { weightStepsKg: stepsInput, maxWeightKg: maxWeightInput });
+    setUnclear(read.unclear);
+    if (Object.keys(read.unclear).length > 0) return;
 
     const exercise: Exercise = {
       id: createId(),
@@ -71,8 +78,8 @@ export function CustomExerciseForm({
         movementPattern === 'vertical_pull' || movementPattern === 'hinge' ? 'medium' : 'low',
       defaultRestSec: isCompound ? 150 : 75,
       minIncrementKg: isBodyweight ? 0 : minIncrementKg,
-      weightStepsKg: !isBodyweight && steps.length > 0 ? Array.from(new Set(steps)) : undefined,
-      maxWeightKg: !isBodyweight && Number.isFinite(max) && max > 0 ? max : undefined,
+      ...read.values,
+      equipment,
       isCustom: true,
       isExcluded: false,
       updatedAt: nowIso(),
@@ -186,15 +193,23 @@ export function CustomExerciseForm({
             Eins
           </button>
         </div>
-        <label className="flex items-center gap-2.5 min-h-[48px] text-ink cursor-pointer">
-          <input
-            type="checkbox"
-            checked={isBodyweight}
-            onChange={(e) => setIsBodyweight(e.target.checked)}
-            className="accent-ink w-5 h-5"
-          />
-          <span>Mit Eigengewicht</span>
-        </label>
+      </div>
+
+      <div className="space-y-1.5">
+        <span className={LABEL}>Womit?</span>
+        <div className="grid grid-cols-2 gap-2">
+          {EQUIPMENT.map(([kind, label]) => (
+            <button
+              key={kind}
+              type="button"
+              aria-pressed={equipment === kind}
+              onClick={() => setEquipment(kind)}
+              className={seg(equipment === kind)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {!isBodyweight && (
@@ -222,12 +237,13 @@ export function CustomExerciseForm({
             <input
               id="cx-steps"
               type="text"
-              inputMode="decimal"
+              autoComplete="off"
               value={stepsInput}
               onChange={(e) => setStepsInput(e.target.value)}
-              placeholder="z. B. 8,75; 13,75; 16,25"
+              placeholder="z. B. 8,75 13,75 16,25"
               className={`${INPUT}`}
             />
+            <FieldIssue text={unclear.weightStepsKg} />
           </div>
           <div className="space-y-1.5">
             <label htmlFor="cx-max" className={LABEL}>
@@ -242,6 +258,7 @@ export function CustomExerciseForm({
               placeholder="z. B. 105"
               className={`${INPUT}`}
             />
+            <FieldIssue text={unclear.maxWeightKg} />
           </div>
         </div>
       )}

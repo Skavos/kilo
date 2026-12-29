@@ -5,20 +5,24 @@ import {
   parseFitNotesCsv,
   type FitNotesParseResult,
 } from '../../engine/fitnotesImport';
+import { UNKNOWN_GYM_ID } from '../../engine/lastSession';
 import { formatKgDe } from '../../engine/progression';
-import type { Exercise } from '../../types/domain';
+import type { Exercise, GymProfile } from '../../types/domain';
 
 interface FitNotesImportModalProps {
   exercises: Exercise[];
+  gymProfiles: GymProfile[];
+  activeGymProfileId?: string;
   onClose: () => void;
 }
 
-export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalProps) {
+export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId, onClose }: FitNotesImportModalProps) {
   const [csvText, setCsvText] = useState('');
   const [parsed, setParsed] = useState<FitNotesParseResult | null>(null);
   const [mapping, setMapping] = useState<Record<string, string | 'CREATE_CUSTOM'>>({});
   const [confirmedWarmups, setConfirmedWarmups] = useState<Set<number>>(new Set());
   const [resultSummary, setResultSummary] = useState<string | null>(null);
+  const [gymId, setGymId] = useState(activeGymProfileId ?? '');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -64,6 +68,7 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
       rows: parsed.rows,
       mapping,
       confirmedWarmupRowIndices: confirmedWarmups,
+      gymProfileId: gymProfiles.length > 1 ? gymId : undefined,
     });
     setResultSummary(
       res.sessionsCreated === 0
@@ -142,6 +147,22 @@ export function FitNotesImportModal({ exercises, onClose }: FitNotesImportModalP
                 ` (${parsed.skippedRows} Zeilen waren unlesbar)`}
               .
             </div>
+
+            {gymProfiles.length > 1 && (
+              <label className="block space-y-1.5">
+                <span className="text-[0.9375rem] font-semibold text-ink-2">In welchem Studio war das?</span>
+                <select value={gymId} onChange={(e) => setGymId(e.target.value)} className="field">
+                  {gymProfiles.map((g) => (
+                    <option key={g.id} value={g.id} className="bg-surface">
+                      {g.name}
+                    </option>
+                  ))}
+                  <option value={UNKNOWN_GYM_ID} className="bg-surface">
+                    Weiß ich nicht mehr
+                  </option>
+                </select>
+              </label>
+            )}
 
             {/* Exercise Mapping */}
             <div className="space-y-2">

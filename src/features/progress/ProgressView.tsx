@@ -6,6 +6,7 @@ import { tagStyle } from '../../design/tags';
 import {
   comparableLogs,
   dependsOnGym,
+  gymName,
   gymOfLogs,
   gymsOfExercise,
   latestReferenceLogs,
@@ -138,7 +139,11 @@ export function ProgressView({
 
       {openSession && (
         <SessionSheet
-          session={openSession}
+          session={sessionsById.get(openSession.id) ?? openSession}
+          gymProfiles={gymProfiles}
+          onChangeGym={(gymProfileId) =>
+            void db.workoutSessions.update(openSession.id, { gymProfileId, updatedAt: nowIso() })
+          }
           logs={setLogs.filter((l) => !l.isDeleted && l.sessionId === openSession.id)}
           exercisesById={exercisesById}
           externalLabel={settings.externalLoadLabel}
@@ -301,7 +306,7 @@ function Strength({
           >
             {gymIds.map((id) => (
               <option key={id} value={id}>
-                {gymProfiles.find((g) => g.id === id)?.name ?? 'Früheres Studio'}
+                {gymName(id, gymProfiles)}
               </option>
             ))}
           </select>

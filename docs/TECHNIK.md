@@ -11,7 +11,7 @@ Jeder Eintrag hat `id` (UUID), `updatedAt` (ISO, UTC) und `isDeleted`. Gelöscht
 | Tabelle | Inhalt |
 | :--- | :--- |
 | `exercises` | Übungen: Bewegungsmuster, Muskel (Haupt- und mittrainierte), Verbundübung, Eigengewicht, Griffkraft, Pausenzeit, Gewichtsstufen, Gerätelimit, feste Notiz, selbst angelegt, gesperrt |
-| `gymProfiles` | Studios: welche Geräte es gibt, abweichende Stufen und Limits je Übung |
+| `gymProfiles` | Studios: welche Geräte es gibt, abweichende Stufen, Limits und Notiz je Übung |
 | `plans`, `planDays` | Pläne und ihre Tage. Ein Tag hat Reihenfolge, festen Wochentag (`1` = Mo bis `6` = Sa, `0` = So, `null` = flexibel) und Übungen mit Sätzen, Wiederholungsbereich, Ziel-Reserve und Steigerungsart |
 | `workoutSessions` | Trainings (`gym`) und Termine der zweiten Sportart (`external_load`), mit `isDeload` und `completedAt` |
 | `setLogs` | Sätze. `exerciseId` = trainiert, `plannedExerciseId` = geplant, damit ein Tausch beide Verläufe sauber lässt |
@@ -34,7 +34,7 @@ Eine Regel für Vorschlag, „steigt“-Anzeige und Fortschritt: das letzte abge
 - Kommt eine Übung an zwei Plantagen mit verschiedenen Wiederholungsbereichen vor, behält jeder Tag seine eigenen Gewichte.
 - **Fehlversuch:** ein abgehakter Satz mit 0 Wiederholungen. Er zählt nie als geschafft, nicht für den Verlauf und nicht als Bestwert, wird aber mitgegeben, solange danach niemand dieses Gewicht oder mehr gehoben hat (`wasLifted`).
 - **Ausgelassen:** Es gibt keinen Eintrag, und daraus folgt nichts. Jeder Satz behält seinen Platz (`ownSets`): Satz 3 bleibt Satz 3, auch wenn Satz 2 fehlt.
-- **Studio** (`gymOfLogs`, `dependsOnGym`): Bei Maschinen und Kabeln zählt zuerst das letzte Mal in diesem Studio. Gibt es keins, das letzte Mal woanders, rund 20 % leichter (`OTHER_GYM_SHARE`). Hanteln, Stangen und Eigengewicht gelten überall. Alte Trainings ohne Studio passen zu jedem. Fortschritt vergleicht ebenso nur innerhalb eines Studios (`comparableLogs`).
+- **Studio** (`gymOfLogs`, `dependsOnGym`): Maschinen und Kabel haben je Studio einen eigenen Verlauf, Hanteln, Stangen und Eigengewicht gelten überall. Womit eine Übung gemacht wird, sagt `equipmentOf` (`equipment.ts`): bei eigenen Übungen die Auswahl „Womit?“, sonst der Name, im Zweifel Maschine. An einem neuen Gerät steht rund 80 % vom anderen (`OTHER_GYM_SHARE`) als Wert zum Ausprobieren, ohne „letztes Mal“ und ohne Vergleich. Trainings ohne Studio (übernommen, als es nur eins gab) gehören zum ersten Studio (`FIRST_GYM_ID`), „Weiß ich nicht mehr“ (`UNKNOWN_GYM_ID`) zu keinem. Fortschritt vergleicht ebenso nur innerhalb eines Studios (`comparableLogs`).
 - **Pause** (`trainingBreakDays`): die längste Zeit ganz ohne Training seit diesen Sätzen, nicht das Alter der Übung. Ab 14 Tagen keine Steigerung, ab 28 Tagen 90 %, ab 84 Tagen 80 % des Gewichts, immer auf einer echten Stufe und mit Grund im Text (`planCarefully`).
 
 ### Steigerung (`progression.ts`)
@@ -87,7 +87,8 @@ Alles wird jedes Mal aus den Trainings gerechnet (`placeWeek`), gespeichert ist 
 ### Tauschen und Reihenfolge (`swap.ts`, `workoutDraft.ts`)
 - Vorschläge zum Tauschen: Übungen für denselben Muskel, im Studio vorhanden, nicht gesperrt. Verbundübungen nur mit gleichem Bewegungsmuster, kleine Übungen für genau diesen Muskel, notfalls eine Verbundübung dafür. Oben steht, was man schon trainiert hat. Nach hartem Sparring zuerst griffschonende Übungen.
 - „Rückgängig“ nach einem Tausch (`undoSwapInDraft`) behält, was inzwischen abgehakt wurde.
-- Anderes Studio oder andere Stufen mitten im Training (`refreshOpenSets`): Neu gerechnet wird nur, was noch offen und nicht von Hand geändert ist. Angefangene Übungen bleiben.
+- Anderes Studio oder andere Stufen mitten im Training (`refreshOpenSets`, zurück mit `restoreOpenSets`): Bis zum ersten Arbeitssatz einer Übung wird alles Offene neu gerechnet, abgehakte Aufwärmsätze bleiben. Von Hand Eingetragenes bleibt auch, wird aber am neuen Gerät geprüft. Ab dem ersten Arbeitssatz ändert sich die Übung nicht mehr. Ein Training gehört immer ganz zu einem Studio (`gymProfileId`), im Training zählt dieses und nicht das eingestellte. Nachträglich ändern: Fortschritt, Wochen, Training öffnen.
+- Notiz: mit mehreren Studios je Gerät (`GymExerciseOverride.note`), sonst an der Übung (`pinnedNote`, `noteOf`).
 - **Eingabe** (`entry.ts`): eine Auswertung für Zeile, großen Knopf, Speicher und Folgevorschlag. Leer heißt „wie vorgeschlagen“, 0 ist eine Zahl, „62,5,5“ ist unklar und muss erst geklärt werden.
 - **Grober Widerspruch** (`entryIssue`): mindestens vierfach oder höchstens ein Viertel von allem, was letztes Mal und heute gehoben wurde (und 10 kg Unterschied), ohne Verlauf das Achtfache des Vorschlags, über dem eingetragenen Gerätelimit, oder über 50 und das Achtfache der üblichen Wiederholungen. Gespeichert wird erst nach „Stimmt so“, das gilt dann für die ganze Übung (`checkedKg`, `checkedReps`, nur im laufenden Training). Ein fertiger Satz behält so lange seine alte Zahl.
 - **Ungewöhnlich** (`looksLikeTypo`): mindestens doppelt oder höchstens halb so schwer, oder über 50 Wiederholungen. Gespeichert wird sofort, mit „Rückgängig“.

@@ -30,6 +30,7 @@ function describeOverride(ov: GymExerciseOverride, isBodyweight: boolean): strin
   if (ov.maxWeightKg) {
     parts.push(`${isBodyweight ? 'Zusatz bis' : 'bis'} ${formatKgDe(ov.maxWeightKg)} kg`);
   }
+  if (ov.note) parts.push(ov.note);
   return parts.length > 0 ? parts.join(', ') : 'Verfügbar';
 }
 

@@ -1,3 +1,4 @@
+import { FIRST_GYM_ID } from '../engine/lastSession';
 import { buildGuidedPlan } from '../engine/planBuilder';
 import { db, nowIso } from './database';
 import type {
@@ -786,7 +787,7 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
   },
 ];
 
-export const DEFAULT_GYM_PROFILE_ID = 'gym-default';
+export const DEFAULT_GYM_PROFILE_ID = FIRST_GYM_ID;
 
 export async function seedDatabaseIfEmpty(): Promise<void> {
   const existingSettings = await db.settings.get('default');

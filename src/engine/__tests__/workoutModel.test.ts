@@ -1,13 +1,14 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { ActiveWorkoutExerciseDraft, ActiveWorkoutSetDraft, ActiveWorkoutState, SetLog } from '../../types/domain';
-import { enteredValues, looksLikeTypo } from '../entry';
+import { enteredValues, isAsSuggested, looksLikeTypo } from '../entry';
 import {
   nextOpenSet,
   refreshOpenSets,
   removeSetFromDraft,
   reorderExercises,
   restoreExerciseInDraft,
+  restoreOpenSets,
   restoreSetInDraft,
   resumeWorkout,
   splitForSwap,
@@ -114,7 +115,7 @@ class Workout {
       if (typed.completed) this.save(ex, typed);
     } else if (what === 'add') {
       const type = b % 2 ? 'work' : 'warmup';
-      const added = set(type, ex.sets.filter((x) => x.setType === type).length + 1);
+      const added = { ...set(type, ex.sets.filter((x) => x.setType === type).length + 1), isExtra: true };
       const of = (t: string) => [...ex.sets, added].filter((x) => x.setType === t);
       this.sets(id, () => [...of('warmup'), ...of('work')]);
     } else if (what === 'remove' && s) {
@@ -159,11 +160,18 @@ class Workout {
       const typed = exercises.map((e) => e.sets.filter((x) => enteredValues(x).weightKg !== x.targetWeightKg).map((x) => x.weightKg));
       this.update(exercises.map((e) => refreshOpenSets(e, other(e))));
       this.state.exercises.forEach((e, i) => {
-        expect(e.sets.map((x) => x.id)).toEqual(exercises[i].sets.map((x) => x.id));
-        if (exercises[i].sets.some((x) => x.completed)) expect(e).toBe(exercises[i]);
+        const was = exercises[i];
+        // Begun: the open sets belong to what was lifted
+        if (was.sets.some((x) => x.setType === 'work' && x.completed)) expect(e).toBe(was);
+        // What was ticked is what was lifted. Only a suggested warm-up without a step here falls away
+        expect(e.sets.filter((x) => x.completed)).toEqual(was.sets.filter((x) => x.completed));
+        const gone = was.sets.filter((x) => !e.sets.some((y) => y.id === x.id));
+        for (const x of gone) expect([x.setType, x.completed, Boolean(x.isExtra), isAsSuggested(x)]).toEqual(['warmup', false, false, true]);
+        expect(e.sets.map((x) => x.id)).toEqual(was.sets.filter((x) => !gone.includes(x)).map((x) => x.id));
         for (const kg of typed[i]) expect(e.sets.map((x) => x.weightKg)).toContain(kg);
+        expect(restoreOpenSets(e, was)).toEqual(was);
       });
-      this.undo = () => this.update(this.state.exercises.map((e) => refreshOpenSets(e, exercises.find((x) => x.planDayExerciseId === e.planDayExerciseId) ?? e)));
+      this.undo = () => this.update(this.state.exercises.map((e) => restoreOpenSets(e, exercises.find((x) => x.planDayExerciseId === e.planDayExerciseId) ?? e)));
     } else if (what === 'reorder') {
       const order = exercises.map((e) => e.planDayExerciseId);
       this.update(reorderExercises(exercises, [...order.slice(b % order.length), ...order.slice(0, a % order.length)]));

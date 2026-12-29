@@ -1,4 +1,5 @@
-import type { Exercise, PlanDay, SetLog, WorkoutSession } from '../types/domain';
+import type { Exercise, GymProfile, PlanDay, SetLog, WorkoutSession } from '../types/domain';
+import { equipmentOf } from './equipment';
 
 /**
  * After a break this long, the light sessions are the new starting point. Before that, a
@@ -8,17 +9,42 @@ export const DELOAD_DETOUR_DAYS = 28;
 
 const DAY_MS = 86_400_000;
 
+type Device = Pick<Exercise, 'name' | 'isBodyweight' | 'equipment'>;
+
+/** The gym Kilo starts with. It exists in every installation. */
+export const FIRST_GYM_ID = 'gym-default';
+/** Taken over from another app, and nobody knows any more where it was */
+export const UNKNOWN_GYM_ID = 'gym-unknown';
+
 /**
  * 100 kg on one chest press can be 60 kg on another. Machines and cables therefore keep a history
  * per gym. A barbell, a dumbbell or your own body weighs the same everywhere.
  */
-export function dependsOnGym(exercise: Pick<Exercise, 'name' | 'isBodyweight'>): boolean {
-  return !exercise.isBodyweight && !/langhantel|kurzhantel|sz-stange|bulgarisch/i.test(exercise.name);
+export function dependsOnGym(exercise: Device): boolean {
+  return equipmentOf(exercise) === 'machine';
 }
 
-/** Numbers from this session can be compared with this gym. Without a gym (old, imported): with all. */
+/**
+ * Where a workout was. Without a gym (taken over from another app while there was only one) it
+ * belongs to the first one, never to every gym that comes later.
+ */
+export function gymOfSession(session: Pick<WorkoutSession, 'gymProfileId'>): string {
+  return session.gymProfileId ?? FIRST_GYM_ID;
+}
+
+/** Numbers from this session can be compared with this gym */
 export function isSameGym(session: WorkoutSession | undefined, gymProfileId: string | undefined): boolean {
-  return !session?.gymProfileId || !gymProfileId || session.gymProfileId === gymProfileId;
+  return !session || !gymProfileId || gymOfSession(session) === gymProfileId;
+}
+
+export function gymName(gymProfileId: string, gyms: readonly GymProfile[]): string {
+  const known = gyms.find((g) => g.id === gymProfileId);
+  return known?.name ?? (gymProfileId === UNKNOWN_GYM_ID ? 'Unbekanntes Studio' : 'Früheres Studio');
+}
+
+/** Seat and pad belong to the machine in this gym, everything else to the exercise. */
+export function noteOf(exercise: Pick<Exercise, 'id' | 'pinnedNote'>, gym: GymProfile | undefined): string | undefined {
+  return (gym?.exerciseOverrides?.[exercise.id]?.note ?? exercise.pinnedNote) || undefined;
 }
 
 /**
@@ -28,7 +54,7 @@ export function isSameGym(session: WorkoutSession | undefined, gymProfileId: str
 export function gymOfLogs(
   lastLogs: readonly SetLog[],
   sessionsById: Map<string, WorkoutSession>,
-  exercise: Pick<Exercise, 'name' | 'isBodyweight'>,
+  exercise: Device,
   gymProfileId: string | undefined
 ): { elsewhere: boolean; otherGym: boolean } {
   const elsewhere = lastLogs.length > 0 && !isSameGym(sessionsById.get(lastLogs[0].sessionId), gymProfileId);
@@ -37,7 +63,7 @@ export function gymOfLogs(
 
 /** The gyms an exercise was really trained in, the latest first. Only for exercises that depend on it. */
 export function gymsOfExercise(
-  exercise: Pick<Exercise, 'id' | 'name' | 'isBodyweight'>,
+  exercise: Device & Pick<Exercise, 'id'>,
   setLogs: readonly SetLog[],
   sessionsById: Map<string, WorkoutSession>
 ): string[] {
@@ -46,8 +72,9 @@ export function gymsOfExercise(
   for (const l of setLogs) {
     if (l.isDeleted || l.setType !== 'work' || l.exerciseId !== exercise.id) continue;
     const s = sessionsById.get(l.sessionId);
-    if (!s?.gymProfileId || s.isDeleted || s.type !== 'gym') continue;
-    if (s.dateUtc > (latest.get(s.gymProfileId) ?? '')) latest.set(s.gymProfileId, s.dateUtc);
+    if (!s || s.isDeleted || s.type !== 'gym') continue;
+    const gym = gymOfSession(s);
+    if (s.dateUtc > (latest.get(gym) ?? '')) latest.set(gym, s.dateUtc);
   }
   return [...latest].sort((a, b) => b[1].localeCompare(a[1])).map(([id]) => id);
 }
@@ -57,7 +84,7 @@ export function gymsOfExercise(
  * last done in. Otherwise every change of the gym would look like a jump or a loss of strength.
  */
 export function comparableLogs(
-  exercise: Pick<Exercise, 'id' | 'name' | 'isBodyweight'>,
+  exercise: Device & Pick<Exercise, 'id'>,
   setLogs: SetLog[],
   sessionsById: Map<string, WorkoutSession>,
   gymProfileId = gymsOfExercise(exercise, setLogs, sessionsById)[0]
