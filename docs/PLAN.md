@@ -6,18 +6,18 @@
 
 Bei einem Umsetzungsauftrag mit dem ersten offenen Punkt beginnen. Zuerst den Fall am aktuellen Stand nachstellen. [Vorgehen und eigener Spielraum](UMSETZUNG.md#vorgehen) und danach nur den jeweils verlinkten Abschnitt lesen. Den Plan als lebende Arbeitsliste pflegen. Bei neuer Evidenz Reihenfolge und Lösung anpassen, kurz begründen und den nächsten Schritt aktualisieren.
 
-**Prüfstand 29.12.2026 · `4619292`**. Zuerst P0-1a mit einem Lesefehler im laufenden Training nachstellen. Die Gegenbeispiele öffnen einzelne bisher abgehakte Punkte erneut. Bestehende Schutzmechanismen und Tests behalten. [Abgestimmte Produktentscheidungen](ENTSCHEIDUNGEN.md#trainingsrunde) und [Gestaltungsrichtung](DESIGN.md#trainingsansicht) gelten für die nächste Runde, die Umsetzung ist offen.
+**Prüfstand 29.12.2026.** Alle P0-Punkte sind umgesetzt und mit Tests belegt, offen bleibt jeweils das echte Handy. Als Nächstes P1-3: Entwürfe der Trainingsansicht vergleichen, erst nach der Entscheidung des Nutzers umbauen. [Abgestimmte Produktentscheidungen](ENTSCHEIDUNGEN.md#trainingsrunde) und [Gestaltungsrichtung](DESIGN.md#trainingsansicht).
 
 ### P0 vor weiteren Funktionen
 
-- [ ] [P0-1a Entwurf und Mehrfachzugriff](UMSETZUNG.md#entwurf) – Lesefehler, Schreibfehler und doppeltes Abhaken aus zwei Fenstern. Die Warteschlange für Logs allein reicht nicht.
-- [ ] [P0-1b Wiederherstellung](UMSETZUNG.md#sicherung) – beschädigte Sicherung vor der Ersetzung erkennen, alte Formate erhalten.
-- [ ] [P0-1c Eingabe](UMSETZUNG.md#korrekturen) – keine Teilwerte in erledigten Sätzen, keine Bestätigung eines groben Ausreißers durch wiederholtes Abhaken.
-- [ ] [P0-2 Gerätegrenzen](UMSETZUNG.md#gerätegrenzen) – widersprüchliche Stufen und Limits abfangen. Bestehende Trennung der Maschinen je Studio erhalten (`gym.test.ts`).
+- [x] P0-1a Entwurf und Mehrfachzugriff – ein Lese- oder Schreibfehler löscht nichts, zwei Fenster vertragen sich. Tests: `tests/ui/draft.test.ts`, `draftKeeper.test.ts`.
+- [x] P0-1b Wiederherstellung – beschädigte, fremde und zu neue Dateien werden vor dem Ersetzen abgelehnt. Test: `roundTrip.test.ts`.
+- [x] P0-1c Eingabe – eine Korrektur zählt erst nach dem Verlassen des Feldes, Ausreißer nur nach einem eigenen „Ja, 1300 kg“. Test: `tests/ui/workout.test.ts`.
+- [x] P0-2 Gerätegrenzen – Widersprüche werden beim Eintragen genannt und in alten Daten umgangen. Tests: `limits.test.ts`, `gym.test.ts`.
 - [x] P0-3 Erster Plan – nur geeignete Übungen, Gerätewunsch ist kein Zwang, Lücken werden genannt, geschätzte Startlast heißt so, kleiner Plan für neue Installationen. Tests: `exerciseChoice.test.ts`, `planRules.test.ts`.
-- [ ] [P0-4 Fortschritt](UMSETZUNG.md#erfolg) – Schutz vor erneuter Überlastung behalten (`failure.test.ts`). Fehlversuche, gemischte Lasten und Unterstützung in den Auswertungen richtig behandeln.
+- [x] P0-4 Fortschritt – Fehlversuche, gemischte Lasten und Unterstützung stimmen in allen Anzeigen. Tests: `achievement.test.ts`, `failure.test.ts`.
 - [x] P0-5 Neue Versionen laden die Seite nie unter den Fingern neu. Test: `tests/ui/update.test.ts`.
-- [ ] [P0-6 Fortsetzen](UMSETZUNG.md#fortsetzen) – dieselbe Übung, derselbe offene Satz und eindeutiges Pausensignal nach Unterbrechung.
+- [x] P0-6 Fortsetzen – dieselbe Übung, derselbe Satz, dieselbe Reserve, und die Mitteilung nennt die Übung, die dran ist. Test: `tests/ui/draft.test.ts`. Offen: Mitteilung am Handy.
 
 ### P1 für die erste Testrunde mit anderen
 

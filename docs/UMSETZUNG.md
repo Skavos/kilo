@@ -16,42 +16,6 @@ Bei einem Umsetzungsauftrag zuerst den aktuellen Code mit dem ersten offenen P0-
 
 **Frischer Blick.** Bei einer langen, aber schlüssigen Bearbeitung reicht ein Zwischenstand. Wenn zwei Korrekturen dasselbe Problem nicht lösen, frühere Annahmen der aktuellen Aufgabe widersprechen oder ein unabhängiger Blick auf eine riskante Änderung hilft, einen neuen Chat anbieten. Übergabe in höchstens fünf Zeilen mit Ziel und Grenzen, Zweig und Commit samt ungesicherten Änderungen, kleinstem Beispiel mit Soll und Ist, ausgeführten Prüfungen und nächstem offenen Punkt. Für eine unabhängige Prüfung zuerst den Fall beurteilen lassen, bevor die bevorzugte Lösung gezeigt wird. Neue Sitzung liest den aktuellen Stand. Keine Gesprächsprotokolle, Zugangsdaten oder privaten Angaben ins Repository. Hintergrund bei [Anthropic](https://code.claude.com/docs/en/best-practices).
 
-## Gegenproben am Stand `4619292`
-
-Die folgenden Fälle wurden mit erfundenen Daten nachgestellt. Vor der Korrektur auf dem aktuellen Stand prüfen. Das Soll beschreibt die Abnahme, technische Lösungswege sind offen.
-
-### Entwurf
-
-- **P0-1a** Training starten, 20 kg × 8 zum Aufwärmen abhaken. Beim Neuladen einmal `current.get` in `kilo-active-workout` scheitern lassen, Schreiben erlauben. Vorher ein Entwurf und ein Log, danach kein Entwurf und ein Log. `loadActiveWorkout` und die Lade- und Speichereffekte in `App.tsx` zusammen prüfen. Bei unbekanntem Zustand keinen leeren Stand speichern. Erneut lesen anbieten. Nach Erfolg Satz, offene Eingaben und Pausenende erhalten.
-- Auch `put` und `delete` des Entwurfs einzeln scheitern lassen. Fehler anzeigen und erneut versuchen. Nach Abschluss oder Verwerfen darf ein alter Entwurf nie wieder starten. `tests/ui/workout.test.ts` simulierte vollen Speicher bisher nur für `setLogs` und `workoutSessions`.
-- **Zwei Fenster** desselben Profils öffnen denselben Entwurf vor dem ersten Haken. Beide bestätigen denselben Aufwärmsatz. Es entstanden zwei Logs für Index 1 und nach Reload zweimal 20 × 8 statt eines offenen zweiten Satzes 30 × 4. Soll ist ein Log je Satzinstanz. Echte Zusatzsätze mit denselben Werten bleiben möglich. Auch veraltete Eingaben nach Übernahme, Abschluss oder Verwerfen testen. Ein aktiver Schreiber mit expliziter Übernahme ist eine Option.
-
-### Sicherung
-
-**P0-1b** Nur in einer isolierten Testdatenbank. Export mit einem Studio und drei Sätzen anlegen. Dreimal dieselbe Satz-ID statt der drei verschiedenen und fehlende `gymProfiles` wurden zusammen akzeptiert. Danach ein Satz und kein Studio. Varianten zusätzlich einzeln prüfen. Vor dem Ersetzen Version, Tabellen, eindeutige IDs, Typen und Bezüge nach den Regeln des jeweiligen Formats prüfen. Bei Fehler bleibt der gesamte Ausgangsbestand erhalten. Gültige alte, aktuelle und gemeinsame Sicherungen laden und wieder exportieren. Unterschiede bei optionalen Altfeldern ausdrücklich behandeln.
-
-### Korrekturen
-
-- **P0-1c** Erledigten Satz mit 8 Wdh. leeren, `1000` Zeichen für Zeichen tippen. Bei „Noch nicht geändert“ war schon 10 gespeichert. Ebenso blieb von `62,5,5` der Teilwert 62,5. Nur die vollständige gültige Korrektur übernehmen. Bei unklarer Zahl, Abbruch oder Neustart bleibt die letzte bestätigte Zahl maßgeblich. Den Unterschied zu offenen Feldern mit Vorschlag bewahren.
-- In Firefox 1300 statt 130 kg eingeben, Zeilenhaken zweimal mit 600 ms Abstand antippen. Der zweite Tipp speicherte 1300 × 8. Eine ausdrückliche Bestätigung mit Wert außerhalb der alten Tippfläche testen. Nur diese darf den Konflikt auflösen. Normalfall ein Tipp. Zeilenhaken, große Aktion, Wechsel dazwischen und Abstände beiderseits 400 ms prüfen. Im bestehenden Test „a zero too many“ scheiterte der Klick nach der Korrektur sporadisch, der Satz war schon abgehakt. Fehler des Doppeltipps nicht verschlucken, vor der Korrektur den Speicher prüfen.
-
-### Gerätegrenzen
-
-**P0-2** Brustpresse mit Verlauf, „Gewichtsstufen ändern“, Stufen `20 30 40`, Maximum 15. Kilo schlug dreimal 20 vor. Bei leerer zulässiger Menge Eingabe korrigierbar lassen, bisherige gültige Einstellung erhalten. Bei widersprüchlichem Altbestand keine Last erfinden. Gegenproben mit Maximum 35 (höchstens 30), Stange über Limit, Aufwärmen, Studiowechsel und zusätzlicher Last bei Eigengewicht. Ein bewusst erfasster Ist-Wert bleibt im Protokoll.
-
-### Erfolg
-
-**P0-4** Vergleich über `plateau.ts`, `volume.ts`, `weekSchedule.ts`, Kraftlinien und tatsächlichen Folgetermin. Gleiche Testdaten durch alle Anzeigen schicken.
-
-- Vorher Beinpresse 120 × 12, heute nur 140 × 0, abschließen. Abschluss lobte 20 kg mehr und „Heute“ meldete eine Steigerung. Der Nullversuch zählte im Rechentest als voller Satz. Versuch protokollieren und bei der nächsten Last beachten. Kein Erfolg, Bestwert oder Trainingsvolumen daraus. Separat klären, wie ein reiner Versuchstag die Woche weiterschaltet.
-- Gleiche Maschine und gleiches Körpergewicht angenommen, unterstützter Klimmzug mit jeweils 8 Wdh., 40, 35 und 30 kg Hilfe, Reserve unbekannt. Die Trendfunktion meldete zuletzt −14,3 % und Nachlassen. Weniger Hilfe bei gleicher Leistung darf weder als Kraftverlust noch als Grund für Entlastung zählen. Mehr Hilfe ist kein Lastrekord.
-- Vorher zweimal 60 × 8, heute 60 × 8 und 40 × 12. Die Auswertung schrieb vier zusätzliche Wiederholungen den 60 kg zu. Nur vergleichbare Sätze benennen oder neutral summieren.
-
-### Fortsetzen
-
-**P0-6** Neuer Zweitagesplan, Beinpresse offen lassen. An der Brustpresse Arbeitssatz 1 direkt abhaken, während der Pause neu laden. Vorher Brustpresse Satz 2, danach Beinpresse Aufwärmsatz 1. Beide zeigten 20 kg × 8. Der Timer lief, die schnelle Reserveauswahl fehlte. Offene Übungsinstanz, Satz und letzten Reservebezug nach Abgleich mit den Logs wiederherstellen. Bei Tausch, Löschen oder Rückgängig nachvollziehbar auf ein gültiges Ziel wechseln. Scrollen allein bucht keinen anderen Satz.
-Nach der letzten Beinpresse blieb „Beinpresse“ im gespeicherten Timer, obwohl die Brustpresse folgte. Die Meldung kann so zur alten Übung schicken. Ziel beim Versand prüfen oder neutral „Pause vorbei“ melden. Systemmeldung am Gerät noch offen.
-
 ## Abnahme der Trainingsrunde
 
 ### Belastung
@@ -174,6 +138,8 @@ Eine Person mit Trainerplan und eine ohne Plan starten lassen. Zwei weitere star
 - Je Aufgabe genügen vier Beobachtungen. Ohne Hilfe geschafft, falsche Übernahme, unnötige Neueingabe und Zeit bis zur richtigen Aktion. Zeit erst bei gleichem Erfolg vergleichen. Beim ersten Start nur Bedienzeit bis zur ersten sinnvollen Übung messen, nie die Zeit zum Heben minimieren. Kleine Pilotgruppen zeigen Probleme, aber keine belastbaren Marktquoten.
 
 ## Prüfstrategie
+
+**Nach Risiko.** Ein Test muss einen Fehler finden können, den der Nutzer spürt: falsche Last, verlorener Satz, unbedienbare Seite. Tiefenlauf und Mutationstest nur nach Änderungen an der Steigerung oder am Speichern. Ein Test, der nur wackelt oder dasselbe wie ein anderer sagt, wird repariert oder entfernt.
 
 **Klein anfangen.** Passenden bestehenden Test lesen, eine kaputte Erwartung mit möglichst wenigen Beispielen belegen, dann beheben. Bei gleicher Ursache mehrere Eingaben in einer Tabelle prüfen. Pro neuem Bedienrisiko möglichst einen realistischen Ablauf ergänzen. Keine zweite Sammlung beinahe gleicher Tests. Testfälle hier sind Aufträge, keine Aussage über bereits erfolgte Prüfungen.
 
