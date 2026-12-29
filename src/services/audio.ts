@@ -54,7 +54,8 @@ function getMaster(ctx: AudioContext): AudioNode {
 export function unlockAudio(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
-  if (ctx.state === 'suspended') {
+  // Also „interrupted“, as some phones call it after a call
+  if (ctx.state !== 'running' && ctx.state !== 'closed') {
     ctx.resume().catch(() => {
       // Ignore if browser blocks resume outside gesture
     });
@@ -104,7 +105,7 @@ export interface ScheduledSignal {
   cancel: () => void;
 }
 
-function scheduleBeeps(ctx: AudioContext, beeps: Beep[], t0: number): OscillatorNode[] {
+function scheduleBeeps(ctx: AudioContext, beeps: Beep[], t0: number): () => void {
   const out = getMaster(ctx);
   const nodes: OscillatorNode[] = [];
   const timbre = ctx.createPeriodicWave(new Float32Array(OVERTONES.length + 1), Float32Array.from([0, ...OVERTONES]));
@@ -124,7 +125,16 @@ function scheduleBeeps(ctx: AudioContext, beeps: Beep[], t0: number): Oscillator
     osc.stop(start + b.duration + 0.02);
     nodes.push(osc);
   }
-  return nodes;
+  return () => {
+    for (const n of nodes) {
+      try {
+        n.stop();
+        n.disconnect();
+      } catch {
+        // already stopped
+      }
+    }
+  };
 }
 
 /**
@@ -138,20 +148,7 @@ export function scheduleRestSignal(secondsUntilEnd: number): ScheduledSignal | n
   if (!ctx || ctx.state === 'closed' || secondsUntilEnd <= 0) return null;
   try {
     const t0 = ctx.currentTime + 0.02;
-    const nodes = scheduleBeeps(ctx, restSignalPattern(secondsUntilEnd), t0);
-    return {
-      endsAt: t0 + secondsUntilEnd,
-      cancel: () => {
-        for (const n of nodes) {
-          try {
-            n.stop();
-            n.disconnect();
-          } catch {
-            // already stopped
-          }
-        }
-      },
-    };
+    return { endsAt: t0 + secondsUntilEnd, cancel: scheduleBeeps(ctx, restSignalPattern(secondsUntilEnd), t0) };
   } catch {
     return null;
   }
@@ -163,14 +160,25 @@ export function hasSounded(signal: ScheduledSignal): boolean {
   return !!ctx && ctx.state === 'running' && ctx.currentTime >= signal.endsAt - 0.25;
 }
 
-/** The end signal right now (fallback when nothing could be scheduled ahead). */
-export function playRestEndPing(): void {
+/** The phone has taken the sound away or not yet allowed it: what is planned waits on a clock that stands still. */
+export function isAudioAsleep(): boolean {
   const ctx = getAudioContext();
-  if (!ctx) return;
+  return !!ctx && ctx.state !== 'running';
+}
+
+/**
+ * The end signal right now (fallback when nothing could be scheduled ahead). While the sound is asleep the tones
+ * wait and would ring whenever it wakes up, so whoever plays them has to be able to take them back.
+ */
+export function playRestEndPing(): ScheduledSignal | null {
+  const ctx = getAudioContext();
+  if (!ctx) return null;
   try {
-    if (ctx.state === 'suspended') void ctx.resume();
-    scheduleBeeps(ctx, restSignalPattern(0), ctx.currentTime + 0.02);
+    unlockAudio();
+    const endsAt = ctx.currentTime + 0.02;
+    return { endsAt, cancel: scheduleBeeps(ctx, restSignalPattern(0), endsAt) };
   } catch {
     // Graceful no-op on restricted audio environments
+    return null;
   }
 }

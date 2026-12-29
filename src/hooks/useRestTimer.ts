@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RunningRest } from '../types/domain';
 import {
   hasSounded,
+  isAudioAsleep,
   playRestEndPing,
   scheduleRestSignal,
   unlockAudio,
@@ -9,6 +10,9 @@ import {
 } from '../services/audio';
 import { vibrateRestEnd } from '../services/haptics';
 import { clearRestNotification, notifyRestEndedInBackground } from '../services/notifications';
+
+/** Later than this the signal says nothing any more: whoever looks at Kilo sees that the rest is over */
+const TOO_LATE_MS = 5000;
 
 export interface RestTimerState {
   isRunning: boolean;
@@ -56,6 +60,17 @@ export function useRestTimer(options: UseRestTimerOptions) {
     [clearSignal]
   );
 
+  const dropTimeoutRef = useRef<number | null>(null);
+  /** A signal the phone does not let through now must not ring later, in the middle of the next set */
+  const pingNow = useCallback(() => {
+    const ping = playRestEndPing();
+    signalRef.current = ping;
+    if (dropTimeoutRef.current) window.clearTimeout(dropTimeoutRef.current);
+    dropTimeoutRef.current = window.setTimeout(() => {
+      if (ping && signalRef.current === ping && !hasSounded(ping)) clearSignal();
+    }, TOO_LATE_MS);
+  }, [clearSignal]);
+
   const triggerCompletionEffects = useCallback(() => {
     if (optionsRef.current.soundEnabled) {
       // Already sounded from the plan? Then nothing more – otherwise (audio was not running,
@@ -63,10 +78,9 @@ export function useRestTimer(options: UseRestTimerOptions) {
       const planned = signalRef.current;
       if (!planned || !hasSounded(planned)) {
         planned?.cancel();
-        playRestEndPing();
+        pingNow();
       }
     }
-    signalRef.current = null;
     if (optionsRef.current.hapticsEnabled) {
       vibrateRestEnd();
     }
@@ -80,7 +94,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
     pulseTimeoutRef.current = window.setTimeout(() => {
       setState((prev) => ({ ...prev, justFinished: false }));
     }, 3800);
-  }, []);
+  }, [pingNow]);
 
   useEffect(() => {
     const tick = () => {
@@ -97,9 +111,11 @@ export function useRestTimer(options: UseRestTimerOptions) {
             isRunning: false,
             totalSec: totalSecRef.current,
             remainingSec: 0,
-            justFinished: true,
+            justFinished: diffMs >= -TOO_LATE_MS,
           });
-          triggerCompletionEffects();
+          // The phone had Kilo asleep and it is opened again long after: it says so without a sound
+          if (diffMs < -TOO_LATE_MS && document.visibilityState === 'visible') clearSignal();
+          else triggerCompletionEffects();
         }
       } else {
         setState((prev) => {
@@ -121,12 +137,21 @@ export function useRestTimer(options: UseRestTimerOptions) {
       if (document.visibilityState === 'visible') void clearRestNotification();
     };
     document.addEventListener('visibilitychange', onVisibility);
+    // Opened again during a rest the sound needs a touch before it may run. Any touch will do: planned again it comes
+    // on time even if the phone is locked right after
+    const onTouch = () => {
+      if (endTimeRef.current === null || !optionsRef.current.soundEnabled || !isAudioAsleep()) return;
+      unlockAudio();
+      planSignal((endTimeRef.current - Date.now()) / 1000);
+    };
+    document.addEventListener('pointerup', onTouch);
 
     return () => {
+      document.removeEventListener('pointerup', onTouch);
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [triggerCompletionEffects]);
+  }, [triggerCompletionEffects, planSignal, clearSignal]);
 
   // Sound switched off during a rest: drop what is planned.
   useEffect(() => {
@@ -136,6 +161,7 @@ export function useRestTimer(options: UseRestTimerOptions) {
   useEffect(() => {
     return () => {
       if (pulseTimeoutRef.current) window.clearTimeout(pulseTimeoutRef.current);
+      if (dropTimeoutRef.current) window.clearTimeout(dropTimeoutRef.current);
       signalRef.current?.cancel();
     };
   }, []);

@@ -72,7 +72,16 @@ Zwei Sätze waren besser, trotzdem hieß es „Du schaffst weniger“: Über zeh
 
 ## Hörtest am Handy
 
-Das kann nur der Nutzer prüfen. Das ist die wichtigste offene Prüfung: In der Pause liegt das Handy meist weg. Das vorhandene Signal „tief, tief, hoch“ mit Musik, über Kopfhörer, bei leisem Handy, mit gesperrtem Bildschirm und nach einem Wechsel zu einer anderen App anhören. Nach Überspringen oder bei ausgeschaltetem Ton darf nichts nachläuten. Eine PWA kann ein Signal verpassen, wenn Android sie im Hintergrund anhält. Das offen dokumentieren, keine ungefragte Musikpause einbauen.
+Das kann nur der Nutzer prüfen. Das ist die wichtigste offene Prüfung: In der Pause liegt das Handy meist weg. Das vorhandene Signal „tief, tief, hoch“ mit Musik, über Kopfhörer, bei leisem Handy, mit gesperrtem Bildschirm und nach einem Wechsel zu einer anderen App anhören. Nach Überspringen oder bei ausgeschaltetem Ton darf nichts nachläuten. Keine ungefragte Musikpause einbauen.
+
+**Im Browser mit nachgestelltem Ton geprüft** (`tests/ui/rest.test.ts`): einmal pünktlich, nach „Pause beenden“ still, nach „+15“ später, bei gebremster Seite nicht doppelt, nach weggenommenem Ton kein Nachläuten, nach langem Schlaf still, nach dem Neuöffnen reicht eine Berührung.
+
+**Nur aus der Dokumentation, am Handy offen:**
+- **Ab Android 17** wird Ton aus dem Hintergrund stumm geschaltet, ohne Fehlermeldung, wenn die App weder sichtbar ist noch einen Vordergrunddienst hat ([Android](https://developer.android.com/about/versions/17/changes/bg-audio)). Das gilt für alle Apps, also auch für Firefox. Ob Firefox für eine Seite wie Kilo so einen Dienst hält, ist nicht belegt. Beim Hörtest darum die Android-Version notieren. Bleibt es bei gesperrtem Bildschirm still, liegt es wahrscheinlich hieran und nicht an Kilo.
+- Android friert Apps im Hintergrund ein ([Android](https://source.android.com/docs/core/perf/cached-apps-freezer)). Dann laufen weder Uhr noch Mitteilung.
+- **Bis das geklärt ist,** hilft nur: Mitteilung in den Einstellungen einschalten, sie nutzt den Ton von Android, braucht aber eine laufende Seite. Sicher ist der Ton nur bei sichtbarem Kilo.
+
+**Was eine APK dafür braucht:** Eine Hülle um die Webseite reicht nicht. Nötig ist einer von zwei Wegen, beide am Gerät zu prüfen: ein Vordergrunddienst, der beim Eintragen startet und die Pause als Mitteilung zeigt, oder ein genauer Wecker mit dem Tonkanal für Wecker. Die Erlaubnis dafür ist bei [neu installierten Apps meist aus](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms), `USE_EXACT_ALARM` erlaubt Google Play nur Wecker- und Timer-Apps. In beiden Fällen darf der Ton die Musik nur kurz leiser machen, nie anhalten.
 
 ## Leitplanken für Änderungen am Training
 

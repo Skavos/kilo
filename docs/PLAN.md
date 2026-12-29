@@ -4,11 +4,11 @@
 
 ## Nächster Schritt
 
-**Stand 29.12.2026.** Die neue Trainingsansicht, das weinrote Aussehen auf allen Seiten, Rekorde, die Planübernahme und die vier Fehlerbehebungen sind eingebaut. Geprüft mit Rechen-Tests und in Browsern, auch der Umstieg von der vorigen Fassung mitten in einem Training (Chromium). Noch nicht am echten Handy.
+**Stand 29.12.2026.** Die neue Trainingsansicht, das weinrote Aussehen auf allen Seiten, Rekorde, die Planübernahme und die vier Fehlerbehebungen sind eingebaut. Geprüft mit Rechen-Tests und in Browsern, auch der Umstieg von der vorigen Fassung mitten in einem Training (Chromium). Noch nicht am echten Handy. Eine zweite, unabhängige Prüfung fand Fehler im Fortschritt und beim Pausenton, [alle nachgestellt und behoben](UMSETZUNG.md#frühere-fehlerfälle). Entwürfe für Startseite und Fortschritt warten auf die Auswahl des Nutzers.
 
 1. **Zwei bis drei Wochen selbst damit trainieren.** Nur notieren, was wirklich stört. Zuerst den [Hörtest](UMSETZUNG.md#hörtest-am-handy) mit Kopfhörern und gesperrtem Bildschirm.
 2. **Nur beheben, was dabei auffällt.** Falsche Gewichte und verlorene Sätze zuerst. Keine neuen Funktionen auf Verdacht, der MVP ist vollständig.
-3. **Danach andere zuschauen lassen,** wie in der [Beobachtung ohne Anleitung](UMSETZUNG.md#kurzer-beobachtungstest-im-studio), und erst dann über die private APK entscheiden. Ihr stärkster Grund ist ein Pausenton, der auch kommt, wenn Android die App anhält.
+3. **Danach andere zuschauen lassen,** wie in der [Beobachtung ohne Anleitung](UMSETZUNG.md#kurzer-beobachtungstest-im-studio), und erst dann über die private APK entscheiden. Ihr stärkster Grund ist ein Pausenton bei gesperrtem Bildschirm. Der braucht dort [eigene Technik](UMSETZUNG.md#hörtest-am-handy), eine Hülle um die Webseite reicht nicht.
 
 **Übergabe hier aktualisieren.** Getesteter Ablauf, Ergebnis, offene Geräteprüfung und nächste Aufgabe knapp festhalten.
 
