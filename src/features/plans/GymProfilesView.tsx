@@ -113,7 +113,7 @@ export function GymProfilesView({
               className={`${INPUT}`}
             />
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="pair">
             <button
               type="button"
               onClick={() => {

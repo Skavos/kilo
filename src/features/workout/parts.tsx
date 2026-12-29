@@ -41,6 +41,7 @@ export function WorkoutBar({
   currentId,
   currentSetId,
   freshId,
+  recordIds,
   onOpen,
 }: {
   exercises: ActiveWorkoutExerciseDraft[];
@@ -48,6 +49,8 @@ export function WorkoutBar({
   currentSetId?: string;
   /** Done a moment ago: this plate slides on */
   freshId?: string;
+  /** Heavier than ever before: these plates are golden */
+  recordIds: ReadonlySet<string>;
   onOpen: () => void;
 }) {
   const packs = exercises
@@ -61,7 +64,7 @@ export function WorkoutBar({
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${all.filter((s) => s.completed).length} von ${all.length} Sätzen geschafft. Alle Übungen ansehen`}
+      aria-label={`${all.filter((s) => s.completed).length} von ${all.length} Sätzen geschafft${recordIds.size > 0 ? `, ${recordIds.size === 1 ? 'ein Rekord' : `${recordIds.size} Rekorde`}` : ''}. Alle Übungen ansehen`}
       className="wo-bar plain"
     >
       {packs.map((p) => (
@@ -69,7 +72,7 @@ export function WorkoutBar({
           {p.sets.map((s) => (
             <i
               key={s.id}
-              className={`${s.completed ? 'is-done' : s.skipped ? 'is-skipped' : s.id === nowId ? 'is-now' : ''} ${
+              className={`${s.completed ? (recordIds.has(s.id) ? 'is-record' : 'is-done') : s.skipped ? 'is-skipped' : s.id === nowId ? 'is-now' : ''} ${
                 s.id === freshId ? 'is-fresh' : ''
               }`}
             />
@@ -80,24 +83,33 @@ export function WorkoutBar({
   );
 }
 
+/** What was better about a set: „+1 Wdh.“, „+10 kg“, and gold only for a weight never lifted before */
+export interface SetMark {
+  isRecord: boolean;
+  gain?: string;
+}
+
 /** One set and its numbers, the whole line is the button */
 export function SetLine({
   label,
   set,
   exercise,
+  mark,
   onEdit,
 }: {
   label: string;
   set: ActiveWorkoutSetDraft;
   exercise: string;
+  mark?: SetMark;
   onEdit: () => void;
 }) {
   const value = setValue(enteredValues(set), !set.completed);
+  const better = [mark?.isRecord && 'Rekord', mark?.gain].filter(Boolean).join(' ');
   return (
     <button
       type="button"
       onClick={onEdit}
-      aria-label={`${exercise}, ${label}, ${value}, ${setState(set)}. Ändern`}
+      aria-label={`${exercise}, ${label}, ${value}, ${setState(set)}${better && `, ${better}`}. Ändern`}
       className="wo-line plain"
     >
       {set.completed && (
@@ -105,7 +117,10 @@ export function SetLine({
           <Check aria-hidden="true" className="w-[17px] h-[17px]" strokeWidth={3.6} />
         </i>
       )}
-      <span>{label}</span>
+      <span>
+        {label}
+        {better && <strong className={mark?.isRecord ? 'text-gold' : ''}>{better}</strong>}
+      </span>
       <b className="cast">
         {value}
         <Arrow />

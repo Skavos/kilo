@@ -3,7 +3,7 @@ import type { RestTimerState } from '../../hooks/useRestTimer';
 import { useBottomBar } from '../../hooks/useBottomBar';
 import type { ActiveWorkoutExerciseDraft, ActiveWorkoutSetDraft } from '../../types/domain';
 import { setName } from './labels';
-import { NameButton, ReserveLine, SetLine } from './parts';
+import { NameButton, ReserveLine, SetLine, type SetMark } from './parts';
 
 export interface SetInHand {
   draft: ActiveWorkoutExerciseDraft;
@@ -15,6 +15,8 @@ interface RestViewProps {
   timer: RestTimerState;
   /** The set entered last */
   last?: SetInHand;
+  /** What was better about it than last time */
+  mark?: SetMark;
   /** What comes after the rest */
   next: SetInHand;
   /** „Nächstes Mal 60 kg“, once the exercise is finished */
@@ -36,6 +38,7 @@ function clockText(totalSec: number): string {
 export function RestView({
   timer,
   last,
+  mark,
   next,
   promise,
   held,
@@ -62,6 +65,7 @@ export function RestView({
               label={setName(last.set, last.draft.sets)}
               set={last.set}
               exercise={last.name}
+              mark={mark}
               onEdit={() => onEditSet(last.draft.planDayExerciseId, last.set.id)}
             />
             {last.set.setType === 'work' && (

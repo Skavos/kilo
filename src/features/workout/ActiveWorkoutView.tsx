@@ -3,10 +3,11 @@ import { DeviceSheet } from '../../components/DeviceSheet';
 import { NewGymSheet } from '../../components/NewGymSheet';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
 import { formatDayLabelDe } from '../../engine/externalLoad';
-import { entryIssue, type EntryField, type SetChange } from '../../engine/entry';
+import { enteredValues, entryIssue, type EntryField, type SetChange } from '../../engine/entry';
 import { nextTime } from '../../engine/feedback';
 import { noteOf } from '../../engine/lastSession';
 import { resolveDeviceWeightSpec } from '../../engine/progression';
+import { gainOf, recordSet } from '../../engine/records';
 import { evaluatePullForwardOptions, findSwapCandidates } from '../../engine/swap';
 import type { CarryOver } from '../../engine/carryOver';
 import { currentExercise, currentSet, hasOpenWork, isOpenSet } from '../../engine/workoutDraft';
@@ -41,6 +42,8 @@ interface ActiveWorkoutViewProps {
   gymProfile?: GymProfile;
   historicalExerciseIds: Set<string>;
   lastPerformanceByExerciseId: Map<string, string>;
+  /** Weight a set has to beat to be a record, by exercise. Missing: too little to compare with */
+  recordsToBeat: Map<string, number>;
   preferLowGrip: boolean;
   timer: RestTimerState;
   onStartTimer: (sec: number) => void;
@@ -97,6 +100,7 @@ export function ActiveWorkoutView({
   gymProfile,
   historicalExerciseIds,
   lastPerformanceByExerciseId,
+  recordsToBeat,
   preferLowGrip,
   timer,
   onStartTimer,
@@ -219,6 +223,23 @@ export function ActiveWorkoutView({
   const last = lastDone?.set.completed ? lastDone : undefined;
   const setReserve = (value: number | undefined) =>
     last && onUpdateSet(last.draft.planDayExerciseId, last.set.id, { rir: value });
+
+  /** The one set of an exercise that is heavier than ever before */
+  const recordOf = (draft: ActiveWorkoutExerciseDraft): string | undefined => {
+    const ex = exercisesById.get(draft.exerciseId);
+    const done = draft.sets.filter((s) => s.setType === 'work' && s.completed).map((s) => ({ id: s.id, ...enteredValues(s) }));
+    return ex && recordSet(ex, done, recordsToBeat.get(ex.id))?.id;
+  };
+  const recordIds = new Set(known.flatMap((e) => recordOf(e) ?? []));
+  /** What was better about the set just entered. Lighter on purpose has nothing to compare */
+  const lastEx = last && exercisesById.get(last.draft.exerciseId);
+  const mark =
+    last && lastEx && last.set.setType === 'work' && !workout.isDeload
+      ? {
+          isRecord: recordIds.has(last.set.id),
+          gain: gainOf(lastEx, enteredValues(last.set), { weightKg: last.set.previousWeightKg, reps: last.set.previousReps }),
+        }
+      : undefined;
 
   /** What a finished exercise leads to the next time */
   const promiseOf = (draft: ActiveWorkoutExerciseDraft) => {
@@ -353,6 +374,7 @@ export function ActiveWorkoutView({
           currentId={currentId}
           currentSetId={set?.id}
           freshId={phase === 'rest' ? last?.set.id : undefined}
+          recordIds={recordIds}
           onOpen={() => setListOpen(true)}
         />
         {phase === 'review' || !current || !set ? (
@@ -372,6 +394,7 @@ export function ActiveWorkoutView({
           <RestView
             timer={timer}
             last={last}
+            mark={mark}
             next={{ draft: current, set, name: nameOf(current) }}
             promise={
               last && last.draft !== current && promiseOf(last.draft)?.heavier ? promiseOf(last.draft)?.text : undefined

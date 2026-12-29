@@ -16,6 +16,7 @@ import {
 } from '../../engine/lastSession';
 import { analyzeExerciseTrend } from '../../engine/plateau';
 import { buildExerciseProgression, formatKgDe, isAssisted } from '../../engine/progression';
+import { standingRecord } from '../../engine/records';
 import { MAP_RESERVE, buildStrengthMap } from '../../engine/strengthMap';
 import { computeTrailing7DayVolume, isSecondaryMuscleGroup } from '../../engine/volume';
 import type { AppSettings, Exercise, GymProfile, PlanDay, SetLog, WorkoutSession } from '../../types/domain';
@@ -214,6 +215,10 @@ function Strength({
   }, [exercise, exId, gymId, gymIds, trends, setLogs, sessionsById]);
 
   const gym = gymProfiles.find((g) => g.id === gymId) ?? gymProfile;
+  const record = useMemo(
+    () => exercise && standingRecord({ exercise, setLogs, sessionsById, gymProfileId: gymId }),
+    [exercise, setLogs, sessionsById, gymId]
+  );
 
   // The next planned set of this exercise, drawn as a dashed ring on the map
   const planned = useMemo(() => {
@@ -386,6 +391,18 @@ function Strength({
           onChange={(v) => onShow({ view: v })}
           className="mt-4"
         />
+      )}
+
+      {record && (
+        <p className="mt-5 flex flex-wrap items-baseline justify-between gap-x-4">
+          <span>
+            <strong className="text-gold">Rekord</strong>
+            <span className="text-ink-2"> {longDate(record.dateUtc)}</span>
+          </span>
+          <strong className="cast ml-auto text-[1.3rem] whitespace-nowrap text-gold">
+            {formatKgDe(record.set.weightKg)}&nbsp;kg{isAssisted(exercise) ? ' Hilfe' : ''}&nbsp;× {record.set.reps}
+          </strong>
+        </p>
       )}
 
       {otherAlerts.length > 0 && (

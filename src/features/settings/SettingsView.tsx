@@ -419,8 +419,8 @@ export function SettingsView({
                   }[]
                 ).map((f) => (
                   <label key={f.key} className="py-1.5 flex items-center justify-between gap-3">
-                    <span>{f.label}</span>
-                    <span className="w-24">
+                    <span className="min-w-0 break-words hyphens-auto">{f.label}</span>
+                    <span className="w-[92px] shrink-0">
                       <NumberField
                         value={settings[f.key]}
                         min={f.min}

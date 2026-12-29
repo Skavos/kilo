@@ -110,7 +110,7 @@ export function CustomExerciseForm({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="pair">
         <div className="space-y-1.5">
           <label htmlFor="cx-muscle" className={LABEL}>
             Hauptmuskel
@@ -242,7 +242,7 @@ export function CustomExerciseForm({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2 pt-1">
+      <div className="pair pt-1">
         <button
           type="button"
           onClick={onCancel}

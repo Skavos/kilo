@@ -89,7 +89,7 @@ export function DeviceSheet({ exercise, gym, onSave, onClose }: DeviceSheetProps
         </label>
         {available && !isBodyweight && (
           <>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="pair">
               <div className="space-y-1.5">
                 <label htmlFor="ov-inc" className={LABEL}>
                   Kleinster Schritt, kg

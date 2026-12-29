@@ -92,7 +92,7 @@ export function PlanExerciseSheet({ pe, exercise, onChange, onReplace, onRemove,
           <div>
             {!onlyWarmup && (
               <>
-                <div className="mt-4 grid grid-cols-2 gap-3">
+                <div className="pair mt-4">
                   <label>
                     <span className="mb-1.5 block font-semibold">Wiederholungen von</span>
                     <NumberField value={range.repMin} min={1} max={50} onCommit={(n) => setRange(n, range.repMax)} />
@@ -136,7 +136,7 @@ export function PlanExerciseSheet({ pe, exercise, onChange, onReplace, onRemove,
 
                 <label className="mt-4 flex items-center justify-between gap-3">
                   <span className="font-semibold">Pause in Sekunden</span>
-                  <span className="w-24 shrink-0">
+                  <span className="w-[92px] shrink-0">
                     <NumberField
                       value={pe.defaultRestSec ?? exercise.defaultRestSec}
                       min={15}

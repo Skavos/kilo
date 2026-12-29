@@ -87,6 +87,10 @@
   .wo-bar .is-done {
     background: var(--color-wine);
   }
+  .wo-bar .is-record,
+  .wo-rest .wo-bar .is-record {
+    background: var(--color-gold);
+  }
   .wo-bar .is-now {
     background: var(--color-ink);
   }
@@ -317,6 +321,11 @@
     flex: 1 0 auto;
     max-width: calc(100% - 2.2em);
     font-weight: 400;
+  }
+  .wo-line strong {
+    margin-left: 0.6em;
+    font-weight: 700;
+    white-space: nowrap;
   }
   .wo-line b {
     flex: none;

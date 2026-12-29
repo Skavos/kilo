@@ -238,7 +238,7 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="pair">
               <button
                 type="button"
                 onClick={() => setParsed(null)}

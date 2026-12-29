@@ -39,8 +39,10 @@ export function DayExercisesSheet({ rows, onClose }: { rows: DayExerciseRow[]; o
                 onClick={() => setOpenId(isOpen ? null : id)}
                 className="plain w-full min-h-[54px] py-2 flex items-center justify-between gap-3 text-left"
               >
-                <span className="min-w-0 flex-1 font-semibold leading-tight break-words hyphens-auto">{name}</span>
-                {up && <strong className="shrink-0 font-bold tabular-nums">{weightGainLabel(up.weightKg, up.previousKg)}</strong>}
+                <span className="min-w-0 flex-1 flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className="font-semibold leading-tight break-words hyphens-auto">{name}</span>
+                  {up && <strong className="shrink-0 font-bold tabular-nums">{weightGainLabel(up.weightKg, up.previousKg)}</strong>}
+                </span>
                 <ChevronDown aria-hidden="true" className={`w-5 h-5 shrink-0 text-steel ${isOpen ? 'rotate-180' : ''}`} strokeWidth={2.6} />
               </button>
               {isOpen && (

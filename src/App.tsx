@@ -37,6 +37,7 @@ import { DraftKeeper, type SavedWorkout } from './db/activeWorkoutRepo';
 import { setExternalForDate } from './db/externalLoadRepo';
 import { WriteQueue } from './db/writeQueue';
 import { evaluateRecoveryStatus } from './engine/recovery';
+import { weightToBeat } from './engine/records';
 import { startWeightKg, warmupsForToday } from './engine/startWeight';
 import { detectRepeatedSwaps, type PermanentSwapSuggestion } from './engine/swap';
 import {
@@ -305,6 +306,22 @@ export default function App() {
   // While training, the gym of the workout counts, not the one chosen for the next time
   const workoutGym =
     appData.gymProfiles.find((g) => g.id === activeWorkout?.gymProfileId) ?? appData.activeGymProfile;
+
+  /** What a set has to beat today to be a record, by exercise. Nothing on a deload */
+  const recordsToBeat = useMemo(() => {
+    const kg = new Map<string, number>();
+    if (!activeWorkout || activeWorkout.isDeload) return kg;
+    for (const { exerciseId } of activeWorkout.exercises) {
+      const exercise = appData.exercisesById.get(exerciseId);
+      if (!exercise || kg.has(exerciseId)) continue;
+      const toBeat = weightToBeat({
+        exercise, setLogs: appData.setLogs, sessionsById: appData.sessionsById,
+        gymProfileId: activeWorkout.gymProfileId, before: activeWorkout.sessionDateUtc,
+      });
+      if (toBeat !== undefined) kg.set(exerciseId, toBeat);
+    }
+    return kg;
+  }, [activeWorkout, appData.exercisesById, appData.setLogs, appData.sessionsById]);
 
   const lastPerformanceByExerciseId = useMemo(() => {
     const bestByEx = new Map<string, { dateUtc: string; log: SetLog }>();
@@ -1159,7 +1176,7 @@ export default function App() {
           detail: `Erstes Training nach ${formatGapDe(gapBefore)}.`,
         },
         ...highlights,
-      ].slice(0, 3);
+      ];
     }
 
     // "Nächstes Mal": the next plan day and one concrete increase for this plan day
@@ -1438,6 +1455,7 @@ export default function App() {
           gymProfile={workoutGym}
           historicalExerciseIds={historicalExerciseIds}
           lastPerformanceByExerciseId={lastPerformanceByExerciseId}
+          recordsToBeat={recordsToBeat}
           preferLowGrip={recoveryOverview.recentHardExternalLoad}
           timer={timer}
           onStartTimer={startTimer}

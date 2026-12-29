@@ -5,6 +5,7 @@ import { plateHeight } from '../../design/bar';
 import { formatDayLabelDe } from '../../engine/externalLoad';
 import { buildWeekHistory, type WeekHistoryRow } from '../../engine/weekHistory';
 import type { SetLog, WorkoutSession } from '../../types/domain';
+import { YearBar } from './YearBar';
 
 const PAGE = 8;
 const FULL = 40;
@@ -34,6 +35,7 @@ export function WeekRack({ sessions, setLogs, externalLabel, onOpenSession }: We
 
   return (
     <div>
+      <YearBar rows={rows} />
       <ul>
         {rows.slice(0, visible).map((row, index) => {
           const open = openWeek === row.weekStartKey;

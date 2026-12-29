@@ -156,7 +156,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
               <p className="text-[0.9375rem] text-ink">Grund: {openExercise.excludeReason}</p>
             )}
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="pair">
               <button
                 type="button"
                 onClick={() => setOpenExerciseId(null)}

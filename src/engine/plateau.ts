@@ -1,6 +1,7 @@
 import type { Exercise, SetLog, WorkoutSession } from '../types/domain';
-import { dependsOnGym, isSameGym, wasLifted } from './lastSession';
+import { dependsOnGym, gymOfSession, isSameGym, wasLifted } from './lastSession';
 import { formatE1rmDe, formatKgDe, isAssisted } from './progression';
+import { recordSet, repsGain, weightGain, weightToBeat } from './records';
 import { isSecondaryMuscleGroup } from './volume';
 
 export interface ExerciseSessionPoint {
@@ -296,11 +297,17 @@ export function isNewBest(current: number, best: number): boolean {
 export interface SilverLiningHighlight {
   headline: string;
   detail: string;
+  /** The same in short: „+10 kg“, „+2 Wdh.“, for a record the weight itself */
+  gain?: string;
+  isRecord?: boolean;
 }
 
+/** More than this is a list to read and no longer something to be glad about */
+const MOST_GAINS = 5;
+
 /**
- * Peak-End Rule: what really stood out in this workout. Empty when nothing did – the summary
- * already says that it is done and how many sets it had.
+ * Peak-End Rule: what really stood out in this workout, records first, then more weight, then more
+ * repetitions. Empty when nothing did: the summary already says that it is done and how many sets it had.
  */
 export function generateSilverLinings(params: {
   session: WorkoutSession;
@@ -312,7 +319,10 @@ export function generateSilverLinings(params: {
   sessionsById?: Map<string, WorkoutSession>;
 }): SilverLiningHighlight[] {
   const { session, sessionLogs, historicalLogs, exercisesById, weeklyMuscleVolumes, sessionsById } = params;
-  const highlights: SilverLiningHighlight[] = [];
+  const records: SilverLiningHighlight[] = [];
+  const heavier: SilverLiningHighlight[] = [];
+  const longer: SilverLiningHighlight[] = [];
+  const others: SilverLiningHighlight[] = [];
 
   const workLogs = sessionLogs.filter((l) => l.setType === 'work' && !l.isDeleted && wasLifted(l));
 
@@ -343,49 +353,68 @@ export function generateSilverLinings(params: {
 
     if (prevLogs.length === 0) continue;
 
-    // 1. Check new all-time best e1RM (for weighted exercises)
-    if (!isAssisted(ex) && (!ex.isBodyweight || curLogs.some((l) => l.weightKg > 0))) {
-      const curBestE1rm = Math.max(...curLogs.map((l) => l.e1rmEst || calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir)));
-      const histBestE1rm = Math.max(...prevLogs.map((l) => l.e1rmEst || calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir)));
-      if (isNewBest(curBestE1rm, histBestE1rm)) {
-        highlights.push({
+    // 1. Heavier than ever before
+    if (sessionsById && !session.isDeload) {
+      const toBeat = weightToBeat({
+        exercise: ex, setLogs: historicalLogs, sessionsById, gymProfileId: gymOfSession(session), before: session.dateUtc,
+      });
+      const record = recordSet(ex, curLogs, toBeat);
+      if (record) {
+        const help = isAssisted(ex) ? ' Hilfe' : '';
+        records.push({
           headline: ex.name,
-          detail: `Neuer Bestwert: geschätztes Maximum ${formatE1rmDe(curBestE1rm)} kg, vorher ${formatE1rmDe(histBestE1rm)} kg`,
+          detail: `Rekord: ${formatKgDe(record.weightKg)} kg${help}, vorher ${formatKgDe(toBeat!)} kg`,
+          gain: `${formatKgDe(record.weightKg)}\u00a0kg${help}`,
+          isRecord: true,
         });
         continue;
       }
     }
 
-    // 2. Check rep or weight improvement vs. most recent previous session
+    // 2. More weight or more repetitions than the last time
     const logDate = (l: SetLog) => sessionsById?.get(l.sessionId)?.dateUtc ?? l.updatedAt;
-    const latestPrevSessionId = [...prevLogs].sort((a, b) => logDate(b).localeCompare(logDate(a)))[0]?.sessionId;
+    const latestPrevSessionId = [...prevLogs].sort((a, b) => logDate(b).localeCompare(logDate(a)))[0].sessionId;
     const lastSessionLogs = prevLogs.filter((l) => l.sessionId === latestPrevSessionId);
-    if (lastSessionLogs.length > 0) {
-      const cur = hardestSet(ex, curLogs)!;
-      const last = hardestSet(ex, lastSessionLogs)!;
-      if (cur.weightKg !== last.weightKg) {
-        if (isHarderSet(ex, cur, last)) {
-          const diff = formatKgDe(Number(Math.abs(cur.weightKg - last.weightKg).toFixed(2)));
-          highlights.push({
-            headline: ex.name,
-            detail: `${diff} kg ${isAssisted(ex) ? 'weniger Hilfe' : 'mehr'} als letztes Mal, jetzt ${formatKgDe(cur.weightKg)} kg`,
-          });
-        }
-      } else {
-        const reps = comparableReps(curLogs, lastSessionLogs, cur.weightKg);
-        const diff = reps.cur - reps.prev;
-        if (diff > 0) {
-          const kg = reps.sameKg && cur.weightKg > 0 ? `, mit ${formatKgDe(cur.weightKg)} kg${isAssisted(ex) ? ' Hilfe' : ''}` : '';
-          highlights.push({
-            headline: ex.name,
-            detail: `${diff === 1 ? 'Eine Wiederholung' : `${diff} Wiederholungen`} mehr als letztes Mal${kg}`,
-          });
-        }
+    const cur = hardestSet(ex, curLogs)!;
+    const last = hardestSet(ex, lastSessionLogs)!;
+    if (cur.weightKg !== last.weightKg) {
+      if (isHarderSet(ex, cur, last)) {
+        const diff = Number(Math.abs(cur.weightKg - last.weightKg).toFixed(2));
+        heavier.push({
+          headline: ex.name,
+          detail: `${formatKgDe(diff)} kg ${isAssisted(ex) ? 'weniger Hilfe' : 'mehr'} als letztes Mal, jetzt ${formatKgDe(cur.weightKg)} kg`,
+          gain: weightGain(ex, diff),
+        });
+        continue;
+      }
+    } else {
+      const reps = comparableReps(curLogs, lastSessionLogs, cur.weightKg);
+      const diff = reps.cur - reps.prev;
+      if (diff > 0) {
+        const kg = reps.sameKg && cur.weightKg > 0 ? `, mit ${formatKgDe(cur.weightKg)} kg${isAssisted(ex) ? ' Hilfe' : ''}` : '';
+        longer.push({
+          headline: ex.name,
+          detail: `${diff === 1 ? 'Eine Wiederholung' : `${diff} Wiederholungen`} mehr als letztes Mal${kg}`,
+          gain: repsGain(diff),
+        });
+        continue;
+      }
+    }
+
+    // 3. Neither, and still the best estimate so far (for weighted exercises)
+    if (!isAssisted(ex) && (!ex.isBodyweight || curLogs.some((l) => l.weightKg > 0))) {
+      const best = (logs: SetLog[]) => Math.max(...logs.map((l) => l.e1rmEst || calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir)));
+      const [curBest, histBest] = [best(curLogs), best(prevLogs)];
+      if (isNewBest(curBest, histBest)) {
+        others.push({
+          headline: ex.name,
+          detail: `Neuer Bestwert: geschätztes Maximum ${formatE1rmDe(curBest)} kg, vorher ${formatE1rmDe(histBest)} kg`,
+        });
       }
     }
   }
 
-  // 3. Check if any trained primary muscle is inside the 10-16 weekly target corridor
+  // 4. Check if any trained primary muscle is inside the 10-16 weekly target corridor
   const trainedMuscles = new Set(
     workLogs
       .map((l) => exercisesById.get(l.exerciseId)?.primaryMuscle)
@@ -399,7 +428,7 @@ export function generateSilverLinings(params: {
       vol.sets >= 10 &&
       vol.sets <= 16
     ) {
-      highlights.push({
+      others.push({
         headline: vol.muscle,
         detail: `Im Ziel: ${vol.sets.toFixed(1).replace('.', ',').replace(',0', '')} Sätze in den letzten 7 Tagen`,
       });
@@ -407,5 +436,6 @@ export function generateSilverLinings(params: {
     }
   }
 
-  return highlights.slice(0, 3);
+  const gains = [...records, ...heavier, ...longer].slice(0, MOST_GAINS);
+  return [...gains, ...others.slice(0, Math.max(0, 3 - gains.length))];
 }

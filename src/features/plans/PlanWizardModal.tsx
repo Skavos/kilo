@@ -133,7 +133,7 @@ export function PlanWizardModal({
           <div className="space-y-4">
             <PlanPreview result={preview} exercisesById={exercisesById} />
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="pair">
               <button
                 type="button"
                 onClick={() => setPreview(null)}

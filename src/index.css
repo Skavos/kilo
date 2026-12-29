@@ -127,6 +127,7 @@
   color: var(--color-ink);
   font-weight: 700;
   padding-inline: 14px;
+  text-align: center;
 }
 
 /* Text fields and selects */
@@ -195,6 +196,13 @@
     background-color: var(--color-ink);
     color: var(--color-ground);
   }
+}
+
+/* Two fields side by side, below each other with large type */
+@utility pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr));
+  gap: 10px;
 }
 
 /* Numbers to choose from: one surface, only what is chosen stands out */

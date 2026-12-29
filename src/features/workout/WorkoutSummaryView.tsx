@@ -61,6 +61,8 @@ export function WorkoutSummaryView({
   onDismissPermanentSwap,
   onDone,
 }: WorkoutSummaryViewProps) {
+  const gains = highlights.filter((h) => h.gain);
+  const notes = highlights.filter((h) => !h.gain);
   const footRef = useRef<HTMLDivElement | null>(null);
   useBottomBar(footRef);
   const week = useMemo(
@@ -105,9 +107,22 @@ export function WorkoutSummaryView({
         </div>
 
         {/* What stood out today. Always true, never invented */}
-        {highlights.length > 0 && (
+        {gains.length > 0 && (
+          <ul aria-label="Besser als letztes Mal" className="mt-5 space-y-2">
+            {gains.map((g) => (
+              <li key={g.headline} aria-label={`${g.headline}: ${g.detail}`} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <span className="leading-snug">{g.headline}</span>
+                <strong className={`cast ml-auto whitespace-nowrap text-[1.3rem] leading-tight ${g.isRecord ? 'text-gold' : ''}`}>
+                  {g.isRecord && <span className="mr-[0.5em] text-[0.78em]">Rekord</span>}
+                  {g.gain}
+                </strong>
+              </li>
+            ))}
+          </ul>
+        )}
+        {notes.length > 0 && (
           <section aria-label="Das war gut" className="mt-5 space-y-3">
-            {highlights.map((item, idx) => (
+            {notes.map((item, idx) => (
               <div key={`${item.headline}-${idx}`}>
                 <p className="text-[1.0625rem] font-bold leading-snug">{item.headline}</p>
                 <p className="mt-0.5 leading-snug text-ink-2">{item.detail}</p>
