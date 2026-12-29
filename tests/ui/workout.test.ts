@@ -95,6 +95,67 @@ test('a workout from start to end, and the same day a week later', async ({ kilo
   }
 });
 
+test('more than planned: nothing is taken over by itself, each addition on its own, and next time it is there', async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.open();
+  await kilo.start();
+  const [first] = await kilo.names();
+  const planned = (await kilo.rows()).filter((r) => r.exercise === first && isWork(r)).length;
+  type Day = { id: string; name: string; isDeleted?: boolean; exercises: { exerciseId: string; targetSets: number }[] };
+  const plan = async () => {
+    const names = await kilo.exerciseNames();
+    const day = (await table<Day>(page, 'planDays')).find((d) => !d.isDeleted && d.name === 'Ganzkörper A')!;
+    return day.exercises.map((pe) => `${names.get(pe.exerciseId)} ${pe.targetSets}`);
+  };
+  const before = await plan();
+  expect(before[0]).toBe(`${first} ${planned}`);
+
+  await kilo.menu(first, 'Noch ein Satz');
+  await kilo.close();
+  while ((await kilo.rows()).some((r) => r.exercise === first && !r.done)) await kilo.tick();
+  await (await kilo.list()).getByRole('button', { name: 'Hinzufügen' }).click();
+  await page.getByRole('searchbox').fill('Wadenheben');
+  const choice = kilo.sheet.getByRole('button', { name: /^Wadenheben/ }).first();
+  await choice.click();
+  await expect.poll(async () => (await kilo.names()).at(-1)).toContain('Wadenheben');
+  const extra = (await kilo.names()).at(-1)!;
+  await kilo.menu(extra, /Jetzt machen/);
+  await kilo.settle();
+  await kilo.tick();
+  await kilo.tick();
+  const lifted = (await kilo.rows()).filter((r) => r.exercise === extra && r.done);
+  expect(lifted).toHaveLength(2);
+  await kilo.finish();
+
+  const offers = page.getByRole('region', { name: 'In den Plan übernehmen' }).getByRole('checkbox');
+  const more = offers.filter({ hasText: `${first}, ${planned + 1} statt ${planned} Sätze` });
+  const another = offers.filter({ hasText: `${extra}, 2 Sätze` });
+  await expect(offers).toHaveCount(2);
+  await expect(offers.and(page.locator('[aria-checked=false]'))).toHaveCount(2);
+  expect(await plan()).toEqual(before);
+
+  // Tapped twice in a hurry it is there once
+  await another.evaluate((b: HTMLElement) => (b.click(), b.click()));
+  await expect.poll(plan).toEqual([...before, `${extra} 2`]);
+  await expect(another).toBeChecked();
+  await more.click();
+  await expect.poll(plan).toEqual([`${first} ${planned + 1}`, ...before.slice(1), `${extra} 2`]);
+  await expect(more).toBeChecked();
+  await more.click();
+  await expect.poll(plan).toEqual([...before, `${extra} 2`]);
+  await expect(more).not.toBeChecked();
+  await kilo.fits();
+  await kilo.button('Fertig').click();
+
+  await kilo.restOfTheWeek();
+  await kilo.later(7);
+  await kilo.start();
+  const next = (await kilo.rows()).filter(isWork);
+  expect(next.filter((r) => r.exercise === first)).toHaveLength(planned);
+  // Its numbers come from what was lifted, not from a guess
+  expect(next.filter((r) => r.exercise === extra).map((r) => r.before)).toEqual(lifted.map((r) => ({ kg: r.kg, reps: r.reps })));
+});
+
 test('one repetition less than planned: that is what is stored', async ({ kilo }) => {
   await kilo.open();
   await kilo.start();

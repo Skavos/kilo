@@ -53,7 +53,6 @@ export function ReviewView({
             <SetLine
               label={`${last.name}, ${setName(last.set, last.draft.sets)}`}
               set={last.set}
-              exercise={last.name}
               onEdit={() => onEditSet(last.draft.planDayExerciseId, last.set.id)}
             />
             {last.set.setType === 'work' && (

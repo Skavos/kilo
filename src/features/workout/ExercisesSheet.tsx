@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Check } from 'lucide-react';
 import { Grip } from '../../components/Grip';
 import { Sheet } from '../../components/Sheet';
 import { Swipe } from '../../components/Swipe';
+import { Tick } from '../../components/Tick';
 import { Discs } from '../../design/Discs';
 import { enteredValues } from '../../engine/entry';
 import { hasOpenWork } from '../../engine/workoutDraft';
@@ -80,7 +80,7 @@ export function ExercisesSheet({
           const isOpen = hasOpenWork(draft);
           const unfolded = openId === id;
           const tags = [
-            draft.exerciseId !== draft.plannedExerciseId ? 'getauscht' : null,
+            draft.exerciseId !== draft.plannedExerciseId ? 'ersetzt' : null,
             draft.isAdHoc ? 'nur heute' : null,
           ].filter(Boolean);
           return (
@@ -229,14 +229,7 @@ function SetItem({
         onClick={onTick}
         className="plain -ml-2 w-12 h-[52px] shrink-0 grid place-items-center"
       >
-        <i
-          aria-hidden="true"
-          className={`grid place-items-center w-7 h-7 rounded-full ${
-            set.completed ? 'bg-wine text-white' : 'shadow-[inset_0_0_0_2px_var(--color-steel)]'
-          }`}
-        >
-          {set.completed && <Check className="w-[18px] h-[18px]" strokeWidth={3.4} />}
-        </i>
+        <Tick on={set.completed} />
       </button>
       <button
         type="button"

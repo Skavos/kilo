@@ -34,12 +34,12 @@ export function UndoBanner({ action }: { action: UndoAction | null }) {
       className="fixed left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[448px] z-[60]"
       style={{ bottom: 'calc(var(--sheet-bar-h, calc(var(--bottom-bar-h, 0px) + var(--nav-h, 0px))) + 8px)' }}
     >
-      <div className="animate-banner relative overflow-hidden rounded-xl bg-raised-2 text-ink pl-4 pr-1.5 py-1.5 flex items-center justify-between gap-3">
-        <span className="py-2 leading-snug break-words min-w-0">{action.message}</span>
+      <div className="animate-banner relative overflow-hidden rounded-xl bg-raised-2 text-ink pl-4 pr-1.5 py-1.5 flex flex-wrap items-center justify-between gap-x-3">
+        <span className="flex-1 basis-[9em] py-2 leading-snug break-words min-w-0">{action.message}</span>
         <button
           type="button"
           onClick={action.onUndo}
-          className="shrink-0 px-3.5 min-h-[44px] rounded-md bg-ink text-ground font-bold"
+          className="shrink-0 ml-auto px-3.5 min-h-[44px] rounded-md bg-ink text-ground font-bold"
         >
           {action.label ?? 'Rückgängig'}
         </button>

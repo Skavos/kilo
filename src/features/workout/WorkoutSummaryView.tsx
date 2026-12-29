@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { PageHead } from '../../components/PageHead';
+import { Tick } from '../../components/Tick';
 import { Plate } from '../../design/Plate';
+import { hasAddition, type PlanAddition } from '../../engine/planEdit';
 import type { SilverLiningHighlight } from '../../engine/plateau';
 import { formatKgDe, minutesLabel } from '../../engine/progression';
 import type { PermanentSwapSuggestion } from '../../engine/swap';
 import { buildWeekSchedule } from '../../engine/weekSchedule';
 import { useBottomBar } from '../../hooks/useBottomBar';
 import { playPlateClank } from '../../services/plateSound';
-import type { AppSettings, Exercise, PlanDay, WorkoutSession } from '../../types/domain';
+import type { AppSettings, Exercise, PlanDay, PlanDayExercise, WorkoutSession } from '../../types/domain';
 import { WeekBar } from '../today/WeekBar';
 
 /** When the plate touches the bar: 180 ms delay + 60 % of 520 ms (`load-plate` in index.css). */
@@ -38,6 +40,10 @@ interface WorkoutSummaryViewProps {
   exercisesById: Map<string, Exercise>;
   onAcceptPermanentSwap: (plannedExerciseId: string, replacementExerciseId: string) => void;
   onDismissPermanentSwap: (plannedExerciseId: string) => void;
+  /** What was done beyond the plan, and the exercises of the day as they are planned right now */
+  additions: PlanAddition[];
+  planned: PlanDayExercise[];
+  onChangePlan: (addition: PlanAddition, taken: boolean) => void;
   onDone: () => void;
 }
 
@@ -59,10 +65,15 @@ export function WorkoutSummaryView({
   exercisesById,
   onAcceptPermanentSwap,
   onDismissPermanentSwap,
+  additions,
+  planned,
+  onChangePlan,
   onDone,
 }: WorkoutSummaryViewProps) {
   const gains = highlights.filter((h) => h.gain);
   const notes = highlights.filter((h) => !h.gain);
+  // Taken out of the plan in another window meanwhile: nothing left to add to
+  const offers = additions.filter((a) => !a.planned || planned.some((pe) => pe.id === a.planned?.id && pe.exerciseId === a.exerciseId));
   const footRef = useRef<HTMLDivElement | null>(null);
   useBottomBar(footRef);
   const week = useMemo(
@@ -145,6 +156,38 @@ export function WorkoutSummaryView({
                 {formatKgDe(nextIncrease.previousKg)}.
               </p>
             )}
+          </section>
+        )}
+
+        {offers.length > 0 && (
+          <section aria-label="In den Plan übernehmen" className="mt-5">
+            <h2 className="font-semibold">In den Plan übernehmen</h2>
+            <ul>
+              {offers.map((a) => {
+                const name = exercisesById.get(a.exerciseId)?.name;
+                const taken = hasAddition(planned, a);
+                return (
+                  <li key={a.planned?.id ?? a.exerciseId}>
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={taken}
+                      onClick={() => onChangePlan(a, !taken)}
+                      className="plain w-full min-h-[56px] py-1.5 flex items-center gap-3 text-left leading-snug"
+                    >
+                      <Tick on={taken} />
+                      <span className="min-w-0 break-words hyphens-auto">
+                        {name},{' '}
+                        <span className="text-ink-2">
+                          {a.sets} {a.planned && `statt ${a.planned.sets} `}
+                          {a.sets === 1 ? 'Satz' : 'Sätze'}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         )}
 

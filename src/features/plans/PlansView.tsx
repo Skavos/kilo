@@ -12,7 +12,7 @@ import { Disc } from '../../design/Disc';
 import { Discs } from '../../design/Discs';
 import { toLocalDateKey } from '../../engine/externalLoad';
 import { emptyDay } from '../../engine/planBuilder';
-import { startWeightKg } from '../../engine/startWeight';
+import { newPlanExercise } from '../../engine/planEdit';
 import { computePlanVolumeCheck, describePlanVolume } from '../../engine/volume';
 import { WEEKDAYS_MON_TO_SUN, derivePlanDayShortLabel } from '../../engine/weekSchedule';
 import { useDragOrder } from '../../hooks/useDragOrder';
@@ -295,23 +295,8 @@ export function PlansView({
   };
 
   const handleAddExerciseToDay = async (day: PlanDay, ex: Exercise) => {
-    const newItem: PlanDayExercise = {
-      id: createId(),
-      exerciseId: ex.id,
-      orderIndex: day.exercises.length,
-      warmupSets: [],
-      targetSets: 3,
-      repMin: ex.isCompound ? 8 : 10,
-      repMax: ex.isCompound ? 12 : 15,
-      targetRir: ex.isCompound ? 2 : 1,
-      progressionMode: ex.isCompound ? 'dynamic_dp' : 'standard_dp',
-      defaultRestSec: ex.defaultRestSec,
-      initialWeightKg: startWeightKg(ex),
-      startIsGuess: true,
-    };
-
     await db.planDays.update(day.id, {
-      exercises: [...day.exercises, newItem],
+      exercises: [...day.exercises, newPlanExercise(ex, day.exercises.length)],
       updatedAt: nowIso(),
     });
   };

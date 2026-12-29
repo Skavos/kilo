@@ -38,6 +38,7 @@ import { setExternalForDate } from './db/externalLoadRepo';
 import { WriteQueue } from './db/writeQueue';
 import { evaluateRecoveryStatus } from './engine/recovery';
 import { weightToBeat } from './engine/records';
+import { newPlanExercise, planAdditions, withAddition, withoutAddition, type PlanAddition } from './engine/planEdit';
 import { startWeightKg, warmupsForToday } from './engine/startWeight';
 import { detectRepeatedSwaps, type PermanentSwapSuggestion } from './engine/swap';
 import {
@@ -117,6 +118,7 @@ interface SummaryPayload {
   durationMinutes: number;
   highlights: SilverLiningHighlight[];
   permanentSwapSuggestions: PermanentSwapSuggestion[];
+  planAdditions: PlanAddition[];
   /** Peak-End + if-then plan: what comes next and one concrete planned increase */
   nextUp?: { planDayName: string; weekday?: number };
   nextIncrease?: { exerciseName: string; weightKg: number; previousKg: number };
@@ -796,19 +798,10 @@ export default function App() {
   const handleAddAdHocExercise = useCallback(
     (exercise: Exercise) => {
       if (!activeWorkout) return;
-      const adHocPlanExercise: PlanDay['exercises'][number] = {
+      const adHocPlanExercise: PlanDayExercise = {
+        ...newPlanExercise(exercise, activeWorkout.exercises.length),
         id: `adhoc-${createId()}`,
-        exerciseId: exercise.id,
-        warmupSets: [],
-        targetSets: 3,
-        repMin: exercise.isCompound ? 8 : 10,
-        repMax: exercise.isCompound ? 12 : 15,
-        targetRir: exercise.isCompound ? 2 : 1,
-        progressionMode: exercise.isCompound ? 'dynamic_dp' : 'standard_dp',
-        orderIndex: activeWorkout.exercises.length,
-        defaultRestSec: exercise.defaultRestSec,
         initialWeightKg: startWeightKg(exercise, workoutGym),
-        startIsGuess: true,
       };
       const draft: ActiveWorkoutExerciseDraft = {
         ...buildExerciseDraft(
@@ -1225,6 +1218,7 @@ export default function App() {
       durationMinutes,
       highlights,
       permanentSwapSuggestions: swapSuggestions,
+      planAdditions: planAdditions(activeWorkout, finishedPlanDay),
       nextUp: nextPlanDay
         ? {
             planDayName: nextPlanDay.name,
@@ -1326,6 +1320,24 @@ export default function App() {
       );
     },
     [summary, replaceInPlan]
+  );
+
+  /** One addition from the end of a workout, ticked or not. Reads the plan anew each time: a second tap adds nothing twice */
+  const handleChangePlan = useCallback(
+    (addition: PlanAddition, taken: boolean) => {
+      const exercise = appData.exercisesById.get(addition.exerciseId);
+      if (!summary || !exercise) return;
+      const { planDayId } = summary;
+      void writes.add(() =>
+        db.transaction('rw', db.planDays, async () => {
+          const day = await db.planDays.get(planDayId);
+          if (!day) return;
+          const exercises = taken ? withAddition(day.exercises, addition, exercise) : withoutAddition(day.exercises, addition);
+          await db.planDays.update(planDayId, { exercises, updatedAt: nowIso() });
+        })
+      );
+    },
+    [summary, appData.exercisesById, writes]
   );
 
   const handleSelectGymProfile = useCallback(async (gymProfileId: string) => {
@@ -1510,6 +1522,9 @@ export default function App() {
                 : null
             )
           }
+          additions={summary.planAdditions}
+          planned={appData.planDays.find((d) => d.id === summary.planDayId)?.exercises ?? []}
+          onChangePlan={handleChangePlan}
           onDone={() => {
             setSummary(null);
             setActiveTab('today');

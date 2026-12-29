@@ -99,7 +99,8 @@ export function SetLine({
 }: {
   label: string;
   set: ActiveWorkoutSetDraft;
-  exercise: string;
+  /** Said as well where the label does not name it */
+  exercise?: string;
   mark?: SetMark;
   onEdit: () => void;
 }) {
@@ -109,7 +110,7 @@ export function SetLine({
     <button
       type="button"
       onClick={onEdit}
-      aria-label={`${exercise}, ${label}, ${value}, ${setState(set)}${better && `, ${better}`}. Ändern`}
+      aria-label={`${exercise ? `${exercise}, ` : ''}${label}, ${value}, ${setState(set)}${better && `, ${better}`}. Ändern`}
       className="wo-line plain"
     >
       {set.completed && (
