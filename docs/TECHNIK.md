@@ -71,14 +71,15 @@ Vorschlag und „steigt“-Anzeige nutzen die letzte vergleichbare Arbeit. Verla
 - **Entlastung:** halbe Sätze (mindestens 1, höchstens 2), rund 10 % weniger Gewicht, Ziel-Reserve + 2. Wäre die nächste Stufe über 20 % leichter, bleibt das Gewicht, und der Text sagt es.
 
 ### Kraftverlauf (`plateau.ts`, `strengthMap.ts`)
-- Geschätztes Maximum nach Epley mit Reserve: `Gewicht × (1 + (Wiederholungen + Reserve) / 30)`. Ohne Eintrag wird eine Reserve von 2 angenommen. Bevorzugt aus Sätzen bis 10 Wiederholungen.
+- Geschätztes Maximum nach Epley mit Reserve für positive Last und Wiederholungen: `Gewicht × (1 + (Wiederholungen + Reserve) / 30)`. Bei nur einer effektiven Wiederholung gilt das Gewicht selbst. Ohne Reserveeintrag rechnet diese Schätzung mit 2. Die Regeln für den nächsten Trainingsvorschlag sind davon getrennt.
+- Bei gewichteten Sätzen ohne Unterstützung berücksichtigt `analyzeExerciseTrend` je Termin bevorzugt Sätze mit höchstens 10 Wiederholungen und höchstens 3 in Reserve. Gibt es solche Sätze, scheiden die übrigen für die Schätzung und den Reserve-Mittelwert aus. Sonst stehen alle geeigneten Arbeitssätze zur Wahl. Nur tatsächlich eingetragene Reservewerte gehen in das Mittel ein. Ein Wechsel dieser Teilmenge kann den Vergleich verzerren. [Beispiel](UMSETZUNG.md#gegenproben-zum-bestand).
 - **Bestwert** erst ab 1 % **und** 1 kg mehr. Diese Schwelle ist eine Produktregel.
 - **Nicht geschafft** (0 Wiederholungen) ist nirgends ein Erfolg: kein Lob, kein Bestwert, kein Satz pro Muskel. Er steht im Protokoll und bremst den nächsten Vorschlag. Der Tag selbst zählt als trainiert, die Reihenfolge geht weiter: Wer da war und es versucht hat, soll denselben Tag nicht noch einmal bekommen.
 - **Mit letztem Mal vergleichen:** Bei denselben Gewichten zählen alle Wiederholungen, sonst nur die mit dem schwersten.
 - **Klimmzug mit Hilfe** (`isAssisted`): Weniger Kilo sind schwerer. Ein geschätztes Maximum gibt es nicht, weil Kilo das Körpergewicht nicht kennt. Der Verlauf zeigt die Hilfe, und verglichen werden Wiederholungen nur bei gleicher Hilfe.
 - **„Zuletzt kein Fortschritt“:** 3 bis 4 Trainings weder mehr Gewicht noch mehr Wiederholungen. Ein höheres bewältigtes Gewicht bei weniger Wiederholungen gilt im Modell als Veränderung.
 - **Nachlassen:** Kraft gleich oder fallend bei sinkender eingetragener Reserve. Ohne Reserve nur bei zweimal weniger in Folge und zusammen mindestens 3 %. Nie nach mehr Gewicht, nach einer Entlastung oder nach 28 Tagen ohne die Übung.
-- **Kraftlinien:** verbinden Sätze mit gleichem geschätztem Maximum. Ein Zuwachs wird erst ab zwei Wochen Abstand genannt.
+- **Kraftlinien** zeigen bis zu zwölf geeignete Termine. Der Punkt wird auf 2 in Reserve umgerechnet. Die dargestellte Wiederholungszahl kann daher von der gespeicherten abweichen. Der Zeitverlauf kann weiter zurückreichen. Der positive Unterschied bezieht sich jeweils auf den ersten und letzten dargestellten Termin ab 14 Tagen Abstand.
 
 ### Sätze pro Muskel (`volume.ts`)
 Der Hauptmuskel zählt 1, mittrainierte je 0,5. Orientierung für elf Hauptmuskeln: 10 bis 16 in sieben Tagen. Unterarme, Waden, Rumpf, Adduktoren und unterer Rücken
@@ -124,7 +125,8 @@ möglichst nicht am Termintag und nicht drei Tage in Folge.
 
 ### Übernahme und Sicherung (`fitnotesImport.ts`)
 - FitNotes-CSV: Pfund werden umgerechnet, bekannte Namen erkannt, unbekannte zugeordnet, leichte erste Sätze (unter 75 % des Tageshöchsten) als Aufwärmen vorgeschlagen, doppelte Tage ausgelassen.
-- Die Sicherung enthält alle sieben Tabellen (`schemaVersion: 1`). Laden ersetzt alles, deshalb mit Rückfrage. Unvollständige Dateien werden abgelehnt. Auch Kilos Teil aus einer Tresor-Datei lässt sich laden.
+- Die Sicherung enthält alle sieben Tabellen (`schemaVersion: 1`). `checkBackup` prüft Struktur, Version, Kennungen und erforderliche Felder vor dem Ersetzen. Auch Kilos Teil aus einer Tresor-Datei lässt sich laden. Die Prüfung deckt nicht jede fachliche Beziehung ab, etwa die Reihenfolge von Wiederholungsgrenzen.
+- **Rückfrage im Bestand:** `SettingsView.tsx` zählt über `countWorkouts` abgeschlossene, nicht gelöschte Studiotrainings. Bei null lädt die App auch bei einem eigenen Plan sofort. Auch die Ersteinrichtung lädt direkt. [Offene Gegenprobe zum Schutz vorhandener Daten](UMSETZUNG.md#gegenproben-zum-bestand).
 
 ## 3. Browser
 

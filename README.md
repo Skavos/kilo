@@ -11,7 +11,7 @@ Krafttraining planen und festhalten, ohne Konto, ohne Server, komplett offline. 
 - **Plan:** beim ersten Öffnen Tage antippen, dann vorschlagen lassen oder selbst eintragen. Mehrere Pläne, Assistent für zwei bis sechs Tage und 45 bis 75 Minuten, eigene Übungen.
 - **Einstellungen:** Wochenziel, zweite Sportart, Pausen und Töne, Studios, Sicherung, Übernahme aus FitNotes.
 
-**Sicherung:** als Datei in den Einstellungen, Sätze auch als CSV. Ist Klarheit im selben Browser mit der eigenen Nextcloud verbunden, sichert sich Kilo dort von selbst (Symbol oben auf „Heute“),
+**Sicherung:** In den Einstellungen lässt sich eine Sicherungsdatei speichern. Beim Laden ersetzt sie die lokalen Daten. Auch ein eigener Plan ohne abgeschlossenes Training kann dabei ohne Rückfrage überschrieben werden. Vor dem Laden den aktuellen Stand sichern. CSV exportiert nur die Sätze. Ist Klarheit im selben Browser mit der eigenen Nextcloud verbunden, sichert sich Kilo dort von selbst (Symbol oben auf „Heute“),
 nur in eine Richtung. Kilo spricht selbst mit keinem Server, das macht Klarheits Seite `sichern.html`.
 
 ## Auf dem Handy

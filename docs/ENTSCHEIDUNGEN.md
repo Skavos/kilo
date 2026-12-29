@@ -5,7 +5,11 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 
 ## Trainingsrunde
 
-**Abgestimmt am 29.12.2026, Umsetzung offen.** [B mit Übungsfokus](DESIGN.md#trainingsansicht) ist die bevorzugte Richtung. Der nächste Satz und die Korrektur des letzten müssen zusammen funktionieren. Ein tiefgreifender Umbau des aktiven Trainings innerhalb der bisherigen Gestaltung ist erwünscht. A bleibt die Gegenprobe für Übersicht. C und freie Gegenentwürfe dürfen zunächst als Prototypen getestet werden. Ein Wechsel der Grundgestaltung ist damit nicht beschlossen.
+**Stand 29.12.2026.** [Übungsfokus mit großer Pausenuhr](DESIGN.md#trainingsansicht) ist die gewählte Richtung. Die Variantenrunde ist abgeschlossen. Offene Fragen betreffen die zuverlässige Bedienung und die Übernahme in die App. Bilder belegen das Aussehen. Den aktiven Code und den tatsächlich geprüften Stand im [Plan](PLAN.md#nächster-schritt) festhalten.
+
+**Gestaltung.** Weinrot als gemeinsamer Akzent, dunkler Grund und Navigation mit Wörtern. Die kräftigeren gefüllten Satzscheiben sind die bevorzugte Fassung für den Blicktest. Das tiefrote `#660000` ist verworfen. Gegen Eisen `#191816` ergibt sich rechnerisch nur etwa 1,32 zu 1. Wenn allein der Scheibenrand den Zustand erkennbar macht, sind [3 zu 1 zur Umgebung](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) nötig. Heller Text darauf löst die geringe Abgrenzung zum Untergrund nicht. Die genaue Palette und Schrift am bearbeitbaren Entwurf verifizieren. Keine weitere Farbrunde ohne konkretes Problem.
+
+**Bedienung, noch zu prüfen.** Übungsname und Gewicht als sichtbare Zugänge erproben. Die reduzierte Ansicht gewinnt nur, wenn Tausch, Zusatzsatz und Korrektur auffindbar bleiben. Ziehen am Griff mit Tippalternative. Wischen höchstens als Abkürzung zum Öffnen von Optionen. Keine unbeabsichtigte Buchung oder Löschung.
 
 **Planänderungen** Zusätzliche Übungen und Arbeitssätze im Abschluss [einzeln auswählen](UMSETZUNG.md#planübernahme). Der Plan beschreibt die Absicht, die Historie das tatsächlich Geleistete. Eine spontane Änderung kann einmalig sein. [Hevy](https://help.hevyapp.com/hc/en-us/articles/38387296276375-Update-Routine-vs-Keep-Original-Routine) und [Strong](https://help.strongapp.io/article/177-update-template-or-routine) nutzen ebenfalls den Abschluss. Das belegt keine Überlegenheit der Einzelwahl.
 
@@ -15,7 +19,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 
 | Entscheidung | Grund |
 | :--- | :--- |
-| Jeder Trainingstag ist eine Hantelscheibe, die Woche die Stange | Nutzer: eigenes Aussehen, das nicht nach KI aussieht. Vorbild sind Wettkampfscheiben, deren Farben die IWF festlegt. In Kilo steht die Farbe für den Tag, nicht für ein Gewicht. |
+| Jeder Trainingstag ist eine Hantelscheibe, die Woche die Stange | Die Metapher verbindet Einstieg, Training und Abschluss. Der Bestand unterscheidet Tage zusätzlich nach Farbe. Im weinroten Entwurf müssen Beschriftung, Position und Zustand die Orientierung tragen. |
 | „Heute“ zeigt nur Woche, Tag und Start | Nutzer: war zweimal zu voll. Verschieben und Entlastung sind selten und liegen hinter „Anpassen“. |
 | Hinweise stehen unter dem Startknopf, höchstens einer | Der Knopf soll nie wandern. |
 | Reserve freiwillig, immer an einem Satz | Vorher gab es zwei Wege, und beim Knopf unten war unklar, welcher Satz gemeint ist. |
@@ -42,7 +46,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Leeres Training heißt am Ende „Training verwerfen“ | Es zählte sonst als erledigt. |
 | Pausensignal laut, aber klar: „tief, tief, hoch“, wie angeschlagener Stahl | Nutzer: Der erste Ton war über Musik nicht zu hören, der zweite (Rechteckwelle) war laut, klang aber schnarrend. Der jetzige ist gleich laut gemessen und hat nichts Scharfes in den Höhen. |
 | Dem Gewicht vertrauen: Grund an der Übung, danach „Nächstes Mal 70 kg“ | Nutzer: wusste nicht, ob Kilo etwas angepasst hat. Beide Sätze kommen aus derselben Rechnung wie der Vorschlag, ein Test prüft, dass das Versprochene beim nächsten Mal wirklich dasteht. |
-| Steigerung nicht gelb | Farbe sagt, welcher Tag es ist. Eine Warnfarbe am schwereren Gewicht könnte verunsichern: Was man von einem Gewicht erwartet, verändert, wie viel man davon hebt (alte, kleine Untersuchungen, siehe unten). Ruhige Worte mit Grund sind das Gegenteil davon. |
+| Keine Warnfarbe für Steigerungen | Den Unterschied und seinen Grund direkt beim Satz zeigen. Die Farbe bewertet weder den Tag noch die Last. |
 | Was gar nicht ging, kommt nicht sofort wieder | Vorher ließ Kilo Sätze mit 0 Wiederholungen weg und schlug dasselbe zu schwere Gewicht noch einmal vor, „weil 12 Wiederholungen geklappt haben“. Eine übersprungene Übung ist kein Fehlversuch und ändert nichts. |
 | Nach einer Pause leichter, mit Ansage | Nutzer wollte eine Regel für Pausen. Vorher schlug Kilo nach Monaten Pause noch mehr Gewicht vor. Es zählt die Zeit ganz ohne Training, nicht das Alter der Übung: Wer selten kommt, macht keine Pause. |
 | Geräteverlauf je Studio, freie Gewichte überall gleich | Gleich beschriftete Maschinen können unterschiedlich schwer sein. |
@@ -99,7 +103,7 @@ Nicht wieder einbauen, außer der Nutzer will es. Alte Daten und Sicherungen ble
 - **Entlastung von selbst einschalten:** Der Nutzen ist nicht belegt (siehe unten), und nichts soll sich still ändern.
 - **Quote in Prozent über 28 Tage:** sagte dasselbe wie die Woche, nur schwerer zu verstehen, und sah nach einer Pause wochenlang schlecht aus.
 - **Tresor-App:** nicht mehr nötig, seit Klarheit alles sichert. Alte Tresor-Dateien lassen sich weiter laden.
-- **APK sofort als Ersatz der PWA** Erst ein konkretes Problem am Gerät nachweisen und die Übernahme der Sicherung erproben. Eine private APK ist unabhängig vom öffentlichen Start möglich. Siehe [P3](UMSETZUNG.md#p3-android-und-veröffentlichung).
+- **APK sofort als Ersatz der PWA** Die private APK ist ein späteres Ziel. Erst nach geprüfter Datenübernahme und erfolgreichem Update auf die neue Installation umsteigen. Die öffentliche Verteilung ist eine eigene Entscheidung. Siehe [P3](UMSETZUNG.md#p3-android-und-veröffentlichung).
 - **Maximalkrafttest beim Einstieg** Für die erste Last genügen vorsichtige Probesätze mit nachträglicher Korrektur. Das ist keine Messung der Maximalkraft.
 - **Automatischer Studiowechsel, Standortpflicht und Handy sperren** Die manuelle Wahl schützt vor falsch zugeordneten Gewichten. Alternativen und Prüfbedingungen in [P2](UMSETZUNG.md#p2-ritual-und-alltag).
 - **Strengere CSP nachrüsten:** vom Nutzer als zu viel Aufwand abgelehnt. Kilo lädt nichts von fremden Servern.
@@ -152,4 +156,4 @@ Die folgenden Ableitungen sind Vorschläge für [UMSETZUNG.md](UMSETZUNG.md). Ei
 - **Prüfumfang der CI** Chromium und Firefox testen unter anderem Training und Folgetermin, Tausch, Reihenfolge, Studios, Unterbrechungen und Zufallseingaben. `screens.test.ts` prüft 320 px bei 100 % sowie 360 px bei 200 % getrennt. axe und der Offline-Fall laufen in Chromium. [Zusätzliche Gegenproben](UMSETZUNG.md#belastung) decken Verdeckung und kombinierte Grenzen ab.
 - **Einmal geprüft** mit erfundenen Daten (11 Wochen, 879 Sätze) in Chromium: Training von Anfang bis Ende, tauschen, verschieben, nachtragen, Plan ändern, Sicherung in eine leere App laden,
   angefangenes Training aus der alten Version. Dazu 320, 360 und 384 px, 200 % Schrift, axe, offline, etwa zwei Jahre Daten bei vierfach gebremstem Prozessor.
-- **Nicht geprüft:** Klang mit eigenen Ohren im Studio, Vorlesen mit TalkBack am echten Gerät, andere Menschen als Testpersonen.
+- **Für die neue Fassung offen:** Bedienung und Wiederaufnahme am bearbeitbaren Prototyp, Klang mit eigenen Ohren im Studio, Vorlesen mit TalkBack am echten Gerät, andere Menschen als Testpersonen.
