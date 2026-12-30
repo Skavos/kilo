@@ -92,7 +92,7 @@ describe('Wochen auf der Stange', () => {
         gym('bjj', new Date(2026, 11, 17, 18), { type: 'external_load', externalIntensity: 'light_tech', completedAt: undefined }),
         gym('skip', new Date(2026, 11, 13, 12), { type: 'external_load', externalIntensity: 'skipped', completedAt: undefined }),
       ],
-      [set('1', 'a'), set('2', 'a'), set('3', 'a', 'warmup')],
+      [set('1', 'a'), set('2', 'a'), set('3', 'a', 'warmup'), { ...set('4', 'a'), reps: 0 }],
       now
     );
     expect(rows.map((r) => [r.weekStartKey, r.gymCount])).toEqual([

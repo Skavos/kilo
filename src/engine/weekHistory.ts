@@ -1,5 +1,6 @@
 import type { SetLog, WorkoutSession } from '../types/domain';
 import { toLocalDateKey } from './externalLoad';
+import { wasLifted } from './lastSession';
 import { getMondayOfWeek } from './weekSchedule';
 
 export interface WeekHistoryEntry {
@@ -17,6 +18,16 @@ export interface WeekHistoryRow {
   gymCount: number;
 }
 
+/** Failed attempts stay in the log, but never make a plate taller. */
+export function countWorkSets(setLogs: readonly SetLog[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const l of setLogs) {
+    if (l.isDeleted || l.setType !== 'work' || !wasLifted(l)) continue;
+    counts.set(l.sessionId, (counts.get(l.sessionId) ?? 0) + 1);
+  }
+  return counts;
+}
+
 /**
  * All training weeks (Mon–Sun), newest first, without gaps: a week without training is an
  * empty bar, nothing more. Starts at the first logged session.
@@ -26,11 +37,7 @@ export function buildWeekHistory(
   setLogs: SetLog[],
   now: Date = new Date()
 ): WeekHistoryRow[] {
-  const setsBySession = new Map<string, number>();
-  for (const l of setLogs) {
-    if (l.isDeleted || l.setType !== 'work') continue;
-    setsBySession.set(l.sessionId, (setsBySession.get(l.sessionId) ?? 0) + 1);
-  }
+  const setsBySession = countWorkSets(setLogs);
 
   const byWeek = new Map<string, WeekHistoryEntry[]>();
   let oldest: Date | undefined;

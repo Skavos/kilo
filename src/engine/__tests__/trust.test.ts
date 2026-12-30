@@ -111,6 +111,32 @@ describe('swapping', () => {
 });
 
 describe('assisted pull-up: more kilos are more help', () => {
+  it('does not make the first pull-up harder in a deload', () => {
+    const first = (exercise: Exercise, isDeload: boolean) => values(buildExerciseProgression({
+      exercise, planExercise: plan({ exerciseId: exercise.id, initialWeightKg: 40 }), lastSessionWorkLogs: [], isDeload,
+    }));
+    expect(first(ex('ex-assisted-pullup'), true)).toEqual(['40x8', '40x8']);
+    expect(first(press, true)).toEqual(['35x8', '35x8']);
+    expect(first(press, false)).toEqual(['40x8', '40x8', '40x8']);
+  });
+
+  it('uses the easier available step when the machine lacks the requested assistance', () => {
+    const onMachine = (steps: number[], exercise = ex('ex-assisted-pullup')) => buildExerciseProgression({
+      exercise, planExercise: plan({ exerciseId: exercise.id, targetSets: 1, initialWeightKg: 40 }),
+      lastSessionWorkLogs: [], isDeload: false,
+      gymProfile: { id: 'g', name: 'g', updatedAt: '', isDeleted: false,
+        exerciseOverrides: { [exercise.id]: { available: true, weightStepsKg: steps } } },
+    });
+    expect(onMachine([35, 50]).sets[0].weightKg).toBe(50);
+    expect(onMachine([30, 35]).sets[0].weightKg).toBe(35);
+    const exact = onMachine([35, 40, 50]);
+    expect(exact.sets[0].weightKg).toBe(40);
+    expect(exact.summaryExplanation).not.toContain('nicht gibt');
+    expect(onMachine([30, 45], press).sets[0].weightKg).toBe(30);
+    expect(onMachine([35, 50], press).sets[0].weightKg).toBe(35);
+    expect(onMachine([35, 40, 50], press).sets[0].weightKg).toBe(40);
+  });
+
   it('never changes the help by itself', () => {
     const assisted = ex('ex-assisted-pullup');
     expect(values(next(45, [12, 12, 12], 0, {}, assisted))).toEqual(['45x12', '45x12', '45x12']);

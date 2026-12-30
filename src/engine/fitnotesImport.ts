@@ -34,8 +34,10 @@ export interface FitNotesParseResult {
 
 const LBS_TO_KG = 0.45359237;
 
-function parseCsvLine(line: string): string[] {
-  const result: string[] = [];
+/** A quoted note can span several lines. Only an unquoted newline ends a record. */
+function parseCsv(line: string): string[][] {
+  const records: string[][] = [];
+  let result: string[] = [];
   let current = '';
   let inQuotes = false;
   for (let i = 0; i < line.length; i++) {
@@ -47,15 +49,20 @@ function parseCsvLine(line: string): string[] {
       } else {
         inQuotes = !inQuotes;
       }
-    } else if (ch === ',' && !inQuotes) {
+    } else if ((ch === ',' || ch === '\n') && !inQuotes) {
       result.push(current.trim());
       current = '';
+      if (ch === '\n') {
+        if (result.length > 1 || result[0]) records.push(result);
+        result = [];
+      }
     } else {
       current += ch;
     }
   }
   result.push(current.trim());
-  return result;
+  if (result.length > 1 || result[0]) records.push(result);
+  return records;
 }
 
 function normalizeName(name: string): string {
@@ -112,17 +119,13 @@ export function parseFitNotesCsv(
   csvText: string,
   existingExercises: Exercise[]
 ): FitNotesParseResult {
-  const lines = csvText
-    .replace(/\r\n/g, '\n')
-    .replace(/\r/g, '\n')
-    .split('\n')
-    .filter((l) => l.trim().length > 0);
+  const lines = parseCsv(csvText.replace(/\r\n?/g, '\n'));
 
   if (lines.length < 2) {
     return { rows: [], skippedRows: 0, uniqueExerciseNames: [], autoMapping: {} };
   }
 
-  const header = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
+  const header = lines[0].map((h) => h.toLowerCase());
   const colIdx = {
     date: header.indexOf('date'),
     exercise: header.indexOf('exercise'),
@@ -146,7 +149,7 @@ export function parseFitNotesCsv(
   let skippedRows = 0;
 
   for (let i = 1; i < lines.length; i++) {
-    const cols = parseCsvLine(lines[i]);
+    const cols = lines[i];
     const date = cols[colIdx.date] ?? '';
     const exerciseName = cols[colIdx.exercise] ?? '';
     const category = colIdx.category >= 0 ? (cols[colIdx.category] ?? '') : '';
@@ -155,7 +158,8 @@ export function parseFitNotesCsv(
     const reps = parseInt(cols[colIdx.reps] ?? '', 10);
     const comment = colIdx.comment >= 0 ? (cols[colIdx.comment] ?? '') : '';
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !exerciseName || !Number.isFinite(reps) || reps <= 0) {
+    const day = new Date(`${date}T12:00:00.000Z`);
+    if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== date || !exerciseName || !Number.isFinite(reps) || reps <= 0) {
       skippedRows++;
       continue;
     }
@@ -230,13 +234,20 @@ export function parseFitNotesCsv(
   };
 }
 
-export async function commitFitNotesImport(params: {
+interface FitNotesImport {
   rows: ParsedFitNotesRow[];
   mapping: Record<string, string | 'CREATE_CUSTOM'>;
   confirmedWarmupRowIndices: Set<number>;
   /** Asked for only if there are several. The numbers of a machine belong to one gym. */
   gymProfileId?: string;
-}): Promise<{ sessionsCreated: number; setsCreated: number; exercisesCreated: number; daysKept: number }> {
+}
+
+export async function commitFitNotesImport(params: FitNotesImport) {
+  // Check for existing days under the same lock as the writes, also across two windows.
+  return db.transaction('rw', [db.exercises, db.workoutSessions, db.setLogs], () => importDays(params));
+}
+
+async function importDays(params: FitNotesImport) {
   const { rows, mapping, confirmedWarmupRowIndices } = params;
   const ts = nowIso();
 
@@ -340,15 +351,9 @@ export async function commitFitNotesImport(params: {
   const usedExerciseIds = new Set(newSetLogs.map((l) => l.exerciseId));
   const neededExercises = newExercises.filter((e) => usedExerciseIds.has(e.id));
 
-  await db.transaction(
-    'rw',
-    [db.exercises, db.workoutSessions, db.setLogs],
-    async () => {
-      if (neededExercises.length > 0) await db.exercises.bulkPut(neededExercises);
-      if (newSessions.length > 0) await db.workoutSessions.bulkPut(newSessions);
-      if (newSetLogs.length > 0) await db.setLogs.bulkPut(newSetLogs);
-    }
-  );
+  if (neededExercises.length > 0) await db.exercises.bulkPut(neededExercises);
+  if (newSessions.length > 0) await db.workoutSessions.bulkPut(newSessions);
+  if (newSetLogs.length > 0) await db.setLogs.bulkPut(newSetLogs);
 
   return {
     sessionsCreated: newSessions.length,

@@ -8,7 +8,7 @@ Krafttraining planen und festhalten, ohne Konto, ohne Server, komplett offline. 
 - **Heute:** die Woche als Hantelstange, das nächste Training als Scheibe mit seinen Übungen und Sätzen, ein Knopf zum Starten. Verschieben, nachtragen, kürzer oder leichter trainieren.
 - **Training:** Gewichte sind ausgefüllt und steigen nach Plan. Ein großer Knopf trägt den Satz ein und startet die Pause mit Ton am Ende. Reserve eintragen ist freiwillig. Mehr Gewicht, mehr Wiederholungen und Rekorde stehen gleich nach dem Satz da. Übungen lassen sich ersetzen, vorziehen, später machen und am Griff umordnen, das Studio lässt sich wechseln. Was über den Plan hinausging, kann am Ende hinein.
 - **Fortschritt:** der letzte beste Satz, der erste und der nächste, Zeitverlauf je Übung, Sätze pro Muskel, alle Wochen im Rückblick. Sätze fertiger Trainings lassen sich berichtigen.
-- **Plan:** beim ersten Öffnen Tage antippen, dann vorschlagen lassen oder selbst eintragen. Mehrere Pläne, Assistent für zwei bis sechs Tage und 45 bis 75 Minuten, eigene Übungen.
+- **Plan:** beim ersten Öffnen Tage antippen, dann vorschlagen lassen oder selbst eintragen. Mehrere Pläne, Assistent für einen bis sechs Tage und 45 bis 75 Minuten, eigene Übungen.
 - **Einstellungen:** Wochenziel, zweite Sportart, Pausen und Töne, Studios, Sicherung, Übernahme aus FitNotes.
 
 **Sicherung:** In den Einstellungen lässt sich eine Sicherungsdatei speichern. Beim Laden ersetzt sie alles auf dem Handy, Kilo fragt vorher. CSV exportiert nur die Sätze. Ist Klarheit im selben Browser mit der eigenen Nextcloud verbunden, sichert sich Kilo dort von selbst (Symbol oben auf „Heute“),

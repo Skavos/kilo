@@ -306,7 +306,11 @@ export function analyzeExerciseTrend(
     now !== undefined &&
     now.getTime() - new Date(latest.dateUtc).getTime() > TREND_FRESH_DAYS * 86_400_000;
 
-  const setsOf = (p: ExerciseSessionPoint) => bySession.get(p.sessionId)!;
+  const setsOf = (p: ExerciseSessionPoint) => {
+    const sets = bySession.get(p.sessionId)!;
+    // Extra reps with more help are not evidence of strength at the help shown on the curve.
+    return assisted ? sets.filter((l) => l.weightKg === p.bestWeightKg) : sets;
+  };
   const recent = sinceBreak(points, sessionsById);
 
   if (!deloadSince && !isStale && isFalling(recent, setsOf)) {

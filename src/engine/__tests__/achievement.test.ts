@@ -93,6 +93,11 @@ describe('a machine that helps', () => {
     expect(r.praise).toEqual(['5 kg weniger Hilfe als letztes Mal, jetzt 0 kg']);
   });
 
+  it('dropping an easier set does not turn the same pull-ups into a decline', () => {
+    const mixed: Sets = [[20, 8], [40, 14]];
+    expect(everywhere(pullup, mixed, mixed, mixed, [[20, 8]], [[20, 8]]).trend.status).not.toBe('falling');
+  });
+
   it('with the same help the repetitions decide', () => {
     expect(everywhere(pullup, [[40, 8]], [[40, 10]]).praise).toEqual(['2 Wiederholungen mehr als letztes Mal, mit 40 kg Hilfe']);
     expect(everywhere(pullup, [[40, 12]], [[40, 12]], [[40, 12]], [[40, 10]], [[40, 9]]).trend.status).toBe('falling');

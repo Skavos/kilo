@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { countWorkSets } from '../engine/weekHistory';
 import { db } from '../db/database';
 import type {
   AppSettings,
@@ -67,11 +68,7 @@ export function useAppData(): AppDataSnapshot {
       ? activePlanDaysAll.filter((d) => d.planId === activePlan.id)
       : [];
 
-    const setsBySession = new Map<string, number>();
-    for (const l of activeSetLogs) {
-      if (l.setType !== 'work') continue;
-      setsBySession.set(l.sessionId, (setsBySession.get(l.sessionId) ?? 0) + 1);
-    }
+    const setsBySession = countWorkSets(activeSetLogs);
 
     return {
       setsBySession,

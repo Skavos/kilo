@@ -877,9 +877,9 @@ export default function App() {
           targetRir: isDeload ? Math.max(0, currentDraft.targetRir - 2) : currentDraft.targetRir,
           progressionMode: currentDraft.progressionMode,
           orderIndex: currentDraft.orderIndex,
-          defaultRestSec: replacementEx.defaultRestSec,
-          initialWeightKg: startWeightKg(replacementEx, workoutGym),
-          startIsGuess: true,
+          defaultRestSec: planned?.defaultRestSec ?? replacementEx.defaultRestSec,
+          initialWeightKg: planned ? planned.initialWeightKg : startWeightKg(replacementEx, workoutGym),
+          startIsGuess: planned ? planned.startIsGuess : true,
         },
         replacementEx,
         // keeps plannedExerciseId cleanly separated; an added exercise was never planned

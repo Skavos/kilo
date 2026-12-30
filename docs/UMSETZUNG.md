@@ -75,6 +75,16 @@ Zwei Sätze waren besser, trotzdem hieß es „Du schaffst weniger“: Über zeh
 | Eigenes Startgewicht eingetragen | „40 kg sind nur ein Startwert“ blieb stehen | von Hand, `startIsReplaced` |
 | Kategorie „Bizeps“ aus FitNotes | wurde Brust | `roundTrip.test.ts` |
 
+**Am Stand `162ac8c` nachgestellt und lokal behoben (30.12.2026)**
+
+| Fall | Vorher | Gegenprobe |
+| --- | --- | --- |
+| Latzug ohne Verlauf nach Rücktausch über „Ersetzen“ | Aus 40 kg Aufwärmen und 60 kg Arbeit wurden 12,5 und 20 kg | `tests/ui/correct.test.ts` |
+| Klimmzug mit 40 kg Hilfe | Entlastung beim ersten Mal oder fehlende Gerätestufe ergab weniger Hilfe, obwohl mehr verfügbar war | `trust.test.ts` |
+| 20 kg Hilfe × 8 bleibt, leichterer Zusatzsatz entfällt | Falscher Abwärtstrend | `achievement.test.ts` |
+| Zwei Arbeitssätze und ein Fehlversuch | Die Wochenscheibe zählte drei Sätze | `design.test.ts` |
+| FitNotes | Gleichzeitige Importe verdoppelten Tage, mehrzeilige Notizen brachen ab, unmögliche Daten kamen in die Sicherung | `roundTrip.test.ts` |
+
 **Weitere UX-Aufgaben für Plan und Fortschritt.** Einen Dienstag verschieben und erklären lassen, was nächste Woche gilt. Eine Übung im Plan ändern, Gerätedaten finden und die nächste Last begründen lassen. Bei einem, mehreren und sehr vielen Terminen einen Eintrag wiederfinden. In der langen Testreihe waren einzelne Trefferflächen des Diagramms bei 360 px nur rund 2,6 px breit. Zeitraumauswahl oder zugängliche Liste gegen den Bestand testen. Bei „Muskeln“ fragen, wie halbe Sätze zustande kommen und ob der Orientierungsbereich als Pflicht verstanden wird.
 
 ### Grenzfälle

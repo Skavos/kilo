@@ -205,6 +205,29 @@ describe('taking over from FitNotes', () => {
     return commitFitNotesImport({ rows: parsed.rows, mapping, confirmedWarmupRowIndices: new Set() });
   };
 
+  it('keeps a quoted note across line breaks without reading it as another set', async () => {
+    await fill([]);
+    await take(['2026-01-05,Lat Pulldown,Back,60,kgs,10,,,,"Sitz 3\nGriff ""breit"", langsam"']);
+    expect((await db.setLogs.toArray()).map((l) => l.sessionNote)).toEqual(['Sitz 3\nGriff "breit", langsam']);
+  });
+
+  it('rejects impossible dates before they can make a backup unreadable', () => {
+    const dates = ['2026-13-01', '2026-02-29', '2024-02-29'];
+    const parsed = parseFitNotesCsv([csv.split('\n')[0], ...dates.map((d) => `${d},Lat Pulldown,Back,60,kgs,10,,,,`)].join('\n'), []);
+    expect(parsed.rows.map((r) => r.date)).toEqual(['2024-02-29']);
+    expect(parsed.skippedRows).toBe(2);
+  });
+
+  it('two windows taking over the same day store it just once', async () => {
+    await fill([]);
+    const rows = ['2026-01-05,Spider Curls,Bizeps,20,kgs,10,,,,'];
+    const results = await Promise.all([take(rows), take(rows)]);
+    expect(results.map((r) => r.daysKept).sort()).toEqual([0, 1]);
+    expect(await db.workoutSessions.count()).toBe(1);
+    expect(await db.setLogs.count()).toBe(1);
+    expect(await db.exercises.filter((e) => e.name === 'Spider Curls').count()).toBe(1);
+  });
+
   it('a day that has grown since stays as it is, and that is said: what was deleted in Kilo must not come back', async () => {
     await fill([]);
     const lat = (reps: number) => `2026-01-05,Lat Pulldown,Back,60,kgs,${reps},,,,`;

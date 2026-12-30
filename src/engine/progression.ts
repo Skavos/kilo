@@ -482,7 +482,7 @@ function respectFailures(
 
 /**
  * A weight from another gym (a dumbbell weighs the same there) or from the plan that this gym lacks
- * goes down to the next one, and the text says so. What was lifted in this gym exists here, even
+ * goes to the next easier one, and the text says so. What was lifted in this gym exists here, even
  * off the usual steps (an extra small plate on the stack), unless the steps were entered later than
  * that. Without steps entered for this gym nobody knows what is missing.
  */
@@ -498,9 +498,11 @@ function fitToGym(plan: Targets, params: ProgressionParams): Targets {
   const sets = plan.sets.map((s) => {
     if (s.weightKg <= 0) return s;
     const near = snapToDeviceWeight(s.weightKg, spec);
-    const down = near > s.weightKg + 1e-6 ? getNextWeightDown(near, spec) : near;
-    // Below the lightest there is: then that one
-    const to = down > 0 ? down : near;
+    // Round toward the easier step. On an assisted machine that is MORE kilos, up to its last step.
+    const easier = isAssisted(exercise)
+      ? near < s.weightKg - EPS ? snapToDeviceWeight(getNextWeightUp(near, spec), spec) : near
+      : near > s.weightKg + EPS ? getNextWeightDown(near, spec) : near;
+    const to = easier > 0 ? easier : near;
     if (Math.abs(to - s.weightKg) < 1e-6) return s;
     missing.add(formatKgDe(s.weightKg));
     reasons.push({ set: s.setIndex, text: `${formatKgDe(to)} kg, weil es ${formatKgDe(s.weightKg)} kg in diesem Studio nicht gibt` });
@@ -670,7 +672,7 @@ function regularProgression(params: ProgressionParams): Targets {
   // No history yet: start with plan defaults (adjusted if Deload)
   if (!hasHistory) {
     const startWeight =
-      isDeload && baseWeight > 0
+      isDeload && baseWeight > 0 && !isAssisted(exercise)
         ? lighterWeight(baseWeight, spec)
         : baseWeight;
 

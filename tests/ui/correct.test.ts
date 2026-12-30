@@ -206,3 +206,33 @@ test('the lat pulldown is taken: pull-ups do not warm up with its weights, and b
   // More help than in the working sets is no warm-up either
   expect((await instead('Klimmzug unterstützt (Maschine)')).filter(([label]) => String(label).startsWith('Aufwärmen'))).toEqual([]);
 });
+
+test('replacing twice returns to the start weight and warm-up of a restored plan', async ({ kilo, page }) => {
+  await kilo.open({ minutes: '60', history: false });
+  // An older plan can have its own starting weight, even before the first workout.
+  const tables = ['exercises', 'gymProfiles', 'plans', 'planDays', 'workoutSessions', 'setLogs', 'settings'];
+  const backup = Object.fromEntries(await Promise.all(tables.map(async (name) => [name, await table(page, name)])));
+  const days = backup.planDays as { defaultWeekday: number; isDeleted: boolean; exercises: { exerciseId: string }[] }[];
+  const monday = days.find((d) => !d.isDeleted && d.defaultWeekday === 1)!;
+  Object.assign(monday.exercises.find((e) => e.exerciseId === 'ex-lat-pulldown')!, {
+    initialWeightKg: 60, startIsGuess: false, warmupSets: [{ weightKg: 40, reps: 5 }],
+  });
+  await kilo.button('Einstellungen').click();
+  await kilo.button(/^Sicherung/).click();
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'kilo.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await kilo.button('Alles ersetzen').click();
+  await expect(page.getByText(/Sicherung geladen/)).toBeVisible();
+  await kilo.reload();
+  await kilo.start();
+  const weights = async () => (await kilo.rows()).filter((r) => r.exercise === 'Latzug').map((r) => r.kg);
+  expect(await weights()).toEqual([40, 60, 60, 60]);
+  for (const [from, to] of [['Latzug', 'Klimmzug'], ['Klimmzug', 'Latzug']]) {
+    await kilo.menu(from, 'Ersetzen');
+    await kilo.sheet.getByRole('button', { name: to, exact: true }).click();
+    await expect.poll(() => kilo.names()).toContain(to);
+  }
+  await kilo.reload();
+  expect(await weights()).toEqual([40, 60, 60, 60]);
+});
