@@ -1,38 +1,56 @@
+import { useState } from 'react';
 import { Sheet } from '../../components/Sheet';
+import { db, nowIso } from '../../db/database';
+import { deleteSession, deleteSet } from '../../db/sessionRepo';
 import { isAssisted } from '../../engine/progression';
 import { doneSetText } from '../../engine/setText';
 import { gymName, gymOfSession } from '../../engine/lastSession';
-import type { Exercise, GymProfile, SetLog, WorkoutSession } from '../../types/domain';
+import { setsByExercise } from '../../engine/weekSchedule';
+import type { Exercise, GymProfile, PlanDay, SetLog, WorkoutSession } from '../../types/domain';
 
 interface SessionSheetProps {
   session: WorkoutSession;
-  logs: SetLog[];
+  setLogs: SetLog[];
   exercisesById: Map<string, Exercise>;
+  planDays: PlanDay[];
   externalLabel: string;
   gymProfiles: GymProfile[];
-  onChangeGym: (gymProfileId: string) => void;
-  onDelete: () => void;
+  onShowUndo: (message: string, onUndo: () => void) => void;
   onClose: () => void;
 }
 
+/** One finished workout with everything in it, from „Heute“ and from the weeks. Here it can be put right */
 export function SessionSheet({
   session,
-  logs,
+  setLogs,
   exercisesById,
+  planDays,
   externalLabel,
   gymProfiles,
-  onChangeGym,
-  onDelete,
+  onShowUndo,
   onClose,
 }: SessionSheetProps) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const logs = setLogs.filter((l) => !l.isDeleted && l.sessionId === session.id);
   const date = new Date(session.dateUtc);
   const isGym = session.type === 'gym';
   const gymId = gymOfSession(session);
   const minutes = session.completedAt
     ? Math.round((new Date(session.completedAt).getTime() - date.getTime()) / 60000)
     : 0;
-  const byExercise = new Map<string, SetLog[]>();
-  for (const l of logs) byExercise.set(l.exerciseId, [...(byExercise.get(l.exerciseId) ?? []), l]);
+  const byExercise = setsByExercise(logs, planDays.find((d) => d.id === session.planDayId), exercisesById, true);
+
+  const removeSet = async (log: SetLog) => {
+    const { withSession, undo } = await deleteSet(session.id, log.id);
+    setOpenId(null);
+    if (withSession) onClose();
+    onShowUndo(withSession ? 'Letzter Satz gelöscht, das Training damit auch' : 'Satz gelöscht', () => void undo());
+  };
+  const removeSession = async () => {
+    const undo = await deleteSession(session.id);
+    onClose();
+    onShowUndo(isGym ? 'Training gelöscht' : 'Eintrag gelöscht', () => void undo());
+  };
 
   return (
     <Sheet
@@ -45,7 +63,7 @@ export function SessionSheet({
       <div className="px-4 pb-6">
         {isGym ? (
           <ul>
-            {Array.from(byExercise.entries()).map(([exerciseId, sets]) => {
+            {byExercise.map(({ exerciseId, logs: sets }) => {
               const ex = exercisesById.get(exerciseId);
               const ordered = [...sets].sort(
                 (a, b) =>
@@ -54,21 +72,35 @@ export function SessionSheet({
               return (
                 <li key={exerciseId} className="py-3">
                   <p className="font-semibold leading-snug">{ex?.name ?? 'Gelöschte Übung'}</p>
-                  <ul className="mt-1.5 space-y-1 tabular-nums">
+                  <ul className="mt-0.5 tabular-nums">
                     {ordered.map((l) => (
-                      <li key={l.id} className="flex flex-wrap gap-x-3 leading-snug">
-                        <span className="w-[5.25rem] text-ink-2">
-                          {l.setType === 'warmup' ? 'Aufwärmen' : `Satz ${l.setIndex}`}
-                        </span>
-                        <span>{doneSetText(l, ex?.isBodyweight, ex && isAssisted(ex))}</span>
-                        {l.sessionNote && <span className="basis-full text-ink-2">{l.sessionNote}</span>}
+                      <li key={l.id}>
+                        <div className="flex items-center">
+                          <button
+                            type="button"
+                            aria-expanded={openId === l.id}
+                            onClick={() => setOpenId(openId === l.id ? null : l.id)}
+                            className="plain flex-1 min-w-0 min-h-[44px] py-1 flex flex-wrap items-center content-center gap-x-3 text-left leading-snug"
+                          >
+                            <span className="min-w-[5.25rem] text-ink-2">
+                              {l.setType === 'warmup' ? 'Aufwärmen' : `Satz ${l.setIndex}`}
+                            </span>
+                            <span>{doneSetText(l, ex?.isBodyweight, ex && isAssisted(ex))}</span>
+                            {l.sessionNote && <span className="basis-full text-ink-2">{l.sessionNote}</span>}
+                          </button>
+                          {openId === l.id && (
+                            <button type="button" onClick={() => void removeSet(l)} className="btn-text shrink-0 min-h-[44px]">
+                              Löschen
+                            </button>
+                          )}
+                        </div>
                       </li>
                     ))}
                   </ul>
                 </li>
               );
             })}
-            {byExercise.size === 0 && <li className="py-4 text-ink-2">Keine Sätze gespeichert.</li>}
+            {byExercise.length === 0 && <li className="py-4 text-ink-2">Keine Sätze gespeichert.</li>}
           </ul>
         ) : (
           <p className="py-4">
@@ -81,7 +113,7 @@ export function SessionSheet({
             <span className="font-medium">Studio</span>
             <select
               value={gymId}
-              onChange={(e) => onChangeGym(e.target.value)}
+              onChange={(e) => void db.workoutSessions.update(session.id, { gymProfileId: e.target.value, updatedAt: nowIso() })}
               className="field max-w-[60%]"
             >
               {gymProfiles.map((g) => (
@@ -95,7 +127,7 @@ export function SessionSheet({
         )}
         <button
           type="button"
-          onClick={onDelete}
+          onClick={() => void removeSession()}
           className="btn-text mt-4 w-full min-h-[52px]"
         >
           {isGym ? 'Training löschen' : 'Eintrag löschen'}

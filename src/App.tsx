@@ -1556,6 +1556,7 @@ export default function App() {
           onMovePlanDayForWeek={handleMovePlanDayForWeek}
           onSelectGymProfile={handleSelectGymProfile}
           onOpenSettings={() => setSettingsOpen(true)}
+          onShowUndo={showUndo}
           onFillDay={(planDayId) => {
             setDayToFill(planDayId);
             setActiveTab('plans');

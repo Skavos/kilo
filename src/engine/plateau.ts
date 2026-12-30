@@ -1,4 +1,5 @@
 import type { Exercise, SetLog, WorkoutSession } from '../types/domain';
+import { calendarDays } from './days';
 import { dependsOnGym, gymOfSession, isSameGym, wasLifted } from './lastSession';
 import { formatE1rmDe, formatKgDe, isAssisted } from './progression';
 import { recordSet, repsGain, weightGain, weightToBeat } from './records';
@@ -119,7 +120,7 @@ function reserveChange(from: readonly SetLog[], to: readonly SetLog[]): number |
  */
 function sinceBreak(points: ExerciseSessionPoint[], sessionsById: Map<string, WorkoutSession>): ExerciseSessionPoint[] {
   const dates = [...sessionsById.values()].flatMap((s) => (!s.isDeleted && s.type === 'gym' && s.completedAt ? [s.dateUtc] : [])).sort();
-  const back = dates.filter((d, i) => i > 0 && Date.parse(d) - Date.parse(dates[i - 1]) >= RE_ENTRY_GAP_DAYS * 86_400_000).at(-1);
+  const back = dates.filter((d, i) => i > 0 && calendarDays(new Date(dates[i - 1]), new Date(d)) >= RE_ENTRY_GAP_DAYS).at(-1);
   return back === undefined ? points : points.filter((p) => p.dateUtc >= back);
 }
 

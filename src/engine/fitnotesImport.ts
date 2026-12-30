@@ -10,6 +10,7 @@ import type {
   WorkoutSession,
 } from '../types/domain';
 import { checkBackup } from './backupCheck';
+import { toLocalDateKey } from './externalLoad';
 import { calculateRirAdjustedE1rm } from './plateau';
 
 export interface ParsedFitNotesRow {
@@ -523,7 +524,7 @@ export async function exportSetLogsAsCsv(): Promise<string> {
     const ex = exById.get(l.exerciseId);
     const plannedEx = exById.get(l.plannedExerciseId);
     return [
-      escapeCsvField(sess?.dateUtc?.slice(0, 10) ?? ''),
+      escapeCsvField(sess?.dateUtc ? toLocalDateKey(new Date(sess.dateUtc)) : ''),
       escapeCsvField(sess?.planDayName ?? ''),
       escapeCsvField(sess?.isDeload ? 'true' : 'false'),
       escapeCsvField(ex?.name ?? l.exerciseId),

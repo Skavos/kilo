@@ -1,4 +1,5 @@
 import type { Exercise, GymProfile, PlanDay, SetLog, WorkoutSession } from '../types/domain';
+import { calendarDays } from './days';
 import { equipmentOf } from './equipment';
 
 /**
@@ -111,8 +112,8 @@ export function trainingBreakDays(
   }
   times.sort((a, b) => a - b);
   let longest = 0;
-  for (let i = 1; i < times.length; i++) longest = Math.max(longest, times[i] - times[i - 1]);
-  return Math.floor(longest / DAY_MS);
+  for (let i = 1; i < times.length; i++) longest = Math.max(longest, calendarDays(new Date(times[i - 1]), new Date(times[i])));
+  return longest;
 }
 
 /**

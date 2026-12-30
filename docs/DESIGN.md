@@ -41,7 +41,7 @@ Oben Tag, Zahl der Übungen und Dauer, darunter die Woche als Stange, in der Mit
 Die Scheibe ist rechts vom Bildschirm angeschnitten, flach und nicht räumlich. Auf ihr steht die Zahl der Sätze. Jedes rote Stück am Rand ist ein Satz, zwischen zwei Übungen ist die Lücke breiter, und links steht auf derselben Höhe der Name der Übung. Reicht der Platz nicht für alle Namen, steht keiner da, „Übungen“ zeigt sie weiter (`rim.ts`, `Plate.tsx`).
 
 - **Wert und Erwartung:** Der Startknopf steht immer an derselben Stelle ganz unten. Ein Hinweis steht darüber und nimmt der Scheibe den Platz, nie dem Knopf. Ist es zu eng, rollt der Hinweis hinter den Knöpfen. Höchstens einer auf einmal.
-- **Aufwand:** „Übungen“ zeigt alles zum Training, auch welches Gewicht steigt. „Anpassen“ enthält Verschieben, Wenig Zeit und Entlastung, alles selten. Wenig Zeit und Entlastung haben dieselben Schalter, und immer gilt nur eines.
+- **Aufwand:** „Übungen“ zeigt alles zum Training, auch welches Gewicht steigt. Ist es geschafft, stehen dort die Sätze, wie sie waren. Ein Tipp auf einen Satz bietet „Löschen“ an, ganz unten steht „Training löschen“. Danach ist der Tag wieder offen und lässt sich nachtragen. Dasselbe Fenster öffnet sich unter Fortschritt, Wochen (`SessionSheet.tsx`). „Anpassen“ enthält Verschieben, Wenig Zeit und Entlastung, alles selten. Wenig Zeit und Entlastung haben dieselben Schalter, und immer gilt nur eines.
 - **Grenzfall:** Beim Start am Dienstag kann das Wochenziel drei betragen, obwohl nur noch zwei Termine geplant sind. Prüfen, ob Ziel, tatsächliche Termine und bereits absolvierte Trainings klar auseinanderzuhalten sind.
 
 ## Kraftlinien (Fortschritt, Kraft)
@@ -81,7 +81,7 @@ Eine Übung, ein Satz, ein Knopf. Oben zeigt die Stange das ganze Training. Ein 
 ## Bewegung
 
 Was der Finger trifft, antwortet sofort (`src/services/press.ts`). Sonst bewegt sich nur, was gerade kommt oder geht, und nur einmal. Fenster gleiten in 0,22 s von unten herein, der Hintergrund wird in 0,16 s dunkel, „Rückgängig“ kommt in 0,18 s.
-Beim Öffnen von Kilo rollen die Sätze einmal in unter einer Sekunde herein, stumm und nicht bei jedem Seitenwechsel.
+Beim Öffnen von Kilo rollen die Sätze einmal in unter einer Sekunde herein, stumm und nicht bei jedem Seitenwechsel. [Warum stumm](ENTSCHEIDUNGEN.md#geprüft-und-verworfen).
 Wer auf dem Handy weniger Bewegung eingestellt hat, sieht keine davon.
 
 ## Wörter
@@ -101,7 +101,7 @@ Ein Knopf tut nur, was darauf steht. Ändert sich noch etwas mit, steht es am Kn
 - **Wochentag im Plan:** Ist er belegt, tauschen beide Tage, mit „Rückgängig“. Vorher verlor einer still seinen festen Tag,
   und alles, was diese Woche verschoben war, sprang zurück.
 - **Neuer Plan:** „Trainingstage pro Woche“ setzt auch das Wochenziel, und das steht dort. Die Einstellung nennt die Tage des Plans.
-- **Zweite Sportart:** Der Hinweis auf schwere Beine erscheint nur, solange der Termin noch kommt. Dass Sparring den Griff ermüdet, steht bei der Übung, die es betrifft.
+- **Zweite Sportart:** An einem Tag ohne festen Termin nimmt ein zweiter Tipp auf „Sparring“ oder „Technik“ den Eintrag wieder weg. Bei einem festen Termin gibt es dafür „Ausgefallen“. Der Hinweis auf schwere Beine erscheint nur, solange der Termin noch kommt. Dass Sparring den Griff ermüdet, steht bei der Übung, die es betrifft.
 - **Hinweis ausblenden** gilt auch nach dem Schließen der App: 2 Tage (Trainingstage in Folge), 14 Tage (Entlastung), 28 Tage (Termin).
 - **Bestwert** heißt es erst ab einem Prozent und einem Kilo mehr. Darunter schwankt die Schätzung von Tag zu Tag.
 

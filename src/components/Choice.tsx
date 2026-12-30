@@ -6,11 +6,13 @@ interface ChoiceProps<T extends string | number | boolean> {
   value: T | undefined;
   options: readonly { value: T; label: ReactNode; sub?: string; name?: string }[];
   onChange: (value: T) => void;
+  /** Where nothing is a valid answer: tapping what is chosen takes it back */
+  onClear?: () => void;
   className?: string;
 }
 
-/** One of a few: always the same strip, what is chosen lies light in it. Tapping it again changes nothing */
-export function Choice<T extends string | number | boolean>({ label, value, options, onChange, className = '' }: ChoiceProps<T>) {
+/** One of a few: always the same strip, what is chosen lies light in it. Tapping it again changes nothing, except with `onClear` */
+export function Choice<T extends string | number | boolean>({ label, value, options, onChange, onClear, className = '' }: ChoiceProps<T>) {
   return (
     <div role="group" aria-label={label} className={`choice ${className}`}>
       {options.map((o) => (
@@ -19,7 +21,7 @@ export function Choice<T extends string | number | boolean>({ label, value, opti
           type="button"
           aria-pressed={o.value === value}
           aria-label={o.name}
-          onClick={() => o.value !== value && onChange(o.value)}
+          onClick={() => (o.value === value ? onClear?.() : onChange(o.value))}
           className={`tabular-nums ${o.value === value ? 'seg-on' : 'seg-off'}`}
         >
           {o.label}

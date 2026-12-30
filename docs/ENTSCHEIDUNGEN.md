@@ -78,7 +78,7 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Aufwärmgewichte wachsen mit | Sie blieben sonst beim ersten Plan stehen, während das Arbeitsgewicht steigt. |
 | Vertipper: Ungewöhnliches (doppelt, halb) meldet sich mit „Rückgängig“, grob Widersprüchliches (vierfach, ein Viertel) wird einmal gefragt | 600 statt 60 zerstört den nächsten Vorschlag und den Bestwert. „Rückgängig“ nach sieben Sekunden übersieht man beim Ablegen der Hantel. Eine Rückfrage beim Doppelten träfe auch alle, die es ernst meinen, beim Vierfachen fast niemanden. Bestätigt wird nur mit einem eigenen „Ja, 1300 kg“, ein wiederholter Haken führt bloß zur Zahl. Die Grenzen sind eigene Annahmen, keine Messung. |
 | Schreibfehler bleiben bis zur Behebung sichtbar | Gilt für Sätze und für den Entwurf. Ein Lesefehler beim Öffnen hat früher ein laufendes Training gelöscht, weil er wie „es gibt keins“ aussah. |
-| Mitgelieferter Plan ohne persönliche Werte, kein Maximaltest | Startgewichte sind Vorschläge. Der Erstumfang und die Eignung der Auswahl sind noch zu prüfen,. |
+| Mitgelieferter Plan ohne persönliche Werte, kein Maximaltest | Startgewichte sind Vorschläge. Der Erstumfang und die Eignung der Auswahl sind noch zu prüfen. |
 | Plan-Assistent mit Dauerwahl und wiederkehrenden großen Bewegungen | Bei zwei und drei Tagen kam die Brust vorher nur einmal dran. Beim Kürzen zuerst vierte Sätze und Ergänzungen prüfen. Die Minuten sind eine Schätzung. |
 | Ungefragt nur Übungen von einer festen Liste | Nach Punkten sortiert kam „Klimmzug einarmig“ mit 3 × 8 bis 12 in einen Anfängerplan. Die Liste ist nach „hat fast jedes Studio, schnell eingestellt, leicht zu beginnen“ geordnet. Das ist unser Urteil, keine Studie. Ausnahmen mit Beleg: sitzender Beincurl vor liegendem ([Maeo u. a. 2021](https://pubmed.ncbi.nlm.nih.gov/33009197/), 20 Personen), stehendes Wadenheben vor sitzendem ([Kinoshita u. a. 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10753835/)). |
 | Neue Installation beginnt mit zwei kurzen Tagen statt vier mit 91 Sätzen | Zwei Tage erreichen jeden großen Muskel zweimal. Mehr ist ein Tipp im Assistenten. Zu viel am Anfang ist der teurere Irrtum. |
@@ -126,6 +126,8 @@ Nicht wieder einbauen, außer der Nutzer will es. Alte Daten und Sicherungen ble
 - **Maximalkrafttest beim Einstieg** Für die erste Last genügen vorsichtige Probesätze mit nachträglicher Korrektur. Das ist keine Messung der Maximalkraft.
 - **Automatischer Studiowechsel, Standortpflicht und Handy sperren** Die manuelle Wahl schützt vor falsch zugeordneten Gewichten. Alternativen und Prüfbedingungen in [P2](UMSETZUNG.md#p2-ritual-und-alltag).
 - **Strengere CSP nachrüsten:** vom Nutzer als zu viel Aufwand abgelehnt. Kilo lädt nichts von fremden Servern.
+- **Klang beim Öffnen:** Gebaut und auf Wunsch des Nutzers wieder entfernt. Wer Kilo aus Versehen öffnet, etwa in einer stillen Umgebung, soll nicht überrascht werden. Der Klang gehört zum geschafften Training.
+- **Eigener Knopf zum Löschen auf „Heute“ und Wischen bei alten Trainings:** Nutzer: Löschen soll gehen, aber nicht zu leicht, und „Heute“ nicht voller werden. Darum liegt es in „Übungen“ hinter einem zweiten Tipp, mit „Rückgängig“.
 - **Ein Ton bei jedem Satz:** rund zwanzigmal im Training, über die eigene Musik. Das nervt, und der Haken sagt es schon.
 
 ## Studien und wofür sie stehen

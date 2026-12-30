@@ -6,6 +6,7 @@ import {
   type SetLog,
   type WorkoutSession,
 } from '../types/domain';
+import { calendarDays } from './days';
 import { wasLifted } from './lastSession';
 
 export type MuscleVolumeTier = 'main' | 'secondary';
@@ -189,12 +190,6 @@ export function computePlanVolumeCheck(
 /** From this gap on, coming back counts as a fresh start (welcome back). */
 export const RE_ENTRY_GAP_DAYS = 14;
 
-const DAY_MS = 86400000;
-
-function localMidnightMs(d: Date): number {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-}
-
 /** Whole calendar days since the last completed gym session (undefined: none yet). */
 export function daysSinceLastGym(
   sessions: WorkoutSession[],
@@ -206,7 +201,7 @@ export function daysSinceLastGym(
     lastMs = Math.max(lastMs, new Date(s.dateUtc).getTime());
   }
   if (!Number.isFinite(lastMs)) return undefined;
-  return Math.round((localMidnightMs(now) - localMidnightMs(new Date(lastMs))) / DAY_MS);
+  return calendarDays(new Date(lastMs), now);
 }
 
 /** German dative phrase for a gap: "vor 3 Wochen", "nach einem Monat", "nach 2 Monaten". */

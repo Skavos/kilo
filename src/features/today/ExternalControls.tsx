@@ -60,7 +60,11 @@ export function DayExternalControl({
         label={`${label} an diesem Tag`}
         value={override}
         options={OPTIONS.slice(0, 2)}
-        onChange={(id) => onSetOverride(override === id ? null : id)}
+        onChange={onSetOverride}
+        onClear={() => {
+          onSetOverride(null);
+          setOpen(false);
+        }}
       />
     </div>
   );

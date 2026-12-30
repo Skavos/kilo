@@ -64,11 +64,11 @@ Zwei Sätze waren besser, trotzdem hieß es „Du schaffst weniger“: Über zeh
 | Studio von Hand gewählt | Meldung fehlte | `tests/ui/progress.test.ts` |
 | Dieselbe Übung im anderen Fenster in den Plan gelegt | verschwand beim Zurücknehmen mit | `tests/ui/workout.test.ts`, `planEdit.test.ts` |
 
-**Weitere UX-Aufgaben für Plan und Fortschritt.** Einen Dienstag verschieben und erklären lassen, was nächste Woche gilt. Eine Übung im Plan ändern, Gerätedaten finden und die nächste Last begründen lassen. Bei einem, mehreren und sehr vielen Terminen einen Eintrag wiederfinden. Prüfen, ob beim Wechsel Kraft, Wochen, Kraft die gesuchte Übung erhalten bleiben sollte. In der langen Testreihe waren einzelne Trefferflächen des Diagramms bei 360 px nur rund 2,6 px breit. Zeitraumauswahl oder zugängliche Liste gegen den Bestand testen. Bei „Muskeln“ fragen, wie halbe Sätze zustande kommen und ob der Orientierungsbereich als Pflicht verstanden wird.
+**Weitere UX-Aufgaben für Plan und Fortschritt.** Einen Dienstag verschieben und erklären lassen, was nächste Woche gilt. Eine Übung im Plan ändern, Gerätedaten finden und die nächste Last begründen lassen. Bei einem, mehreren und sehr vielen Terminen einen Eintrag wiederfinden. In der langen Testreihe waren einzelne Trefferflächen des Diagramms bei 360 px nur rund 2,6 px breit. Zeitraumauswahl oder zugängliche Liste gegen den Bestand testen. Bei „Muskeln“ fragen, wie halbe Sätze zustande kommen und ob der Orientierungsbereich als Pflicht verstanden wird.
 
 ### Grenzfälle
 
-**P2 · bei Bedarf** Berlin 22.03. bis 05.04.2026 je 18 Uhr ergab in `trainingBreakDays` 13 volle 24-Stunden-Tage, lokal sind es 14 Kalendertage. Hinweise und Vorschläge an den Grenzen 14, 28 und 84 abgleichen. CSV kurz nach lokaler Mitternacht und FitNotes mit ergänzt importiertem Tag sowie unbekannter Übung prüfen. Vor Umbauten an `useAppData` oder Wake Lock Eingabe und Sperrwechsel mit langer Historie messen.
+**P2 · bei Bedarf** Erledigt: Pausen zählen Kalendertage, und der CSV-Export nennt auch kurz nach Mitternacht den richtigen Tag (`days.test.ts`). Offen: FitNotes mit ergänzt importiertem Tag und mit unbekannter Übung prüfen. Vor Umbauten an `useAppData` oder Wake Lock Eingabe und Sperrwechsel mit langer Historie messen.
 
 ## Hörtest am Handy
 
@@ -104,7 +104,7 @@ Eine gute Variante besteht den Blicktest zwischen zwei Sätzen. Was mache ich ge
 - **SEEV und Fitts.** Aktueller Satz und häufigste Aktion im Blick und gut mit einem Daumen erreichbar. Knopf und Werte springen bei offener Tastatur, eingeblendeter Reserve und langer Gerätebezeichnung nicht aus dem Griff. Tippziele mindestens 44 px. Plus und Minus auch einhändig prüfen.
 - **CRAP und Gestalt.** Zahlen spaltenweise ausrichten, kg und Wiederholungen räumlich zu ihrem Wert, Aufwärmen und Arbeit eindeutig unterscheiden. Pro Zustand ein Schwerpunkt. Farbe nie als einziges Signal. Kontrast mindestens 4,5 zu 1 für normalen Text und 3 zu 1 für notwendige visuelle Erkennungsmerkmale vorsehen. Bei hellem Studiolicht prüfen.
 - **Hick und vertraute Muster.** Der normale Fall braucht einen Tipp. Erst beim Bearbeiten öffnen sich weitere Möglichkeiten. Keine parallelen Wege für dieselbe Aktion. Zugeklappte Details dürfen geplante oder eingetragene Werte nicht verschleiern.
-- **Rückmeldung.** Druck sofort sichtbar. Bei verzögertem Speichern den ausstehenden Zustand erkennbar halten, bei Fehler bis zur Klärung warnen. Kurze Bewegung verdeutlicht, wohin eine Übung wandert. Einstellung für reduzierte Bewegung beachten. Keine Animation blockiert die Eingabe. Scheibe und einzelner abschaltbarer Abschlussklang bleiben der besondere Moment.
+- **Rückmeldung.** Druck sofort sichtbar. Bei verzögertem Speichern den ausstehenden Zustand erkennbar halten, bei Fehler bis zur Klärung warnen. Kurze Bewegung verdeutlicht, wohin eine Übung wandert. Einstellung für reduzierte Bewegung beachten. Keine Animation blockiert die Eingabe. Scheibe und abschaltbarer Klang am Trainingsende bleiben der besondere Moment.
 
 ### Empfehlung berechnen
 

@@ -42,7 +42,7 @@ test('one red piece for every set, and next to them the exercises in the order o
   const shown = await names(page);
   expect(shown).toHaveLength(5);
   shown.forEach((name, i) => expect(listed[i].replace(/\u00ad/g, '')).toContain(name));
-  // Opening is silent: before the first touch a browser lets nothing be heard
+  // Opening is silent, on purpose: whoever opens Kilo by accident is not surprised
   expect(await heard(page)).toBe(0);
 
   // Names never lie on the plate or on each other, also on the smallest phone with large type
@@ -87,6 +87,20 @@ test('after a workout the sets pile up, each is heard once, and the full plate a
   // Back on the first page it simply lies there
   await expect(plate(page)).toHaveAttribute('data-done', 'true');
   await expect(count(page)).toHaveText('3');
+});
+
+test('the sets of a finished day stand in the order of the plate', async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.open();
+  await kilo.later(-5); // the Wednesday before
+  await kilo.button(/^Mi/).first().click();
+  await expect(plate(page)).toHaveAttribute('data-done', 'true');
+  const shown = await names(page);
+  expect(shown.length).toBeGreaterThan(3);
+  await kilo.button('Übungen').click();
+  const listed = await kilo.sheet.locator('li > p:first-child').allInnerTexts();
+  expect(listed).toHaveLength(shown.length);
+  shown.forEach((name, i) => expect(listed[i].replace(/\u00ad/g, '')).toContain(name));
 });
 
 test('switched off, the end of a workout is silent', async ({ kilo }) => {

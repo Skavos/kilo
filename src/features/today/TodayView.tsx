@@ -34,6 +34,7 @@ import { closeHint, isHintClosed } from '../../services/hints';
 import { CloudSign } from '../../components/CloudSign';
 import { BackupHint } from './BackupHint';
 import { AdjustSheet } from './AdjustSheet';
+import { SessionSheet } from '../progress/SessionSheet';
 import { DayExercisesSheet } from './DayExercisesSheet';
 import { DayExternalControl, ExternalQuestion } from './ExternalControls';
 import { WeekBar } from './WeekBar';
@@ -58,6 +59,7 @@ interface TodayViewProps {
   onMovePlanDayForWeek: (fromWeekday: number, targetWeekday: number) => void;
   onSelectGymProfile: (gymProfileId: string) => void;
   onOpenSettings: () => void;
+  onShowUndo: (message: string, onUndo: () => void) => void;
   /** A day without exercises cannot be trained yet: opens it in the plan */
   onFillDay: (planDayId: string) => void;
 }
@@ -97,6 +99,7 @@ export function TodayView({
   onMovePlanDayForWeek,
   onSelectGymProfile,
   onOpenSettings,
+  onShowUndo,
   onFillDay,
   clock,
 }: TodayViewProps) {
@@ -315,8 +318,8 @@ export function TodayView({
   const upNextRows = rowsOf(upNext?.exercises ?? [], (pe) => (deloadToday ? deloadSetCount(pe.targetSets) : pe.targetSets));
   const [opening] = useState(!hasOpened);
   const [firstKey] = useState(slot.dateKey);
-  useEffect(() => void (hasOpened = true), []);
   const play = opening && slot.dateKey === firstKey && !flexibleDay ? ('quick' as const) : undefined;
+  useEffect(() => void (hasOpened = true), []);
 
   const canAdjust = Boolean(openDay);
   const backup = isToday && done ? sessions.filter((s) => s.completedAt).length : 0;
@@ -514,18 +517,26 @@ export function TodayView({
         )}
       </div>
 
-      {sheet === 'exercises' && (
+      {sheet === 'exercises' && done && (
+        <SessionSheet
+          session={done.session}
+          setLogs={setLogs}
+          exercisesById={exercisesById}
+          planDays={planDays}
+          externalLabel={settings.externalLoadLabel}
+          gymProfiles={gymProfiles}
+          onShowUndo={onShowUndo}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet === 'exercises' && !done && (
         <DayExercisesSheet
-          rows={
-            done
-              ? done.exerciseRows.map((row) => ({ id: row.exerciseId, name: row.name, value: row.topSetLabel }))
-              : exercises.flatMap((pe) => {
-                  const ex = exercisesById.get(pe.exerciseId);
-                  return ex
-                    ? [{ id: pe.id, name: ex.name, plan: { ...pe, targetSets: setsToday(pe) }, up: increases.find((i) => i.exerciseId === pe.exerciseId) }]
-                    : [];
-                })
-          }
+          rows={exercises.flatMap((pe) => {
+            const ex = exercisesById.get(pe.exerciseId);
+            return ex
+              ? [{ id: pe.id, name: ex.name, plan: { ...pe, targetSets: setsToday(pe) }, up: increases.find((i) => i.exerciseId === pe.exerciseId) }]
+              : [];
+          })}
           onClose={() => setSheet(null)}
         />
       )}

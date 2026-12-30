@@ -8,29 +8,18 @@ import type { PlanDay } from '../../types/domain';
 export interface DayExerciseRow {
   id: string;
   name: string;
-  /** Already trained: the best set stands there right away */
-  value?: string;
-  /** Still to do: only the names, the numbers come with a tap */
-  plan?: PlanDay['exercises'][number];
+  plan: PlanDay['exercises'][number];
   up?: PlannedIncrease;
 }
 
-/** Which exercises this day has. More weight than last time stands next to the name, everything else inside. */
+/** What this day has planned: only the names, the numbers come with a tap. More weight than last time stands next to the name, everything else inside. */
 export function DayExercisesSheet({ rows, onClose }: { rows: DayExerciseRow[]; onClose: () => void }) {
   const [openId, setOpenId] = useState<string | null>(null);
   return (
     <Sheet title="Übungen" onClose={onClose}>
       <ul className="px-4 pt-1 pb-4">
-        {rows.map(({ id, name, value, plan, up }) => {
+        {rows.map(({ id, name, plan, up }) => {
           const isOpen = openId === id;
-          if (!plan) {
-            return (
-              <li key={id} className="min-h-[54px] py-2 flex flex-wrap items-center justify-between gap-x-4">
-                <span className="font-semibold leading-tight">{name}</span>
-                <span className="text-ink-2 tabular-nums">{value}</span>
-              </li>
-            );
-          }
           return (
             <li key={id}>
               <button

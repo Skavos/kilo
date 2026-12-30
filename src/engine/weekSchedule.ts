@@ -672,12 +672,13 @@ export interface PlannedIncrease {
 
 /**
  * The working sets of one workout by exercise, in the order of the plan. In which order they were really done is not
- * stored; what is not in the plan comes last, by name.
+ * stored; what is not in the plan comes last, by name. `warmups`: those as well.
  */
 export function setsByExercise(
   logs: readonly SetLog[],
   planDay: PlanDay | undefined,
-  exercisesById: ReadonlyMap<string, Exercise>
+  exercisesById: ReadonlyMap<string, Exercise>,
+  warmups = false
 ): { exerciseId: string; name: string; logs: SetLog[] }[] {
   const place = (l: SetLog) => {
     const own = planDay?.exercises.findIndex((pe) => pe.exerciseId === l.exerciseId) ?? -1;
@@ -686,7 +687,7 @@ export function setsByExercise(
   };
   const rows = new Map<string, { exerciseId: string; name: string; logs: SetLog[]; at: number }>();
   for (const l of logs) {
-    if (l.isDeleted || l.setType !== 'work') continue;
+    if (l.isDeleted || (l.setType !== 'work' && !warmups)) continue;
     const row = rows.get(l.exerciseId);
     if (row) {
       row.logs.push(l);

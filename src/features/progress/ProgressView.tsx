@@ -3,7 +3,6 @@ import { Choice } from '../../components/Choice';
 import { NameWithArrow } from '../../components/NameWithArrow';
 import { Sheet } from '../../components/Sheet';
 import { VolumeCorridorList } from '../../components/VolumeCorridorList';
-import { db, nowIso } from '../../db/database';
 import { pastDayDe } from '../../engine/dateLabel';
 import {
   comparableLogs,
@@ -82,20 +81,6 @@ export function ProgressView({
     [sessions, setLogs, exercisesById]
   );
 
-  const handleDeleteSession = async (sessionId: string) => {
-    const ts = nowIso();
-    const logs = await db.setLogs.where('sessionId').equals(sessionId).toArray();
-    const activeLogIds = logs.filter((l) => !l.isDeleted).map((l) => l.id);
-    const setDeleted = (isDeleted: boolean, updatedAt: string) =>
-      db.transaction('rw', [db.workoutSessions, db.setLogs], async () => {
-        await db.workoutSessions.update(sessionId, { isDeleted, updatedAt });
-        for (const id of activeLogIds) await db.setLogs.update(id, { isDeleted, updatedAt });
-      });
-    await setDeleted(true, ts);
-    setOpenSession(null);
-    onShowUndo('Gelöscht', () => void setDeleted(false, nowIso()));
-  };
-
   return (
     <div className="flex flex-col pb-6">
       <h1 className="sr-only">Fortschritt</h1>
@@ -140,13 +125,11 @@ export function ProgressView({
         <SessionSheet
           session={sessionsById.get(openSession.id) ?? openSession}
           gymProfiles={gymProfiles}
-          onChangeGym={(gymProfileId) =>
-            void db.workoutSessions.update(openSession.id, { gymProfileId, updatedAt: nowIso() })
-          }
-          logs={setLogs.filter((l) => !l.isDeleted && l.sessionId === openSession.id)}
+          setLogs={setLogs}
           exercisesById={exercisesById}
+          planDays={planDays}
           externalLabel={settings.externalLoadLabel}
-          onDelete={() => void handleDeleteSession(openSession.id)}
+          onShowUndo={onShowUndo}
           onClose={() => setOpenSession(null)}
         />
       )}
