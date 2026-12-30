@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { CX, CY, HEIGHT, WIDTH, edge, middles, pieces, pushApart, stacking } from './rim';
+import { CX, CY, HEIGHT, WIDTH, edge, pieces, pushApart, shortNames, stacking } from './rim';
 
 export interface PlateRow {
   name: string;
@@ -66,7 +66,7 @@ export function Plate({ rows, done = false, play }: PlateProps) {
 
   return (
     <div className="plate" data-done={full || undefined} data-rolling={plays}>
-      <Names rows={rows} sets={sets} isThere={isThere} />
+      <Names rows={rows} isThere={isThere} />
       <svg aria-hidden="true" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
         <circle cx={CX} cy={CY} r="100" className="p-edge" />
         <circle cx={CX} cy={CY} r="96.5" className="p-groove" />
@@ -99,11 +99,28 @@ export function Plate({ rows, done = false, play }: PlateProps) {
   );
 }
 
-/** Every exercise at the height of its sets. If there is no room for all of them, none stands there */
-function Names({ rows, sets, isThere }: { rows: PlateRow[]; sets: number[]; isThere: (row: number) => boolean }) {
+/** The day of another sport: small and light, as it hangs on the bar of the week. It slides on from the side */
+export function SportPlate({ done = false, play = false }: { done?: boolean; play?: boolean }) {
+  return (
+    <div className="plate" data-sport={done ? 'done' : 'planned'}>
+      <svg aria-hidden="true" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
+        <g className={play ? 'animate-slide-on' : undefined}>
+          <circle cx={CX} cy={CY} r="62" className="p-sport" />
+          <circle cx={CX} cy={CY} r="28" className="p-hub" />
+        </g>
+        <circle cx={CX} cy={CY} r="19" fill="var(--color-steel)" />
+        <circle cx={CX} cy={CY} r="15" fill="var(--color-ground)" />
+      </svg>
+    </div>
+  );
+}
+
+/** The exercises from top to bottom like their sets, all the same distance apart. If there is no room for all of them, none stands there */
+function Names({ rows, isThere }: { rows: PlateRow[]; isThere: (row: number) => boolean }) {
   const list = useRef<HTMLOListElement | null>(null);
   const [places, setPlaces] = useState<CSSProperties[]>();
-  const names = rows.map((r) => r.name).join('\n');
+  const names = shortNames(rows.map((r) => r.name));
+  const text = names.join('\n');
 
   useLayoutEffect(() => {
     const ol = list.current;
@@ -113,7 +130,7 @@ function Names({ rows, sets, isThere }: { rows: PlateRow[]; sets: number[]; isTh
       const unit = Math.min(width / WIDTH, height / HEIGHT);
       if (unit === 0) return;
       const items = [...ol.children] as HTMLElement[];
-      const centres = middles(sets).map((y) => y * unit);
+      const centres = items.map((_, i) => ((i + 0.5) / items.length) * height);
       const room = (top: number, bottom: number) => width - (WIDTH - edge(top / unit, bottom / unit)) * unit - 28;
       // The room decides on the lines, the lines on the place, and the place on the room
       let tops: number[] | undefined = centres;
@@ -136,13 +153,13 @@ function Names({ rows, sets, isThere }: { rows: PlateRow[]; sets: number[]; isTh
       gone = true;
       watch.disconnect();
     };
-  }, [names, sets]);
+  }, [text]);
 
   return (
     <ol ref={list} aria-hidden="true">
-      {rows.map((row, i) => (
+      {names.map((name, i) => (
         <li key={i} style={{ ...places?.[i], visibility: places ? undefined : 'hidden', opacity: isThere(i) ? 1 : 0.35 }}>
-          {row.name}
+          {name}
         </li>
       ))}
     </ol>

@@ -38,7 +38,9 @@ Keine Tour, keine Körperdaten, keine Frage nach der Erfahrung. Mit den voreinge
 
 Oben Tag, Zahl der Übungen und Dauer, darunter die Woche als Stange, in der Mitte die Scheibe, unten „Übungen“, „Anpassen“ und der Start.
 
-Die Scheibe ist rechts vom Bildschirm angeschnitten, flach und nicht räumlich. Auf ihr steht die Zahl der Sätze. Jedes rote Stück am Rand ist ein Satz, zwischen zwei Übungen ist die Lücke breiter, und links steht auf derselben Höhe der Name der Übung. Reicht der Platz nicht für alle Namen, steht keiner da, „Übungen“ zeigt sie weiter (`rim.ts`, `Plate.tsx`).
+Die Scheibe ist rechts vom Bildschirm angeschnitten, flach und nicht räumlich. Auf ihr steht die Zahl der Sätze. Jedes rote Stück am Rand ist ein Satz, zwischen zwei Übungen ist die Lücke breiter, und links stehen die Übungen in derselben Reihenfolge, in gleichem Abstand und ohne das Gerät in Klammern, außer zwei hießen dann gleich. Reicht der Platz nicht für alle Namen, steht keiner da, „Übungen“ zeigt sie weiter (`rim.ts`, `Plate.tsx`).
+
+Ein Tag zeigt nur, was auf ihm liegt. Bei der zweiten Sportart ist das eine kleinere, helle Scheibe wie in der Woche, gefüllt, sobald sie zählt. Was als Nächstes dran oder noch offen ist, steht nur heute da.
 
 - **Wert und Erwartung:** Der Startknopf steht immer an derselben Stelle ganz unten. Ein Hinweis steht darüber und nimmt der Scheibe den Platz, nie dem Knopf. Ist es zu eng, rollt der Hinweis hinter den Knöpfen. Höchstens einer auf einmal.
 - **Aufwand:** „Übungen“ zeigt alles zum Training, auch welches Gewicht steigt. Ist es geschafft, stehen dort die Sätze, wie sie waren. Ein Tipp auf einen Satz öffnet dieselbe Eingabe wie im Training (`SetSheet.tsx`): Gewicht, Wiederholungen, Reserve. Gespeichert wird erst mit „Satz 2 ändern“, Schließen verwirft. „Löschen“ steht dort klein an derselben Stelle wie im Training, weit weg vom Speichern. In der Liste selbst kommt kein Knopf dazu. Ganz unten steht „Training löschen“. Danach ist der Tag wieder offen und lässt sich nachtragen. Sind nur Aufwärmsätze übrig, steht „Nur aufgewärmt“ da, und „Übungen“ führt weiter zu ihnen. Dasselbe Fenster öffnet sich unter Fortschritt, Wochen (`SessionSheet.tsx`). „Anpassen“ enthält Verschieben, Wenig Zeit und Entlastung, alles selten. Wenig Zeit und Entlastung haben dieselben Schalter, und immer gilt nur eines.
@@ -81,7 +83,7 @@ Eine Übung, ein Satz, ein Knopf. Oben zeigt die Stange das ganze Training. Ein 
 ## Bewegung
 
 Was der Finger trifft, antwortet sofort (`src/services/press.ts`). Sonst bewegt sich nur, was gerade kommt oder geht, und nur einmal. Fenster gleiten in 0,22 s von unten herein, der Hintergrund wird in 0,16 s dunkel, „Rückgängig“ kommt in 0,18 s.
-Beim Öffnen von Kilo rollen die Sätze einmal in unter einer Sekunde herein, stumm und nicht bei jedem Seitenwechsel. [Warum stumm](ENTSCHEIDUNGEN.md#geprüft-und-verworfen).
+Beim Öffnen von Kilo und beim Wechsel des Tages rollen die Sätze in unter einer Sekunde herein, stumm und nicht bei jedem Seitenwechsel. [Warum stumm](ENTSCHEIDUNGEN.md#geprüft-und-verworfen).
 Wer auf dem Handy weniger Bewegung eingestellt hat, sieht keine davon.
 
 ## Wörter

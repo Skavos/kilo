@@ -75,7 +75,7 @@
 | Übung schnell und sinnvoll ersetzen | Gleicher Muskel, Bekanntes zuerst, „Rückgängig“ | `engine/swap.ts` |
 | „Jetzt machen“ und andere Reihenfolge | Ziehen am Griff oder im Menü der Übung | `ExercisesSheet.tsx` |
 | Schwer, etwas falsch zu machen | Eingabeprüfung und „Rückgängig“ vorhanden, Grenzen siehe P0-1c | `engine/entry.ts` |
-| Pausenton | Glocke vom Boxen, Lautstärke gemessen, Hörtest offen | `services/audio.ts` |
+| Pausenton | Zwei weiche Töne, Lautstärke gemessen, Hörtest offen | `services/audio.ts` |
 | Bewegungen | Fenster und „Rückgängig“ kommen kurz von unten | `index.css` |
 | Start ohne persönliche Lasten | keine eigenen Werte mehr im mitgelieferten Plan | `db/seed.ts` |
 | Gründliche Tests | siehe [TECHNIK.md](TECHNIK.md), Abschnitt 4 | `src/**/__tests__`, `tests/ui` |

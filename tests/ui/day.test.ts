@@ -89,3 +89,43 @@ test('the other sport: tapping the answer again takes the entry away', async ({ 
   await expect(kilo.button(/ heute eintragen$/)).toBeVisible();
   await expect.poll(entries).toEqual([]);
 });
+
+test('a day of the other sport shows the sport, not the workout of another day', async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.open();
+  await page.evaluate(async () => {
+    const open = indexedDB.open('kilo-strength-db');
+    const db = await new Promise<IDBDatabase>((r) => (open.onsuccess = () => r(open.result)));
+    const store = db.transaction('settings', 'readwrite').objectStore('settings');
+    await new Promise<void>((r) => {
+      const all = store.getAll();
+      all.onsuccess = () => {
+        const put = store.put({ ...all.result[0], enableExternalLoad: true, externalLoadLabel: 'BJJ', plannedExternalSchedule: [{ dayOfWeek: 4, timeLabel: '17:00–19:00' }] });
+        put.onsuccess = () => r();
+      };
+    });
+    db.close();
+  });
+  await kilo.reload();
+  const sport = page.locator('[data-sport]');
+
+  // Seen from Monday, on which a workout is due
+  await kilo.button(/^Do/).first().click();
+  await expect(page.getByRole('heading', { name: 'BJJ' })).toBeVisible();
+  await expect(sport).toHaveAttribute('data-sport', 'planned');
+  await expect(page.locator('.p-count')).toHaveCount(0);
+  await expect(kilo.button(/^(Training starten|Heute schon machen)$/)).toHaveCount(0);
+  await kilo.button(/^Fr/).first().click(); // a day of rest
+  await expect(page.getByRole('heading', { name: 'Ruhetag' })).toBeVisible();
+  await expect(page.locator('.plate')).toHaveCount(0);
+  await kilo.button(/^Mo/).first().click();
+  await expect(kilo.button('Training starten')).toBeVisible();
+
+  // On the day itself the workout that is still open stays within reach, and the sport is filled once it counts
+  await kilo.later(3);
+  await expect(page.getByRole('heading', { name: 'BJJ' })).toBeVisible();
+  await expect(page.locator('.p-count')).toHaveCount(0);
+  await expect(kilo.button(/^(Heute nachholen|Heute schon machen)$/)).toBeVisible();
+  await kilo.button('Technik').click();
+  await expect(sport).toHaveAttribute('data-sport', 'done');
+});

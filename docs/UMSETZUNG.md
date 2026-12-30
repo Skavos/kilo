@@ -83,7 +83,7 @@ Zwei Sätze waren besser, trotzdem hieß es „Du schaffst weniger“: Über zeh
 
 ## Hörtest am Handy
 
-Das kann nur der Nutzer prüfen. Das ist die wichtigste offene Prüfung: In der Pause liegt das Handy meist weg. Die Glocke mit Musik, über Kopfhörer, bei leisem Handy, mit gesperrtem Bildschirm und nach einem Wechsel zu einer anderen App anhören. Nach Überspringen oder bei ausgeschaltetem Ton darf nichts nachläuten. Keine ungefragte Musikpause einbauen.
+Das kann nur der Nutzer prüfen. Das ist die wichtigste offene Prüfung: In der Pause liegt das Handy meist weg. Den Ton mit Musik, über Kopfhörer, bei leisem Handy, mit gesperrtem Bildschirm und nach einem Wechsel zu einer anderen App anhören. Nach Überspringen oder bei ausgeschaltetem Ton darf nichts nachläuten. Keine ungefragte Musikpause einbauen.
 
 **Im Browser mit nachgestelltem Ton geprüft** (`tests/ui/rest.test.ts`): einmal pünktlich, nach „Pause beenden“ still, nach „+15“ später, bei gebremster Seite nicht doppelt, nach weggenommenem Ton kein Nachläuten, nach langem Schlaf still, nach dem Neuöffnen reicht eine Berührung.
 

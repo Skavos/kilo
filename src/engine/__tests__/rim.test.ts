@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEIGHT, WIDTH, edge, middles, pieces, pushApart, stacking } from '../../design/rim';
+import { WIDTH, edge, pieces, pushApart, shortNames, stacking } from '../../design/rim';
 import type { Exercise, PlanDay, SetLog } from '../../types/domain';
 import { setsByExercise } from '../weekSchedule';
 
@@ -15,9 +15,6 @@ describe('the rim of the plate', () => {
     });
     expect(all[0].to).toBeLessThanOrEqual(356);
     expect(all[all.length - 1].from).toBeGreaterThanOrEqual(184);
-    const heights = middles(sets);
-    expect([...heights].sort((a, b) => a - b)).toEqual(heights);
-    for (const y of heights) expect(y > 0 && y < HEIGHT).toBe(true);
   });
 
   it('the gap between two exercises is wider than between two sets', () => {
@@ -29,6 +26,12 @@ describe('the rim of the plate', () => {
     expect(edge(100, 100)).toBeCloseTo(96);
     expect(edge(0, 5)).toBeGreaterThan(edge(60, 80));
     expect(edge(-20, -10)).toBe(WIDTH);
+  });
+
+  it('names stand there without the device, unless two would be called the same', () => {
+    expect(shortNames(['Latzug', 'Seitheben (Kabel)', 'Kreuzheben (rumänisch) schwer'])).toEqual(['Latzug', 'Seitheben', 'Kreuzheben (rumänisch) schwer']);
+    expect(shortNames(['Curl (Kabel)', 'Curl (Langhantel)', 'Rudern (Kabel)'])).toEqual(['Curl (Kabel)', 'Curl (Langhantel)', 'Rudern']);
+    expect(shortNames(['Curl', 'Curl (Kabel)'])).toEqual(['Curl', 'Curl (Kabel)']);
   });
 
   it('names that would touch move apart and stay inside, or are left out together', () => {

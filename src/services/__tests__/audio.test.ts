@@ -3,42 +3,52 @@ import { describe, expect, it } from 'vitest';
 import { COUNTDOWN_TICKS, restSignalPattern } from '../audio';
 
 describe('restSignalPattern', () => {
-  it('counts down 3-2-1 and then strikes the bell three times', () => {
-    const strikes = restSignalPattern(60);
-    const taps = strikes.filter((b) => b.at < 60);
-    const end = strikes.filter((b) => b.at >= 60);
-    expect(taps.map((b) => b.at)).toEqual([57, 58, 59]);
+  it('counts down 3-2-1 and then plays two notes, the second one higher', () => {
+    const notes = restSignalPattern(60);
+    const taps = notes.filter((n) => n.at < 60);
+    const end = notes.filter((n) => n.at >= 60);
+    expect(taps.map((n) => n.at)).toEqual([57, 58, 59]);
     expect(taps).toHaveLength(COUNTDOWN_TICKS);
-    expect(end).toHaveLength(3);
+    expect(end).toHaveLength(2);
     expect(end[0].at).toBe(60);
-    // The end cannot be mistaken for the countdown: higher, louder, longer, and the last one rings out
-    for (const b of end) {
-      expect(b.rate).toBeGreaterThan(taps[0].rate);
-      expect(b.level).toBeGreaterThan(taps[0].level);
-      expect(b.duration).toBeGreaterThan(taps[0].duration * 2);
-    }
-    expect(end[2].duration).toBeGreaterThan(1);
-    // They never overlap: ringing into each other, three strikes blur into one
-    for (let i = 1; i < strikes.length; i += 1) {
-      expect(strikes[i].at + 1e-9).toBeGreaterThanOrEqual(strikes[i - 1].at + strikes[i - 1].duration);
+    expect(end[1].rate / end[0].rate).toBeCloseTo(4 / 3); // a fourth
+    // The end cannot be mistaken for the countdown: higher, louder, longer
+    for (const n of end) {
+      expect(n.rate).toBeGreaterThan(taps[0].rate);
+      expect(n.level).toBeGreaterThan(taps[0].level);
+      expect(n.duration).toBeGreaterThan(taps[0].duration * 3);
     }
   });
 
   it('drops taps that would already be in the past', () => {
-    expect(restSignalPattern(1.5).filter((b) => b.at < 1.5).map((b) => b.at)).toEqual([0.5]);
-    expect(restSignalPattern(0).filter((b) => b.at < 0)).toHaveLength(0);
-    expect(restSignalPattern(0)).toHaveLength(3);
+    expect(restSignalPattern(1.5).filter((n) => n.at < 1.5).map((n) => n.at)).toEqual([0.5]);
+    expect(restSignalPattern(0).filter((n) => n.at < 0)).toHaveLength(0);
+    expect(restSignalPattern(0)).toHaveLength(2);
   });
 
-  it('the recording has the form it is read in, and is long enough to ring out', () => {
-    const file = readFileSync(new URL('../bell.wav', import.meta.url));
+  const file = readFileSync(new URL('../ding.wav', import.meta.url));
+  const rate = file.readUInt32LE(24);
+  const samples = Float64Array.from({ length: (file.length - 44) / 2 }, (_, i) => file.readInt16LE(44 + i * 2) / 32768);
+
+  it('the sound has the form it is read in, and is long enough to ring out', () => {
     expect(file.toString('latin1', 0, 4)).toBe('RIFF');
     expect(file.readUInt16LE(20)).toBe(1); // plain samples
     expect(file.readUInt16LE(22)).toBe(1); // mono
     expect(file.readUInt16LE(34)).toBe(16);
     expect(file.toString('latin1', 36, 40)).toBe('data');
     expect(file.readUInt32LE(40)).toBe(file.length - 44);
-    const seconds = (file.length - 44) / 2 / file.readUInt32LE(24);
-    for (const s of restSignalPattern(60)) expect(s.duration * s.rate).toBeLessThanOrEqual(seconds);
+    for (const n of restSignalPattern(60)) expect(n.duration * n.rate).toBeLessThanOrEqual(samples.length / rate);
+  });
+
+  it('both notes together never overdrive the speaker', () => {
+    const [first, second] = restSignalPattern(0);
+    let peak = 0;
+    for (let i = 0; i < rate; i += 1) {
+      const t = i / rate;
+      const of = (n: typeof first) => (samples[Math.round((t - n.at) * n.rate * rate)] ?? 0) * n.level;
+      peak = Math.max(peak, Math.abs(of(first) + of(second)));
+    }
+    expect(peak).toBeGreaterThan(0.6);
+    expect(peak).toBeLessThan(1);
   });
 });

@@ -9,7 +9,7 @@ const names = (page: Page) =>
   plate(page).locator('li').evaluateAll((list) => (list as HTMLElement[]).filter((li) => getComputedStyle(li).visibility === 'visible').map((li) => li.innerText));
 const lies = (page: Page) => expect(page.locator('[data-rolling]')).toHaveCount(0);
 
-/** Every click of the plate that is really started. The bell of the rest (longer than a second) is not meant */
+/** Every click of the plate that is really started. The signal of the rest (longer than a second) is not meant */
 const listen = (page: Page) =>
   page.addInitScript(() => {
     const heard: number[] = [];
@@ -42,6 +42,10 @@ test('one red piece for every set, and next to them the exercises in the order o
   const shown = await names(page);
   expect(shown).toHaveLength(5);
   shown.forEach((name, i) => expect(listed[i].replace(/\u00ad/g, '')).toContain(name));
+  // All the same distance apart, whatever the number of sets
+  const middles = await plate(page).locator('li').evaluateAll((list) => list.map((li) => li.getBoundingClientRect()).map((b) => (b.top + b.bottom) / 2));
+  const steps = middles.slice(1).map((m, i) => m - middles[i]);
+  expect(Math.max(...steps) - Math.min(...steps)).toBeLessThan(1.5);
   // Opening is silent, on purpose: whoever opens Kilo by accident is not surprised
   expect(await heard(page)).toBe(0);
 
@@ -68,6 +72,33 @@ test('one red piece for every set, and next to them the exercises in the order o
     });
     expect(clash, `${width}x${height} ${font} %`).toEqual([]);
   }
+});
+
+test('the sets roll in on every day that is picked, but not on the way back from another page', async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.open();
+  await lies(page);
+  // What rolled at any time, however short
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    new MutationObserver(() => {
+      const el = document.querySelector('[data-rolling]');
+      if (el) seen.push(document.querySelector('h1')!.textContent!);
+    }).observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+  const rolled = () => page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen.splice(0))]);
+  await kilo.button(/^Plan$/).click();
+  await kilo.button(/^Heute$/).click();
+  await expect(count(page)).toHaveText('13');
+  expect(await rolled()).toEqual([]);
+  await kilo.button(/^Mi/).first().click();
+  await expect.poll(rolled).toHaveLength(1);
+  await lies(page);
+  await kilo.button(/^Mo/).first().click();
+  await expect.poll(rolled).toHaveLength(1);
+  await lies(page);
+  await expect(count(page)).toHaveText('13');
 });
 
 test('after a workout the sets pile up, each is heard once, and the full plate at the end', async ({ kilo, browserName }) => {

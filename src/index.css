@@ -330,6 +330,10 @@ input[type='search']::-webkit-search-cancel-button {
   .plate .p-word { display: none; }
   .plate .p-count { translate: 0 8px; }
 }
+.plate .p-sport { fill: var(--color-track); stroke: var(--color-ink); stroke-width: 5; }
+.plate[data-sport='done'] .p-sport { fill: var(--color-ink); }
+@keyframes slide-on { from { transform: translateX(70px); } }
+.animate-slide-on { animation: slide-on 320ms cubic-bezier(0.2, 0.9, 0.3, 1); }
 .plate ol {
   position: absolute;
   inset: 0;

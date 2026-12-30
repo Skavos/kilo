@@ -34,14 +34,10 @@ export function pieces(sets: readonly number[]): Piece[] {
   return all;
 }
 
-/** Height in the drawing at which the sets of each exercise lie */
-export function middles(sets: readonly number[]): number[] {
-  const all = pieces(sets);
-  return sets.map((_, i) => {
-    const mine = all.filter((p) => p.exercise === i);
-    const angle = (mine[0].to + mine[mine.length - 1].from) / 2;
-    return CY - RADIUS * Math.cos((angle * Math.PI) / 180);
-  });
+/** Without the device in brackets, unless two of them would then be called the same */
+export function shortNames(names: readonly string[]): string[] {
+  const short = names.map((n) => n.replace(/ \([^)]*\)$/, ''));
+  return names.map((n, i) => (short.filter((s) => s === short[i]).length > 1 ? n : short[i]));
 }
 
 /** Left edge of the plate between two heights */
@@ -50,7 +46,7 @@ export function edge(top: number, bottom: number): number {
   return off >= RADIUS ? WIDTH : Math.min(WIDTH, CX - Math.sqrt(RADIUS ** 2 - off ** 2));
 }
 
-/** Names next to their sets, pushed apart where they would touch. Undefined if they do not fit at all */
+/** Names next to the plate, pushed apart where they would touch. Undefined if they do not fit at all */
 export function pushApart(centres: readonly number[], heights: readonly number[], total: number, gap: number): number[] | undefined {
   if (heights.reduce((a, b) => a + b, 0) + gap * (heights.length - 1) > total) return undefined;
   const tops = centres.map((c, i) => c - heights[i] / 2);

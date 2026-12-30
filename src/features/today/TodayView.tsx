@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { Hint } from '../../components/Hint';
 import { PageHead } from '../../components/PageHead';
-import { Plate } from '../../design/Plate';
+import { Plate, SportPlate } from '../../design/Plate';
 import { useBottomBar } from '../../hooks/useBottomBar';
 import {
   dateFromKey,
@@ -70,7 +70,7 @@ const WEEKDAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag'
 const isEmpty = (day: PlanDay) => !day.exercises.some((pe) => pe.targetSets > 0);
 const FILL = 'Übungen eintragen';
 
-/** The sets roll in once when Kilo opens, not every time one comes back to this page */
+/** The sets roll in when Kilo opens and when a day is picked, not every time one comes back to this page */
 let hasOpened = false;
 
 const onWeekday = (weekday: number) =>
@@ -145,8 +145,6 @@ export function TodayView({
 
   const nextDay = week.nextRecommendedPlanDay ?? planDays[0];
   const nextWeekday = week.nextRecommendedWeekday;
-  // Seen from another day of the week, today's open workout is not „am Dienstag“ but due now
-  const nextIsToday = !week.todaySlot.completedGymSession && week.todaySlot.planDay?.id === nextDay?.id;
 
   const done = useMemo(() => {
     if (flexibleDay || !slot.completedGymSession) return null;
@@ -297,18 +295,18 @@ export function TodayView({
     return text && text[0].toUpperCase() + text.slice(1);
   };
 
-  // A day without a workout of its own shows what comes next, or what is still open
+  // A day shows what lies on it, never the workout of another one. Only today, where it can be started, a day
+  // without a workout of its own says what comes next or is still open
   const rest = !done && !openDay;
-  const upNext = rest ? (missed?.planDay ?? (isPast ? undefined : nextDay)) : undefined;
+  const isSport = rest && Boolean(slot.externalSlot || slot.isExternalCompleted);
+  const upNext = rest && isToday ? missed?.planDay ?? nextDay : undefined;
   const upNextLine = !upNext
     ? ''
     : missed
       ? `Seit ${WEEKDAY_NAMES[missed.weekday]} offen`
-      : nextIsToday
-        ? 'Heute dran'
-        : nextWeekday !== undefined
-          ? `Als Nächstes ${onWeekday(nextWeekday)}`
-          : 'Als Nächstes';
+      : nextWeekday !== undefined
+        ? `Als Nächstes ${onWeekday(nextWeekday)}`
+        : 'Als Nächstes';
   const upNextClash = upNext && !missed ? nextClash : null;
   const rowsOf = (list: PlanDay['exercises'], setsOf: (pe: PlanDay['exercises'][number]) => number) =>
     list
@@ -316,8 +314,10 @@ export function TodayView({
       .filter((row) => row.sets > 0);
   const upNextRows = rowsOf(upNext?.exercises ?? [], (pe) => (deloadToday ? deloadSetCount(pe.targetSets) : pe.targetSets));
   const [opening] = useState(!hasOpened);
-  const [firstKey] = useState(slot.dateKey);
-  const play = opening && slot.dateKey === firstKey && !flexibleDay ? ('quick' as const) : undefined;
+  const isPicked = Boolean(selectedDateKey ?? selectedFlexibleDayId);
+  const play = opening || isPicked ? ('quick' as const) : undefined;
+  // Another day is another plate
+  const plateKey = flexibleDay?.id ?? slot.dateKey;
   useEffect(() => void (hasOpened = true), []);
 
   const canAdjust = Boolean(openDay);
@@ -419,25 +419,33 @@ export function TodayView({
         {(done ? done.workSetsCount > 0 : openDay && setCount > 0) ? (
           <div className="stage" role="img" aria-label={sizeLabel(done ? done.exercisesCount : exercises.length, done ? done.workSetsCount : setCount)}>
             {done ? (
-              <Plate rows={done.exerciseRows.map((r) => ({ name: r.name, sets: r.setsCount }))} done play={play} />
+              <Plate key={plateKey} rows={done.exerciseRows.map((r) => ({ name: r.name, sets: r.setsCount }))} done play={play} />
             ) : (
-              <Plate rows={rowsOf(exercises, setsToday)} play={play} />
+              <Plate key={plateKey} rows={rowsOf(exercises, setsToday)} play={play} />
             )}
           </div>
-        ) : upNext ? (
+        ) : upNext || isSport ? (
           <div className="flex-1 flex flex-col">
-            {upNextRows.length > 0 ? (
+            {isSport ? (
               <div className="stage">
-                <Plate rows={upNextRows} play={play} />
+                <SportPlate key={plateKey} done={slot.isExternalCompleted} play={Boolean(play)} />
+              </div>
+            ) : upNextRows.length > 0 ? (
+              <div className="stage">
+                <Plate key={plateKey} rows={upNextRows} play={play} />
               </div>
             ) : (
               <div className="flex-1" />
             )}
-            <p className="mt-4 text-ink-2">
-              {upNextLine}
-              {deloadToday && ', mit Entlastung'}
-            </p>
-            <p className="cast text-[1.3rem] leading-tight">{upNext.name}</p>
+            {upNext && (
+              <>
+                <p className="mt-4 text-ink-2">
+                  {upNextLine}
+                  {deloadToday && ', mit Entlastung'}
+                </p>
+                <p className="cast text-[1.3rem] leading-tight">{upNext.name}</p>
+              </>
+            )}
             {(upNextClash || catchUpNote) && (
               <p className="mt-1 text-[0.9375rem] leading-snug text-ink-2">{upNextClash ? clashHint(upNextClash) : catchUpNote}</p>
             )}
@@ -515,7 +523,7 @@ export function TodayView({
             onClick={() => (isEmpty(upNext) ? onFillDay(upNext.id) : onStartWorkout(upNext, deloadToday))}
             className="btn-secondary w-full min-h-[64px] px-4 text-[1.0625rem]"
           >
-            {isEmpty(upNext) ? FILL : missed ? 'Heute nachholen' : nextIsToday ? 'Training starten' : 'Heute schon machen'}
+            {isEmpty(upNext) ? FILL : missed ? 'Heute nachholen' : 'Heute schon machen'}
           </button>
         )}
       </div>
