@@ -198,6 +198,37 @@ describe('taking over from FitNotes', () => {
     expect(await everything()).toEqual(before);
     expect((await db.setLogs.toArray()).some((l) => l.sessionNote === 'schwer, aber gut')).toBe(true);
   });
+
+  const take = async (rows: string[]) => {
+    const parsed = parseFitNotesCsv([csv.split('\n')[0], ...rows].join('\n'), await db.exercises.toArray());
+    const mapping = Object.fromEntries(parsed.uniqueExerciseNames.map((n) => [n, parsed.autoMapping[n] ?? ('CREATE_CUSTOM' as const)]));
+    return commitFitNotesImport({ rows: parsed.rows, mapping, confirmedWarmupRowIndices: new Set() });
+  };
+
+  it('a day that has grown since stays as it is, and that is said: what was deleted in Kilo must not come back', async () => {
+    await fill([]);
+    const lat = (reps: number) => `2026-01-05,Lat Pulldown,Back,60,kgs,${reps},,,,`;
+    expect(await take([lat(10), lat(8)])).toMatchObject({ sessionsCreated: 1, daysKept: 0 });
+    const wrong = (await db.setLogs.toArray()).find((l) => l.reps === 8)!;
+    await db.setLogs.update(wrong.id, { isDeleted: true });
+    expect(await take([lat(10), lat(8), lat(7), '2026-01-08,Lat Pulldown,Back,60,kgs,9,,,,'])).toMatchObject({
+      sessionsCreated: 1, setsCreated: 1, daysKept: 1,
+    });
+    expect((await db.setLogs.toArray()).filter((l) => !l.isDeleted).map((l) => l.reps).sort()).toEqual([10, 9]);
+  });
+
+  it('an unknown exercise becomes one of its own, once, with its muscle', async () => {
+    await fill([]);
+    const rows = [
+      '2026-01-05,Spider Curls,Bizeps,20,kgs,10,,,,', '2026-01-05,Donkey Calf Raise,Meine,80,kgs,12,,,,', '2026-01-05,Zirkel,,10,kgs,12,,,,',
+    ];
+    expect(await take(rows)).toMatchObject({ sessionsCreated: 1, setsCreated: 3, exercisesCreated: 3 });
+    const own = async () => Object.fromEntries((await db.exercises.toArray()).filter((e) => e.isCustom).map((e) => [e.name, e.primaryMuscle]));
+    expect(await own()).toMatchObject({ 'Spider Curls': 'Bizeps', 'Donkey Calf Raise': 'Waden' });
+    // The next export knows them already
+    expect(await take(rows.map((r) => r.replace('01-05', '01-06')))).toMatchObject({ setsCreated: 3, exercisesCreated: 0 });
+    expect(Object.keys(await own())).toHaveLength(3);
+  });
 });
 
 describe('from the first version of the database', () => {
@@ -229,5 +260,34 @@ describe('from the first version of the database', () => {
     expect(await db.exercises.get('mine')).toMatchObject({ name: 'Meine Übung', primaryMuscle: 'Oberschenkel vorn', secondaryMuscles: ['Gesäß'] });
     expect((await db.exercises.get('ex-lat-pulldown'))?.name).toBe('Latzug');
     expect((await db.settings.get('default'))?.pauseRanges[0].reason).toBe('Entlastung');
+  });
+});
+
+describe('the plain pull-up, for whoever has Kilo already', () => {
+  const pullup = () => db.exercises.get('ex-pullup');
+  beforeEach(async () => {
+    await db.open();
+    await fill([]);
+  });
+
+  it('comes once, and after a restored older file', async () => {
+    await db.exercises.delete('ex-pullup');
+    const old = await exportDatabaseAsJson();
+    await seedDatabaseIfEmpty();
+    expect(await pullup()).toMatchObject({ name: 'Klimmzug', isBodyweight: true, isDeleted: false });
+    await restoreDatabaseFromJson(old);
+    expect(await pullup()).toBeUndefined();
+    await seedDatabaseIfEmpty();
+    expect(await pullup()).toBeDefined();
+  });
+
+  it('not again once it was deleted, and not next to an own one', async () => {
+    await db.exercises.update('ex-pullup', { isDeleted: true, name: 'x' });
+    await seedDatabaseIfEmpty();
+    expect(await pullup()).toMatchObject({ isDeleted: true, name: 'x' });
+    await db.exercises.delete('ex-pullup');
+    await db.exercises.update('ex-ab-wheel', { name: 'Pull Up' });
+    await seedDatabaseIfEmpty();
+    expect(await pullup()).toBeUndefined();
   });
 });

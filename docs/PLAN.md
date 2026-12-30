@@ -4,7 +4,7 @@
 
 ## Nächster Schritt
 
-**Stand 29.12.2026.** Die neue Trainingsansicht, das weinrote Aussehen auf allen Seiten, Rekorde, die Planübernahme und die vier Fehlerbehebungen sind eingebaut. Geprüft mit Rechen-Tests und in Browsern, auch der Umstieg von der vorigen Fassung mitten in einem Training (Chromium). Noch nicht am echten Handy. Eine zweite, unabhängige Prüfung fand Fehler im Fortschritt und beim Pausenton, [alle nachgestellt und behoben](UMSETZUNG.md#frühere-fehlerfälle). Neue Startseite, neuer Fortschritt und der Klang am Trainingsende sind eingebaut.
+**Stand 30.12.2026.** Die neue Trainingsansicht, das weinrote Aussehen auf allen Seiten, Rekorde, die Planübernahme und die vier Fehlerbehebungen sind eingebaut. Geprüft mit Rechen-Tests und in Browsern, auch der Umstieg von der vorigen Fassung mitten in einem Training (Chromium). Noch nicht am echten Handy. Eine zweite, unabhängige Prüfung fand Fehler im Fortschritt und beim Pausenton, [alle nachgestellt und behoben](UMSETZUNG.md#frühere-fehlerfälle). Neue Startseite, neuer Fortschritt und der Klang am Trainingsende sind eingebaut. Eine [dritte Prüfung](ENTSCHEIDUNGEN.md#dritte-prüfung-30122026) hat Ersetzen, Entlastungshinweis und „Nächstes Mal“ berichtigt, den Fortschritt vereinfacht und das Berichtigen fertiger Sätze ergänzt.
 
 1. **Zwei bis drei Wochen selbst damit trainieren.** Nur notieren, was wirklich stört. Zuerst den [Hörtest](UMSETZUNG.md#hörtest-am-handy) mit Kopfhörern und gesperrtem Bildschirm.
 2. **Nur beheben, was dabei auffällt.** Falsche Gewichte und verlorene Sätze zuerst. Keine neuen Funktionen auf Verdacht, der MVP ist vollständig.

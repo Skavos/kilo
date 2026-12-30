@@ -4,25 +4,18 @@ import { NameWithArrow } from '../../components/NameWithArrow';
 import { Sheet } from '../../components/Sheet';
 import { VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { pastDayDe } from '../../engine/dateLabel';
-import {
-  comparableLogs,
-  dependsOnGym,
-  gymName,
-  gymOfLogs,
-  gymsOfExercise,
-  latestReferenceLogs,
-  ownHistoryDayId,
-  trainingBreakDays,
-} from '../../engine/lastSession';
+import { isDeloadDay } from '../../engine/deload';
+import { toLocalDateKey } from '../../engine/externalLoad';
+import { comparableLogs, gymName, gymsOfExercise } from '../../engine/lastSession';
+import { plannedSets } from '../../engine/nextSets';
 import { analyzeExerciseTrend, type ExerciseSessionPoint, type ExerciseTrendAnalysis } from '../../engine/plateau';
-import { buildExerciseProgression, formatKgDe, isAssisted } from '../../engine/progression';
+import { formatKgDe, isAssisted } from '../../engine/progression';
 import { standingRecord } from '../../engine/records';
 import { doneSetText } from '../../engine/setText';
-import { MAP_RESERVE, buildStrengthMap } from '../../engine/strengthMap';
 import { computeTrailing7DayVolume, isSecondaryMuscleGroup } from '../../engine/volume';
+import { nextWorkoutWith } from '../../engine/weekSchedule';
 import type { AppSettings, Exercise, GymProfile, PlanDay, SetLog, WorkoutSession } from '../../types/domain';
 import { SessionSheet } from './SessionSheet';
-import { StrengthMapChart } from './StrengthMapChart';
 import { TrendChart } from './TrendChart';
 import { WeekRack } from './WeekRack';
 
@@ -43,7 +36,6 @@ interface ProgressViewProps {
 interface Shown {
   exerciseId: string;
   gymId: string;
-  view: 'map' | 'time';
 }
 
 type Area = 'strength' | 'muscles' | 'weeks';
@@ -55,7 +47,7 @@ const AREAS: { value: Area; label: string }[] = [
 
 const longDate = (iso: string) => pastDayDe(new Date(iso));
 
-const isAlert = ({ status }: ExerciseTrendAnalysis) => status === 'fatigue_regression' || status === 'stimulus_plateau';
+const isAlert = ({ status }: ExerciseTrendAnalysis) => status === 'falling' || status === 'standing_still';
 
 const daysBetween = (a: string, b: string) =>
   (new Date(b).getTime() - new Date(a).getTime()) / 86_400_000;
@@ -73,7 +65,7 @@ export function ProgressView({
 }: ProgressViewProps) {
   const [area, setArea] = useState<Area>('strength');
   // Kept here, so that a look at the weeks does not lose the exercise
-  const [shown, setShown] = useState<Shown>({ exerciseId: '', gymId: '', view: 'time' });
+  const [shown, setShown] = useState<Shown>({ exerciseId: '', gymId: '' });
   const [openSession, setOpenSession] = useState<WorkoutSession | null>(null);
 
   const weeklyVolume = useMemo(
@@ -92,8 +84,10 @@ export function ProgressView({
         {area === 'strength' && (
           <Strength
             exercisesById={exercisesById}
+            sessions={sessions}
             sessionsById={sessionsById}
             setLogs={setLogs}
+            settings={settings}
             planDays={planDays}
             gymProfile={gymProfile}
             gymProfiles={gymProfiles}
@@ -139,16 +133,18 @@ export function ProgressView({
 
 function Strength({
   exercisesById,
+  sessions,
   sessionsById,
   setLogs,
+  settings,
   planDays,
   gymProfile,
   gymProfiles,
-  shown: { exerciseId: selectedId, gymId: selectedGymId, view },
+  shown: { exerciseId: selectedId, gymId: selectedGymId },
   onShow,
 }: Pick<
   ProgressViewProps,
-  'exercisesById' | 'sessionsById' | 'setLogs' | 'planDays' | 'gymProfile' | 'gymProfiles'
+  'exercisesById' | 'sessions' | 'sessionsById' | 'setLogs' | 'settings' | 'planDays' | 'gymProfile' | 'gymProfiles'
 > & { shown: Shown; onShow: (patch: Partial<Shown>) => void }) {
   const [picking, setPicking] = useState(false);
 
@@ -203,32 +199,17 @@ function Strength({
     [exercise, setLogs, sessionsById, gymId]
   );
 
-  // The next planned set of this exercise, drawn as a dashed ring on the map
+  // What the workout will really ask for: the next one this exercise comes up in, lighter if that is in a deload
   const planned = useMemo(() => {
-    if (!exercise || !trend || trend.points.length === 0) return undefined;
-    const day = planDays.find((d) =>
-      d.exercises.some((pe) => pe.exerciseId === exercise.id && pe.targetSets > 0)
-    );
-    const planExercise = day?.exercises.find((pe) => pe.exerciseId === exercise.id && pe.targetSets > 0);
-    if (!day || !planExercise) return undefined;
-    const lastLogs = latestReferenceLogs({
-      exerciseId: exercise.id,
-      setLogs,
-      sessionsById,
-      planDayId: ownHistoryDayId(exercise.id, day.id, planDays),
-      gymProfileId: dependsOnGym(exercise) ? gym?.id : undefined,
+    const next = exercise && nextWorkoutWith(exercise.id, { planDays, sessions, settings, exercisesById });
+    const planExercise = next?.planDay.exercises.find((pe) => pe.exerciseId === exercise!.id && pe.targetSets > 0);
+    if (!next || !planExercise) return undefined;
+    const isDeload = isDeloadDay(settings.deloadWeek, next.dateKey ?? toLocalDateKey(new Date()));
+    const { progression } = plannedSets({
+      exercise: exercise!, planExercise, planDayId: next.planDay.id, planDays, setLogs, sessionsById, gymProfile: gym, isDeload,
     });
-    const first = buildExerciseProgression({
-      exercise,
-      planExercise,
-      lastSessionWorkLogs: lastLogs,
-      gymProfile: gym,
-      isDeload: false,
-      breakDays: trainingBreakDays(lastLogs, sessionsById),
-      ...gymOfLogs(lastLogs, sessionsById, exercise, gym?.id),
-    }).sets[0];
-    return first ? { set: first } : undefined;
-  }, [exercise, trend, planDays, setLogs, sessionsById, gym]);
+    return progression.sets[0] && { set: progression.sets[0], isDeload };
+  }, [exercise, planDays, sessions, settings, exercisesById, setLogs, sessionsById, gym]);
 
   if (!exercise || !trend) {
     return (
@@ -304,11 +285,6 @@ function Strength({
   const weighted = trend.points.filter((p) => p.bestWeightKg > 0);
   // With added weight now and then the weighted sessions tell the story, otherwise repetitions do
   const byReps = !byHelp && (weighted.length === 0 || isAssisted(exercise));
-  const target =
-    planned && planned.set.weightKg > 0 && !isAssisted(exercise)
-      ? { weightKg: planned.set.weightKg, reps: planned.set.reps + planned.set.targetRir - MAP_RESERVE }
-      : undefined;
-  const map = byReps || byHelp ? null : buildStrengthMap(trend.points, { target });
 
   const valueOf = (p: ExerciseSessionPoint) => (byHelp ? p.bestWeightKg : byReps ? p.bestReps : p.bestE1rm);
   const series = (byHelp || byReps ? trend.points : weighted).map((p) => ({
@@ -317,13 +293,10 @@ function Strength({
     value: valueOf(p),
     done: doneSetText({ weightKg: p.bestWeightKg, reps: p.bestReps, rir: p.bestRir }, exercise.isBodyweight, isAssisted(exercise)),
   }));
-  // The comparison always covers what the picture below shows
-  const showMap = map !== null && (view === 'map' || series.length === 1);
-  const first =
-    showMap ? { dateUtc: map.first.dateUtc, value: map.first.max } : series[0];
+  const first = series[0];
   const drawn = byHelp || byReps ? trend.points : weighted;
   const latestPoint = drawn[drawn.length - 1];
-  const firstPoint = drawn.find((p) => p.dateUtc === first.dateUtc) ?? drawn[0];
+  const firstPoint = drawn[0];
   const showsWeight = latestPoint.bestWeightKg > 0;
   const setText = (weightKg: number, reps: number) => doneSetText({ weightKg, reps }, weightKg === 0, isAssisted(exercise));
   const latest = series[series.length - 1];
@@ -368,17 +341,21 @@ function Strength({
           )}
           {planned && (
             <div className="flex flex-wrap justify-between gap-x-4">
-              <dt className="text-ink-2">Nächstes Mal</dt>
+              <dt className="text-ink-2">
+                Nächstes Mal
+                {gym && gymProfile && gym.id !== gymProfile.id && ` in „${gym.name}“`}
+                {planned.isDeload && ', mit Entlastung'}
+              </dt>
               <dd className="ml-auto font-bold tabular-nums">{setText(planned.set.weightKg, planned.set.reps)}</dd>
             </div>
           )}
         </dl>
       )}
 
-      {isAlert(trend) && trend.message && <p className="mt-3 font-semibold leading-snug">{trend.message}</p>}
+      {trend.message && <p className="mt-3 font-semibold leading-snug">{trend.message}</p>}
 
       <div className="mt-7">
-        {!byHelp && !byReps && (
+        {!byHelp && !byReps && series.length > 1 && (
           <p className="mb-2 flex flex-wrap justify-between gap-x-4 text-ink-2">
             <span>Geschätztes Maximum</span>
             <span className="ml-auto tabular-nums">
@@ -392,9 +369,7 @@ function Strength({
             </span>
           </p>
         )}
-        {showMap ? (
-          <StrengthMapChart key={exercise.id} map={map} target={target} targetReps={planned?.set.reps} />
-        ) : series.length > 1 ? (
+        {series.length > 1 ? (
           <TrendChart
             key={exercise.id}
             points={series}
@@ -403,22 +378,9 @@ function Strength({
             label={byHelp ? 'Hilfe' : byReps ? 'Bester Satz' : 'Geschätztes Maximum'}
           />
         ) : (
-          <p className="text-ink-2">Ab dem zweiten Training siehst du hier eine Kurve.</p>
+          <p className="text-ink-2">Ab dem zweiten Training siehst du hier deinen Verlauf.</p>
         )}
       </div>
-
-      {map && series.length > 1 && (
-        <Choice
-          label="Darstellung"
-          value={showMap ? 'map' : 'time'}
-          options={[
-            { value: 'time' as const, label: 'Zeitverlauf' },
-            { value: 'map' as const, label: 'Kraftlinien' },
-          ]}
-          onChange={(v) => onShow({ view: v })}
-          className="mt-4"
-        />
-      )}
 
       {record && (
         <p className="mt-5 flex flex-wrap items-baseline justify-between gap-x-4">
@@ -441,12 +403,9 @@ function Strength({
                 <button
                   type="button"
                   onClick={() => pick(id, '')}
-                  className="w-full min-h-[52px] py-2 flex items-center justify-between gap-3 text-left"
+                  className="w-full min-h-[52px] py-2 text-left font-semibold leading-snug"
                 >
-                  <span className="min-w-0 font-semibold leading-snug">{exercisesById.get(id)?.name}</span>
-                  {trends.get(id)!.status === 'fatigue_regression' && (
-                    <span className="text-[0.9375rem] text-ink-2 shrink-0">lässt nach</span>
-                  )}
+                  {exercisesById.get(id)?.name}
                 </button>
               </li>
             ))}

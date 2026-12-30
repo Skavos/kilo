@@ -689,8 +689,8 @@ function regularProgression(params: ProgressionParams): Targets {
         : exercise.isBodyweight && startWeight === 0
           ? 'Zum ersten Mal: Start mit Eigengewicht.'
           : planExercise.startIsGuess
-            ? `Zum ersten Mal: ${formatKgDe(startWeight)} kg${equipmentOf(exercise) === 'dumbbell' ? ' je Hantel' : ''} sind nur ein Startwert. Stell ein, was passt.`
-            : `Zum ersten Mal: ${formatKgDe(startWeight)} kg stehen im Plan. Stell ein, was passt.`,
+            ? `Zum ersten Mal: ${formatKgDe(startWeight)} kg${isAssisted(exercise) ? ' Hilfe' : equipmentOf(exercise) === 'dumbbell' ? ' je Hantel' : ''} sind nur ein Startwert. Stell ein, was passt.`
+            : `Zum ersten Mal: ${formatKgDe(startWeight)} kg${isAssisted(exercise) ? ' Hilfe' : ''} stehen im Plan. Stell ein, was passt.`,
     };
   }
 
@@ -723,7 +723,8 @@ function regularProgression(params: ProgressionParams): Targets {
     };
   }
 
-  // A bodyweight set without added weight only ever grows in repetitions
+  // A bodyweight set without added weight only ever grows in repetitions. Past the top of the range with less in
+  // reserve than planned it stays where it is, like every other set
   const bodyweightSet = (prev: SetLog, idx: number): SetTarget => {
     const prevRir = prev.rir ?? planExercise.targetRir;
     const hitTop = prev.reps >= planExercise.repMax && prevRir >= planExercise.targetRir;
@@ -732,7 +733,7 @@ function regularProgression(params: ProgressionParams): Targets {
       weightKg: 0,
       reps: hitTop
         ? prev.reps + 1
-        : Math.min(planExercise.repMax, prev.reps + repIncrement(prev.rir, planExercise.targetRir)),
+        : Math.max(prev.reps, Math.min(planExercise.repMax, prev.reps + repIncrement(prev.rir, planExercise.targetRir))),
       targetRir: planExercise.targetRir,
     };
   };

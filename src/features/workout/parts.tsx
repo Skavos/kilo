@@ -94,6 +94,7 @@ export function SetLine({
   label,
   set,
   exercise,
+  isHelp,
   mark,
   onEdit,
 }: {
@@ -101,10 +102,11 @@ export function SetLine({
   set: ActiveWorkoutSetDraft;
   /** Said as well where the label does not name it */
   exercise?: string;
+  isHelp?: boolean;
   mark?: SetMark;
   onEdit: () => void;
 }) {
-  const value = setValue(enteredValues(set), !set.completed);
+  const value = setValue(enteredValues(set), !set.completed, isHelp);
   const better = [mark?.isRecord && 'Rekord', mark?.gain].filter(Boolean).join(' ');
   return (
     <button

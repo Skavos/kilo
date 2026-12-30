@@ -2,8 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { plateHeight } from '../../design/bar';
 import type { SetLog, WorkoutSession } from '../../types/domain';
-import { calculateRirAdjustedE1rm, type ExerciseSessionPoint } from '../plateau';
-import { buildStrengthMap, normalisedReps, weightForReps } from '../strengthMap';
 import { buildWeekHistory } from '../weekHistory';
 
 const lum = (hex: string) => {
@@ -56,50 +54,6 @@ describe('Gestaltung: Kontraste', () => {
   it('more sets make a taller plate', () => {
     expect(plateHeight(23)).toBeGreaterThan(plateHeight(10));
     expect(plateHeight(99)).toBe(1);
-  });
-});
-
-const point = (n: number, weightKg: number, reps: number, rir?: number): ExerciseSessionPoint => ({
-  sessionId: `s${n}`,
-  dateUtc: `2026-11-${String(n).padStart(2, '0')}T17:00:00.000Z`,
-  bestE1rm: calculateRirAdjustedE1rm(weightKg, reps, rir),
-  bestWeightKg: weightKg,
-  bestReps: reps,
-  isCalibrated: true,
-  topWeightKg: weightKg,
-  avgWeightKg: weightKg,
-  avgReps: reps,
-});
-
-describe('Kraftlinien', () => {
-  it('a point lies exactly on the line of its own estimated maximum', () => {
-    const p = point(1, 80, 10, 2);
-    expect(normalisedReps(p)).toBeCloseTo(10, 1);
-    expect(weightForReps(p.bestE1rm, 10)).toBeCloseTo(80, 1);
-    // Stopped with 3 in reserve instead of 2 counts like one more repetition
-    expect(normalisedReps(point(2, 80, 10, 3))).toBeCloseTo(11, 1);
-  });
-  it('more repetitions or more weight both lead to a higher line', () => {
-    expect(point(1, 80, 11).bestE1rm).toBeGreaterThan(point(1, 80, 10).bestE1rm);
-    expect(point(1, 82.5, 10).bestE1rm).toBeGreaterThan(point(1, 80, 10).bestE1rm);
-  });
-  it('keeps every point and the next target inside the map', () => {
-    const map = buildStrengthMap([point(1, 70, 8), point(3, 70, 12), point(9, 75, 9)], {
-      target: { weightKg: 80, reps: 8 },
-    })!;
-    for (const p of [...map.points, { reps: 8, weightKg: 80 }]) {
-      expect(p.reps).toBeGreaterThan(map.repsDomain[0]);
-      expect(p.reps).toBeLessThan(map.repsDomain[1]);
-      expect(p.weightKg).toBeGreaterThan(map.weightDomain[0]);
-      expect(p.weightKg).toBeLessThan(map.weightDomain[1]);
-    }
-    expect(map.levels.length).toBeGreaterThanOrEqual(4);
-    expect(map.levels.length).toBeLessThanOrEqual(10);
-    expect(map.latest.sessionId).toBe('s9');
-  });
-  it('works with one session and refuses bodyweight only', () => {
-    expect(buildStrengthMap([point(1, 40, 8)])?.points).toHaveLength(1);
-    expect(buildStrengthMap([{ ...point(1, 40, 8), bestWeightKg: 0, bestE1rm: 0 }])).toBeNull();
   });
 });
 

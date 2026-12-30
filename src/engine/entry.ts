@@ -132,7 +132,9 @@ export function entryIssue(
   set: ActiveWorkoutSetDraft,
   sets: readonly ActiveWorkoutSetDraft[] = [],
   /** Heaviest weight entered for this machine */
-  limitKg?: number
+  limitKg?: number,
+  /** A finished workout is put right: there it is compared with what stood in this set */
+  entered?: { weightKg: number; reps: number }
 ): EntryIssue | undefined {
   if (readEntry('weightKg', set.weightKg) === 'unclear') {
     return { field: 'weightKg', kind: 'unclear', text: UNCLEAR };
@@ -152,16 +154,20 @@ export function entryIssue(
     }
     if (isFarFrom(weightKg, all, GROSS)) {
       return unlikely(
-        last > 0 ? `Letztes Mal waren es ${formatKgDe(last)} kg.` : `Eben waren es ${formatKgDe(all[0])} kg.`
+        entered
+          ? `Eingetragen waren ${formatKgDe(entered.weightKg)} kg.`
+          : last > 0
+            ? `Letztes Mal waren es ${formatKgDe(last)} kg.`
+            : `Eben waren es ${formatKgDe(all[0])} kg.`
       );
     }
     if (all.length === 0 && set.targetWeightKg > 0 && weightKg >= GROSS_GUESS * set.targetWeightKg) {
-      return unlikely(`Vorgeschlagen waren ${formatKgDe(set.targetWeightKg)} kg.`);
+      return unlikely(`${entered ? 'Eingetragen' : 'Vorgeschlagen'} waren ${formatKgDe(set.targetWeightKg)} kg.`);
     }
   }
   const usual = Math.max(set.targetReps, set.previousReps ?? 0);
   if (reps !== set.checkedReps && reps > 50 && reps >= GROSS_GUESS * usual) {
-    return { field: 'reps', kind: 'unlikely', text: `${reps} Wiederholungen? Vorgeschlagen waren ${set.targetReps}.` };
+    return { field: 'reps', kind: 'unlikely', text: `${reps} Wiederholungen? ${entered ? 'Eingetragen' : 'Vorgeschlagen'} waren ${set.targetReps}.` };
   }
   return undefined;
 }

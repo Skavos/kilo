@@ -55,6 +55,11 @@ export function mayBeTooHard(ex: Exercise, proven: ReadonlySet<string>): boolean
   return WARMUP_ONLY.test(ex.name) || (!proven.has(ex.id) && (ex.isBodyweight || SKILL.test(ex.name)));
 }
 
+/** Never a stand-in for another exercise, unless it was trained already: it only warms up, or it takes years to learn */
+export function isNoStandIn(ex: Exercise, proven: ReadonlySet<string>): boolean {
+  return !proven.has(ex.id) && (WARMUP_ONLY.test(ex.name) || SKILL.test(ex.name));
+}
+
 /** May Kilo put this into a plan without being asked? */
 export function fitsUnasked(ex: Exercise, proven: ReadonlySet<string>): boolean {
   if (ex.isDeleted || ex.isExcluded || isAssisted(ex) || SKILL.test(ex.name) || mayBeTooHard(ex, proven)) return false;

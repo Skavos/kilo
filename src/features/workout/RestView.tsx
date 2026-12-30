@@ -9,6 +9,8 @@ export interface SetInHand {
   draft: ActiveWorkoutExerciseDraft;
   set: ActiveWorkoutSetDraft;
   name: string;
+  /** Assisted: the kilos are help, not load */
+  isHelp: boolean;
 }
 
 interface RestViewProps {
@@ -65,6 +67,7 @@ export function RestView({
               label={setName(last.set, last.draft.sets)}
               set={last.set}
               exercise={last.name}
+              isHelp={last.isHelp}
               mark={mark}
               onEdit={() => onEditSet(last.draft.planDayExerciseId, last.set.id)}
             />
@@ -94,6 +97,7 @@ export function RestView({
             label={setName(next.set, next.draft.sets)}
             set={next.set}
             exercise={next.name}
+            isHelp={next.isHelp}
             onEdit={() => onEditSet(next.draft.planDayExerciseId, next.set.id)}
           />
         </section>

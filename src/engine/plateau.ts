@@ -1,6 +1,6 @@
 import type { Exercise, SetLog, WorkoutSession } from '../types/domain';
 import { calendarDays } from './days';
-import { dependsOnGym, gymOfSession, isSameGym, wasLifted } from './lastSession';
+import { comparableLogs, dependsOnGym, gymOfSession, isSameGym, wasLifted } from './lastSession';
 import { formatE1rmDe, formatKgDe, isAssisted } from './progression';
 import { recordSet, repsGain, weightGain, weightToBeat } from './records';
 import { RE_ENTRY_GAP_DAYS, isSecondaryMuscleGroup } from './volume';
@@ -22,7 +22,7 @@ export interface ExerciseSessionPoint {
   avgReps: number;
 }
 
-export type ExerciseTrendStatus = 'progressing' | 'stimulus_plateau' | 'fatigue_regression' | 'insufficient_data';
+export type ExerciseTrendStatus = 'progressing' | 'standing_still' | 'falling' | 'insufficient_data';
 
 export interface ExerciseTrendAnalysis {
   exerciseId: string;
@@ -31,7 +31,6 @@ export interface ExerciseTrendAnalysis {
   latestE1rm: number;
   deltaE1rmPct: number;
   message?: string;
-  suggestDeload: boolean;
 }
 
 /**
@@ -142,6 +141,55 @@ function isStandingStill(points: ExerciseSessionPoint[], setsOf: (p: ExerciseSes
   );
 }
 
+const median = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
+
+/** Less than this share of before. One and the same person differs by about 4 % from one maximum test to the next */
+const FALLEN_TO = 0.97;
+/** Older workouts say nothing about today */
+const FALL_WINDOW_DAYS = 84;
+
+/**
+ * The last two workouts both clearly below the usual one of the three before. One bad day is not enough, and fewer
+ * repetitions after more weight are how double progression works. It has to be less with and without the reserve
+ * that was entered: a missing entry counts as two, and that guess must never make the difference.
+ */
+function isFalling(points: ExerciseSessionPoint[], setsOf: (p: ExerciseSessionPoint) => SetLog[]): boolean {
+  if (points.length < 5) return false;
+  const [before, now] = [points.slice(-5, -2), points.slice(-2)];
+  if (calendarDays(new Date(before[0].dateUtc), new Date(now[1].dateUtc)) > FALL_WINDOW_DAYS) return false;
+  if (Math.max(...now.map((p) => p.topWeightKg)) > Math.min(...before.map((p) => p.topWeightKg)) + 1e-6) return false;
+
+  // Without a weight that counts, the repetitions decide, on the same scale
+  const byReps = points.every((p) => p.bestE1rm === 0);
+  return [true, false].every((asEntered) => {
+    const best = (p: ExerciseSessionPoint) =>
+      Math.max(...setsOf(p).map((l) => calculateRirAdjustedE1rm(byReps ? 1 : l.weightKg, l.reps, asEntered ? l.rir : undefined)));
+    return Math.max(...now.map(best)) <= FALLEN_TO * median(before.map(best));
+  });
+}
+
+/**
+ * The exercises with less strength than before, out of those trained lately. `of` belongs to it: three of six say
+ * more than three of thirty.
+ */
+export function findWeakerExercises(
+  exercises: Iterable<Exercise>,
+  setLogs: SetLog[],
+  sessionsById: Map<string, WorkoutSession>,
+  now: Date
+): { names: string[]; of: number } {
+  const names: string[] = [];
+  let of = 0;
+  for (const ex of exercises) {
+    const { points, status } = analyzeExerciseTrend(ex.id, comparableLogs(ex, setLogs, sessionsById), sessionsById, now);
+    const last = points[points.length - 1];
+    if (!last || now.getTime() - new Date(last.dateUtc).getTime() > TREND_FRESH_DAYS * 86_400_000) continue;
+    of += 1;
+    if (status === 'falling') names.push(ex.name);
+  }
+  return { names, of };
+}
+
 export function analyzeExerciseTrend(
   exerciseId: string,
   allSetLogs: SetLog[],
@@ -233,7 +281,6 @@ export function analyzeExerciseTrend(
       points,
       latestE1rm: points[points.length - 1]?.bestE1rm ?? 0,
       deltaE1rmPct: 0,
-      suggestDeload: false,
     };
   }
 
@@ -243,8 +290,8 @@ export function analyzeExerciseTrend(
   const latest = points[points.length - 1];
   const prev = points[points.length - 2];
   // Repetitions with different help cannot be compared: then nothing is claimed
-  if (assisted && points.slice(-4).some((p) => p.bestWeightKg !== latest.bestWeightKg)) {
-    return { exerciseId, status: 'progressing', points, latestE1rm: 0, deltaE1rmPct: 0, suggestDeload: false };
+  if (assisted && points.slice(-5).some((p) => p.bestWeightKg !== latest.bestWeightKg)) {
+    return { exerciseId, status: 'progressing', points, latestE1rm: 0, deltaE1rmPct: 0 };
   }
   const deltaPct =
     strength(prev) > 0
@@ -262,61 +309,22 @@ export function analyzeExerciseTrend(
   const setsOf = (p: ExerciseSessionPoint) => bySession.get(p.sessionId)!;
   const recent = sinceBreak(points, sessionsById);
 
-  // Check Fatigue Regression: two sessions in a row stagnating/falling e1RM while effort rises
-  // (less RIR). RIR is compared only when it was really logged in those sessions – an assumed
-  // default must not fake a "rising effort". Without RIR: only a clear drop (two declines, ≥ 3 %).
-  // Fewer repetitions right after more weight are how double progression works, not fatigue.
-  if (
-    recent.length >= 3 &&
-    !deloadSince &&
-    !isStale &&
-    latest.topWeightKg <= points[points.length - 3].topWeightKg + 1e-6 &&
-    // Whoever lifted more is not told to have lifted less, whatever the estimate makes of it
-    !hasProgressed(points[points.length - 3], latest)
-  ) {
-    const p3 = points[points.length - 3];
-    const p2 = points[points.length - 2];
-    const p1 = points[points.length - 1];
-
-    const e1rmDecliningOrFlat = strength(p2) <= strength(p3) * 1.005 && strength(p1) <= strength(p2) * 1.005;
-    const e1rmDroppedOverall = strength(p1) < strength(p3) * 0.99;
-    const hasRir = p1.avgRir !== undefined && p3.avgRir !== undefined;
-    const rirDropping =
-      (reserveChange(setsOf(p3), setsOf(p1)) ?? 0) < -0.3 && (reserveChange(setsOf(p2), setsOf(p1)) ?? 0) <= 0;
-    const clearDropWithoutRir =
-      !hasRir && strength(p2) < strength(p3) && strength(p1) < strength(p2) && strength(p1) <= strength(p3) * 0.97;
-
-    if (
-      // The same weight and repetitions with one less in reserve is within what people guess: only close to the limit
-      (e1rmDecliningOrFlat && rirDropping && ((e1rmDroppedOverall && hasProgressed(p1, p3)) || p1.avgRir! <= 1)) ||
-      clearDropWithoutRir
-    ) {
-      return {
-        exerciseId,
-        status: 'fatigue_regression',
-        points,
-        latestE1rm: latest.bestE1rm,
-        deltaE1rmPct: deltaPct,
-        message: rirDropping
-          ? `${hasProgressed(p1, p3) ? 'Du schaffst weniger, obwohl du dich mehr anstrengst.' : 'Dasselbe strengt dich mehr an als vorher.'} Eine Entlastung kann helfen, du findest sie auf „Heute“.`
-          : 'Du schaffst seit zwei Trainings weniger. Eine Entlastung kann helfen, du findest sie auf „Heute“.',
-        suggestDeload: true,
-      };
-    }
+  if (!deloadSince && !isStale && isFalling(recent, setsOf)) {
+    // No words: that it was less is what the curve shows, and why it was less Kilo does not know
+    return { exerciseId, status: 'falling', points, latestE1rm: latest.bestE1rm, deltaE1rmPct: deltaPct };
   }
 
-  // Check Stimulus Plateau: the last three or four workouts, one like the other. What would help depends on
+  // The last three or four workouts, one like the other. What would help depends on
   // things Kilo does not know (sleep, food, effort, the rest of the plan), so it only says what it sees
   const window = recent.slice(-4);
   if (window.length >= 3 && !isStale && isStandingStill(window, setsOf)) {
     return {
       exerciseId,
-      status: 'stimulus_plateau',
+      status: 'standing_still',
       points,
       latestE1rm: latest.bestE1rm,
       deltaE1rmPct: deltaPct,
       message: `Seit ${window.length} Trainings gleich.`,
-      suggestDeload: false,
     };
   }
 
@@ -326,7 +334,6 @@ export function analyzeExerciseTrend(
     points,
     latestE1rm: latest.bestE1rm,
     deltaE1rmPct: deltaPct,
-    suggestDeload: false,
   };
 }
 

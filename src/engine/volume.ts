@@ -216,6 +216,12 @@ const BASIC: readonly string[] = ['Brust', 'Rücken (Lat)', 'Oberschenkel vorn',
 /** The least that is advised when time is short (Iversen et al. 2021, every set counted in which it works) */
 const START_MIN = 4;
 
+/** The big muscles the plan does nothing for. They have no entry of their own in the weekly sets */
+export function musclesLeftOut(weeklyVolume: MuscleVolumeSummary[]): string[] {
+  const has = new Set(weeklyVolume.filter((v) => v.sets > 0).map((v) => v.muscle));
+  return MAIN_MUSCLE_GROUPS.filter((m) => !has.has(m));
+}
+
 /** Is the plan enough for every muscle? Names instead of a count: only then it says what to do. */
 export function describePlanVolume(weeklyVolume: MuscleVolumeSummary[]): string {
   const byMuscle = new Map(weeklyVolume.map((v) => [v.muscle, v]));

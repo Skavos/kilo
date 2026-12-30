@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { SetLog, WorkoutSession } from '../../types/domain';
-import { analyzeExerciseTrend } from '../plateau';
-import { log } from './arbitraries';
+import type { AppSettings, SetLog, WorkoutSession } from '../../types/domain';
+import { analyzeExerciseTrend, findWeakerExercises } from '../plateau';
+import { evaluateRecoveryStatus } from '../recovery';
+import { baseExercise, log } from './arbitraries';
 
 /**
  * „Seit N Trainings gleich“ and „du schaffst weniger“ are claims about somebody's training. Every row here is a
@@ -48,7 +49,7 @@ describe('standing still', () => {
     ]],
   ])('says so: %s', (_, workouts) => {
     const t = look(workouts);
-    expect(t.status).toBe('stimulus_plateau');
+    expect(t.status).toBe('standing_still');
     expect(t.message).toMatch(/^Seit 4 Trainings gleich/);
     // What helps depends on things Kilo does not know: sleep, food, effort, the plan as a whole
     expect(t.message).not.toMatch(/Sätze mehr|andere Übung|Entlastung/);
@@ -77,23 +78,79 @@ describe('standing still', () => {
 });
 
 describe('getting weaker', () => {
-  it('two workouts in a row clearly down', () => {
-    expect(look(weekly(...[10, 9, 7].map((r) => x(3, 120, r)))).status).toBe('fatigue_regression');
+  /** Eight repetitions with 100 kg and two in reserve are 133 kg by the estimate, 3 % less are 129: 100 × 6 or fewer */
+  it.each<[string, Workout[]]>([
+    ['two workouts in a row clearly down', weekly(...[8, 8, 8, 6, 6].map((r) => x(3, 100, r)))],
+    ['with the reserve entered', weekly(...[8, 8, 8, 6, 6].map((r) => x(3, 100, r, 1)))],
+    ['less weight for the same repetitions', weekly(...[100, 100, 100, 90, 90].map((kg) => x(3, kg, 8)))],
+    ['one good day before does not hide it', weekly(...[8, 10, 8, 6, 5].map((r) => x(3, 100, r)))],
+    ['only bodyweight', weekly(...[12, 11, 12, 9, 10].map((r) => x(3, 0, r)))],
+  ])('sees it: %s', (_, workouts) => {
+    const t = look(workouts);
+    expect(t.status).toBe('falling');
+    // The curve shows it. Why it was less Kilo does not know
+    expect(t.message).toBeUndefined();
   });
 
   it.each<[string, Workout[]]>([
-    // Kilo itself puts less on the bar after a break. Nobody is told to be tired for having listened
-    ['lighter after a break, because Kilo said so', [
-      { day: 0, sets: x(3, 100, 8) }, { day: 42, sets: x(3, 90, 8) }, { day: 46, sets: x(3, 87.5, 8) },
-    ]],
-    ['back after a break, less in reserve', [
-      { day: 0, sets: x(3, 100, 8, 3) }, { day: 21, sets: x(3, 100, 8, 1) }, { day: 25, sets: x(3, 100, 8, 1) },
-    ]],
-    // With fewer sets the best one shifts by itself, one bad day is one bad day
-    ['one bad day', weekly(...[10, 10, 7].map((r) => x(3, 120, r)))],
+    // Kilo itself puts less on the bar after a break. Nobody is told to be weaker for having listened
+    ['lighter after a break, because Kilo said so', [0, 7, 14, 56, 60].map((day) => ({ day, sets: x(3, day < 50 ? 100 : 90, 8) }))],
+    ['one bad day', weekly(...[8, 8, 8, 8, 5].map((r) => x(3, 100, r)))],
+    ['two bad days that are not one after the other', weekly(...[8, 8, 6, 8, 6].map((r) => x(3, 100, r)))],
+    ['the usual ups and downs', weekly(...[9, 8, 8, 7, 8].map((r) => x(3, 100, r)))],
+    ['more weight, fewer repetitions', weekly(...[12, 12, 12].map((r) => x(3, 100, r)), x(3, 105, 6), x(3, 105, 7))],
+    ['stopped earlier on purpose', weekly(...[10, 10, 10].map((r) => x(3, 100, r, 0)), x(3, 100, 7, 3), x(3, 100, 7, 3))],
+    ['the same with less in reserve, which is a guess', weekly(...[3, 3, 2, 0, 0].map((r) => x(3, 100, 8, r)))],
+    ['too few workouts to tell', weekly(...[10, 9, 7].map((r) => x(3, 100, r)))],
+    ['half a year ago it was more', [0, 7, 14, 190, 197].map((day) => ({ day, sets: x(3, 100, day < 20 ? 10 : 6) }))],
+    ['a deload has answered it', [...weekly(...[8, 8, 8, 6, 6].map((r) => x(3, 100, r))), { day: 32, sets: x(2, 90, 8), deload: true }]],
   ])('says nothing: %s', (_, workouts) => {
-    const t = look(workouts);
-    expect(t.message).toBeUndefined();
-    expect(t.suggestDeload).toBe(false);
+    expect(look(workouts).status).not.toBe('falling');
+  });
+
+  it('twelve weeks are compared, not more, even if other exercises went on all the time', () => {
+    const between = (last: number) =>
+      look([0, 7, 14, 24, 34, 44, 54, 64, last - 7, last].map((day) => ({
+        day, sets: day <= 14 ? x(3, 100, 10) : day >= last - 7 ? x(3, 100, 6) : [],
+      }))).status;
+    expect(between(84)).toBe('falling');
+    expect(between(85)).not.toBe('falling');
+  });
+});
+
+describe('the hint on „Heute“', () => {
+  const settings = { enableExternalLoad: false, plannedExternalSchedule: [] } as unknown as AppSettings;
+  const nudge = (weaker: number, of: number) =>
+    evaluateRecoveryStatus({
+      sessions: [], settings, exercisesById: new Map(),
+      weaker: { names: Array.from({ length: weaker }, (_, i) => `Übung ${i + 1}`), of },
+    }).nudges[0];
+
+  it.each<[weaker: number, of: number, said: boolean]>([
+    [1, 2, false], [2, 6, true], [2, 7, false], [3, 9, true], [4, 18, false], [5, 18, false], [6, 18, true], [9, 30, false], [10, 30, true],
+  ])('%i of %i: %s', (weaker, of, said) => expect(Boolean(nudge(weaker, of))).toBe(said));
+
+  it('says what was counted and offers, nothing more', () => {
+    expect(nudge(6, 18)).toMatchObject({
+      title: 'Bei 6 von 18 Übungen schaffst du zuletzt weniger',
+      detail: 'Übung 1 und Übung 2 zum Beispiel. Bist du müde, kannst du eine Woche leichter trainieren.',
+      offersDeloadWeek: true,
+    });
+  });
+
+  it('counts only what was trained lately', () => {
+    const names = ['a', 'b', 'c', 'old'];
+    const exercises = names.map((id) => ({ ...baseExercise, id, name: id }));
+    const now = new Date(Date.UTC(2026, 11, 30, 12));
+    const sessions = new Map<string, WorkoutSession>();
+    const logs: SetLog[] = [];
+    [100, 93, 86, 79, 30, 23, 16, 9, 2].forEach((ago, i) => {
+      const dateUtc = new Date(now.getTime() - ago * 86_400_000).toISOString();
+      const id = `s${i}`;
+      sessions.set(id, { id, type: 'gym', dateUtc, completedAt: dateUtc, isDeload: false, isDeleted: false, updatedAt: '' } as WorkoutSession);
+      if (ago > 60) logs.push({ ...log(1, 50, 8, undefined, id), exerciseId: 'old' });
+      else for (const e of ['a', 'b', 'c']) logs.push({ ...log(1, 100, ago < 10 && e !== 'c' ? 5 : 8, undefined, id), exerciseId: e });
+    });
+    expect(findWeakerExercises(exercises, logs, sessions, now)).toEqual({ names: ['a', 'b'], of: 3 });
   });
 });

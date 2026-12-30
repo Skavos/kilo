@@ -5,7 +5,7 @@ import type {
   SetLog,
   WorkoutSession,
 } from '../types/domain';
-import { mayBeTooHard } from './exerciseChoice';
+import { isNoStandIn, mayBeTooHard } from './exerciseChoice';
 
 export interface SwapCandidate {
   exercise: Exercise;
@@ -31,7 +31,7 @@ export interface PermanentSwapSuggestion {
  * - Trains the same muscle: compounds with the same movement that work the main muscle, isolations
  *   for that muscle. Is there no other isolation (leg extension), a compound for it (leg press)
  * - Respects active gymProfile availability override
- * - Warm-up variants, skills and untrained bodyweight exercises stay pickable, but at the end
+ * - Untrained bodyweight exercises stay pickable, but at the end. Warm-up variants and skills only once trained
  * - Prioritizes low gripDemand & high SFR after hard external load (e.g. BJJ sparring)
  */
 export function findSwapCandidates(params: {
@@ -53,7 +53,7 @@ export function findSwapCandidates(params: {
 
   const possible = allExercises.filter((ex) => {
     if (ex.isDeleted || ex.isExcluded) return false;
-    if (ex.id === currentExercise.id) return false;
+    if (ex.id === currentExercise.id || isNoStandIn(ex, historicalExerciseIds)) return false;
     return gymProfile?.exerciseOverrides?.[ex.id]?.available !== false;
   });
   const muscle = currentExercise.primaryMuscle;
@@ -94,8 +94,6 @@ export function findSwapCandidates(params: {
         tags.push(lastPerf);
       } else if (hasHistory) {
         tags.push('Schon trainiert');
-      } else if (!preferLowGrip && ex.sfrTier === 'high') {
-        tags.push('Weniger Ermüdung');
       }
 
       return {

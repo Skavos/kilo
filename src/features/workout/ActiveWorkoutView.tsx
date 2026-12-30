@@ -6,7 +6,7 @@ import { formatDayLabelDe } from '../../engine/externalLoad';
 import { enteredValues, entryIssue, type EntryField, type SetChange } from '../../engine/entry';
 import { nextTime } from '../../engine/feedback';
 import { noteOf } from '../../engine/lastSession';
-import { resolveDeviceWeightSpec } from '../../engine/progression';
+import { isAssisted, resolveDeviceWeightSpec } from '../../engine/progression';
 import { gainOf, recordSet } from '../../engine/records';
 import { evaluatePullForwardOptions, findSwapCandidates } from '../../engine/swap';
 import type { CarryOver } from '../../engine/carryOver';
@@ -27,7 +27,7 @@ import { RestView, type SetInHand } from './RestView';
 import { ReviewView } from './ReviewView';
 import { RepsSheet, SetSheet } from './SetSheet';
 import { SwapSheet } from './SwapSheet';
-import { setName } from './labels';
+import { setName, startIsReplaced } from './labels';
 import { WorkoutBar } from './parts';
 import { useHold } from './useHold';
 
@@ -214,10 +214,14 @@ export function ActiveWorkoutView({
     onToggleSetComplete(id, setId, startsRest);
   };
 
+  const helps = (draft: ActiveWorkoutExerciseDraft) => {
+    const ex = exercisesById.get(draft.exerciseId);
+    return Boolean(ex && isAssisted(ex));
+  };
   const inHand = (exerciseId: string, setId: string): SetInHand | undefined => {
     const draft = draftOf(exerciseId);
     const found = draft?.sets.find((s) => s.id === setId);
-    return draft && found ? { draft, set: found, name: nameOf(draft) } : undefined;
+    return draft && found ? { draft, set: found, name: nameOf(draft), isHelp: helps(draft) } : undefined;
   };
   const lastDone = place.lastDone ? inHand(place.lastDone.exerciseId, place.lastDone.setId) : undefined;
   const last = lastDone?.set.completed ? lastDone : undefined;
@@ -295,16 +299,17 @@ export function ActiveWorkoutView({
     }
     const openIds = draft.sets.filter(isOpenSet).map((s) => s.id);
     const note = noteOf(ex, gymProfile);
+    const work = draft.sets.filter((s) => s.setType === 'work');
     return {
       draft,
       name: ex.name,
       move,
       promise: promiseOf(draft)?.text,
       explanation: `${
-        draft.sets.some((s) => s.setType === 'work')
+        work.length > 0
           ? `${draft.repMin} bis ${draft.repMax} Wiederholungen, ${draft.targetRir} in Reserve. `
           : ''
-      }${draft.progressionExplanation}`,
+      }${work.length > 0 && work.every(startIsReplaced) ? '' : draft.progressionExplanation}`.trim(),
       onSwap: isOpen ? () => setOnTop({ kind: 'swap', exerciseId: id }) : undefined,
       onAddSet: () => onAddSet(id, 'work'),
       more: [
@@ -402,7 +407,7 @@ export function ActiveWorkoutView({
             timer={timer}
             last={last}
             mark={mark}
-            next={{ draft: current, set, name: nameOf(current) }}
+            next={{ draft: current, set, name: nameOf(current), isHelp: helps(current) }}
             promise={
               last && last.draft !== current && promiseOf(last.draft)?.heavier ? promiseOf(last.draft)?.text : undefined
             }
@@ -525,30 +530,30 @@ export function ActiveWorkoutView({
           exercise={editingEx}
           gymProfile={gymProfile}
           startWith={onTop.startWith}
-          isCurrent={phase !== 'review' && editing.set.id === set?.id}
           onChange={(change, confirmed) =>
             onUpdateSet(editing.draft.planDayExerciseId, editing.set.id, change, confirmed)
           }
-          onCarryOver={(change, confirmed, offer) =>
-            onCarryOver(editing.draft.planDayExerciseId, editing.set.id, change, confirmed, offer)
-          }
-          onJump={() =>
-            goOnWith(() => {
-              if (editing.set.skipped) onSkipSets(editing.draft.planDayExerciseId, [editing.set.id], false);
-              takeInHand(editing.draft.planDayExerciseId, editing.set.id);
-              if (timer.isRunning) onSkipTimer();
-            })
-          }
-          onSkip={() => {
-            onSkipSets(
-              editing.draft.planDayExerciseId,
-              [editing.set.id],
-              true,
-              `${setName(editing.set, editing.draft.sets)} übersprungen`
-            );
-            closeTop();
+          running={{
+            isCurrent: phase !== 'review' && editing.set.id === set?.id,
+            onCarryOver: (change, confirmed, offer) =>
+              onCarryOver(editing.draft.planDayExerciseId, editing.set.id, change, confirmed, offer),
+            onJump: () =>
+              goOnWith(() => {
+                if (editing.set.skipped) onSkipSets(editing.draft.planDayExerciseId, [editing.set.id], false);
+                takeInHand(editing.draft.planDayExerciseId, editing.set.id);
+                if (timer.isRunning) onSkipTimer();
+              }),
+            onSkip: () => {
+              onSkipSets(
+                editing.draft.planDayExerciseId,
+                [editing.set.id],
+                true,
+                `${setName(editing.set, editing.draft.sets)} übersprungen`
+              );
+              closeTop();
+            },
+            onReopen: () => goOnWith(() => toggle(editing.draft, editing.set.id, false)),
           }}
-          onReopen={() => goOnWith(() => toggle(editing.draft, editing.set.id, false))}
           onRemove={() => {
             onRemoveSet(editing.draft.planDayExerciseId, editing.set.id);
             closeTop();

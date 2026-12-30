@@ -374,22 +374,6 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
     expect(check.sessionWarnings[0].fractionalSets).toBe(12);
   });
 
-  it('detects fatigue regression when e1RM drops alongside dropping RIR', () => {
-    const sessions: WorkoutSession[] = [
-      { id: 's1', dateUtc: '2026-01-01T10:00:00Z', type: 'gym', isDeload: false, completedAt: '2026-01-01T11:00:00Z', updatedAt: '', isDeleted: false },
-      { id: 's2', dateUtc: '2026-01-08T10:00:00Z', type: 'gym', isDeload: false, completedAt: '2026-01-08T11:00:00Z', updatedAt: '', isDeleted: false },
-      { id: 's3', dateUtc: '2026-01-15T10:00:00Z', type: 'gym', isDeload: false, completedAt: '2026-01-15T11:00:00Z', updatedAt: '', isDeleted: false },
-    ];
-    const logs: SetLog[] = [
-      makeLog({ id: 'l1', sessionId: 's1', weightKg: 100, reps: 8, rir: 2, e1rmEst: calculateRirAdjustedE1rm(100, 8, 2) }),
-      makeLog({ id: 'l2', sessionId: 's2', weightKg: 100, reps: 8, rir: 1, e1rmEst: calculateRirAdjustedE1rm(100, 8, 1) }),
-      makeLog({ id: 'l3', sessionId: 's3', weightKg: 100, reps: 7, rir: 0, e1rmEst: calculateRirAdjustedE1rm(100, 7, 0) }),
-    ];
-    const res = analyzeExerciseTrend('ex-test', logs, new Map(sessions.map((s) => [s.id, s])));
-    expect(res.status).toBe('fatigue_regression');
-    expect(res.suggestDeload).toBe(true);
-  });
-
   it('bodyweight exercises: more repetitions are progress, only equal repetitions are a plateau', () => {
     const run = (reps: number[]) => {
       const sessions = reps.map((_, i) => gymSession(`bw${i}`, new Date(2026, 4, 1 + i * 4, 18)));
@@ -399,7 +383,7 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
       return analyzeExerciseTrend('ex-bw', logs, new Map(sessions.map((s) => [s.id, s])));
     };
     expect(run([5, 6, 7, 8]).status).toBe('progressing');
-    expect(run([12, 12, 12, 12]).status).toBe('stimulus_plateau');
+    expect(run([12, 12, 12, 12]).status).toBe('standing_still');
     expect(run([12, 13]).points[1].bestReps).toBe(13);
   });
 
@@ -472,7 +456,7 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
       settings,
       nextPlanDay: lowerDay,
       exercisesById: new Map([[rdl.id, rdl]]),
-      weakerExercises: ['Beinpresse', 'Latzug'],
+      weaker: { names: ['Beinpresse', 'Latzug'], of: 6 },
       now,
     });
 
@@ -489,10 +473,20 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
       settings,
       nextPlanDay: lowerDay,
       exercisesById: new Map([[rdl.id, rdl]]),
-      weakerExercises: ['Beinpresse'],
+      weaker: { names: ['Beinpresse'], of: 2 },
       now: new Date(2026, 4, 21, 21, 30),
     });
     expect(evening.nudges).toEqual([]);
+    // Three days in a row are worth a word only where the plan has fewer
+    const planned = (...weekdays: number[]) =>
+      evaluateRecoveryStatus({
+        sessions, settings, exercisesById: new Map(), now,
+        planDays: weekdays.map((defaultWeekday, i) => ({ ...lowerDay, id: `d${i}`, defaultWeekday })),
+      }).nudges.map((n) => n.title);
+    expect(planned(1, 3)).toEqual(['3 Trainingstage in Folge']);
+    expect(planned(1, 2, 3)).toEqual([]);
+    expect(planned(6, 0)).toEqual(['3 Trainingstage in Folge']);
+    expect(planned(6, 0, 1)).toEqual([]);
     const dayBefore = evaluateRecoveryStatus({
       sessions: [],
       settings,

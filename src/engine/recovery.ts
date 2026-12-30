@@ -97,11 +97,26 @@ export function findSameRegionTrainedRecently(params: {
   return null;
 }
 
+/** So many training days follow one another in an ordinary week, the second sport included */
+function longestPlannedRun(planDays: readonly PlanDay[], settings: AppSettings): number {
+  const days = new Set([
+    ...planDays.flatMap((d) => (typeof d.defaultWeekday === 'number' ? [d.defaultWeekday] : [])),
+    ...(settings.enableExternalLoad ? settings.plannedExternalSchedule.map((slot) => slot.dayOfWeek) : []),
+  ]);
+  let longest = 0;
+  // Twice through the week: Sunday and Monday follow one another too
+  for (let i = 0, run = 0; i < 14; i++) {
+    run = days.has(i % 7) ? run + 1 : 0;
+    longest = Math.max(longest, run);
+  }
+  return longest;
+}
+
 /**
  * Computes calm, dismissible recovery nudges ordered strictly by priority:
  * 1. Heavy leg day before a planned external slot that is still to come today or tomorrow
- * 2. >= 3 consecutive intense (non-deload) training days without a rest day
- * 3. Several exercises got weaker at the same time
+ * 2. >= 3 consecutive (non-deload) training days without a rest day, and more than the plan has
+ * 3. A good part of the exercises got weaker at the same time
  * Hard sparring in the last 24h is only reported as a flag: what it changes (alternatives that
  * spare the grip) is said where it happens, at the exercise.
  */
@@ -110,11 +125,13 @@ export function evaluateRecoveryStatus(params: {
   settings: AppSettings;
   nextPlanDay?: PlanDay;
   exercisesById: Map<string, Exercise>;
-  /** Names of the exercises with falling strength (see `analyzeExerciseTrend`) */
-  weakerExercises?: string[];
+  /** All days of the plan, for how many of them follow one another */
+  planDays?: PlanDay[];
+  /** See `findWeakerExercises` */
+  weaker?: { names: string[]; of: number };
   now?: Date;
 }): RecoveryStatus {
-  const { sessions, settings, nextPlanDay, exercisesById, weakerExercises = [], now = new Date() } = params;
+  const { sessions, settings, nextPlanDay, exercisesById, planDays = [], weaker, now = new Date() } = params;
   const nudges: RecoveryNudge[] = [];
 
   const activeSessions = sessions.filter((s) => !s.isDeleted);
@@ -179,23 +196,23 @@ export function evaluateRecoveryStatus(params: {
     }
   }
 
-  // Priority 2: >= 3 consecutive intense days
-  if (consecutiveHardDays >= 3) {
+  // Priority 2: more days in a row than the plan has. Whoever planned six does not have to be told
+  if (consecutiveHardDays >= 3 && consecutiveHardDays > longestPlannedRun(planDays, settings)) {
     nudges.push({
       id: 'consecutive',
-      title: `${consecutiveHardDays} harte Trainingstage in Folge`,
-      detail:
-        'Ein Ruhetag oder eine Entlastung bringt jetzt mehr als noch ein schweres Training.',
+      title: `${consecutiveHardDays} Trainingstage in Folge`,
+      detail: 'So viele sind es in deinem Plan nicht. Unter „Anpassen“ kannst du verschieben.',
       quietDays: 2,
     });
   }
 
-  // Priority 3: one weaker exercise can be a bad day, several at once look like tiredness
-  if (weakerExercises.length >= 2) {
+  // Priority 3: less in every third exercise or more. Fewer are the usual ups and downs (docs/TECHNIK.md)
+  if (weaker && weaker.names.length >= Math.max(2, weaker.of / 3)) {
+    const { names, of } = weaker;
     nudges.push({
       id: 'weaker',
-      title: `Bei ${weakerExercises.length} Übungen schaffst du zuletzt weniger`,
-      detail: `${weakerExercises.slice(0, 2).join(' und ')}${weakerExercises.length > 2 ? ' zum Beispiel' : ''}. Eine leichtere Woche kann beim Erholen helfen.`,
+      title: `Bei ${names.length} von ${of} Übungen schaffst du zuletzt weniger`,
+      detail: `${names.slice(0, 2).join(' und ')}${names.length > 2 ? ' zum Beispiel' : ''}. Bist du müde, kannst du eine Woche leichter trainieren.`,
       offersDeloadWeek: true,
       quietDays: 14,
     });

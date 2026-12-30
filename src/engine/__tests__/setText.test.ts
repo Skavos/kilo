@@ -3,7 +3,6 @@ import type { WorkoutSession } from '../../types/domain';
 import { pastDayDe } from '../dateLabel';
 import { analyzeExerciseTrend } from '../plateau';
 import { doneSetText } from '../setText';
-import { buildStrengthMap } from '../strengthMap';
 import { log } from './arbitraries';
 
 /** One workout per row, each with its best set first and two weaker ones after it */
@@ -18,25 +17,23 @@ function points(...best: [kg: number, reps: number, rir?: number][]) {
   return analyzeExerciseTrend('e', logs, sessions).points;
 }
 
-describe('what was lifted and where its point lies', () => {
-  it.each<[kg: number, reps: number, rir: number | undefined, at: number, said: string]>([
-    // [weight, repetitions, reserve, place on the map, what is said]
-    [120, 9, 1, 8, '120 kg × 9, 1 in Reserve'],
-    [7.5, 8, 1, 7, '7,5 kg × 8, 1 in Reserve'],
-    [120, 8, 0, 6, '120 kg × 8, 0 in Reserve'],
-    [120, 8, 2, 8, '120 kg × 8, 2 in Reserve'],
-    [120, 8, 3, 9, '120 kg × 8, 3+ in Reserve'],
-    [120, 8, undefined, 8, '120 kg × 8'],
-  ])('%s kg × %s with %s left', (kg, reps, rir, at, said) => {
-    const { latest } = buildStrengthMap(points([kg, reps, rir]))!;
-    expect(latest.lifted).toEqual({ weightKg: kg, reps, rir });
-    expect(doneSetText(latest.lifted).replaceAll('\u00a0', ' ')).toBe(said);
-    expect(latest.reps).toBeCloseTo(at, 0);
+describe('what was lifted is said as it was lifted', () => {
+  it.each<[kg: number, reps: number, rir: number | undefined, said: string]>([
+    [120, 9, 1, '120 kg × 9, 1 in Reserve'],
+    [7.5, 8, 1, '7,5 kg × 8, 1 in Reserve'],
+    [120, 8, 0, '120 kg × 8, 0 in Reserve'],
+    [120, 8, 2, '120 kg × 8, 2 in Reserve'],
+    [120, 8, 3, '120 kg × 8, 3+ in Reserve'],
+    [120, 8, undefined, '120 kg × 8'],
+  ])('%s kg × %s with %s left', (kg, reps, rir, said) => {
+    const [p] = points([kg, reps, rir]);
+    expect(p).toMatchObject({ bestWeightKg: kg, bestReps: reps });
+    expect(doneSetText({ weightKg: p.bestWeightKg, reps: p.bestReps, rir: p.bestRir }).replaceAll('\u00a0', ' ')).toBe(said);
   });
 
   it('every point of the past keeps its own set', () => {
-    const { points: all } = buildStrengthMap(points([110, 10, 0], [115, 9], [120, 9, 1]))!;
-    expect(all.map((p) => p.lifted)).toEqual([
+    const all = points([110, 10, 0], [115, 9], [120, 9, 1]);
+    expect(all.map((p) => ({ weightKg: p.bestWeightKg, reps: p.bestReps, rir: p.bestRir }))).toEqual([
       { weightKg: 110, reps: 10, rir: 0 },
       { weightKg: 115, reps: 9, rir: undefined },
       { weightKg: 120, reps: 9, rir: 1 },

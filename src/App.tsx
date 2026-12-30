@@ -7,27 +7,21 @@ import { APP_CONFIG } from './config/appConfig';
 import { createId, db, nowIso } from './db/database';
 import { seedDatabaseIfEmpty } from './db/seed';
 import {
-  analyzeExerciseTrend,
+  findWeakerExercises,
   generateSilverLinings,
+  isHarderSet,
   type SilverLiningHighlight,
 } from './engine/plateau';
 import {
   FIRST_GYM_ID,
-  comparableLogs,
   dependsOnGym,
-  gymOfLogs,
   isSameGym,
   latestReferenceLogs,
   wasLifted,
-  ownHistoryDayId,
-  trainingBreakDays,
 } from './engine/lastSession';
 import {
-  buildExerciseProgression,
-  formatKgDe,
-  resolveDeviceWeightSpec,
+  isAssisted,
   sharedWeight,
-  snapToDeviceWeight,
 } from './engine/progression';
 import type { DeloadWeek } from './engine/deload';
 import type { ShortDay } from './engine/dayLength';
@@ -36,10 +30,12 @@ import { dateFromKey, formatDayLabelDe, toLocalDateKey } from './engine/external
 import { DraftKeeper, type SavedWorkout } from './db/activeWorkoutRepo';
 import { setExternalForDate } from './db/externalLoadRepo';
 import { WriteQueue } from './db/writeQueue';
+import { plannedSets } from './engine/nextSets';
 import { evaluateRecoveryStatus } from './engine/recovery';
 import { weightToBeat } from './engine/records';
 import { newPlanExercise, planAdditions, withAddition, withoutAddition, type PlanAddition } from './engine/planEdit';
-import { startWeightKg, warmupsForToday } from './engine/startWeight';
+import { doneSetText } from './engine/setText';
+import { startWeightKg, warmupsAfterSwap, warmupsForToday } from './engine/startWeight';
 import { detectRepeatedSwaps, type PermanentSwapSuggestion } from './engine/swap';
 import {
   RE_ENTRY_GAP_DAYS,
@@ -70,7 +66,6 @@ import {
   reorderExercises,
   restoreExerciseInDraft,
   restoreSetInDraft,
-  scaleWarmups,
   splitForSwap,
   toSetLog,
   undoSwapInDraft,
@@ -85,6 +80,7 @@ import { StartView } from './features/start/StartView';
 import { TodayView } from './features/today/TodayView';
 import { ActiveWorkoutView } from './features/workout/ActiveWorkoutView';
 import { WorkoutSummaryView } from './features/workout/WorkoutSummaryView';
+import { setValue } from './features/workout/labels';
 import type { PlateRow } from './design/Plate';
 import { useBack } from './hooks/useBack';
 import { useClock } from './hooks/useClock';
@@ -338,9 +334,7 @@ export default function App() {
       if (
         !existing ||
         sess.dateUtc > existing.dateUtc ||
-        (sess.dateUtc === existing.dateUtc &&
-          (l.weightKg > existing.log.weightKg ||
-            (l.weightKg === existing.log.weightKg && l.reps > existing.log.reps)))
+        (sess.dateUtc === existing.dateUtc && isHarderSet({ id: l.exerciseId }, l, existing.log))
       ) {
         bestByEx.set(l.exerciseId, { dateUtc: sess.dateUtc, log: l });
       }
@@ -348,11 +342,7 @@ export default function App() {
     const labels = new Map<string, string>();
     for (const [exId, { log }] of bestByEx.entries()) {
       const ex = appData.exercisesById.get(exId);
-      const label =
-        ex?.isBodyweight && log.weightKg === 0
-          ? `zuletzt ${log.reps} Wdh.`
-          : `zuletzt ${formatKgDe(log.weightKg)} kg × ${log.reps}`;
-      labels.set(exId, label);
+      labels.set(exId, `zuletzt ${doneSetText({ weightKg: log.weightKg, reps: log.reps }, ex?.isBodyweight, ex && isAssisted(ex))}`);
     }
     return labels;
   }, [appData.setLogs, appData.sessionsById, appData.exercisesById, workoutGym?.id]);
@@ -370,15 +360,10 @@ export default function App() {
     });
   }, [appData.sessions, appData.settings, appData.exercisesById, clock]);
 
-  const weakerExercises = useMemo(() => {
+  const weaker = useMemo(() => {
     void clock;
-    return [...historicalExerciseIds]
-      .flatMap((id) => appData.exercisesById.get(id) ?? [])
-      .filter((ex) => {
-        const logs = comparableLogs(ex, appData.setLogs, appData.sessionsById);
-        return analyzeExerciseTrend(ex.id, logs, appData.sessionsById, new Date()).suggestDeload;
-      })
-      .map((ex) => ex.name);
+    const trained = [...historicalExerciseIds].flatMap((id) => appData.exercisesById.get(id) ?? []);
+    return findWeakerExercises(trained, appData.setLogs, appData.sessionsById, new Date());
   }, [historicalExerciseIds, appData.setLogs, appData.sessionsById, appData.exercisesById, clock]);
 
   const buildExerciseDraft = useCallback(
@@ -393,23 +378,16 @@ export default function App() {
       unplanned?: { warmupsForKg: number },
       gymProfile: GymProfile | undefined = workoutGym
     ): ActiveWorkoutExerciseDraft => {
-      const lastLogs = latestReferenceLogs({
-        exerciseId: exercise.id,
+      const { lastLogs, progression } = plannedSets({
+        exercise,
+        planExercise,
+        planDayId,
+        planDays: appData.planDays,
         setLogs: appData.setLogs,
         sessionsById: appData.sessionsById,
         excludeSessionId: sessionId,
-        planDayId: ownHistoryDayId(exercise.id, planDayId, appData.planDays),
-        gymProfileId: dependsOnGym(exercise) ? gymProfile?.id : undefined,
-      });
-
-      const progression = buildExerciseProgression({
-        exercise,
-        planExercise,
-        lastSessionWorkLogs: lastLogs,
         gymProfile,
         isDeload,
-        breakDays: trainingBreakDays(lastLogs, appData.sessionsById),
-        ...gymOfLogs(lastLogs, appData.sessionsById, exercise, gymProfile?.id),
       });
 
       const warmupDrafts: ActiveWorkoutSetDraft[] = warmupsForToday({
@@ -665,9 +643,12 @@ export default function App() {
         });
         // Saved like any other set, only said out loud: a wrong number would decide the next workout
         if (looksLikeTypo(setDraft, exDraft.sets)) {
-          const what = values.weightKg > 0 ? `${formatKgDe(values.weightKg)} kg × ${values.reps}` : `${values.reps} Wdh.`;
-          const last = setDraft.previousWeightKg === undefined ? '' : `, letztes Mal ${setDraft.previousLabel}`;
-          showUndo(`${what} gespeichert${last}`, () => {
+          const { previousWeightKg, previousReps } = setDraft;
+          const last =
+            previousWeightKg === undefined || previousReps === undefined
+              ? ''
+              : `, letztes Mal ${setValue({ weightKg: previousWeightKg, reps: previousReps })}`;
+          showUndo(`${setValue(values, true)} gespeichert${last}`, () => {
             setActiveWorkout(
               (cur) =>
                 cur && {
@@ -863,16 +844,32 @@ export default function App() {
 
       const { isDeload } = activeWorkout;
       const { kept, openWorkSets } = splitForSwap(currentDraft);
-      const warmups = kept ? [] : currentDraft.sets.filter((s) => s.setType === 'warmup');
+      const currentEx = appData.exercisesById.get(currentDraft.exerciseId);
+      // Back to the exercise of the plan: then its own warm-ups count again
+      const planned = appData.planDays
+        .find((d) => d.id === activeWorkout.planDayId)
+        ?.exercises.find((pe) => pe.id === planDayExerciseId && pe.exerciseId === replacementEx.id);
+      const { warmups, plannedForKg } = kept
+        ? { warmups: [], plannedForKg: 0 }
+        : planned
+          ? { warmups: planned.warmupSets, plannedForKg: planned.initialWeightKg ?? 0 }
+          : warmupsAfterSwap({
+              from: currentEx ?? replacementEx,
+              old: {
+                warmups: currentDraft.sets
+                  .filter((s) => s.setType === 'warmup')
+                  .map((s) => ({ weightKg: enteredValues(s).weightKg, reps: enteredValues(s).reps || 6 })),
+                plannedForKg: currentDraft.sets.find((s) => s.setType === 'work')?.targetWeightKg ?? 0,
+              },
+              to: replacementEx,
+              isFirst: activeWorkout.exercises[0] === currentDraft,
+            });
 
       const built = buildExerciseDraft(
         {
           id: kept ? `${currentDraft.planDayExerciseId}-${createId()}` : currentDraft.planDayExerciseId,
           exerciseId: replacementEx.id,
-          warmupSets: warmups.map((s) => ({
-            weightKg: enteredValues(s).weightKg,
-            reps: enteredValues(s).reps || 6,
-          })),
+          warmupSets: warmups,
           // A deload is halved from the planned sets, the open ones are halved already
           targetSets: isDeload && openWorkSets > 0 ? currentDraft.targetSets : openWorkSets,
           repMin: currentDraft.repMin,
@@ -890,7 +887,7 @@ export default function App() {
         isDeload,
         activeWorkout.sessionId,
         activeWorkout.planDayId,
-        { warmupsForKg: currentDraft.sets.find((s) => s.setType === 'work')?.targetWeightKg ?? 0 }
+        { warmupsForKg: plannedForKg }
       );
 
       const swappedDraft: ActiveWorkoutExerciseDraft = {
@@ -923,7 +920,7 @@ export default function App() {
         setLogsDeleted(droppedLogIds, false);
       });
     },
-    [activeWorkout, appData.exercisesById, workoutGym, buildExerciseDraft, setLogsDeleted, showUndo]
+    [activeWorkout, appData.exercisesById, appData.planDays, workoutGym, buildExerciseDraft, setLogsDeleted, showUndo]
   );
 
   /** The numbers of today for another gym, or for other steps of one machine */
@@ -1282,19 +1279,26 @@ export default function App() {
         }).filter(wasLifted);
         return logs.length > 0 ? sharedWeight(logs, repMin) : undefined;
       };
-      const spec = resolveDeviceWeightSpec(replacement, appData.activeGymProfile);
-      const exercises = day.exercises.map((pe) => {
+      const exercises = day.exercises.map((pe, idx) => {
         if (!isMeant(pe)) return pe;
-        const from = lastWeight(pe.exerciseId, pe.repMin) ?? pe.initialWeightKg ?? 0;
         const lifted = lastWeight(replacementId, pe.repMin);
         const to = lifted ?? startWeightKg(replacement);
+        const { warmups, plannedForKg } = warmupsAfterSwap({
+          from: appData.exercisesById.get(pe.exerciseId) ?? replacement,
+          // In the plan the warm-ups belong to the weight that stands next to them, not to the one lifted by now
+          old: { warmups: pe.warmupSets, plannedForKg: pe.initialWeightKg ?? lastWeight(pe.exerciseId, pe.repMin) ?? 0 },
+          to: replacement,
+          isFirst: idx === 0,
+        });
         return {
           ...pe,
           exerciseId: replacementId,
           defaultRestSec: replacement.defaultRestSec,
           initialWeightKg: to,
           startIsGuess: lifted === undefined,
-          warmupSets: scaleWarmups(pe.warmupSets, from, to, (kg) => snapToDeviceWeight(kg, spec)),
+          warmupSets: warmupsForToday({
+            warmups, plannedForKg, todayKg: to, exercise: replacement, gymProfile: appData.activeGymProfile,
+          }),
         };
       });
       await db.planDays.update(day.id, { exercises, updatedAt: nowIso() });
@@ -1549,7 +1553,7 @@ export default function App() {
           exercisesById={appData.exercisesById}
           sessions={appData.sessions}
           setLogs={appData.setLogs}
-          weakerExercises={weakerExercises}
+          weaker={weaker}
           onSetDeloadWeek={handleSetDeloadWeek}
           onStartWorkout={handleStartWorkout}
           onSetExternalOverrideForDate={handleSetExternalOverrideForDate}

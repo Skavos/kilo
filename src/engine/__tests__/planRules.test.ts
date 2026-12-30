@@ -7,7 +7,7 @@ import { equipmentOf } from '../equipment';
 import { buildEmptyPlan, buildGuidedPlan } from '../planBuilder';
 import { buildExerciseProgression, isAssisted, resolveDeviceWeightSpec, snapToDeviceWeight } from '../progression';
 import { planDayRegion } from '../recovery';
-import { computePlanVolumeCheck, describePlanVolume, type MuscleVolumeSummary } from '../volume';
+import { computePlanVolumeCheck, describePlanVolume, musclesLeftOut, type MuscleVolumeSummary } from '../volume';
 import { MAIN_MUSCLE_GROUPS } from '../../types/domain';
 import './arbitraries';
 
@@ -127,6 +127,16 @@ describe('what the plan page says about it', () => {
     expect(only({ Brust: 12, Bizeps: 12 })).toBe('Nicht dabei: Rücken (Lat), Oberer Rücken und 7 weitere');
     expect(only({ ...everything(12), Trizeps: 0 })).toBe('Nicht dabei: Trizeps');
     expect(only({ ...everything(12), Trizeps: 8, Brust: 9 })).toBe('Weniger als 10 Sätze pro Woche: Trizeps und Brust');
+  });
+
+  it('every muscle it calls missing is among those the overview shows without sets', () => {
+    const volume = (sets: Record<string, number>) =>
+      Object.entries(sets).map(([muscle, n]) => ({ muscle, sets: n, directSets: n, secondarySets: 0 }) as MuscleVolumeSummary);
+    expect(musclesLeftOut(volume(everything(10)))).toEqual([]);
+    expect(musclesLeftOut(volume({ ...everything(12), 'Hintere Schulter': 0 }))).toEqual(['Hintere Schulter']);
+    const { 'Hintere Schulter': _, ...rest } = everything(12) as Record<string, number>;
+    expect(musclesLeftOut(volume(rest))).toEqual(['Hintere Schulter']);
+    expect(musclesLeftOut(volume({ Brust: 12, Bizeps: 12 }))).toHaveLength(9);
   });
 
   it('a plan without legs is no good start', () => {

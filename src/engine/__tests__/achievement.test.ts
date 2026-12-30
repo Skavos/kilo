@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Exercise, PlanDay, SetLog, WorkoutSession } from '../../types/domain';
 import { analyzeExerciseTrend, generateSilverLinings } from '../plateau';
-import { buildStrengthMap } from '../strengthMap';
 import { computeTrailing7DayVolume } from '../volume';
 import { computeCompletedDayStats, findPlannedIncreases } from '../weekSchedule';
 import { baseExercise, log, planFor } from './arbitraries';
@@ -35,7 +34,6 @@ function everywhere(exercise: Exercise, ...workouts: Sets[]) {
   };
   return {
     trend,
-    map: buildStrengthMap(trend.points),
     praise: generateSilverLinings({
       session: today, sessionLogs: setLogs.filter((l) => l.sessionId === today.id), historicalLogs: setLogs,
       exercisesById, weeklyMuscleVolumes: [], sessionsById,
@@ -55,7 +53,7 @@ describe('a weight that did not move', () => {
     // Earned with 120 × 12 before, and still below what failed. Never the 140
     expect(r.increases).toEqual([125]);
     expect(r.trend.points.map((p) => p.topWeightKg)).toEqual([120]);
-    expect(r.map!.latest.weightKg).toBe(120);
+    expect(r.trend.points[r.trend.points.length - 1].bestWeightKg).toBe(120);
   });
 
   it('does not hide what was lifted beside it', () => {
@@ -76,18 +74,17 @@ describe('a machine that helps', () => {
 
   it('less help is progress, not a loss of strength', () => {
     const r = everywhere(pullup, [[40, 8]], [[35, 8]], [[30, 8]]);
-    expect(r.trend).toMatchObject({ status: 'progressing', suggestDeload: false });
+    expect(r.trend).toMatchObject({ status: 'progressing' });
     expect(r.praise).toEqual(['5 kg weniger Hilfe als letztes Mal, jetzt 30 kg']);
     expect(r.day).toEqual([1, undefined, '30 kg Hilfe × 8']);
   });
 
-  it('more help is no record, and no reason for a deload either', () => {
-    const r = everywhere(pullup, [[30, 8]], [[35, 8]], [[40, 8]]);
-    expect(r.trend.suggestDeload).toBe(false);
+  it('more help is no record, and no loss either', () => {
+    const r = everywhere(pullup, [[30, 8]], [[30, 8]], [[30, 8]], [[35, 8]], [[40, 6]]);
+    expect(r.trend.status).not.toBe('falling');
     expect(r.praise).toEqual([]);
-    expect(r.day).toEqual([0, undefined, '40 kg Hilfe × 8']);
+    expect(r.day).toEqual([0, undefined, '40 kg Hilfe × 6']);
     expect(r.increases).toEqual([]);
-    expect(r.map).toBeNull();
   });
 
   it('no help at all is the best there is', () => {
@@ -98,8 +95,8 @@ describe('a machine that helps', () => {
 
   it('with the same help the repetitions decide', () => {
     expect(everywhere(pullup, [[40, 8]], [[40, 10]]).praise).toEqual(['2 Wiederholungen mehr als letztes Mal, mit 40 kg Hilfe']);
-    expect(everywhere(pullup, [[40, 12]], [[40, 10]], [[40, 8]]).trend.suggestDeload).toBe(true);
-    expect(everywhere(pullup, [[40, 8]], [[40, 8]], [[40, 8]]).trend.status).toBe('stimulus_plateau');
+    expect(everywhere(pullup, [[40, 12]], [[40, 12]], [[40, 12]], [[40, 10]], [[40, 9]]).trend.status).toBe('falling');
+    expect(everywhere(pullup, [[40, 8]], [[40, 8]], [[40, 8]]).trend.status).toBe('standing_still');
   });
 });
 

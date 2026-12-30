@@ -5,7 +5,7 @@ import type {
   SetLog,
   WorkoutSession,
 } from '../types/domain';
-import { enteredValues, isAsSuggested } from './entry';
+import { asShown, enteredValues, isAsSuggested } from './entry';
 import { calculateRirAdjustedE1rm } from './plateau';
 
 export function reindexSets(sets: ActiveWorkoutSetDraft[]): ActiveWorkoutSetDraft[] {
@@ -276,6 +276,22 @@ export function toSetLog(
     updatedAt,
     isDeleted: false,
   };
+}
+
+/** The sets of one exercise of a finished workout, the way the sheet for a set wants them: done, and nothing suggested */
+export function finishedSets(logs: readonly SetLog[]): ActiveWorkoutSetDraft[] {
+  return logs.map((l) => ({
+    id: l.id,
+    setIndex: l.setIndex,
+    setType: l.setType,
+    ...asShown(l),
+    targetWeightKg: l.weightKg,
+    targetReps: l.reps,
+    targetRir: 0,
+    previousLabel: '',
+    rir: l.rir,
+    completed: true,
+  }));
 }
 
 /** Sets that are ticked but never reached the training data, because the phone refused or was closed */

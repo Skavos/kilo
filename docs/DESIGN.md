@@ -41,18 +41,18 @@ Oben Tag, Zahl der Übungen und Dauer, darunter die Woche als Stange, in der Mit
 Die Scheibe ist rechts vom Bildschirm angeschnitten, flach und nicht räumlich. Auf ihr steht die Zahl der Sätze. Jedes rote Stück am Rand ist ein Satz, zwischen zwei Übungen ist die Lücke breiter, und links steht auf derselben Höhe der Name der Übung. Reicht der Platz nicht für alle Namen, steht keiner da, „Übungen“ zeigt sie weiter (`rim.ts`, `Plate.tsx`).
 
 - **Wert und Erwartung:** Der Startknopf steht immer an derselben Stelle ganz unten. Ein Hinweis steht darüber und nimmt der Scheibe den Platz, nie dem Knopf. Ist es zu eng, rollt der Hinweis hinter den Knöpfen. Höchstens einer auf einmal.
-- **Aufwand:** „Übungen“ zeigt alles zum Training, auch welches Gewicht steigt. Ist es geschafft, stehen dort die Sätze, wie sie waren. Ein Tipp auf einen Satz bietet „Löschen“ an, ganz unten steht „Training löschen“. Danach ist der Tag wieder offen und lässt sich nachtragen. Dasselbe Fenster öffnet sich unter Fortschritt, Wochen (`SessionSheet.tsx`). „Anpassen“ enthält Verschieben, Wenig Zeit und Entlastung, alles selten. Wenig Zeit und Entlastung haben dieselben Schalter, und immer gilt nur eines.
+- **Aufwand:** „Übungen“ zeigt alles zum Training, auch welches Gewicht steigt. Ist es geschafft, stehen dort die Sätze, wie sie waren. Ein Tipp auf einen Satz öffnet dieselbe Eingabe wie im Training (`SetSheet.tsx`): Gewicht, Wiederholungen, Reserve. Gespeichert wird erst mit „Satz 2 ändern“, Schließen verwirft. „Löschen“ steht dort klein an derselben Stelle wie im Training, weit weg vom Speichern. In der Liste selbst kommt kein Knopf dazu. Ganz unten steht „Training löschen“. Danach ist der Tag wieder offen und lässt sich nachtragen. Sind nur Aufwärmsätze übrig, steht „Nur aufgewärmt“ da, und „Übungen“ führt weiter zu ihnen. Dasselbe Fenster öffnet sich unter Fortschritt, Wochen (`SessionSheet.tsx`). „Anpassen“ enthält Verschieben, Wenig Zeit und Entlastung, alles selten. Wenig Zeit und Entlastung haben dieselben Schalter, und immer gilt nur eines.
 - **Grenzfall:** Beim Start am Dienstag kann das Wochenziel drei betragen, obwohl nur noch zwei Termine geplant sind. Prüfen, ob Ziel, tatsächliche Termine und bereits absolvierte Trainings klar auseinanderzuhalten sind.
 
-## Kraftlinien (Fortschritt, Kraft)
+## Fortschritt, Kraft
 
-**Ziel:** Die letzte vergleichbare Leistung erkennen, danach die nächste Vorgabe und ihren Grund. Protokollierte Wiederholungen und auf eine gemeinsame Reserve umgerechnete Werte klar auseinanderhalten. Eine einzelne Leistung ist ein Ausgangspunkt. Wo kein Vergleich möglich ist, bleiben Übungswahl und Protokoll trotzdem erreichbar.
+**Ziel:** Die letzte vergleichbare Leistung erkennen, danach die nächste Vorgabe und ihren Grund. Geschaffte Sätze und geschätzte Werte klar auseinanderhalten. Eine einzelne Leistung ist ein Ausgangspunkt. Wo kein Vergleich möglich ist, bleiben Übungswahl und Protokoll trotzdem erreichbar.
 
-Groß steht der beste Satz vom letzten Mal, wie er wirklich war. Darunter der erste Satz des gezeigten Zeitraums und die nächste Vorgabe. Das geschätzte Maximum steht klein über der Kurve, zu der es gehört. Ein früheres Training nennt die Zeile unter der Kurve erst nach einem Tipp, ihr Platz bleibt frei. Der Rekord nennt nur das Gewicht.
+Groß steht der beste Satz vom letzten Mal, wie er wirklich war. Darunter der erste Satz des gezeigten Zeitraums und die nächste Vorgabe. Sie ist genau das, was das nächste Training mit dieser Übung verlangt, auch in einer Entlastung („Nächstes Mal, mit Entlastung“) und in einem anderen Studio. Das geschätzte Maximum steht klein über der Kurve, zu der es gehört. Ein früheres Training nennt die Zeile unter der Kurve erst nach einem Tipp, ihr Platz bleibt frei. Der Rekord nennt nur das Gewicht.
 
-Bei mehreren gewichteten Messpunkten startet der Zeitverlauf. Bei nur einem passenden Messpunkt erscheinen direkt die Kraftlinien. Der Zeitverlauf umfasst die verfügbare Serie, die Kraftlinien höchstens die letzten zwölf geeigneten Termine. Beim Wechsel kann sich der angezeigte Zuwachs ändern. Den Bezugszeitraum und den gewählten Satz erkennbar machen. [Gegenproben](UMSETZUNG.md#frühere-fehlerfälle).
+Es gibt nur ein Bild, den Zeitverlauf. Er beginnt mit dem zweiten Training. Davor stehen nur der geschaffte Satz, die nächste Vorgabe und ein Satz, wann der Verlauf kommt. Bei Eigengewicht zeigt er Wiederholungen, bei Klimmzügen mit Hilfe die Hilfe. [Berechnung](TECHNIK.md#kraftverlauf-plateauts), [Gegenproben](UMSETZUNG.md#frühere-fehlerfälle).
 
-Gewicht nach oben, Wiederholungen nach rechts. Eine Linie steht für dasselbe geschätzte Maximum. Der gestrichelte Kreis zeigt die nächste Vorgabe. Bei gleicher Reserve liegt 140 kg × 12 im Modell über 145 kg × 9. Die tatsächliche Beziehung schwankt je Mensch und Übung ([Nuzzo u. a.](https://pubmed.ncbi.nlm.nih.gov/37792272/)). [Berechnung](TECHNIK.md#kraftverlauf-plateauts-strengthmapts).
+Wird eine Übung schwächer, zeigt das die Kurve, und sie steht unter „Zuletzt kein Fortschritt“. Einen Rat gibt es dort nicht.
 
 ## Die Reihenfolge läuft weiter
 
@@ -95,7 +95,7 @@ Keine Pfeile, Punkte oder Haken als Satzzeichen. Hinweise höchstens ein, zwei Z
 Ein Knopf tut nur, was darauf steht. Ändert sich noch etwas mit, steht es am Knopf, daneben oder in der Rückmeldung.
 
 - **Entlastung** heißt überall so und steht an einer Stelle, unter „Anpassen“: „Aus“, „Nur jetzt“ oder „7 Tage“. Solange die
-  sieben Tage laufen, steht das Ende bei jedem Training. Von selbst schaltet Kilo sie nie ein. Die Empfehlung auf „Heute“ erscheint ab zwei nachlassenden Übungen. „Fortschritt“ kann schon bei einer einzelnen Übung auf Entlastung hinweisen.
+  sieben Tage laufen, steht das Ende bei jedem Training. Von selbst schaltet Kilo sie nie ein. „Heute“ bietet sie nur an, wenn mindestens ein Drittel der Übungen klar schwächer wurde ([Regel](TECHNIK.md#zweite-sportart-und-erholung-externalloadts-recoveryts)), und nennt die Beobachtung, keine Ursache. Bei einer einzelnen Übung gibt es keinen Rat.
   Die Wirkung der konkreten Kilo-Entlastung auf den Muskelaufbau ist offen. Keine Garantie geben.
 - **Anderes Gewicht als letztes Mal:** Der Grund steht direkt beim Satz. Sonst steht er in der Liste unter „Mehr“.
 - **Wochentag im Plan:** Ist er belegt, tauschen beide Tage, mit „Rückgängig“. Vorher verlor einer still seinen festen Tag,

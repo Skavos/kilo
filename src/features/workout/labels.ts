@@ -8,13 +8,19 @@ export function setName(set: ActiveWorkoutSetDraft, sets: readonly ActiveWorkout
   return sets.filter((s) => s.setType === 'warmup').length > 1 ? `Aufwärmen ${set.setIndex}` : 'Aufwärmen';
 }
 
-/** „130 × 8“, without any weight „8 Wdh.“ */
-export function setValue({ weightKg, reps }: { weightKg: number; reps: number }, unit = false): string {
-  return weightKg > 0 ? `${formatKgDe(weightKg)}${unit ? '\u00a0kg' : ''}\u00a0×\u00a0${reps}` : `${reps}\u00a0Wdh.`;
+/** „130 × 8“, without any weight „8 Wdh.“ With the unit it says as well when the kilos are help, not load */
+export function setValue({ weightKg, reps }: { weightKg: number; reps: number }, unit = false, isHelp = false): string {
+  const kg = unit ? `\u00a0kg${isHelp ? ' Hilfe' : ''}` : '';
+  return weightKg > 0 ? `${formatKgDe(weightKg)}${kg}\u00a0×\u00a0${reps}` : `${reps}\u00a0Wdh.`;
 }
 
 export function setState(set: ActiveWorkoutSetDraft): string {
   return set.completed ? 'eingetragen' : set.skipped ? 'übersprungen' : 'offen';
+}
+
+/** „40 kg sind nur ein Startwert“ is about the suggested weight. Once somebody has set their own it is no longer true */
+export function startIsReplaced(set: ActiveWorkoutSetDraft): boolean {
+  return set.previousWeightKg === undefined && Math.abs(enteredValues(set).weightKg - set.targetWeightKg) > 1e-6;
 }
 
 /**
@@ -26,6 +32,7 @@ export function whyLine(
   set: ActiveWorkoutSetDraft,
   exercise: Exercise
 ): { text: string; strong?: string } | undefined {
+  if (startIsReplaced(set)) return undefined;
   if (set.setType === 'warmup') {
     // The warm-ups follow the weight of the first set. Where that is a guess the very first number needs to say so
     return draft.startIsGuess && set.setIndex === 1 && !set.completed ? { text: 'Nur geschätzt. Stell ein, was passt.' } : undefined;

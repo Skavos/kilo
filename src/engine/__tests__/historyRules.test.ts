@@ -162,7 +162,7 @@ describe('strength over time stays in one gym', () => {
 
   it('a gym whose machine shows less never looks like losing strength', () => {
     // Steady at home, then another gym now and then, where the same strength is a smaller number
-    const kg: Record<number, number> = { 42: 80, 35: 80, 28: 82.5, 21: 82.5, 14: 85, 4: 60, 2: 57.5 };
+    const kg: Record<number, number> = { 49: 80, 42: 80, 35: 80, 28: 82.5, 21: 82.5, 14: 85, 4: 60, 2: 57.5 };
     const days = Object.keys(kg).map(Number).sort((a, b) => b - a);
     const sessions = days.map((d): WorkoutSession => {
       const dateUtc = new Date(NOW.getTime() - d * DAY).toISOString();
@@ -175,9 +175,9 @@ describe('strength over time stays in one gym', () => {
     const sessionsById = new Map(sessions.map((s) => [s.id, s]));
     expect(dependsOnGym(machine)).toBe(true);
     const status = (logs: SetLog[]) => analyzeExerciseTrend('e', logs, sessionsById, NOW).status;
-    expect(status(setLogs)).toBe('fatigue_regression'); // all gyms in one pot: a false alarm
-    expect(status(comparableLogs(machine, setLogs, sessionsById))).not.toBe('fatigue_regression');
+    expect(status(setLogs)).toBe('falling'); // all gyms in one pot: a false alarm
+    expect(status(comparableLogs(machine, setLogs, sessionsById))).not.toBe('falling');
     expect(gymsOfExercise(machine, setLogs, sessionsById)).toEqual(['other', 'home']);
-    expect(status(comparableLogs(machine, setLogs, sessionsById, 'home'))).not.toBe('fatigue_regression');
+    expect(status(comparableLogs(machine, setLogs, sessionsById, 'home'))).not.toBe('falling');
   });
 });

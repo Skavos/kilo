@@ -69,7 +69,7 @@ describe('the way an exercise goes', () => {
     await fc.assert(
       fc.property(fc.integer({ min: 1, max: 60 }), fc.integer({ min: 1, max: 20 }), reserve, (kg, reps, rir) => {
         const day = { kg: kg * 2.5, reps: [reps, reps], rir };
-        expect(trend([day, day]).status).not.toBe('stimulus_plateau');
+        expect(trend([day, day]).status).not.toBe('standing_still');
         expect(trend([day, day, day]).message).toMatch(/^Seit 3 Trainings gleich/);
         expect(trend([day, day, day, day, day]).message).toMatch(/^Seit 4 Trainings gleich/);
       })
@@ -88,19 +88,21 @@ describe('the way an exercise goes', () => {
     );
   });
 
-  it('suggests a deload only for a real loss, and never long after or once there was one', async () => {
+  it('says less only for a real loss, and never long after or once there was a deload', async () => {
     await fc.assert(
       fc.property(someDays, (days) => {
         const t = trend(days);
-        if (!t.suggestDeload) return;
-        const [a, , c] = t.points.slice(-3);
+        if (t.status !== 'falling') return;
+        const [a, b, c, ...now] = t.points.slice(-5);
         const strength = (p: typeof a) => p.bestE1rm || p.bestReps;
-        expect(strength(c)).toBeLessThanOrEqual(strength(a) * 1.011);
-        expect(c.topWeightKg).toBeLessThanOrEqual(a.topWeightKg);
-        expect(trend([...days, { kg: 10, reps: [8], deload: true }]).suggestDeload).toBe(false);
+        for (const p of now) {
+          expect([a, b, c].filter((q) => strength(q) > strength(p)).length).toBeGreaterThanOrEqual(2);
+          for (const q of [a, b, c]) expect(p.topWeightKg).toBeLessThanOrEqual(q.topWeightKg);
+        }
+        expect(trend([...days, { kg: 10, reps: [8], deload: true }]).status).not.toBe('falling');
         const { last } = history(days);
-        expect(trend(days, new Date(last + 28 * DAY)).suggestDeload).toBe(true);
-        expect(trend(days, new Date(last + 28 * DAY + 1)).suggestDeload).toBe(false);
+        expect(trend(days, new Date(last + 28 * DAY)).status).toBe('falling');
+        expect(trend(days, new Date(last + 28 * DAY + 1)).status).not.toBe('falling');
       })
     );
   });
@@ -216,7 +218,7 @@ describe('one set passes ten repetitions: that is no loss', () => {
     const sessions = new Map<string, WorkoutSession>();
     const logs = workouts.flatMap((sets, i) => {
       const id = `w${i}`;
-      const dateUtc = new Date(Date.UTC(2026, 11, 8 + i * 7, 17)).toISOString();
+      const dateUtc = new Date(Date.UTC(2026, 11, 22 - (workouts.length - 1 - i) * 7, 17)).toISOString();
       sessions.set(id, { id, type: 'gym', dateUtc, completedAt: dateUtc, isDeload: false, isDeleted: false, updatedAt: '' });
       return sets.map(([kg, reps, rir], k) => log(k + 1, kg, reps, rir, id));
     });
@@ -232,19 +234,22 @@ describe('one set passes ten repetitions: that is no loss', () => {
   it('every set with one more', () => {
     expect(run(same, same, [[120, 12, 2], [120, 11, 2], [120, 10, 1]]).status).toBe('progressing');
   });
-  it('a real loss with more effort is still said', () => {
-    const t = run(same, [[120, 10, 1], [120, 9, 1], [120, 8, 1]], [[120, 9, 0], [120, 8, 0], [120, 7, 0]]);
-    expect(t).toMatchObject({ status: 'fatigue_regression', suggestDeload: true });
-    expect(t.message).toMatch(/^Du schaffst weniger, obwohl/);
+  it('a real loss is seen, however much was left', () => {
+    const less: SetOf[] = [[120, 9, 1], [120, 8, 1], [120, 7, 1]];
+    expect(run(same, same, same, less, less).status).toBe('falling');
+    // Fewer repetitions with as many more in reserve: stopped earlier, not weaker
+    const easy: SetOf[] = [[120, 9, 3], [120, 8, 3], [120, 7, 3]];
+    expect(run([[120, 11, 1]], [[120, 11, 1]], [[120, 11, 1]], easy, easy).status).not.toBe('falling');
   });
-  it('the same with less and less in reserve is not called less', () => {
-    const t = run([[120, 10, 3]], [[120, 10, 2]], [[120, 10, 0]]);
-    expect(t.suggestDeload).toBe(true);
-    expect(t.message).toMatch(/^Dasselbe strengt dich mehr an/);
+  it('the same with less and less in reserve is not called less: people guess that by about one', () => {
+    const t = run([[120, 10, 3]], [[120, 10, 3]], [[120, 10, 2]], [[120, 10, 1]], [[120, 10, 0]]);
+    expect(t.status).toBe('progressing');
+    expect(t.message).toBeUndefined();
   });
   it('the reserve of another set says nothing about the effort', () => {
     // The first set has always more left than the last one
-    const t = run([[120, 10, 2], [120, 9], [120, 8]], [[120, 10, 2], [120, 9], [120, 8]], [[120, 10], [120, 9], [120, 8, 0]]);
-    expect(t.suggestDeload).toBe(false);
+    const once: SetOf[] = [[120, 10, 2], [120, 9], [120, 8]];
+    const then: SetOf[] = [[120, 10], [120, 9], [120, 8, 0]];
+    expect(run(once, once, once, then, then).status).not.toBe('falling');
   });
 });

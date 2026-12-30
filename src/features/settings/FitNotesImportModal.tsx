@@ -72,8 +72,10 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
     });
     setResultSummary(
       res.sessionsCreated === 0
-        ? 'Diese Trainings sind schon alle in Kilo.'
-        : `${res.sessionsCreated} Trainings, ${res.setsCreated} Sätze und ${res.exercisesCreated} neue Übungen übernommen.`
+        ? 'Alle Tage aus dieser Datei sind schon in Kilo. Sie bleiben, wie sie sind.'
+        : `${res.sessionsCreated} Trainings, ${res.setsCreated} Sätze und ${res.exercisesCreated} neue Übungen übernommen.${
+            res.daysKept > 0 ? ` ${res.daysKept === 1 ? 'Ein Tag war' : `${res.daysKept} Tage waren`} schon da und ${res.daysKept === 1 ? 'bleibt' : 'bleiben'}, wie ${res.daysKept === 1 ? 'er ist' : 'sie sind'}.` : ''
+          }`
     );
   };
 

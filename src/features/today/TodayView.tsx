@@ -49,8 +49,8 @@ interface TodayViewProps {
   exercisesById: Map<string, Exercise>;
   sessions: WorkoutSession[];
   setLogs: SetLog[];
-  /** Names of the exercises that got weaker lately */
-  weakerExercises: string[];
+  /** What got weaker lately, out of how many */
+  weaker: { names: string[]; of: number };
   /** Day and hour (useClock): a class at 17:00 is over in the evening */
   clock: string;
   onSetDeloadWeek: (week: DeloadWeek | undefined) => void;
@@ -92,7 +92,7 @@ export function TodayView({
   exercisesById,
   sessions,
   setLogs,
-  weakerExercises,
+  weaker,
   onSetDeloadWeek,
   onStartWorkout,
   onSetExternalOverrideForDate,
@@ -175,9 +175,10 @@ export function TodayView({
         settings,
         nextPlanDay: openDay ?? nextDay,
         exercisesById,
-        weakerExercises: deloadToday ? [] : weakerExercises,
+        planDays,
+        weaker: deloadToday ? undefined : weaker,
       });
-  }, [sessions, settings, openDay, nextDay, exercisesById, weakerExercises, deloadToday, clock]);
+  }, [sessions, settings, openDay, nextDay, exercisesById, planDays, weaker, deloadToday, clock]);
   // Pulling forward is only offered when it does not repeat yesterday's muscles
   const findClash = useCallback(
     (planDay: PlanDay | undefined) =>
@@ -236,9 +237,7 @@ export function TodayView({
         ? undefined
         : {
             title: `Letztes Training vor ${formatGapDe(backAfter)}`,
-            detail: `Schön, dass du wieder da bist. ${
-              backAfter >= LIGHTER_AFTER_DAYS ? 'Kilo fängt mit etwas weniger Gewicht an.' : 'Heute steigt noch kein Gewicht.'
-            }`,
+            detail: backAfter >= LIGHTER_AFTER_DAYS ? 'Kilo fängt mit etwas weniger Gewicht an.' : 'Heute steigt noch kein Gewicht.',
             action: { label: 'Leichter anfangen, mit Entlastung', run: () => setOnce('deload') },
           }
       : nudge && {
@@ -340,7 +339,11 @@ export function TodayView({
           done
             ? line([
                 when,
-                done.durationMinutes > 0 ? `geschafft in ${minutesLabel(done.durationMinutes)}` : 'geschafft',
+                done.workSetsCount === 0
+                  ? 'nur aufgewärmt'
+                  : done.durationMinutes > 0
+                    ? `geschafft in ${minutesLabel(done.durationMinutes)}`
+                    : 'geschafft',
                 done.session.isDeload ? 'mit Entlastung' : null,
               ])
             : openDay
@@ -359,7 +362,7 @@ export function TodayView({
                   slot.externalSlot
                     ? slot.externalSlot.timeLabel.replace('–', ' bis ')
                     : backAfter !== undefined
-                      ? 'schön, dass du wieder da bist'
+                      ? `letztes Training vor ${formatGapDe(backAfter)}`
                       : null,
                 ])
         }
@@ -468,7 +471,7 @@ export function TodayView({
       {/* Always at the bottom, always in the same place: on a small phone a hint scrolls below it */}
       <div ref={footRef} className="sticky bottom-[var(--nav-h)] z-10 bg-ground px-4 pt-3 pb-2 grid gap-2">
         {openClash && <p className="text-[0.9375rem] leading-snug text-ink-2">{clashHint(openClash)}</p>}
-        {(done ? done.exerciseRows.length > 0 : canAdjust) && (
+        {(done || canAdjust) && (
           <div className="tiles">
             {(done || exercises.length > 0) && (
               <button type="button" onClick={() => setSheet('exercises')}>

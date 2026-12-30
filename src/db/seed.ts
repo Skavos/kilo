@@ -785,13 +785,50 @@ export const SEED_EXERCISES: SeedExerciseSpec[] = [
     defaultRestSec: 60,
     minIncrementKg: 0,
   },
+  {
+    id: 'ex-pullup',
+    name: 'Klimmzug',
+    movementPattern: 'vertical_pull',
+    isCompound: true,
+    isBodyweight: true,
+    primaryMuscle: 'Rücken (Lat)',
+    secondaryMuscles: ['Oberer Rücken', 'Bizeps', 'Unterarme'],
+    sfrTier: 'medium',
+    gripDemand: 'high',
+    defaultRestSec: 120,
+    minIncrementKg: 0,
+  },
 ];
 
 export const DEFAULT_GYM_PROFILE_ID = FIRST_GYM_ID;
 
+const seedExercise = (ex: SeedExerciseSpec, updatedAt: string): Exercise => ({
+  ...ex,
+  isCustom: false,
+  isExcluded: ex.isExcluded ?? false,
+  updatedAt,
+  isDeleted: false,
+});
+
+/**
+ * The plain pull-up came to the catalogue later. Whoever has Kilo already gets it as well, but not next to an own
+ * exercise of that name, and not again once it was deleted.
+ */
+async function addMissingPullup(): Promise<void> {
+  const spec = SEED_EXERCISES.find((ex) => ex.id === 'ex-pullup')!;
+  await db.transaction('rw', db.exercises, async () => {
+    const all = await db.exercises.toArray();
+    const isThere = all.some(
+      (ex) => ex.id === spec.id || (!ex.isDeleted && /^(klimmz[uü]ge?|(pull|chin)[ -]?ups?)$/i.test(ex.name.trim()))
+    );
+    if (all.length > 0 && !isThere) await db.exercises.add(seedExercise(spec, nowIso()));
+  });
+}
+
 export async function seedDatabaseIfEmpty(): Promise<void> {
   const existingSettings = await db.settings.get('default');
   if (existingSettings) {
+    await addMissingPullup();
     // Non-destructive v1.3 cleanup: merge 0-set Pull Up (Aufwärmen) into One Arm Pullup warmupSets
     for (const dayId of ['day-ok-1', 'day-ok-2']) {
       const day = await db.planDays.get(dayId);
@@ -842,26 +879,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
 
   const ts = nowIso();
 
-  const exercises: Exercise[] = SEED_EXERCISES.map((ex) => ({
-    id: ex.id,
-    name: ex.name,
-    movementPattern: ex.movementPattern,
-    isCompound: ex.isCompound,
-    isBodyweight: ex.isBodyweight,
-    primaryMuscle: ex.primaryMuscle,
-    secondaryMuscles: ex.secondaryMuscles,
-    sfrTier: ex.sfrTier,
-    gripDemand: ex.gripDemand,
-    defaultRestSec: ex.defaultRestSec,
-    minIncrementKg: ex.minIncrementKg,
-    weightStepsKg: ex.weightStepsKg,
-    maxWeightKg: ex.maxWeightKg,
-    isCustom: false,
-    isExcluded: ex.isExcluded ?? false,
-    excludeReason: ex.excludeReason,
-    updatedAt: ts,
-    isDeleted: false,
-  }));
+  const exercises: Exercise[] = SEED_EXERCISES.map((ex) => seedExercise(ex, ts));
 
   const defaultGymProfile: GymProfile = {
     id: DEFAULT_GYM_PROFILE_ID,

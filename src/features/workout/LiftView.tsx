@@ -1,7 +1,7 @@
 import { useRef, type CSSProperties } from 'react';
 import { useBottomBar } from '../../hooks/useBottomBar';
 import { enteredValues } from '../../engine/entry';
-import { formatKgDe } from '../../engine/progression';
+import { formatKgDe, isAssisted } from '../../engine/progression';
 import type { ActiveWorkoutExerciseDraft, ActiveWorkoutSetDraft, Exercise } from '../../types/domain';
 import { setName, whyLine } from './labels';
 import { Arrow, NameButton, SetStrip } from './parts';
@@ -42,6 +42,7 @@ export function LiftView({
   const name = setName(set, draft.sets);
   const why = whyLine(draft, set, exercise);
   const kg = formatKgDe(weightKg);
+  const unit = isAssisted(exercise) ? 'kg Hilfe' : 'kg';
   // Five numbers around the goal, always in the same place. Everything else is behind the last key
   const first = Math.max(0, set.targetReps - 2);
   const near = [0, 1, 2, 3, 4].map((i) => first + i);
@@ -62,12 +63,12 @@ export function LiftView({
             className="plain"
             style={{ '--n': Math.max(3, digits(kg)) } as CSSProperties}
             onClick={() => onEditSet(set.id)}
-            aria-label={`${weightKg > 0 ? `${kg} kg, ` : ''}${reps} ${reps === 1 ? 'Wiederholung' : 'Wiederholungen'}. Ändern`}
+            aria-label={`${weightKg > 0 ? `${kg} ${unit}, ` : ''}${reps} ${reps === 1 ? 'Wiederholung' : 'Wiederholungen'}. Ändern`}
           >
             {weightKg > 0 && (
-              <span className="wo-kg">
+              <span className={`wo-kg ${unit === 'kg' ? '' : 'is-help'}`}>
                 <b className="digits">{kg}</b>
-                <span>kg</span>
+                <span>{unit}</span>
                 <Arrow />
               </span>
             )}

@@ -29,10 +29,33 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Entscheidung | Grund |
 | :--- | :--- |
 | „Seit 4 Trainings gleich“ ohne Rat | „Zwei Sätze mehr oder eine andere Übung“ stand auch nach 8, 10, 12 und 8 Wiederholungen da. Aus vier Trainings lässt sich nicht ablesen, was hilft. Lieber keine Aussage als eine unbegründete. |
-| Geschaffter Satz und Schätzung stehen getrennt | Die Kraftlinien nannten 120 × 9 mit 1 in Reserve „120 × 8“. Umgerechnet wird nur der Ort des Punktes. |
+| Geschaffter Satz und Schätzung stehen getrennt | Die früheren Kraftlinien nannten 120 × 9 mit 1 in Reserve „120 × 8“. |
 | „Richtwert“ statt „Ziel“ bei 10 bis 16 Sätzen | Ein guter Plan mit zwei Tagen liegt oft darunter und baut trotzdem Kraft auf ([Iversen u. a. 2021](https://pubmed.ncbi.nlm.nih.gov/34125411/)). „Ziel“ klang nach Versäumnis und heißt im Training schon etwas anderes. |
 | Fünf Sekunden nach dem Ende läutet nichts mehr nach (`useRestTimer.ts`) | Nahm das Handy der Seite den Ton weg, wartete das Signal und erklang beim nächsten Eintragen, mitten im Satz. Wer Kilo lange nach dem Ende öffnet, sieht, dass die Pause vorbei ist. |
 | Die Skala im Zeitverlauf umfasst mindestens 5 % | Gleiche Werte ergaben gar keine Linie. Ein Kilo mehr soll nicht wie ein Sprung aussehen. |
+
+## Dritte Prüfung (30.12.2026)
+
+| Entscheidung | Grund |
+| :--- | :--- |
+| Ein Tipp auf einen Satz öffnet beim fertigen Training dieselbe Eingabe wie im Training | Vorher ließ er sich nur löschen. „Ändern“ und „Löschen“ nebeneinander wirkte für den Nutzer gedrängt. So kommt kein Knopf dazu, und die Bedienung ist schon bekannt. |
+| Keine Erklärung zur Reserve | Nutzer: ausdrücklich nicht. „In Reserve“ mit 0, 1, 2, 3+ bleibt, freiwillig. Nur das Vorleseprogramm sagt mehr. |
+| Aufwärmgewichte wandern beim Ersetzen nur zwischen Übungen mit vergleichbarer Last | Latzug mit 40 kg Aufwärmen gegen Klimmzug getauscht ergab 40 kg Zusatzgewicht. |
+| „Klimmzug“ steht in der Übungsliste | Es gab nur weit, einarmig, unterstützt und zum Aufwärmen, als Ersatz für den Latzug kam zuerst der einarmige. |
+| „kg Hilfe“ statt „kg“ im Training und bei der Eingabe | Beim unterstützten Klimmzug sind mehr Kilo leichter. |
+| Nur Aufwärmsätze übrig: Das Training bleibt und gilt als erledigt | Nichts wird ungefragt gelöscht, und die Reihenfolge springt nicht zurück. Wer den Tag neu machen will, löscht ihn. |
+| Aus FitNotes ergänzte Tage bleiben, wie sie sind, und das wird gesagt | Zusammenführen brächte gelöschte und berichtigte Sätze zurück. Vorher hieß es fälschlich, es sei schon alles da. |
+
+**Wann „Heute“ eine leichtere Woche anbietet.** Gedachte Verläufe, je zehn Personen, ein Jahr, ein bis sechs Tage in der Woche (6, 12, 18, 26 und 31 Übungen), Reserve nie, manchmal oder immer eingetragen. Falsche Hinweise je Person und Jahr:
+
+| Regel | wächst stetig | bleibt gleich | einzelne schlechte Tage | echter Einbruch erkannt |
+| :--- | :--- | :--- | :--- | :--- |
+| früher: zwei Übungen lassen nach | 1,3 bis 12,5 | 2,2 bis 17,1 | 1,5 bis 13,8 | nicht verglichen |
+| dieselbe mit vier Übungen | bei sechs Tagen 3,6 bis 7,6 | | | bei einem Tag nur 7 % |
+| Vergleich der letzten drei Wochen, ein Drittel | | 0,5 bis 4,0 | | nach etwa 3 Wochen |
+| **letzte zwei Trainings klar unter den drei davor, ein Drittel** | 0 bis 0,1 | 0 bis 0,6 | 0 bis 1,3 | 83 % bei einem Tag, sonst 100 %, nach 4 bis 5 Wochen |
+
+Der Hinweis kommt lieber eine Woche später als ständig grundlos. Echter Einbruch heißt hier: 2 % je Woche bis 12 %. Die Verläufe sind erfunden, die Zahlen vergleichen nur die Regeln. Die Grenze von 3 % liegt innerhalb der üblichen Schwankung: Schon Maximaltests derselben Person schwanken um rund 4 % ([Grgic u. a. 2020](https://doi.org/10.1186/s40798-020-00260-z)). Darum müssen es zwei Trainings hintereinander und viele Übungen zugleich sein.
 
 ## Was gilt
 
@@ -109,7 +132,9 @@ Nicht wieder einbauen, außer der Nutzer will es. Alte Daten und Sicherungen ble
 | Satz zwischen Aufwärm- und Arbeitssatz umschalten | Aufwärmsätze werden direkt hinzugefügt |
 | Hinweis „Gewicht senken?“ mitten im Satz | dieselbe Information steuert schon das nächste Training |
 | Reihenfolge-Vorschlag im Plan | der Plan-Assistent sortiert bereits, einzelne Übungen lassen sich schieben |
-| Tabelle „Das schaffst du etwa“ und Erklärtexte im Fortschritt | stand schon in den Kraftlinien, machte den Bildschirm voll |
+| Tabelle „Das schaffst du etwa“ und Erklärtexte im Fortschritt | machte den Bildschirm voll |
+| Kraftlinien und der Umschalter daneben | Nutzer: Fortschritt vereinfachen. Sie beantworteten dieselbe Frage wie der Zeitverlauf, nur schwerer zu lesen, und beruhten auf umgerechneten Sätzen, die niemand so gemacht hat. |
+| „Weniger Ermüdung“ beim Ersetzen, „lässt nach“ und der Entlastungsrat bei einzelnen Übungen, „Schön, dass du wieder da bist“ | nicht belegbar oder ohne Aussage. Kilo sieht Zahlen, keine Müdigkeit. |
 | Reserve vom letzten Mal in der Spalte „Vorher“ | zählt in der Berechnung weiter, stört aber beim Training |
 | Große ganze Scheibe mit doppelter Zahl auf „Heute“, Satz über steigende Gewichte | wiederholte nur, was daneben stand. Die angeschnittene Scheibe von heute zeigt etwas Eigenes: welche Übung wie viele Sätze hat |
 | Ziehen von Trainings in der Woche | versteckte Geste, dasselbe wie „Verschieben“ |
@@ -127,7 +152,7 @@ Nicht wieder einbauen, außer der Nutzer will es. Alte Daten und Sicherungen ble
 - **Automatischer Studiowechsel, Standortpflicht und Handy sperren** Die manuelle Wahl schützt vor falsch zugeordneten Gewichten. Alternativen und Prüfbedingungen in [P2](UMSETZUNG.md#p2-ritual-und-alltag).
 - **Strengere CSP nachrüsten:** vom Nutzer als zu viel Aufwand abgelehnt. Kilo lädt nichts von fremden Servern.
 - **Klang beim Öffnen:** Gebaut und auf Wunsch des Nutzers wieder entfernt. Wer Kilo aus Versehen öffnet, etwa in einer stillen Umgebung, soll nicht überrascht werden. Der Klang gehört zum geschafften Training.
-- **Eigener Knopf zum Löschen auf „Heute“ und Wischen bei alten Trainings:** Nutzer: Löschen soll gehen, aber nicht zu leicht, und „Heute“ nicht voller werden. Darum liegt es in „Übungen“ hinter einem zweiten Tipp, mit „Rückgängig“.
+- **Eigener Knopf zum Löschen auf „Heute“ und Wischen bei alten Trainings:** Nutzer: Löschen soll gehen, aber nicht zu leicht, und „Heute“ nicht voller werden. Darum liegt es in „Übungen“ in der Eingabe eines Satzes, mit „Rückgängig“.
 - **Ein Ton bei jedem Satz:** rund zwanzigmal im Training, über die eigene Musik. Das nervt, und der Haken sagt es schon.
 
 ## Studien und wofür sie stehen
@@ -137,7 +162,7 @@ Nicht wieder einbauen, außer der Nutzer will es. Alte Daten und Sicherungen ble
 - **Auslassen und Nachholen:** Bei gleicher Zahl an Sätzen in der Woche macht es kaum einen Unterschied, auf wie viele Tage sie fallen ([Schoenfeld u. a. 2019](https://pubmed.ncbi.nlm.nih.gov/30558493/), 25 Studien). Drei Tage hintereinander brachten ähnlich viel wie drei verteilte ([Yang u. a. 2018](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6015912/), nur 30 Männer, 12 Wochen). Es zählt also, dass kein Training wegfällt, nicht der Wochentag. Der freie Tag zwischen zwei gleichen Hälften ist eine vorsichtige Regel, kein Beweis. Zum Nachholen über die Woche hinaus gibt es keine eigene Studie.
 - **Kraft wächst anfangs schnell, dann langsamer** ([Latella u. a. 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7448836/)). „Gleich geblieben“ ist kein Fehler.
 - **Entlastung** [Coleman u. a. 2024](https://peerj.com/articles/16777) prüften eine Woche ganz ohne Krafttraining. Daraus lässt sich die Wirkung einer Woche mit weniger Gewicht und Sätzen nicht direkt ablesen. Entlastung bleibt ein Angebot.
-- **Kraftlinien sind Schätzungen:** Wie viele Wiederholungen bei welchem Gewicht gehen, schwankt je Mensch und Übung ([Nuzzo u. a. 2024](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10933212/)).
+- **Das geschätzte Maximum ist grob:** Wie viele Wiederholungen bei welchem Gewicht gehen, schwankt je Mensch und Übung ([Nuzzo u. a. 2024](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10933212/)).
 - **Rückkehr** [Milkman u. a. 2021](https://pubmed.ncbi.nlm.nih.gov/34880497/) untersuchten 54 Programme mit 61.293 Mitgliedern einer Studiokette. Eine kleine Prämie für Rückkehr nach einem verpassten Besuch wirkte während der Intervention am stärksten. Nur 8 % der Programme hatten danach noch einen messbaren Effekt. Kein Beleg für die Wirkung eines App-Texts oder einer bestimmten Benachrichtigung.
 - **Kraft nach einer Pause** [McMaster u. a. 2013](https://pubmed.ncbi.nlm.nih.gov/23529287/) untersuchten trainierte Sportler. Unsere Zeitgrenzen und 10 bzw. 20 % Abschlag sind Heuristiken. Für einen Gerätewechsel sind diese Daten keine Begründung.
 - **Wenig Zeit** [Iversen u. a. 2021](https://pubmed.ncbi.nlm.nih.gov/34125411/) empfehlen große Übungen und einen überschaubaren Wochenumfang. [ACSM 2026](https://pubmed.ncbi.nlm.nih.gov/41843416/) bündelt 137 Übersichten. Regelmäßiges anspruchsvolles Training der großen Muskelgruppen an mindestens zwei Tagen ist ein guter Ausgangspunkt. Keine Garantie für eine bestimmte Aufteilung, Dauer oder Übungsauswahl.

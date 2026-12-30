@@ -148,7 +148,7 @@ describe('more in reserve is never worth less', () => {
 });
 
 describe('trend analysis with sporadic RIR', () => {
-  const sessions: WorkoutSession[] = ['a', 'b', 'c'].map((id, i) => ({
+  const sessions: WorkoutSession[] = ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({
     id,
     dateUtc: `2026-03-0${i + 1}T10:00:00Z`,
     type: 'gym',
@@ -159,23 +159,17 @@ describe('trend analysis with sporadic RIR', () => {
   }));
   const byId = new Map(sessions.map((s) => [s.id, s]));
 
-  it('entering RIR 0 once after sessions without RIR is no fake "fatigue"', () => {
-    const all = [
-      ...logs([[80, 10]], 'a'),
-      ...logs([[80, 10]], 'b'),
-      ...logs([[80, 10, 0]], 'c'),
-    ];
-    const res = analyzeExerciseTrend('ex', all, byId);
-    expect(res.points.map((p) => p.avgRir)).toEqual([undefined, undefined, 0]);
-    expect(res.suggestDeload).toBe(false);
+  const run = (...sets: [kg: number, reps: number, rir?: number][]) =>
+    analyzeExerciseTrend('ex', sets.flatMap((set, i) => logs([set], sessions[i].id)), byId);
+
+  it('entering RIR 0 now and then after sessions without RIR is no fake loss', () => {
+    const res = run([80, 10], [80, 10], [80, 10], [80, 10, 0], [80, 10, 0]);
+    expect(res.points.map((p) => p.avgRir)).toEqual([undefined, undefined, undefined, 0, 0]);
+    expect(res.status).not.toBe('falling');
   });
 
-  it('without RIR a clear drop over two sessions still suggests a deload', () => {
-    const all = [
-      ...logs([[80, 10]], 'a'),
-      ...logs([[80, 9]], 'b'),
-      ...logs([[80, 8]], 'c'),
-    ];
-    expect(analyzeExerciseTrend('ex', all, byId).status).toBe('fatigue_regression');
+  it('without RIR a clear drop in both of the last workouts is seen', () => {
+    expect(run([80, 10], [80, 10], [80, 10], [80, 9], [80, 8]).status).not.toBe('falling'); // 9 instead of 10 is little
+    expect(run([80, 10], [80, 10], [80, 10], [80, 8], [80, 8]).status).toBe('falling');
   });
 });

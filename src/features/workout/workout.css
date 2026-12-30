@@ -221,9 +221,12 @@
     /* A large digit brings its own margin: it starts where the text above starts */
     margin-left: -0.045em;
   }
-  /* 6.6em: „kg“ and the arrow. A digit is half as wide as it is tall */
+  /* 6.6em: „kg“ and the arrow, more for „kg Hilfe“. A digit is half as wide as it is tall */
   .wo-kg b {
-    font-size: min(calc((100cqw - 6.6em) / (0.5 * var(--n))), 50cqh);
+    font-size: min(calc((100cqw - var(--unit, 6.6em)) / (0.5 * var(--n))), 50cqh);
+  }
+  .wo-kg.is-help {
+    --unit: 9.6em;
   }
   .wo-kg .wo-arrow {
     align-self: flex-end;

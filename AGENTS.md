@@ -40,7 +40,7 @@ Laufende Arbeit zuerst sichern und im vereinbarten Umfang abschließen. Für „
 
 ## Kilo: was der Nutzer will
 - **„Heute“ bleibt leer genug:** Woche, Tag mit Scheibe und den Übungen daneben, ein Startknopf, zwei Nebenwege. Der Startknopf steht immer an derselben Stelle ganz unten, ein Hinweis steht darüber und schiebt ihn nie weg.
-- **Fortschritt mit wenig Text:** Tatsächliche Sätze, Schätzwerte und nächste Vorgabe unterscheiden. Der wirklich geschaffte Satz steht groß, das geschätzte Maximum klein über der Kurve. Zeitverlauf zuerst, Kraftlinien als Vertiefung. Im Plan die Tagesübersicht kompakt halten.
+- **Fortschritt mit wenig Text:** Tatsächliche Sätze, Schätzwerte und nächste Vorgabe unterscheiden. Der wirklich geschaffte Satz steht groß, das geschätzte Maximum klein über der Kurve. Der Zeitverlauf ist das einzige Bild. „Nächstes Mal“ ist genau das, was das Training dann verlangt. Im Plan die Tagesübersicht kompakt halten.
 - **Mehr Gewicht muss man sehen:** „+10 kg“ vor dem Satz und in der Übungsliste auf „Heute“. Mehr Wiederholungen („+1 Wdh.“) stehen erst nach dem Satz da, weil sie fast immer steigen. Gold bekommt nur ein echter Rekord (`records.ts`). Mehr Auszeichnungen gibt es nicht.
 - **Reserve ist freiwillig**, gut erreichbar und gehört immer zu genau einem Satz. Ohne Eintrag darf die Rechnung den Zielwert annehmen. Die Reserve selbst bleibt unbekannt.
 - **Im Training** bleiben Übung, nächster Satz und Hauptaktion eindeutig, auch nach Unterbrechungen. Alles Seltene liegt hinter dem Namen der Übung. Details in [DESIGN](docs/DESIGN.md#trainingsansicht).
@@ -52,7 +52,7 @@ Laufende Arbeit zuerst sichern und im vereinbarten Umfang abschließen. Für „
 - **Am Ende des Trainings** rollen die Sätze auf den Rand der Scheibe, jeder mit einem weichen Klick, zuletzt ein tieferer, wenn sie voll ist (`rim.ts`, `plateSound.ts`, eigener Schalter). Beim Öffnen läuft dasselbe kurz und stumm. Mehr Töne gibt es nicht. Was der Finger trifft, gibt sofort nach (`press.ts`).
 - Im Training kann man Übungen ersetzen, „Jetzt machen“, „Später machen“, die Reihenfolge am Griff ziehen (nur für heute) und Sätze, Aufwärmsätze und Übungen hinzufügen. Was über den Plan hinausging, lässt sich am Ende einzeln übernehmen. Übungslisten sind alphabetisch.
 - **Zweite Sportart** (etwa BJJ): einmal je Termin fragen, drei gleichwertige Antworten, danach nie wieder.
-- **Entlastung** schaltet Kilo nie von selbst ein. Die Empfehlung auf „Heute“ setzt mindestens zwei nachlassende Übungen voraus. Einzelhinweise in „Fortschritt“ gesondert beurteilen.
+- **Entlastung** schaltet Kilo nie von selbst ein. „Heute“ bietet sie nur an, wenn mindestens ein Drittel der Übungen klar schwächer wurde. Zu einer einzelnen Übung kein Rat, und Kilo behauptet nie Müdigkeit.
 
 ## Gestaltung „Hantelscheibe“
 - Trainingstag als Scheibe, Woche als Stange. Tagesname und Zustand auch ohne Farbunterschied verständlich halten. Geplant, erledigt und offen unterscheiden. Keine Warnfarbe für Versäumtes.

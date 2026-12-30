@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { listDe } from '../engine/listDe';
 import type { MuscleVolumeSummary } from '../engine/volume';
 
 interface VolumeCorridorListProps {
@@ -7,6 +8,8 @@ interface VolumeCorridorListProps {
   emptyText: string;
   /** Sets of the plan have a rim, sets really done are full */
   planned?: boolean;
+  /** Big muscles without any set. One or two get a row like the others, more of them one line together */
+  leftOut?: string[];
 }
 
 const SLOTS = 20;
@@ -18,11 +21,12 @@ const pct = (v: number) => `${(v / SLOTS) * 100}%`;
  * Weekly sets per muscle, one thin plate per set (a set that only helps along counts half).
  * The lighter field between 10 and 16 is the range that works well for most people.
  */
-export function VolumeCorridorList({ items, emptyText, planned = false }: VolumeCorridorListProps) {
+export function VolumeCorridorList({ items, emptyText, planned = false, leftOut = [] }: VolumeCorridorListProps) {
   const [showSecondary, setShowSecondary] = useState(false);
   if (items.length === 0) return <p className="text-ink-2">{emptyText}</p>;
 
-  const main = items.filter((item) => item.tier === 'main');
+  const none = (muscle: string): MuscleVolumeSummary => ({ muscle, sets: 0, directSets: 0, secondarySets: 0, tier: 'main', status: 'below' });
+  const main = [...items.filter((item) => item.tier === 'main'), ...(leftOut.length <= 2 ? leftOut.map(none) : [])];
   const secondary = items.filter((item) => item.tier === 'secondary');
 
   return (
@@ -43,6 +47,7 @@ export function VolumeCorridorList({ items, emptyText, planned = false }: Volume
               <Muscle key={item.muscle} item={item} planned={planned} zone />
             ))}
           </ul>
+          {leftOut.length > 2 && <p className="mt-4 leading-snug">Ohne Sätze: {listDe(leftOut)}</p>}
         </>
       )}
 

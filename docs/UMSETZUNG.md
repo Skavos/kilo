@@ -58,17 +58,28 @@ Zwei Sätze waren besser, trotzdem hieß es „Du schaffst weniger“: Über zeh
 | Fall | Vorher | Gegenprobe |
 | --- | --- | --- |
 | 3 × 120 kg × 8, dreimal oder zweimal gleich | keine Linie | `axis.test.ts`, `tests/ui/progress.test.ts` |
-| 120 × 9 mit 1 in Reserve | „Zuletzt 120 × 8“ | `strengthMapSets.test.ts`, auch alte Punkte und fehlende Reserve |
+| 120 × 9 mit 1 in Reserve | „Zuletzt 120 × 8“ | `setText.test.ts`, auch fehlende Reserve |
 | 8, 10, 12, 8 Wiederholungen | „Seit 4 Trainings gleich“ mit Rat | `standstill.test.ts`, 19 Verläufe von Hand |
 | Leichter nach sechs Wochen Pause | „Du schaffst weniger“, Entlastung empfohlen | `standstill.test.ts` |
 | Studio von Hand gewählt | Meldung fehlte | `tests/ui/progress.test.ts` |
 | Dieselbe Übung im anderen Fenster in den Plan gelegt | verschwand beim Zurücknehmen mit | `tests/ui/workout.test.ts`, `planEdit.test.ts` |
 
+**Am Stand `2076de9` nachgestellt und behoben (30.12.2026):**
+
+| Fall | Vorher | Gegenprobe |
+| --- | --- | --- |
+| Latzug mit Aufwärmsätzen gegen Klimmzug ersetzt | 45 kg zum Aufwärmen, als Zusatz oder als Hilfe | `swapWarmups.test.ts`, `tests/ui/correct.test.ts` |
+| Sieben Tage Entlastung | Fortschritt nannte 130 kg × 8, das Training verlangte weniger | `nextWorkout.test.ts`, `tests/ui/correct.test.ts` für alle Übungen des Tages |
+| Einziger Arbeitssatz gelöscht, zwei Aufwärmsätze übrig | „Geschafft“, und von „Heute“ kam man nicht mehr an die Sätze | `tests/ui/correct.test.ts` |
+| Beinheben 15 Wiederholungen, 1 in Reserve bei Ziel 2 | nächstes Mal 12, obwohl „unter dem Ziel: halten“ gilt | `nextWorkout.test.ts` |
+| Eigenes Startgewicht eingetragen | „40 kg sind nur ein Startwert“ blieb stehen | von Hand, `startIsReplaced` |
+| Kategorie „Bizeps“ aus FitNotes | wurde Brust | `roundTrip.test.ts` |
+
 **Weitere UX-Aufgaben für Plan und Fortschritt.** Einen Dienstag verschieben und erklären lassen, was nächste Woche gilt. Eine Übung im Plan ändern, Gerätedaten finden und die nächste Last begründen lassen. Bei einem, mehreren und sehr vielen Terminen einen Eintrag wiederfinden. In der langen Testreihe waren einzelne Trefferflächen des Diagramms bei 360 px nur rund 2,6 px breit. Zeitraumauswahl oder zugängliche Liste gegen den Bestand testen. Bei „Muskeln“ fragen, wie halbe Sätze zustande kommen und ob der Orientierungsbereich als Pflicht verstanden wird.
 
 ### Grenzfälle
 
-**P2 · bei Bedarf** Erledigt: Pausen zählen Kalendertage, und der CSV-Export nennt auch kurz nach Mitternacht den richtigen Tag (`days.test.ts`). Offen: FitNotes mit ergänzt importiertem Tag und mit unbekannter Übung prüfen. Vor Umbauten an `useAppData` oder Wake Lock Eingabe und Sperrwechsel mit langer Historie messen.
+**P2 · bei Bedarf** Erledigt: Pausen zählen Kalendertage, und der CSV-Export nennt auch kurz nach Mitternacht den richtigen Tag (`days.test.ts`). FitNotes mit ergänztem Tag und mit unbekannter Übung (`roundTrip.test.ts`). Offen: Vor Umbauten an `useAppData` oder Wake Lock Eingabe und Sperrwechsel mit langer Historie messen.
 
 ## Hörtest am Handy
 

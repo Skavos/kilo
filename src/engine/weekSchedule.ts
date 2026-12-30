@@ -12,15 +12,12 @@ import {
 import { resolveEffectiveExternalEvents, toLocalDateKey } from './externalLoad';
 import {
   dependsOnGym,
-  gymOfLogs,
   isSameGym,
-  latestReferenceLogs,
   wasLifted,
-  ownHistoryDayId,
-  trainingBreakDays,
 } from './lastSession';
+import { plannedSets } from './nextSets';
 import { calculateRirAdjustedE1rm, hardestSet, isHarderSet, isNewBest } from './plateau';
-import { buildExerciseProgression, formatKgDe, isAssisted } from './progression';
+import { formatKgDe, isAssisted } from './progression';
 import { planDayRegion } from './recovery';
 
 export const WEEKDAYS_MON_TO_SUN = [1, 2, 3, 4, 5, 6, 0] as const;
@@ -538,6 +535,37 @@ export function buildWeekSchedule(params: WeekParams): WeekScheduleSummary {
 }
 
 /**
+ * The workout an exercise comes up in the next time, as „Heute“ lays them on the days: this week as it is, the
+ * following ones as if nothing were left out. Without a day of its own, a workout comes after the last one done.
+ */
+export function nextWorkoutWith(exerciseId: string, params: WeekParams): { planDay: PlanDay; dateKey?: string } | undefined {
+  const { planDays, now = new Date() } = params;
+  const has = (d?: PlanDay) => Boolean(d?.exercises.some((pe) => pe.exerciseId === exerciseId && pe.targetSets > 0));
+  if (!planDays.some(has)) return undefined;
+
+  const fixed = fixedPlanDays(planDays);
+  if (fixed.some(has)) {
+    let sessions = params.sessions;
+    // Two weeks are enough for any round. What was pushed back can take one more
+    for (let week = 0; week < 4; week++) {
+      const monday = addDays(getMondayOfWeek(now), 7 * week);
+      const laid = [...placeWeek({ ...params, sessions, now: week === 0 ? now : monday }).upcoming].sort((a, b) => byWeekday(a[0], b[0]));
+      for (const [weekday, id] of laid) {
+        const planDay = fixed.find((d) => d.id === id)!;
+        const date = addDays(monday, (weekday + 6) % 7);
+        if (has(planDay)) return { planDay, dateKey: toLocalDateKey(date) };
+        const dateUtc = new Date(date.getTime() + 12 * 3_600_000).toISOString();
+        sessions = [...sessions, { id: `${week}-${weekday}`, type: 'gym', planDayId: id, dateUtc, completedAt: dateUtc, isDeload: false, updatedAt: dateUtc, isDeleted: false }];
+      }
+    }
+  }
+  const last = finishedWorkouts(params.sessions).filter((d) => planDays.some((p) => p.id === d.planDayId)).pop();
+  const after = planDays.findIndex((d) => d.id === last?.planDayId) + 1;
+  const planDay = [...planDays.slice(after), ...planDays.slice(0, after)].find(has);
+  return planDay && { planDay };
+}
+
+/**
  * Computes rich, honest stats and a motivating 1-line insight for a completed gym session.
  * Used as the high-value SEEV hero on "Heute" once today's workout is done (or when reviewing past days).
  */
@@ -725,26 +753,21 @@ export function findPlannedIncreases(params: {
     // With assistance more kilos are more help, never an increase
     if (!ex || ex.isBodyweight || isAssisted(ex)) continue;
 
-    const lastLogs = latestReferenceLogs({
-      exerciseId: ex.id,
+    const { lastLogs, progression: plan } = plannedSets({
+      exercise: ex,
+      planExercise: pe,
+      planDayId: planDay.id,
+      planDays: planDays ?? [planDay],
       setLogs,
       sessionsById,
-      planDayId: ownHistoryDayId(ex.id, planDay.id, planDays ?? [planDay]),
-      gymProfileId: dependsOnGym(ex) ? gymProfile?.id : undefined,
+      gymProfile,
+      isDeload: false,
+      now,
     });
     const lifted = lastLogs.filter(wasLifted);
     if (lifted.length === 0) continue;
 
     const prevMaxWeight = Math.max(...lifted.map((l) => l.weightKg));
-    const plan = buildExerciseProgression({
-      planExercise: pe,
-      exercise: ex,
-      lastSessionWorkLogs: lastLogs,
-      gymProfile,
-      isDeload: false,
-      breakDays: trainingBreakDays(lastLogs, sessionsById, now),
-      ...gymOfLogs(lastLogs, sessionsById, ex, gymProfile?.id),
-    });
     const nextMaxWeight = Math.max(...plan.sets.map((s) => s.weightKg));
     if (nextMaxWeight > prevMaxWeight + 1e-6) {
       increases.push({

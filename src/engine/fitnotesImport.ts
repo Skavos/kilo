@@ -236,7 +236,7 @@ export async function commitFitNotesImport(params: {
   confirmedWarmupRowIndices: Set<number>;
   /** Asked for only if there are several. The numbers of a machine belong to one gym. */
   gymProfileId?: string;
-}): Promise<{ sessionsCreated: number; setsCreated: number; exercisesCreated: number }> {
+}): Promise<{ sessionsCreated: number; setsCreated: number; exercisesCreated: number; daysKept: number }> {
   const { rows, mapping, confirmedWarmupRowIndices } = params;
   const ts = nowIso();
 
@@ -254,7 +254,7 @@ export async function commitFitNotesImport(params: {
         movementPattern: 'horizontal_push',
         isCompound: true,
         isBodyweight: isBw,
-        primaryMuscle: mapFitNotesCategoryToMuscle(sampleRow?.category ?? ''),
+        primaryMuscle: mapFitNotesCategoryToMuscle(sampleRow?.category ?? '') ?? mapFitNotesCategoryToMuscle(csvName) ?? 'Brust',
         secondaryMuscles: [],
         sfrTier: 'medium',
         gripDemand: 'low',
@@ -271,7 +271,8 @@ export async function commitFitNotesImport(params: {
     }
   }
 
-  // The same file (or a newer export) taken over again: days that are here already are skipped
+  // The same file (or a newer export) taken over again: days that are here already stay as they are. Adding only
+  // what is new in them would bring back every set that was put right or deleted in Kilo since
   const importedDays = new Set(
     (await db.workoutSessions.toArray())
       .filter((s) => !s.isDeleted && s.planDayName === 'FitNotes Import')
@@ -280,8 +281,13 @@ export async function commitFitNotesImport(params: {
 
   // Group rows by date to create WorkoutSessions
   const byDate = new Map<string, ParsedFitNotesRow[]>();
+  const kept = new Set<string>();
   for (const row of rows) {
-    if (!resolvedExerciseIdByName.has(row.exerciseName) || importedDays.has(row.date)) continue;
+    if (!resolvedExerciseIdByName.has(row.exerciseName)) continue;
+    if (importedDays.has(row.date)) {
+      kept.add(row.date);
+      continue;
+    }
     const arr = byDate.get(row.date) ?? [];
     arr.push(row);
     byDate.set(row.date, arr);
@@ -348,19 +354,23 @@ export async function commitFitNotesImport(params: {
     sessionsCreated: newSessions.length,
     setsCreated: newSetLogs.length,
     exercisesCreated: neededExercises.length,
+    daysKept: kept.size,
   };
 }
 
-function mapFitNotesCategoryToMuscle(cat: string): string {
+/** FitNotes lets people name their categories: English, German or not at all. Then the name of the exercise tells */
+function mapFitNotesCategoryToMuscle(cat: string): string | undefined {
   const c = cat.toLowerCase();
   if (c.includes('chest') || c.includes('brust')) return 'Brust';
   if (c.includes('back') || c.includes('rücken')) return 'Rücken (Lat)';
   if (c.includes('shoulder') || c.includes('schulter')) return 'Seitliche Schulter';
-  if (c.includes('bicep')) return 'Bizeps';
-  if (c.includes('tricep')) return 'Trizeps';
+  if (/bi[cz]ep/.test(c)) return 'Bizeps';
+  if (/tri[cz]ep/.test(c)) return 'Trizeps';
+  if (/cal(f|ves)|wade/.test(c)) return 'Waden';
+  if (/glute|gesäß/.test(c)) return 'Gesäß';
   if (c.includes('leg') || c.includes('quad') || c.includes('bein')) return 'Oberschenkel vorn';
   if (c.includes('abs') || c.includes('core') || c.includes('bauch')) return 'Rumpf';
-  return 'Brust';
+  return undefined;
 }
 
 export interface FullBackupPayload {

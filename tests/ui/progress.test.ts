@@ -103,27 +103,31 @@ test('what was lifted is said as it was lifted, the estimate as an estimate, and
   const caption = page.locator('figcaption');
   // Said once. Another workout answers below the curve when it is tapped, and nothing moves for it
   await expect(caption).toHaveText('');
-  const choice = page.getByRole('group', { name: 'Darstellung' });
-  const before = await choice.boundingBox();
+  // One picture, nothing to choose
+  await expect(page.getByRole('group', { name: 'Darstellung' })).toHaveCount(0);
+  const above = strength.getByText('Geschätztes Maximum');
+  const before = await above.boundingBox();
   const curve = (await page.locator('figure svg').boundingBox())!;
   await page.locator('figure svg').click({ position: { x: 45, y: curve.height / 2 } });
   await expect(caption).toContainText('120 kg × 8, 0 in Reserve');
   await expect(caption).toContainText('geschätzt 152 kg');
-  expect(await choice.boundingBox()).toEqual(before);
-
-  await kilo.button('Kraftlinien').click();
-  await expect(caption).toContainText('120 kg × 9, 1 in Reserve');
-  await expect(caption).not.toContainText('× 8');
-  await expect(page.locator('figure svg')).toContainText('Wdh. bei 2 in Reserve');
-  // A point of the past answers with its own set, and an effort nobody entered is not invented
-  const points = page.locator('figure svg circle[r="20"]');
-  await points.nth(0).dispatchEvent('click');
-  await expect(caption).toContainText('120 kg × 8, 0 in Reserve');
-  await expect(caption).toContainText('8. Dez.');
-  await points.nth(1).dispatchEvent('click');
-  await expect(caption).toContainText('15. Dez.');
+  expect(await above.boundingBox()).toEqual(before);
+  // An effort nobody entered is not invented
+  await page.locator('figure svg').click({ position: { x: curve.width / 2, y: curve.height / 2 } });
   await expect(caption).toContainText('120 kg × 8');
   await expect(caption).not.toContainText('in Reserve');
+  await kilo.fits();
+});
+
+test('after the first workout: what was done and what comes next, the curve from the second on', async ({ kilo }) => {
+  const { page } = kilo;
+  await progress(kilo, [{ on: 22, sets: three(120, 8, 2) }]);
+  const strength = page.getByRole('region', { name: 'Kraft' });
+  await expect(strength).toContainText(/120\s*kg\s*×\s*8/);
+  await expect(strength.getByText('Nächstes Mal')).toBeVisible();
+  await expect(strength.getByText('Ab dem zweiten Training siehst du hier deinen Verlauf.')).toBeVisible();
+  await expect(strength.locator('figure')).toHaveCount(0);
+  await expect(strength).not.toContainText('Geschätztes Maximum');
   await kilo.fits();
 });
 

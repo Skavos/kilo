@@ -138,12 +138,15 @@ describe('where the first weight comes from', () => {
 });
 
 describe('swapping', () => {
-  it('everything stays pickable, but warm-ups and skills are at the end until they were trained', () => {
+  it('one\'s own weight stays pickable at the end, warm-ups and skills only come once they were trained', () => {
     const list = (historicalExerciseIds = new Set<string>()) =>
       findSwapCandidates({
         currentExercise: seed.find((e) => e.id === 'ex-lat-pulldown')!, allExercises: inApp, historicalExerciseIds,
       }).map((c) => c.exercise.id);
-    expect(list().slice(-3).sort()).toEqual(['ex-one-arm-pullup', 'ex-pullup-warmup', 'ex-wide-pullup']);
+    expect(list().slice(-2).sort()).toEqual(['ex-pullup', 'ex-wide-pullup']);
+    expect(list()).not.toContain('ex-one-arm-pullup');
+    expect(list()).not.toContain('ex-pullup-warmup');
+    expect(list(new Set(['ex-one-arm-pullup']))).toContain('ex-one-arm-pullup');
     expect(list(new Set(['ex-wide-pullup']))[0]).toBe('ex-wide-pullup');
   });
 });

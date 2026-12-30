@@ -13,7 +13,7 @@ import { Discs } from '../../design/Discs';
 import { toLocalDateKey } from '../../engine/externalLoad';
 import { emptyDay } from '../../engine/planBuilder';
 import { newPlanExercise } from '../../engine/planEdit';
-import { computePlanVolumeCheck, describePlanVolume } from '../../engine/volume';
+import { computePlanVolumeCheck, describePlanVolume, musclesLeftOut } from '../../engine/volume';
 import { WEEKDAYS_MON_TO_SUN, derivePlanDayShortLabel } from '../../engine/weekSchedule';
 import { useDragOrder } from '../../hooks/useDragOrder';
 import {
@@ -440,7 +440,12 @@ export function PlansView({
                 {w.message}
               </p>
             ))}
-            <VolumeCorridorList items={planCheck.weeklyVolume} planned emptyText="Noch keine Sätze im Plan." />
+            <VolumeCorridorList
+              items={planCheck.weeklyVolume}
+              leftOut={musclesLeftOut(planCheck.weeklyVolume)}
+              planned
+              emptyText="Noch keine Sätze im Plan."
+            />
             <p className="mt-5 text-[0.9375rem] leading-snug text-ink-2">
               10 bis 16 Sätze pro Woche passen für die meisten, auch weniger baut Muskeln auf.
             </p>

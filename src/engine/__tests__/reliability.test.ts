@@ -229,7 +229,7 @@ describe('many weeks of training', () => {
           }),
           { isDeload }
         );
-        if (analyzeExerciseTrend('e', d.setLogs, d.sessionsById).suggestDeload) fatigue++;
+        if (analyzeExerciseTrend('e', d.setLogs, d.sessionsById).status === 'falling') fatigue++;
       }
       const last = d.ref();
       const best = Math.max(...last.map((l) => l.weightKg));
@@ -237,7 +237,7 @@ describe('many weeks of training', () => {
       else expect(best).toBeGreaterThan(start * 1.1);
       alarms += fatigue;
     }
-    expect(alarms / runs.length).toBeLessThan(4); // of 80 workouts
+    expect(alarms / runs.length).toBeLessThan(2); // of 80 workouts
   });
   it('the step to more weight with fewer repetitions is not a standstill', () => {
     const d = diary();
@@ -247,18 +247,16 @@ describe('many weeks of training', () => {
     d.add(13, [[102.5, 9], [102.5, 9]]);
     expect(analyzeExerciseTrend('e', d.setLogs, d.sessionsById).status).toBe('progressing');
     for (const n of [17, 21, 25]) d.add(n, [[102.5, 9], [102.5, 9]]);
-    expect(analyzeExerciseTrend('e', d.setLogs, d.sessionsById).status).toBe('stimulus_plateau');
+    expect(analyzeExerciseTrend('e', d.setLogs, d.sessionsById).status).toBe('standing_still');
   });
-  it('"Entlastung empfohlen" ends with the deload and for exercises no longer trained', () => {
+  it('"less than before" ends with the deload and for exercises no longer trained', () => {
     const d = diary();
-    d.add(1, [[100, 12]]);
-    d.add(5, [[100, 10]]);
-    d.add(9, [[100, 8]]);
-    const trend = (now?: Date) => analyzeExerciseTrend('e', d.setLogs, d.sessionsById, now).suggestDeload;
-    expect(trend(new Date(2026, 0, 10))).toBe(true);
-    expect(trend(new Date(2026, 2, 10))).toBe(false);
-    d.add(12, [[90, 8]], { isDeload: true });
-    expect(trend(new Date(2026, 0, 13))).toBe(false);
+    [12, 12, 12, 9, 8].forEach((reps, i) => d.add(1 + 4 * i, [[100, reps]]));
+    const falling = (now?: Date) => analyzeExerciseTrend('e', d.setLogs, d.sessionsById, now).status === 'falling';
+    expect(falling(new Date(2026, 0, 18))).toBe(true);
+    expect(falling(new Date(2026, 2, 18))).toBe(false);
+    d.add(20, [[90, 8]], { isDeload: true });
+    expect(falling(new Date(2026, 0, 21))).toBe(false);
   });
 });
 

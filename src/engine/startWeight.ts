@@ -23,10 +23,37 @@ function roughStart(ex: Exercise): number {
 
 /** The shares of the working weight a new plan warms up with: the first compound of a day twice. */
 export function planWarmups(exercise: Exercise, workKg: number, isFirst: boolean): WarmupSetSpec[] {
-  if (!exercise.isCompound) return [];
-  if (exercise.isBodyweight || isAssisted(exercise)) return [];
+  if (!exercise.isCompound || !warmsUpByShare(exercise)) return [];
   const last = { weightKg: workKg * 0.75, reps: 4 };
   return isFirst ? [{ weightKg: workKg * 0.5, reps: 8 }, last] : [last];
+}
+
+/** Warm-ups together with the working weight they are meant for, as `warmupsForToday` takes them */
+export interface PlannedWarmups {
+  warmups: WarmupSetSpec[];
+  plannedForKg: number;
+}
+
+/** Without weight, or with help instead of weight, there is no share of a working weight to warm up with */
+const warmsUpByShare = (ex: Exercise) => !ex.isBodyweight && !isAssisted(ex);
+
+/**
+ * Warm-ups for an exercise that takes the place of another. Kilos of the old one mean nothing on the
+ * new one, only their share of the working weight can go along, and only between two exercises of the
+ * same kind: there it says how somebody wants to warm up. Otherwise the new one warms up as in a new plan.
+ */
+export function warmupsAfterSwap(params: {
+  from: Exercise;
+  /** What stood there so far */
+  old: PlannedWarmups;
+  to: Exercise;
+  /** It is the first exercise of the day */
+  isFirst: boolean;
+}): PlannedWarmups {
+  const { from, old, to, isFirst } = params;
+  if (!warmsUpByShare(to)) return { warmups: [], plannedForKg: 0 };
+  if (warmsUpByShare(from) && from.isCompound === to.isCompound && old.plannedForKg > 0) return old;
+  return { warmups: planWarmups(to, 100, isFirst), plannedForKg: 100 };
 }
 
 /**
@@ -42,8 +69,7 @@ export function warmupsForToday(params: {
   gymProfile?: GymProfile;
 }): WarmupSetSpec[] {
   const { warmups, plannedForKg, todayKg, exercise, gymProfile } = params;
-  // Without weight, or with help instead of weight, there is no share to take
-  if (exercise.isBodyweight || isAssisted(exercise) || todayKg <= 0) return warmups.map((w) => ({ ...w }));
+  if (!warmsUpByShare(exercise) || todayKg <= 0) return warmups.map((w) => ({ ...w }));
   const spec = resolveDeviceWeightSpec(exercise, gymProfile);
   return warmups
     .map((w) => {

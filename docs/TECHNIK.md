@@ -64,23 +64,25 @@ Vorschlag und „steigt“-Anzeige nutzen die letzte vergleichbare Arbeit. Verla
 ### Startgewicht und Aufwärmen (`startWeight.ts`)
 - Ohne Verlauf ein leichtes Gewicht nach Art der Übung (`roughStart`), eine eigene Schätzung und keine Aussage über jemandes Kraft.
 - Aufwärmsätze behalten ihren Anteil am Arbeitsgewicht (`warmupsForToday`). Wäre einer so schwer wie der Arbeitssatz, entfällt er.
+- Beim **Ersetzen** (`warmupsAfterSwap`) gilt dieser Anteil nur zwischen Übungen, bei denen das Gewicht die ganze Last ist. Mit dem eigenen Körper oder mit Hilfe sagt er nichts: 40 kg Aufwärmen am Latzug wären am Klimmzug 40 kg Zusatzgewicht. Dann gelten die Aufwärmsätze, die ein neuer Plan für die Übung vorsähe. Für heute und dauerhaft im Plan rechnet dieselbe Funktion.
+- Die Erklärung zum Startwert verschwindet, sobald man ein eigenes Gewicht einträgt (`startIsReplaced`).
 
 ### Was Kilo dazu sagt (`feedback.ts`)
 - `takenOverLine`: „Wie letztes Mal, eine Wiederholung mehr.“ Ist das Gewicht anders, steht dort der Grund aus der Steigerung.
 - `nextTime`: „Nächstes Mal 70 kg“ nach dem letzten Satz, mit derselben Funktion gerechnet wie der nächste Vorschlag. Nichts nach einer Entlastung, einem Tausch und bei Übungen nur für heute.
 - **Entlastung:** halbe Sätze (mindestens 1, höchstens 2), rund 10 % weniger Gewicht, Ziel-Reserve + 2. Wäre die nächste Stufe über 20 % leichter, bleibt das Gewicht, und der Text sagt es.
 
-### Kraftverlauf (`plateau.ts`, `strengthMap.ts`)
+### Kraftverlauf (`plateau.ts`)
 - Geschätztes Maximum nach Epley mit Reserve für positive Last und Wiederholungen: `Gewicht × (1 + (Wiederholungen + Reserve) / 30)`. Bei nur einer effektiven Wiederholung gilt das Gewicht selbst. Ohne Reserveeintrag rechnet diese Schätzung mit 2. Die Regeln für den nächsten Trainingsvorschlag sind davon getrennt.
-- Bei gewichteten Sätzen ohne Unterstützung nimmt `analyzeExerciseTrend` je Termin den besten Satz. Sätze mit mehr als 3 in Reserve sind zu grob geschätzt und zählen nur, wenn es keinen anderen gibt. Eine Grenze bei den Wiederholungen gibt es nicht: Wer von 10 auf 12 kam, fiel sonst heraus und ließ einen schwächeren Satz zurück ([Beispiel](UMSETZUNG.md#frühere-fehlerfälle)). Ob die Reserve sinkt, vergleicht `reserveChange` immer Satz 1 mit Satz 1, Satz 2 mit Satz 2, und nur, wo beide Male etwas eingetragen ist.
+- Bei gewichteten Sätzen ohne Unterstützung nimmt `analyzeExerciseTrend` je Termin den besten Satz. Sätze mit mehr als 3 in Reserve sind zu grob geschätzt und zählen nur, wenn es keinen anderen gibt. Eine Grenze bei den Wiederholungen gibt es nicht: Wer von 10 auf 12 kam, fiel sonst heraus und ließ einen schwächeren Satz zurück ([Beispiel](UMSETZUNG.md#frühere-fehlerfälle)). Ob sich die Reserve ändert, vergleicht `reserveChange` immer Satz 1 mit Satz 1, Satz 2 mit Satz 2, und nur, wo beide Male etwas eingetragen ist.
 - **Bestwert** erst ab 1 % **und** 1 kg mehr. Diese Schwelle ist eine Produktregel.
 - **Nicht geschafft** (0 Wiederholungen) ist nirgends ein Erfolg: kein Lob, kein Bestwert, kein Satz pro Muskel. Er steht im Protokoll und bremst den nächsten Vorschlag. Der Tag selbst zählt als trainiert, die Reihenfolge geht weiter: Wer da war und es versucht hat, soll denselben Tag nicht noch einmal bekommen.
 - **Mit letztem Mal vergleichen:** Bei denselben Gewichten zählen alle Wiederholungen, sonst nur die mit dem schwersten. Bei mehr Sätzen als letztes Mal zählen nur so viele, wie es damals waren: Nach 3 × 8 sind 4 × 7 „Ein Satz mehr“ und nicht vier Wiederholungen mehr.
 - **Klimmzug mit Hilfe** (`isAssisted`): Weniger Kilo sind schwerer. Ein geschätztes Maximum gibt es nicht, weil Kilo das Körpergewicht nicht kennt. Der Verlauf zeigt die Hilfe, und verglichen werden Wiederholungen nur bei gleicher Hilfe.
 - **„Seit 4 Trainings gleich“** (`isStandingStill`): 3 bis 4 Trainings, die sich wirklich gleichen. Gleich viele Sätze, gleiches Gewicht, derselbe beste Satz, im Schnitt höchstens eine halbe Wiederholung und eine halbe Stufe Reserve Unterschied. Auf und ab (8, 10, 12, 8) ist nicht gleich. Kilo nennt nur die Beobachtung und rät nichts: Schlaf, Essen und der übrige Plan sind ihm unbekannt.
-- **Lange Pause:** Nach 14 Tagen ohne Krafttraining (`sinceBreak`) beginnt der Vergleich neu, für „gleich“ wie für „lässt nach“. Kilo nimmt dann selbst Gewicht herunter.
-- **Nachlassen:** Kraft gleich oder fallend bei sinkender eingetragener Reserve. Ohne Reserve nur bei zweimal weniger in Folge und zusammen mindestens 3 %. Bei gleichem Gewicht und gleichen Wiederholungen nur, wenn höchstens 1 in Reserve blieb: Eine Stufe weniger liegt im Rahmen dessen, was man schätzt. Nie nach mehr Gewicht, nach einer Entlastung oder nach 28 Tagen ohne die Übung.
-- **Kraftlinien** zeigen bis zu zwölf geeignete Termine. Der Punkt liegt dort, wo er mit 2 in Reserve läge, darum steht das an der Achse. Als Satz genannt wird immer der wirklich geschaffte (`lifted`): 120 kg × 9 mit 1 in Reserve liegt bei 8 und heißt 120 kg × 9. Der Zeitverlauf kann weiter zurückreichen. Der positive Unterschied bezieht sich jeweils auf den ersten und letzten dargestellten Termin ab 14 Tagen Abstand.
+- **Lange Pause:** Nach 14 Tagen ohne Krafttraining (`sinceBreak`) beginnt der Vergleich neu, für „gleich“ wie für den Rückgang. Kilo nimmt dann selbst Gewicht herunter.
+- **Rückgang** (`isFalling`): Die letzten beiden Trainings der Übung liegen beide mindestens 3 % unter dem mittleren der drei davor, mit und ohne eingetragene Reserve gerechnet. So entscheidet ein fehlender Eintrag nie. Nie nach mehr Gewicht, nach einer Entlastung oder langen Pause, nach 28 Tagen ohne die Übung oder über mehr als 84 Tage. Er zählt für den Hinweis auf „Heute“. Unter „Fortschritt“ steht die Übung dann bei „Zuletzt kein Fortschritt“, ohne Deutung und ohne Rat.
+- **Nächstes Mal** (`nextWorkoutWith`, `plannedSets` in `nextSets.ts`): Erst wird gesucht, an welchem Trainingstag die Übung das nächste Mal wirklich dran ist, dann rechnet dieselbe Funktion wie beim Start des Trainings. Darum stimmen Tag, Wiederholungsbereich, Studio, Pause und Entlastung überein. Fehlt die Übung im Plan, steht nichts da.
 
 ### Rekorde (`records.ts`)
 - **Rekord:** das schwerste je bewegte Gewicht einer Übung, bei Maschinen im selben Studio. Bei Klimmzügen mit Hilfe zählt weniger Hilfe. Erst ab drei früheren Trainings der Übung (`WORKOUTS_BEFORE_RECORD`), je Training ein Satz, Entlastung und Fehlversuche zählen nicht. Schätzwerte zählen nie.
@@ -91,7 +93,7 @@ Vorschlag und „steigt“-Anzeige nutzen die letzte vergleichbare Arbeit. Verla
 
 ### Sätze pro Muskel (`volume.ts`)
 Der Hauptmuskel zählt 1, mittrainierte je 0,5. Orientierung für elf Hauptmuskeln: 10 bis 16 in sieben Tagen. Unterarme, Waden, Rumpf, Adduktoren und unterer Rücken
-stehen ohne Richtwert da. „Reicht das für jeden Muskel?“ (`describePlanVolume`) nennt zuerst Muskeln, die ganz fehlen. Liegt mehr als die Hälfte unter 10 Sätzen, sind aber Brust, Lat, Oberschenkel vorn und Beinbeuger mit mindestens 4 dabei (jeder Satz ganz gezählt, wie bei Iversen u. a. 2021), heißt es „Ein guter Anfang“. Der Plan warnt, wenn ein Tag mehr als 11 Sätze für denselben Muskel hat. Ab 14 Tagen Pause (`RE_ENTRY_GAP_DAYS`) begrüßt „Heute“ ruhig, ohne Vorwurf.
+stehen ohne Richtwert da. „Reicht das für jeden Muskel?“ (`describePlanVolume`) nennt zuerst Muskeln, die ganz fehlen. In der Übersicht stehen sie mit 0 am Ende, ab drei zusammen in einer Zeile (`musclesLeftOut`). Liegt mehr als die Hälfte unter 10 Sätzen, sind aber Brust, Lat, Oberschenkel vorn und Beinbeuger mit mindestens 4 dabei (jeder Satz ganz gezählt, wie bei Iversen u. a. 2021), heißt es „Ein guter Anfang“. Der Plan warnt, wenn ein Tag mehr als 11 Sätze für denselben Muskel hat. Ab 14 Tagen Pause (`RE_ENTRY_GAP_DAYS`) begrüßt „Heute“ ruhig, ohne Vorwurf.
 
 ### Woche (`weekSchedule.ts`)
 Alles wird jedes Mal aus den Trainings gerechnet (`placeWeek`), gespeichert ist nur, was der Nutzer verschoben hat.
@@ -103,7 +105,7 @@ Alles wird jedes Mal aus den Trainings gerechnet (`placeWeek`), gespeichert ist 
 - `movePlanDayForWeek` verschiebt oder tauscht nur für diese Woche und merkt sich die Anordnung (`weekScheduleOverrides.arrangement`). Einträge älterer Fassungen ohne dieses Feld gelten weiter.
 
 ### Ersetzen und Reihenfolge (`swap.ts`, `workoutDraft.ts`)
-- Vorschläge zum Ersetzen: Übungen für denselben Muskel, im Studio vorhanden, nicht gesperrt. Verbundübungen nur mit gleichem Bewegungsmuster, kleine Übungen für genau diesen Muskel, notfalls eine Verbundübung dafür. Oben steht, was man schon trainiert hat. Nach hartem Sparring zuerst griffschonende Übungen.
+- Vorschläge zum Ersetzen: Übungen für denselben Muskel, im Studio vorhanden, nicht gesperrt. Verbundübungen nur mit gleichem Bewegungsmuster, kleine Übungen für genau diesen Muskel, notfalls eine Verbundübung dafür. Oben steht, was man schon trainiert hat. Aufwärmübungen und Kunststücke (einarmiger Klimmzug) nur, wenn man sie schon trainiert hat (`isNoStandIn`). Nach hartem Sparring zuerst griffschonende Übungen.
 - „Rückgängig“ nach dem Ersetzen (`undoSwapInDraft`) behält, was inzwischen abgehakt wurde.
 - Anderes Studio oder andere Stufen mitten im Training (`refreshOpenSets`, zurück mit `restoreOpenSets`): Bis zum ersten Arbeitssatz einer Übung wird alles Offene neu gerechnet, abgehakte Aufwärmsätze bleiben. Von Hand Eingetragenes bleibt auch, wird aber am neuen Gerät geprüft. Ab dem ersten Arbeitssatz ändert sich die Übung nicht mehr. Ein Training gehört immer ganz zu einem Studio (`gymProfileId`), im Training zählt dieses und nicht das eingestellte. Nachträglich ändern: „Übungen“ an einem geschafften Tag oder Fortschritt, Wochen, Training öffnen.
 - Notiz: mit mehreren Studios je Gerät (`GymExerciseOverride.note`), sonst an der Übung (`pinnedNote`, `noteOf`).
@@ -114,12 +116,14 @@ Alles wird jedes Mal aus den Trainings gerechnet (`placeWeek`), gespeichert ist 
 - „Jetzt machen“ sagt, wenn dadurch ein Muskel vorermüdet, der später gebraucht wird.
 - Ziehen am Griff (`reorderExercises`, `useDragOrder.ts`) gibt es in der Liste der Übungen und im Plan. Gespeichert wird bei jedem Loslassen. Ein Ziehen, das unterbrochen wird (Anruf, zweiter Finger, Zurück), ändert nichts.
 - Erledigte Arbeitssätze bleiben beim Ersetzen bei ihrer Übung. Wurde nur aufgewärmt, entfallen die bisherigen Aufwärmsätze. Rückgängig stellt sie wieder her.
-- **Nachträglich löschen** (`sessionRepo.ts`): Die Sätze danach rücken auf, wie im Training. Geht der letzte Satz, geht das Training mit, sonst zählte ein leeres als erledigt. Beides nur markiert (`isDeleted`), mit „Rückgängig“.
+- **Nachträglich berichtigen** (`correctSet` in `sessionRepo.ts`): nur Gewicht, Wiederholungen und Reserve dieses Satzes, dazu der gespeicherte Schätzwert `e1rmEst`. Zeitpunkt, Studio, Notiz und alle anderen Sätze bleiben. Ohne Eintrag bleibt die Reserve leer. Rekord, Verlauf und nächster Vorschlag rechnen ohnehin aus den Sätzen. Klappt das Speichern nicht, bleibt die Eingabe offen stehen.
+- **Nachträglich löschen** (`sessionRepo.ts`): Die Sätze danach rücken auf, wie im Training. Geht der letzte Satz, geht das Training mit, sonst zählte ein leeres als erledigt. Aufwärmsätze sind auch Sätze: Bleiben nur sie, bleibt das Training und der Tag gilt als erledigt. Für Kraft, Rekorde und Sätze pro Muskel zählt es nicht. Beides nur markiert (`isDeleted`), mit „Rückgängig“.
 - Wird das Beenden vergessen (mehr als 60 Minuten nach dem letzten Satz), endet das Training mit diesem Satz.
 
 ### Zweite Sportart und Erholung (`externalLoad.ts`, `recovery.ts`)
 - Vergangene feste Termine zählen von selbst als hartes Training, bis man „Technik“ oder „Ausgefallen“ sagt. Gefragt wird am Termintag oder am Tag danach, je Tag ein Eintrag.
-- Höchstens ein Hinweis auf „Heute“, in dieser Reihenfolge: schwerer Beintag vor einem Termin, der heute noch kommt oder morgen ist. Drei harte Tage in Folge. Mindestens zwei nachlassende Übungen (mit Angebot: 7 Tage Entlastung).
+- Höchstens ein Hinweis auf „Heute“, in dieser Reihenfolge: schwerer Beintag vor einem Termin, der heute noch kommt oder morgen ist. Mindestens drei harte Tage in Folge und mehr, als der Plan selbst hat. Rückgang bei mindestens einem Drittel der zuletzt trainierten Übungen, mindestens zwei (`findWeakerExercises`, mit Angebot: 7 Tage Entlastung).
+- Der Anteil ist mit Absicht keine feste Zahl: Bei sechs Übungen in der Woche fällt vier zusammen fast nie, bei dreißig ständig. Wie die Regeln im Vergleich abschnitten: [ENTSCHEIDUNGEN](ENTSCHEIDUNGEN.md#dritte-prüfung-30122026). Das ist eine Rechenprobe, keine Studie.
 
 ### Plan-Assistent (`planBuilder.ts`)
 Ein bis sechs Tage, gewählt oder selbst gesucht, mit einem Zeitbudget von 45, 60 oder 75 Minuten (Schätzung): Ganzkörper, Oberkörper und Unterkörper, dazu Drücken, Ziehen, Beine. Nie zwei gleiche Körperhälften direkt hintereinander, kein Beintag am Tag vor einem festen Termin,
@@ -133,7 +137,7 @@ möglichst nicht am Termintag und nicht drei Tage in Folge.
 - **Wenig Zeit** (`shortenDay`): dieselben Regeln mit 30 Minuten, nur für dieses eine Training. Weggelassene Sätze gelten als ausgelassen, nicht als Fehlversuch. Das Angebot erscheint erst ab 10 Minuten Ersparnis und nicht in einer Entlastungswoche. Die Wahl gehört zum Training, nicht zum Wochentag (`onlyNow` in `TodayView.tsx`), auch bei „Entlastung, nur jetzt“. Sonst ginge sie nach Verschieben und „Rückgängig“ auf das Training über, das dann dort liegt.
 
 ### Übernahme und Sicherung (`fitnotesImport.ts`)
-- FitNotes-CSV: Pfund werden umgerechnet, bekannte Namen erkannt, unbekannte zugeordnet, leichte erste Sätze (unter 75 % des Tageshöchsten) als Aufwärmen vorgeschlagen, doppelte Tage ausgelassen.
+- FitNotes-CSV: Pfund werden umgerechnet, bekannte Namen erkannt, unbekannte zugeordnet, leichte erste Sätze (unter 75 % des Tageshöchsten) als Aufwärmen vorgeschlagen. Tage, die schon da sind, bleiben unverändert, und die Meldung sagt es. Neues aus einem ergänzten Tag kommt nicht dazu, sonst kämen in Kilo gelöschte oder berichtigte Sätze zurück. Unbekannte Übungen werden zu eigenen, der Muskel kommt aus der Kategorie, sonst aus dem Namen, notfalls Brust.
 - Die Sicherung enthält alle sieben Tabellen (`schemaVersion: 1`). `checkBackup` prüft Struktur, Version, Kennungen und erforderliche Felder vor dem Ersetzen. Auch Kilos Teil aus einer Tresor-Datei lässt sich laden. Die Prüfung deckt nicht jede fachliche Beziehung ab, etwa die Reihenfolge von Wiederholungsgrenzen.
 - **Rückfrage vor dem Laden:** `SettingsView.tsx` prüft die Datei zuerst und fragt dann immer, auch ohne ein einziges Training. Nur auf der ersten Seite lädt Kilo direkt, dort gibt es noch nichts zu verlieren.
 

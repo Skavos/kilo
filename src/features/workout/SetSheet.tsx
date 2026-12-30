@@ -4,24 +4,28 @@ import { Sheet } from '../../components/Sheet';
 import { carryOver, type CarryOver } from '../../engine/carryOver';
 import { changeSet, enteredValues, entryIssue, type EntryField, type SetChange } from '../../engine/entry';
 import { listDe } from '../../engine/listDe';
-import { formatKgDe, resolveDeviceWeightSpec, stepWeightKg, type DeviceWeightSpec } from '../../engine/progression';
+import { formatKgDe, isAssisted, resolveDeviceWeightSpec, stepWeightKg, type DeviceWeightSpec } from '../../engine/progression';
 import type { ActiveWorkoutExerciseDraft, ActiveWorkoutSetDraft, Exercise, GymProfile } from '../../types/domain';
-import { setName } from './labels';
+import { setName, startIsReplaced } from './labels';
 import { ReserveLine } from './parts';
 
 interface SetSheetProps {
-  draft: ActiveWorkoutExerciseDraft;
+  draft: Pick<ActiveWorkoutExerciseDraft, 'sets' | 'progressionExplanation' | 'hasReason'>;
   set: ActiveWorkoutSetDraft;
   exercise: Exercise;
   gymProfile?: GymProfile;
-  /** This set is up right now: nothing to jump to */
-  isCurrent: boolean;
   startWith?: EntryField;
-  onChange: (change: SetChange, confirmed: EntryField[]) => void;
-  onCarryOver: (change: SetChange, confirmed: EntryField[], offer: CarryOver) => void;
-  onJump: () => void;
-  onSkip: () => void;
-  onReopen: () => void;
+  /** A promise: whether it could be stored. The sheet stays open until then */
+  onChange: (change: SetChange, confirmed: EntryField[]) => void | Promise<boolean>;
+  /** Only in a running workout. In a finished one the numbers are put right, nothing else */
+  running?: {
+    /** This set is up right now: nothing to jump to */
+    isCurrent: boolean;
+    onCarryOver: (change: SetChange, confirmed: EntryField[], offer: CarryOver) => void;
+    onJump: () => void;
+    onSkip: () => void;
+    onReopen: () => void;
+  };
   onRemove: () => void;
   onClose: () => void;
 }
@@ -52,13 +56,9 @@ export function SetSheet({
   set,
   exercise,
   gymProfile,
-  isCurrent,
   startWith,
   onChange,
-  onCarryOver,
-  onJump,
-  onSkip,
-  onReopen,
+  running,
   onRemove,
   onClose,
 }: SetSheetProps) {
@@ -69,6 +69,7 @@ export function SetSheet({
   /** Digits typed one by one, instead of choosing a number */
   const [typed, setTyped] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<EntryField[]>([]);
+  const [failed, setFailed] = useState(false);
 
   const name = setName(set, draft.sets);
   const isWork = set.setType === 'work';
@@ -90,11 +91,17 @@ export function SetSheet({
     ...(now.rir === was.rir ? {} : { rir: now.rir }),
   };
   const sets = changeSet(draft.sets, set.id, change, confirmed);
-  const issue = entryIssue(sets.find((s) => s.id === set.id) ?? set, sets, spec.maxWeightKg);
+  const issue = entryIssue(sets.find((s) => s.id === set.id) ?? set, sets, spec.maxWeightKg, running ? undefined : was);
   const offered = carryOver(sets, exercise, gymProfile);
   const offer = offered?.fromId === set.id ? offered : undefined;
   const others = isWork ? draft.sets.filter((s) => s.setType === 'work' && s.id !== set.id && !s.completed && !s.skipped) : [];
   const isChanged = Object.keys(change).length > 0 || confirmed.length > 0;
+
+  const save = async () => {
+    const stored = onChange(change, confirmed);
+    if (stored && (await stored) === false) return setFailed(true);
+    onClose();
+  };
 
   const press = (key: string) => {
     const old = typed ?? '';
@@ -124,7 +131,7 @@ export function SetSheet({
   const firstReps = was.reps > 16 ? was.reps - 12 : 0;
 
   const fields: { field: EntryField; value: string; unit: string }[] = [
-    { field: 'weightKg', value: formatKgDe(now.weightKg), unit: exercise.isBodyweight ? 'kg Zusatz' : 'kg' },
+    { field: 'weightKg', value: formatKgDe(now.weightKg), unit: isAssisted(exercise) ? 'kg Hilfe' : exercise.isBodyweight ? 'kg Zusatz' : 'kg' },
     { field: 'reps', value: String(now.reps), unit: now.reps === 1 ? 'Wiederholung' : 'Wiederholungen' },
   ];
 
@@ -147,12 +154,17 @@ export function SetSheet({
           </div>
         ) : (
           <div className="grid gap-2 pb-1">
-            {isWeight && others.length > 0 && (
+            {failed && (
+              <p role="alert" className="font-semibold leading-snug">
+                Noch nicht gespeichert. Ist der Speicher vom Handy voll?
+              </p>
+            )}
+            {running && isWeight && others.length > 0 && (
               <button
                 type="button"
                 disabled={!offer}
                 onClick={() => {
-                  if (offer) onCarryOver(change, confirmed, offer);
+                  if (offer) running.onCarryOver(change, confirmed, offer);
                   onClose();
                 }}
                 className="btn-secondary min-h-[56px] px-3 py-1.5 leading-snug tabular-nums"
@@ -163,10 +175,7 @@ export function SetSheet({
             <button
               type="button"
               disabled={!isChanged}
-              onClick={() => {
-                onChange(change, confirmed);
-                onClose();
-              }}
+              onClick={() => void save()}
               className="btn-primary min-h-[60px] px-3 text-[1.0625rem]"
             >
               {isWeight && others.length > 0 ? 'Nur ' : ''}
@@ -177,31 +186,38 @@ export function SetSheet({
       }
     >
       <div className="px-4">
-        <div className="tiles pt-1">
-          {set.completed ? (
-            <button type="button" onClick={onReopen}>
-              Wieder öffnen
+        {running ? (
+          <div className="tiles pt-1">
+            {set.completed ? (
+              <button type="button" onClick={running.onReopen}>
+                Wieder öffnen
+              </button>
+            ) : (
+              <>
+                {!running.isCurrent && (
+                  <button type="button" onClick={running.onJump}>
+                    {set.skipped ? 'Doch machen' : 'Jetzt machen'}
+                  </button>
+                )}
+                {!set.skipped && (
+                  <button type="button" onClick={running.onSkip}>
+                    Überspringen
+                  </button>
+                )}
+              </>
+            )}
+            <button type="button" onClick={onRemove}>
+              Löschen
             </button>
-          ) : (
-            <>
-              {!isCurrent && (
-                <button type="button" onClick={onJump}>
-                  {set.skipped ? 'Doch machen' : 'Jetzt machen'}
-                </button>
-              )}
-              {!set.skipped && (
-                <button type="button" onClick={onSkip}>
-                  Überspringen
-                </button>
-              )}
-            </>
-          )}
-          <button type="button" onClick={onRemove}>
+          </div>
+        ) : (
+          // The same word in the same place as during the workout, but small: it is not what one came for
+          <button type="button" onClick={onRemove} className="btn-text min-h-[44px]">
             Löschen
           </button>
-        </div>
+        )}
 
-        {isWork && !set.completed && draft.hasReason && (
+        {isWork && !set.completed && draft.hasReason && !startIsReplaced(set) && (
           <p className="mt-3 text-[0.9375rem] leading-snug text-ink-2">{draft.progressionExplanation}</p>
         )}
 
