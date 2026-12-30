@@ -1,16 +1,18 @@
+import bell from './bell.wav?inline';
+
 /**
- * Rest-timer signal via Web Audio – no audio files.
+ * Rest-timer signal via Web Audio: the bell of a boxing round, struck three times.
  *
  * Built to be heard over music in the gym (Spotify etc. play in parallel; a web page cannot
- * lower other apps):
- * - Struck, not switched: a tone with two overtones that rings out, like a small bar of steel. Its energy
- *   lies between 1.7 and 5.3 kHz, where hearing is most sensitive and music is thin, and nothing above
- *   that hisses. As loud as the square wave it replaced (measured, docs/TECHNIK.md).
- * - A rhythm the ear knows from a start signal: three short ticks in the last 3 seconds, then
- *   twice "low, low, high". A pattern is recognised even when single tones get masked.
+ * lower other apps) without hurting:
+ * - A recording of a real gong, tuned a little lower: „gong_01“ from „100 CC0 SFX“ (CC0 1.0, npm package
+ *   media-cut-workbench-sounds-sfx 0.1.0). It rings around 700 to 900 Hz. Between 2 and 5 kHz, where sounds are
+ *   felt as unpleasant, there is little left (measured, docs/TECHNIK.md).
+ * - A rhythm everybody knows: three muffled taps in the last 3 seconds, then three strikes, the last one rings out.
  * - A compressor in front of the speaker allows a high level without clipping.
  * - Sounds are scheduled on the audio clock in advance, so they come on time even when the
  *   browser slows down JavaScript timers (screen dimmed, app in the background).
+ * - The recording is part of the code, not a file to be fetched: planning a rest never waits for it.
  */
 let sharedAudioCtx: AudioContext | null = null;
 let masterInput: AudioNode | null = null;
@@ -38,7 +40,7 @@ function getMaster(ctx: AudioContext): AudioNode {
   comp.threshold.setValueAtTime(-14, ctx.currentTime);
   comp.knee.setValueAtTime(6, ctx.currentTime);
   comp.ratio.setValueAtTime(12, ctx.currentTime);
-  comp.attack.setValueAtTime(0.002, ctx.currentTime);
+  comp.attack.setValueAtTime(0.001, ctx.currentTime);
   comp.release.setValueAtTime(0.12, ctx.currentTime);
   const makeup = ctx.createGain();
   makeup.gain.setValueAtTime(1.4, ctx.currentTime); // peaks just under 0 dBFS
@@ -62,41 +64,50 @@ export function unlockAudio(): void {
   }
 }
 
-export interface Beep {
+export interface Strike {
   /** Offset in seconds from the reference time. */
   at: number;
-  freq: number;
+  /** How fast the recording runs: lower is deeper. */
+  rate: number;
+  /** Heard for this long, then muffled. */
   duration: number;
   /** Peak level before the compressor (0–1). */
   level: number;
 }
 
-/** Fundamental, octave and a little of the fifth above: clear, with nothing harsh on top. */
-const OVERTONES = [1, 0.5, 0.1];
-
 export const COUNTDOWN_TICKS = 3;
+const STRIKES = 3;
+const STRIKE_GAP_S = 0.36;
+const RING_S = 1.6;
 
 /**
- * The signal as data (testable): ticks at −3/−2/−1 s (only if the rest is that long),
- * then two bursts of three loud tones starting at 0. The last one of a burst is a fifth higher and rings out.
+ * The signal as data (testable): muffled taps at −3/−2/−1 s (only if the rest is that long),
+ * then three strikes starting at 0. The hammer stops the bell as it hits again, so each strike stands alone; the last rings out.
  */
-export function restSignalPattern(secondsUntilEnd: number): Beep[] {
-  const beeps: Beep[] = [];
+export function restSignalPattern(secondsUntilEnd: number): Strike[] {
+  const strikes: Strike[] = [];
   for (let i = COUNTDOWN_TICKS; i >= 1; i--) {
     const at = secondsUntilEnd - i;
-    if (at >= 0.05) beeps.push({ at, freq: 1318.5, duration: 0.09, level: 0.6 });
+    if (at >= 0.05) strikes.push({ at, rate: 0.8, duration: 0.12, level: 0.4 });
   }
-  for (let burst = 0; burst < 2; burst++) {
-    for (let k = 0; k < 3; k++) {
-      beeps.push({
-        at: Math.max(0, secondsUntilEnd) + burst * 0.75 + k * 0.17,
-        freq: k < 2 ? 1760 : 2637,
-        duration: k < 2 ? 0.16 : 0.4,
-        level: 0.9,
-      });
-    }
+  for (let k = 0; k < STRIKES; k++) {
+    strikes.push({ at: Math.max(0, secondsUntilEnd) + k * STRIKE_GAP_S, rate: 1, duration: k < STRIKES - 1 ? STRIKE_GAP_S : RING_S, level: 0.9 });
   }
-  return beeps;
+  return strikes;
+}
+
+let bellBuffer: AudioBuffer | null = null;
+
+/** Mono, 16 bit, 44 bytes of header: read at once, so that the signal is planned in the same moment as the rest */
+function getBell(ctx: AudioContext): AudioBuffer {
+  if (bellBuffer) return bellBuffer;
+  const bytes = Uint8Array.from(atob(bell.slice(bell.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+  const view = new DataView(bytes.buffer);
+  const buffer = ctx.createBuffer(1, (bytes.length - 44) / 2, view.getUint32(24, true));
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = view.getInt16(44 + i * 2, true) / 32768;
+  bellBuffer = buffer;
+  return buffer;
 }
 
 export interface ScheduledSignal {
@@ -105,31 +116,28 @@ export interface ScheduledSignal {
   cancel: () => void;
 }
 
-function scheduleBeeps(ctx: AudioContext, beeps: Beep[], t0: number): () => void {
+function scheduleStrikes(ctx: AudioContext, strikes: Strike[], t0: number): () => void {
   const out = getMaster(ctx);
-  const nodes: OscillatorNode[] = [];
-  const timbre = ctx.createPeriodicWave(new Float32Array(OVERTONES.length + 1), Float32Array.from([0, ...OVERTONES]));
-  for (const b of beeps) {
-    const start = t0 + b.at;
-    const osc = ctx.createOscillator();
+  const buffer = getBell(ctx);
+  const planned = strikes.map((s) => {
+    const start = t0 + s.at;
+    const node = ctx.createBufferSource();
     const gain = ctx.createGain();
-    osc.setPeriodicWave(timbre);
-    osc.frequency.setValueAtTime(b.freq, start);
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(b.level, start + 0.004);
-    gain.gain.setValueAtTime(b.level, start + b.duration * 0.45);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + b.duration);
-    osc.connect(gain);
+    node.buffer = buffer;
+    node.playbackRate.setValueAtTime(s.rate, start);
+    gain.gain.setValueAtTime(s.level, start);
+    gain.gain.setValueAtTime(s.level, start + s.duration * 0.5);
+    gain.gain.linearRampToValueAtTime(0, start + s.duration);
+    node.connect(gain);
     gain.connect(out);
-    osc.start(start);
-    osc.stop(start + b.duration + 0.02);
-    nodes.push(osc);
-  }
+    node.start(start, 0, s.duration * s.rate);
+    return node;
+  });
   return () => {
-    for (const n of nodes) {
+    for (const node of planned) {
       try {
-        n.stop();
-        n.disconnect();
+        node.stop();
+        node.disconnect();
       } catch {
         // already stopped
       }
@@ -144,11 +152,11 @@ function scheduleBeeps(ctx: AudioContext, beeps: Beep[], t0: number): () => void
 export function scheduleRestSignal(secondsUntilEnd: number): ScheduledSignal | null {
   const ctx = getAudioContext();
   // 'suspended' right after unlockAudio() is fine: resume() is on its way. Should it never
-  // resume, the timer's fallback cancels this plan and beeps at the end.
+  // resume, the timer's fallback cancels this plan and rings at the end.
   if (!ctx || ctx.state === 'closed' || secondsUntilEnd <= 0) return null;
   try {
     const t0 = ctx.currentTime + 0.02;
-    return { endsAt: t0 + secondsUntilEnd, cancel: scheduleBeeps(ctx, restSignalPattern(secondsUntilEnd), t0) };
+    return { endsAt: t0 + secondsUntilEnd, cancel: scheduleStrikes(ctx, restSignalPattern(secondsUntilEnd), t0) };
   } catch {
     return null;
   }
@@ -167,7 +175,7 @@ export function isAudioAsleep(): boolean {
 }
 
 /**
- * The end signal right now (fallback when nothing could be scheduled ahead). While the sound is asleep the tones
+ * The end signal right now (fallback when nothing could be scheduled ahead). While the sound is asleep the strikes
  * wait and would ring whenever it wakes up, so whoever plays them has to be able to take them back.
  */
 export function playRestEndPing(): ScheduledSignal | null {
@@ -176,7 +184,7 @@ export function playRestEndPing(): ScheduledSignal | null {
   try {
     unlockAudio();
     const endsAt = ctx.currentTime + 0.02;
-    return { endsAt, cancel: scheduleBeeps(ctx, restSignalPattern(0), endsAt) };
+    return { endsAt, cancel: scheduleStrikes(ctx, restSignalPattern(0), endsAt) };
   } catch {
     // Graceful no-op on restricted audio environments
     return null;

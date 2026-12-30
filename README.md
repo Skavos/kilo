@@ -49,6 +49,8 @@ TeX Gyre Heros, freie Fassung der Helvetica, unter der [GUST Font License](src/f
 
 Klang am Trainingsende: „click-rocker-soft“ und „impact-light-firm“ aus dem SFX Kit von Wyzowl, gemeinfrei ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.de)), bearbeitet.
 
+Glocke am Ende der Pause: „gong_01“ aus „100 CC0 SFX“, gemeinfrei ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.de)), bearbeitet.
+
 ## Dokumentation
 
 | Datei | Inhalt |

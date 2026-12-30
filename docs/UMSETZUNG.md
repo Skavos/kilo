@@ -83,9 +83,11 @@ Zwei Sätze waren besser, trotzdem hieß es „Du schaffst weniger“: Über zeh
 
 ## Hörtest am Handy
 
-Das kann nur der Nutzer prüfen. Das ist die wichtigste offene Prüfung: In der Pause liegt das Handy meist weg. Das vorhandene Signal „tief, tief, hoch“ mit Musik, über Kopfhörer, bei leisem Handy, mit gesperrtem Bildschirm und nach einem Wechsel zu einer anderen App anhören. Nach Überspringen oder bei ausgeschaltetem Ton darf nichts nachläuten. Keine ungefragte Musikpause einbauen.
+Das kann nur der Nutzer prüfen. Das ist die wichtigste offene Prüfung: In der Pause liegt das Handy meist weg. Die Glocke mit Musik, über Kopfhörer, bei leisem Handy, mit gesperrtem Bildschirm und nach einem Wechsel zu einer anderen App anhören. Nach Überspringen oder bei ausgeschaltetem Ton darf nichts nachläuten. Keine ungefragte Musikpause einbauen.
 
 **Im Browser mit nachgestelltem Ton geprüft** (`tests/ui/rest.test.ts`): einmal pünktlich, nach „Pause beenden“ still, nach „+15“ später, bei gebremster Seite nicht doppelt, nach weggenommenem Ton kein Nachläuten, nach langem Schlaf still, nach dem Neuöffnen reicht eine Berührung.
+
+**Erster Bericht vom Handy (30.12.2026, noch mit dem alten Ton):** erst gar kein Ton, dann einmal, danach jedes Mal, wenn Kilo geschlossen war. Ursache offen, im Browser ließ es sich nicht nachstellen. Android-Version und Akku-Einstellung von Firefox sind noch nicht bekannt.
 
 **Nur aus der Dokumentation, am Handy offen:**
 - **Ab Android 17** wird Ton aus dem Hintergrund stumm geschaltet, ohne Fehlermeldung, wenn die App weder sichtbar ist noch einen Vordergrunddienst hat ([Android](https://developer.android.com/about/versions/17/changes/bg-audio)). Das gilt für alle Apps, also auch für Firefox. Ob Firefox für eine Seite wie Kilo so einen Dienst hält, ist nicht belegt. Beim Hörtest darum die Android-Version notieren. Bleibt es bei gesperrtem Bildschirm still, liegt es wahrscheinlich hieran und nicht an Kilo.

@@ -21,7 +21,7 @@ declare global {
 
 async function standIn(page: Page, blocked = false) {
   await page.addInitScript((startBlocked) => {
-    type Tone = { start: number; freq: number; cut?: number };
+    type Tone = { start: number; length: number; cut?: number };
     const tones: Tone[] = [];
     let mayRun = !startBlocked;
     let state: AudioContextState = 'suspended';
@@ -50,17 +50,13 @@ async function standIn(page: Page, blocked = false) {
       }
       createDynamicsCompressor = () => ({ ...node(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() });
       createGain = () => ({ ...node(), gain: param() });
-      createBiquadFilter = () => ({ ...node(), frequency: param(), Q: param(), gain: param(), type: '' });
-      createPeriodicWave = () => ({});
       createBuffer = (_: number, n: number) => ({ getChannelData: () => new Float32Array(n) });
-      createBufferSource = () => ({ ...node(), start() {}, stop() {}, buffer: null, playbackRate: param() });
-      createOscillator() {
-        const tone: Tone = { start: Infinity, freq: 0 };
+      createBufferSource() {
+        const tone: Tone = { start: Infinity, length: 0 };
         return {
-          ...node(), type: '', detune: param(), setPeriodicWave() {},
-          frequency: { ...param(), setValueAtTime: (hz: number) => (tone.freq = hz) },
-          start(at = 0) {
-            tone.start = at;
+          ...node(), buffer: null, playbackRate: param(),
+          start(at = 0, _from = 0, length = 0) {
+            Object.assign(tone, { start: at, length });
             tones.push(tone);
           },
           stop(at?: number) {
@@ -77,8 +73,8 @@ async function standIn(page: Page, blocked = false) {
           setState('suspended');
         },
         allow: () => (mayRun = true),
-        // The six tones of the end, not the three ticks before it
-        heard: () => tones.filter((t) => t.freq > 1700 && t.start <= time() && (t.cut === undefined || t.cut > t.start)).length,
+        // The three strikes of the end, not the muffled taps before it
+        heard: () => tones.filter((t) => t.length > 0.2 && t.start <= time() && (t.cut === undefined || t.cut > t.start)).length,
       } satisfies Sound,
     });
   }, blocked);
@@ -111,9 +107,9 @@ test('the end of a rest is heard once', async ({ kilo }) => {
   await page.clock.runFor((seconds - 5) * 1000);
   expect(await heard(page)).toBe(0);
   await page.clock.runFor(10_000);
-  expect(await heard(page)).toBe(6);
+  expect(await heard(page)).toBe(3);
   await page.clock.runFor(120_000);
-  expect(await heard(page)).toBe(6);
+  expect(await heard(page)).toBe(3);
 });
 
 test('ended by hand nothing is heard any more, longer moves it, and both leave one signal', async ({ kilo }) => {
@@ -124,12 +120,12 @@ test('ended by hand nothing is heard any more, longer moves it, and both leave o
   await page.clock.runFor((seconds + 10) * 1000);
   expect(await heard(page)).toBe(0);
   await page.clock.runFor(60_000);
-  expect(await heard(page)).toBe(6);
+  expect(await heard(page)).toBe(3);
 
   await kilo.tick();
   await kilo.button('Pause beenden').click();
   await page.clock.runFor(300_000);
-  expect(await heard(page)).toBe(6);
+  expect(await heard(page)).toBe(3);
 });
 
 test('slowed down in the background the planned sound comes on time, and not again when the page wakes up', async ({ kilo }) => {
@@ -140,7 +136,7 @@ test('slowed down in the background the planned sound comes on time, and not aga
   await page.clock.fastForward((seconds + 40) * 1000);
   await look(page, 'visible');
   await page.clock.runFor(5000);
-  expect(await heard(page)).toBe(6);
+  expect(await heard(page)).toBe(3);
 });
 
 test('the phone takes the sound away: nothing rings later in the middle of the next set', async ({ kilo }) => {
@@ -156,7 +152,7 @@ test('the phone takes the sound away: nothing rings later in the middle of the n
   await page.clock.runFor(20_000);
   expect(await heard(page)).toBe(0);
   await page.clock.runFor(300_000);
-  expect(await heard(page)).toBe(6);
+  expect(await heard(page)).toBe(3);
 });
 
 test('asleep with the phone and back long after the end: whoever looks at it needs no signal', async ({ kilo }) => {
@@ -194,5 +190,5 @@ test('closed and opened again during a rest: after one touch anywhere the sound 
   // Locked right after: no timer of the page runs, the clock of the sound does
   await page.clock.fastForward(400_000);
   await page.clock.runFor(2000);
-  expect(await heard(page)).toBe(6);
+  expect(await heard(page)).toBe(3);
 });

@@ -9,14 +9,14 @@ const names = (page: Page) =>
   plate(page).locator('li').evaluateAll((list) => (list as HTMLElement[]).filter((li) => getComputedStyle(li).visibility === 'visible').map((li) => li.innerText));
 const lies = (page: Page) => expect(page.locator('[data-rolling]')).toHaveCount(0);
 
-/** Every sound of a recording that is really started */
+/** Every click of the plate that is really started. The bell of the rest (longer than a second) is not meant */
 const listen = (page: Page) =>
   page.addInitScript(() => {
     const heard: number[] = [];
     Object.assign(window, { heard });
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, ...args) {
-      heard.push(args[0] ?? 0);
+      if (this.buffer!.duration < 1) heard.push(args[0] ?? 0);
       return start.apply(this, args);
     };
   });
