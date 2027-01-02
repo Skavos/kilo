@@ -233,7 +233,13 @@ export class Kilo {
   /** The next set exactly as it stands there. A rest that is still running is ended first */
   async tick() {
     await this.endRest();
+    // A browser may hand over a click late. Whoever looks before that sees the old set and taps once more
+    await this.page.evaluate(() => {
+      document.documentElement.dataset.tapped = 'no';
+      window.addEventListener('click', () => delete document.documentElement.dataset.tapped, { once: true });
+    });
     await this.big.click();
+    await expect(this.page.locator('html')).not.toHaveAttribute('data-tapped');
     await this.settle();
   }
 
