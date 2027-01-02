@@ -18,12 +18,12 @@ export function SwapSheet({ exercise, candidates, onSwap, onClose }: SwapSheetPr
           Für {exercise.primaryMuscle} gibt es in deinem Studio keine andere Übung.
         </p>
       ) : (
-        <ul className="px-4 pt-1 pb-4">
+        <ul className="rows mx-3.5 mt-1 mb-4">
           {candidates.map(({ exercise: other, reasonTag }) => (
             <li key={other.id}>
-              <button type="button" onClick={() => onSwap(other.id)} className="w-full min-h-[56px] py-2 text-left leading-snug">
-                <span className="block font-semibold">{other.name}</span>
-                {reasonTag && <span className="block text-[0.9375rem] text-ink-2 tabular-nums">{reasonTag}</span>}
+              <button type="button" onClick={() => onSwap(other.id)} className="row min-h-[58px] flex-col items-start justify-center gap-0">
+                <span className="font-bold">{other.name}</span>
+                {reasonTag && <span className="text-[max(13px,0.9375rem)] text-ink-2 tabular-nums">{reasonTag}</span>}
               </button>
             </li>
           ))}

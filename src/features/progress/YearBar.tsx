@@ -1,8 +1,10 @@
 import type { WeekHistoryRow } from '../../engine/weekHistory';
 
 const MOST = 52;
-/** So many places at first: the bar shows how much still fits on it */
+/** So many places at first: there is room for what is still to come */
 const LEAST = 12;
+/** Of the whole height, the same here and on the overview */
+export const columnHeight = (workouts: number) => (workouts > 0 ? Math.min(1, 0.28 + 0.14 * workouts) : 0);
 const month = (d: Date) => new Intl.DateTimeFormat('de-DE', { month: 'short' }).format(d).replace('.', '');
 
 /** Which weeks carry the name of their month: the first of each, as long as the names do not touch */
@@ -18,8 +20,8 @@ function monthNames(weeks: readonly WeekHistoryRow[], places: number): (string |
 }
 
 /**
- * Up to a year of training on one bar: a plate for every week, the more workouts the taller. A week without
- * any is simply bar. Nothing is counted down and nothing breaks: it only ever gets more.
+ * Up to a year of training: a column for every week, the more workouts the taller. A week without any is a thin
+ * line. Nothing is counted down and nothing breaks: it only ever gets more.
  */
 export function YearBar({ rows }: { rows: readonly WeekHistoryRow[] }) {
   const total = rows.reduce((n, r) => n + r.gymCount, 0);
@@ -33,28 +35,28 @@ export function YearBar({ rows }: { rows: readonly WeekHistoryRow[] }) {
   );
   const columns = { gridTemplateColumns: `repeat(${places}, minmax(0, 1fr))` };
   return (
-    <section aria-label={`${total} ${total === 1 ? 'Training' : 'Trainings'} seit ${since}`} className="mb-6">
+    <section aria-label={`${total} ${total === 1 ? 'Training' : 'Trainings'} seit ${since}`} className="tile mb-2.5 px-4 pt-4 pb-3">
       <p aria-hidden="true" className="flex flex-wrap items-baseline gap-x-[0.5em]">
-        <b className="digits -ml-[0.03em] text-[min(5rem,23vw)] leading-[0.95]">{total}</b>
+        <b className="digits -ml-[0.03em] text-[min(4rem,20vw)] leading-none">{total}</b>
         <span className="text-ink-2">
           {total === 1 ? 'Training' : 'Trainings'} seit {since}
         </span>
       </p>
-      <div aria-hidden="true" className="relative -mx-4 px-4 mt-3">
-        <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[5px] bg-rod" />
-        <div className="relative grid items-center h-[60px]" style={columns}>
-          {weeks.map((w) => (
+      <div aria-hidden="true" className="mt-3 grid items-end h-[62px]" style={columns}>
+        {Array.from({ length: places }, (_, i) => {
+          const count = weeks[i]?.gymCount ?? 0;
+          return (
             <span
-              key={w.weekStartKey}
-              className={w.gymCount > 0 ? 'bg-wine' : ''}
+              key={weeks[i]?.weekStartKey ?? i}
+              className={count > 0 ? 'bg-wine' : 'bg-raised-2'}
               style={{
-                height: `${Math.min(100, 28 + 12 * w.gymCount)}%`,
-                marginInline: places > 30 ? 0.75 : 1.5,
+                height: count > 0 ? `${100 * columnHeight(count)}%` : 3,
+                marginInline: places > 30 ? 0.75 : 2,
                 borderRadius: places > 30 ? 2 : 4,
               }}
             />
-          ))}
-        </div>
+          );
+        })}
       </div>
       <div aria-hidden="true" className="mt-1.5 grid text-[0.875rem] text-ink-2 leading-tight" style={columns}>
         {names.map((name, i) => (

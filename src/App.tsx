@@ -35,7 +35,7 @@ import { evaluateRecoveryStatus } from './engine/recovery';
 import { weightToBeat } from './engine/records';
 import { newPlanExercise, planAdditions, withAddition, withoutAddition, type PlanAddition } from './engine/planEdit';
 import { doneSetText } from './engine/setText';
-import { startWeightKg, warmupsAfterSwap, warmupsForToday } from './engine/startWeight';
+import { oneMoreWarmup, startWeightKg, warmupsAfterSwap, warmupsForToday, warmupCount, warmupsOf, type PlannedWarmups } from './engine/startWeight';
 import { detectRepeatedSwaps, type PermanentSwapSuggestion } from './engine/swap';
 import {
   RE_ENTRY_GAP_DAYS,
@@ -61,6 +61,7 @@ import {
 } from './engine/entry';
 import {
   refreshOpenSets,
+  reindexSets,
   restoreOpenSets,
   removeSetFromDraft,
   reorderExercises,
@@ -374,8 +375,7 @@ export default function App() {
       isDeload: boolean,
       sessionId: string,
       planDayId: string,
-      /** Swapped or added today: the warm-ups belong to another weight than `initialWeightKg` */
-      unplanned?: { warmupsForKg: number },
+      warmUp: PlannedWarmups,
       gymProfile: GymProfile | undefined = workoutGym
     ): ActiveWorkoutExerciseDraft => {
       const { lastLogs, progression } = plannedSets({
@@ -391,8 +391,7 @@ export default function App() {
       });
 
       const warmupDrafts: ActiveWorkoutSetDraft[] = warmupsForToday({
-        warmups: planExercise.warmupSets,
-        plannedForKg: unplanned?.warmupsForKg ?? planExercise.initialWeightKg ?? 0,
+        ...warmUp,
         todayKg: progression.sets[0]?.weightKg ?? planExercise.initialWeightKg ?? 0,
         exercise,
         gymProfile,
@@ -460,6 +459,24 @@ export default function App() {
     ]
   );
 
+  /** All exercises of a day as the workout starts with them. „Übungen“ on „Heute“ shows exactly these */
+  const draftsOf = useCallback(
+    (planDay: PlanDay, isDeload: boolean, sessionId: string, short?: ShortDay): ActiveWorkoutExerciseDraft[] =>
+      [...planDay.exercises]
+        .sort((a, b) => a.orderIndex - b.orderIndex)
+        .filter((pe) => !short || pe.targetSets === 0 || short.sets.has(pe.id))
+        .flatMap((pe, i, all) => {
+          const ex = appData.exercisesById.get(pe.exerciseId);
+          if (!ex) return [];
+          const warmUp = warmupsOf(pe, ex, all.slice(0, i), appData.exercisesById);
+          const draft = buildExerciseDraft(pe, ex, pe.exerciseId, isDeload, sessionId, planDay.id, warmUp);
+          // Only left out today, exactly as if somebody had deleted the last sets: the next time goes by the plan
+          const most = short?.sets.get(pe.id) ?? Infinity;
+          return [{ ...draft, sets: draft.sets.filter((s) => s.setType !== 'work' || s.setIndex <= most) }];
+        }),
+    [appData.exercisesById, buildExerciseDraft]
+  );
+
   const handleStartWorkout = useCallback(
     async (planDay: PlanDay, isDeload: boolean, dateKey?: string, short?: ShortDay) => {
       unlockAudio();
@@ -474,15 +491,7 @@ export default function App() {
       }
       const gymProfileId = workoutGym?.id ?? FIRST_GYM_ID;
 
-      const exerciseDrafts: ActiveWorkoutExerciseDraft[] = [];
-      for (const pe of [...planDay.exercises].sort((a, b) => a.orderIndex - b.orderIndex)) {
-        const ex = appData.exercisesById.get(pe.exerciseId);
-        if (!ex || (short && pe.targetSets > 0 && !short.sets.has(pe.id))) continue;
-        const draft = buildExerciseDraft(pe, ex, pe.exerciseId, isDeload, sessionId, planDay.id);
-        // Only left out today, exactly as if somebody had deleted the last sets: the next time goes by the plan
-        const most = short?.sets.get(pe.id) ?? Infinity;
-        exerciseDrafts.push({ ...draft, sets: draft.sets.filter((s) => s.setType !== 'work' || s.setIndex <= most) });
-      }
+      const exerciseDrafts = draftsOf(planDay, isDeload, sessionId, short);
 
       const newSession: WorkoutSession = {
         id: sessionId,
@@ -513,7 +522,7 @@ export default function App() {
 
       void writes.add(() => db.workoutSessions.put(newSession));
     },
-    [workoutGym?.id, appData.exercisesById, buildExerciseDraft, dismissUndo, writes]
+    [workoutGym?.id, draftsOf, dismissUndo, writes]
   );
 
   const persistSetLog = useCallback(
@@ -711,15 +720,26 @@ export default function App() {
       const nextExercises = activeWorkout.exercises.map((ed) => {
         if (ed.planDayExerciseId !== planDayExerciseId) return ed;
         const sameType = ed.sets.filter((s) => s.setType === setType);
+        const exercise = appData.exercisesById.get(ed.exerciseId);
         const last = sameType[sameType.length - 1];
+        const work = ed.sets.find((s) => s.setType === 'work' && isOpenSet(s)) ?? ed.sets.find((s) => s.setType === 'work');
+        const warmup =
+          setType === 'warmup' && exercise && work
+            ? oneMoreWarmup({
+                exercise,
+                workKg: enteredValues(work).weightKg,
+                warmups: sameType.map((s) => ({ ...enteredValues(s), done: s.completed })),
+                gymProfile: workoutGym,
+              })
+            : undefined;
         const newSet: ActiveWorkoutSetDraft = {
           id: createId(),
           setIndex: sameType.length + 1,
           setType,
-          weightKg: last?.weightKg ?? '0',
-          reps: last?.reps ?? String(ed.repMin),
-          targetWeightKg: last?.targetWeightKg ?? 0,
-          targetReps: last?.targetReps ?? ed.repMin,
+          weightKg: warmup ? formatNumberInput(warmup.weightKg) : last?.weightKg ?? '0',
+          reps: warmup ? String(warmup.reps) : last?.reps ?? String(ed.repMin),
+          targetWeightKg: warmup?.weightKg ?? last?.targetWeightKg ?? 0,
+          targetReps: warmup?.reps ?? last?.targetReps ?? ed.repMin,
           targetRir: setType === 'warmup' ? 4 : ed.targetRir,
           previousLabel: setType === 'warmup' ? 'Aufwärmen' : 'Zusatzsatz',
           completed: false,
@@ -727,13 +747,11 @@ export default function App() {
         };
         const warmups = ed.sets.filter((s) => s.setType === 'warmup');
         const works = ed.sets.filter((s) => s.setType === 'work');
-        return {
-          ...ed,
-          sets:
-            setType === 'warmup'
-              ? [...warmups, newSet, ...works]
-              : [...warmups, ...works, newSet],
-        };
+        if (setType === 'work') return { ...ed, sets: [...warmups, ...works, newSet] };
+        // A lighter one comes before the heavier ones that are still open
+        const at = warmups.findIndex((s) => !s.completed && enteredValues(s).weightKg > newSet.targetWeightKg + 1e-6);
+        warmups.splice(at < 0 ? warmups.length : at, 0, newSet);
+        return { ...ed, sets: reindexSets([...warmups, ...works]) };
       });
 
       setActiveWorkout({ ...activeWorkout, exercises: nextExercises });
@@ -794,7 +812,7 @@ export default function App() {
           activeWorkout.isDeload,
           activeWorkout.sessionId,
           activeWorkout.planDayId,
-          { warmupsForKg: 0 }
+          warmupsOf(adHocPlanExercise, exercise, activeWorkout.exercises, appData.exercisesById)
         ),
         isAdHoc: true,
       };
@@ -803,7 +821,7 @@ export default function App() {
         exercises: [...activeWorkout.exercises, draft],
       });
     },
-    [activeWorkout, workoutGym, buildExerciseDraft]
+    [activeWorkout, appData.exercisesById, workoutGym, buildExerciseDraft]
   );
 
   const handleRemoveWorkoutExercise = useCallback(
@@ -846,13 +864,12 @@ export default function App() {
       const { kept, openWorkSets } = splitForSwap(currentDraft);
       const currentEx = appData.exercisesById.get(currentDraft.exerciseId);
       // Back to the exercise of the plan: then its own warm-ups count again
-      const planned = appData.planDays
-        .find((d) => d.id === activeWorkout.planDayId)
-        ?.exercises.find((pe) => pe.id === planDayExerciseId && pe.exerciseId === replacementEx.id);
-      const { warmups, plannedForKg } = kept
+      const day = appData.planDays.find((d) => d.id === activeWorkout.planDayId)?.exercises ?? [];
+      const planned = day.find((pe) => pe.id === planDayExerciseId && pe.exerciseId === replacementEx.id);
+      const warmUp = kept
         ? { warmups: [], plannedForKg: 0 }
         : planned
-          ? { warmups: planned.warmupSets, plannedForKg: planned.initialWeightKg ?? 0 }
+          ? warmupsOf(planned, replacementEx, day.filter((pe) => pe.orderIndex < planned.orderIndex), appData.exercisesById)
           : warmupsAfterSwap({
               from: currentEx ?? replacementEx,
               old: {
@@ -862,14 +879,19 @@ export default function App() {
                 plannedForKg: currentDraft.sets.find((s) => s.setType === 'work')?.targetWeightKg ?? 0,
               },
               to: replacementEx,
-              isFirst: activeWorkout.exercises[0] === currentDraft,
+              count: warmupCount(
+                replacementEx,
+                activeWorkout.exercises
+                  .slice(0, activeWorkout.exercises.indexOf(currentDraft))
+                  .flatMap((e) => appData.exercisesById.get(e.exerciseId) ?? [])
+              ),
             });
 
       const built = buildExerciseDraft(
         {
           id: kept ? `${currentDraft.planDayExerciseId}-${createId()}` : currentDraft.planDayExerciseId,
           exerciseId: replacementEx.id,
-          warmupSets: warmups,
+          warmupSets: [],
           // A deload is halved from the planned sets, the open ones are halved already
           targetSets: isDeload && openWorkSets > 0 ? currentDraft.targetSets : openWorkSets,
           repMin: currentDraft.repMin,
@@ -887,7 +909,7 @@ export default function App() {
         isDeload,
         activeWorkout.sessionId,
         activeWorkout.planDayId,
-        { warmupsForKg: plannedForKg }
+        warmUp
       );
 
       const swappedDraft: ActiveWorkoutExerciseDraft = {
@@ -931,12 +953,19 @@ export default function App() {
         const exercise = appData.exercisesById.get(ed.exerciseId);
         if (!exercise || (onlyExerciseId && ed.exerciseId !== onlyExerciseId)) return ed;
         const own = planned.find((pe) => pe.id === ed.planDayExerciseId && pe.exerciseId === ed.exerciseId);
-        const warmups = ed.sets.filter((s) => s.setType === 'warmup');
+        const warmUp = own
+          ? warmupsOf(own, exercise, planned.filter((pe) => pe.orderIndex < own.orderIndex), appData.exercisesById)
+          : {
+              warmups: ed.sets
+                .filter((s) => s.setType === 'warmup')
+                .map((s) => ({ weightKg: s.targetWeightKg, reps: s.targetReps })),
+              plannedForKg: ed.sets.find((s) => s.setType === 'work')?.targetWeightKg ?? 0,
+            };
         const fresh = buildExerciseDraft(
           own ?? {
             id: ed.planDayExerciseId,
             exerciseId: ed.exerciseId,
-            warmupSets: warmups.map((s) => ({ weightKg: s.targetWeightKg, reps: s.targetReps })),
+            warmupSets: [],
             targetSets: ed.targetSets,
             repMin: ed.repMin,
             repMax: ed.repMax,
@@ -952,7 +981,7 @@ export default function App() {
           workout.isDeload,
           workout.sessionId,
           workout.planDayId,
-          own ? undefined : { warmupsForKg: ed.sets.find((s) => s.setType === 'work')?.targetWeightKg ?? 0 },
+          warmUp,
           gym
         );
         return refreshOpenSets(ed, fresh);
@@ -1288,7 +1317,10 @@ export default function App() {
           // In the plan the warm-ups belong to the weight that stands next to them, not to the one lifted by now
           old: { warmups: pe.warmupSets, plannedForKg: pe.initialWeightKg ?? lastWeight(pe.exerciseId, pe.repMin) ?? 0 },
           to: replacement,
-          isFirst: idx === 0,
+          count: warmupCount(
+            replacement,
+            day.exercises.slice(0, idx).flatMap((b) => (b.targetSets > 0 ? appData.exercisesById.get(b.exerciseId) ?? [] : []))
+          ),
         });
         return {
           ...pe,
@@ -1296,9 +1328,13 @@ export default function App() {
           defaultRestSec: replacement.defaultRestSec,
           initialWeightKg: to,
           startIsGuess: lifted === undefined,
-          warmupSets: warmupsForToday({
-            warmups, plannedForKg, todayKg: to, exercise: replacement, gymProfile: appData.activeGymProfile,
-          }),
+          // None stored: those fitting its place in the day come by themselves, or none are wanted
+          warmupSets:
+            pe.warmupSets.length === 0
+              ? []
+              : warmupsForToday({
+                  warmups, plannedForKg, todayKg: to, exercise: replacement, gymProfile: appData.activeGymProfile,
+                }),
         };
       });
       await db.planDays.update(day.id, { exercises, updatedAt: nowIso() });
@@ -1500,7 +1536,6 @@ export default function App() {
           planDays={appData.activePlanDays}
           sessions={appData.sessions}
           settings={appData.settings}
-          setsBySession={appData.setsBySession}
           planDayName={summary.planDayName}
           isDeload={summary.isDeload}
           rows={summary.rows}
@@ -1556,6 +1591,7 @@ export default function App() {
           weaker={weaker}
           onSetDeloadWeek={handleSetDeloadWeek}
           onStartWorkout={handleStartWorkout}
+          onPreview={(day, isDeload, short) => draftsOf(day, isDeload, '', short)}
           onSetExternalOverrideForDate={handleSetExternalOverrideForDate}
           onMovePlanDayForWeek={handleMovePlanDayForWeek}
           onSelectGymProfile={handleSelectGymProfile}

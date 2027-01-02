@@ -35,14 +35,40 @@ const pages: Record<string, (kilo: Kilo) => Promise<unknown>> = {
     await k.page.getByLabel('Name des Studios').fill('Fitnessstudio am anderen Ende der Stadt');
     await k.button('Speichern').click();
     await k.button('Zurück').click();
+    await k.button('Zurück').click();
     await k.button('Fortschritt').click();
-    await k.button('Wochen').click();
+    await k.button(/^Trainings: /).click();
     await k.button(/^Letzte Woche/).click();
     await k.page.getByRole('region', { name: 'Wochen' }).locator('li li button').first().click();
     await expect(k.page.getByRole('dialog').getByRole('combobox', { name: 'Studio' })).toBeVisible();
   },
   Fortschritt: (k) => k.button('Fortschritt').click(),
+  'Fortschritt, Übung': async (k) => {
+    await k.button('Fortschritt').click();
+    await k.button(/^Beinpresse, /).click();
+  },
+  'Fortschritt, Muskeln': async (k) => {
+    await k.button('Fortschritt').click();
+    await k.button(/^Muskeln: /).click();
+  },
+  'Fortschritt, Trainings': async (k) => {
+    await k.button('Fortschritt').click();
+    await k.button(/^Trainings: /).click();
+  },
   Einstellungen: (k) => k.button('Einstellungen').click(),
+  'Einstellungen, Pausen': async (k) => {
+    await k.button('Einstellungen').click();
+    await k.button(/^Pausen und Töne/).click();
+  },
+  'Einstellungen, Sportart': async (k) => {
+    await k.button('Einstellungen').click();
+    await k.button(/^Zweite Sportart/).click();
+    await k.page.getByRole('switch').click();
+  },
+  'Einstellungen, Sicherung': async (k) => {
+    await k.button('Einstellungen').click();
+    await k.button(/^Sicherung/).click();
+  },
   Studios: async (k) => {
     await k.button('Einstellungen').click();
     await k.button(/^Studio /).click();
@@ -64,7 +90,7 @@ const pages: Record<string, (kilo: Kilo) => Promise<unknown>> = {
   },
   'Plan, Muskeln': async (k) => {
     await k.button(/^Plan$/).click();
-    await k.button('Reicht das für jeden Muskel?').click();
+    await k.button('Sätze pro Muskel').click();
   },
   Training: (k) => k.start(),
   'Training, Pause': async (k) => {
@@ -80,6 +106,15 @@ const pages: Record<string, (kilo: Kilo) => Promise<unknown>> = {
   'Training, Gewicht': async (k) => {
     await k.start();
     await k.edit((await k.names())[0], 'Satz 1');
+  },
+  'Training, Satz, Mehr': async (k) => {
+    await k.start();
+    await k.edit((await k.names())[0], 'Satz 2');
+    await k.button('Mehr zu diesem Satz').click();
+  },
+  'Training, Reihenfolge': async (k) => {
+    await k.start();
+    await (await k.list()).getByRole('button', { name: 'Reihenfolge ändern' }).click();
   },
   'Training, Tasten': async (k) => {
     await k.start();

@@ -217,6 +217,19 @@ export class Kilo {
     }
   }
 
+  /** What one reads of the set that is up: its weight, or the repetitions alone, and how many of them are chosen */
+  async shows(r: { kg: number; reps: number }) {
+    if (r.kg > 0) await expect(this.button(new RegExp(`^${literal(de(r.kg))} kg.*, (Aufwärmen|Satz).* von \\d\\. Ändern$`))).toBeVisible();
+    await expect(this.page.getByRole('group', { name: 'Geschaffte Wiederholungen' }).locator('[aria-pressed=true]')).toHaveAccessibleName(
+      new RegExp(`^${r.reps} Wiederholung`)
+    );
+  }
+
+  /** What comes after the rest */
+  get next(): Locator {
+    return this.button(/^Danach .*Ändern$/);
+  }
+
   /** The next set exactly as it stands there. A rest that is still running is ended first */
   async tick() {
     await this.endRest();
@@ -270,9 +283,16 @@ export class Kilo {
 
   /** Digit by digit, with the keys of the open sheet */
   async type(field: 'Gewicht' | 'Wiederholungen', digits: string) {
-    await this.sheet.getByRole('button', { name: new RegExp(`^${field}: `) }).click();
-    await this.sheet.getByRole('button', { name: 'Andere', exact: true }).click();
+    const both = this.sheet.getByRole('button', { name: 'Beide Zahlen' });
+    if (await both.isVisible()) await both.click();
+    await this.sheet.getByRole('button', { name: field === 'Gewicht' ? /Anderes Gewicht$/ : /Andere Wiederholungen$/ }).click();
     for (const d of digits) await this.sheet.getByRole('button', { name: d === ',' ? 'Komma' : d, exact: true }).click();
+  }
+
+  /** What one rarely wants with a set stands behind the three points of its sheet */
+  async rare(entry: string) {
+    await this.sheet.getByRole('button', { name: 'Mehr zu diesem Satz' }).click();
+    await this.sheet.getByRole('button', { name: entry, exact: true }).click();
   }
 
   /** Other numbers for one set only, and back to the workout */

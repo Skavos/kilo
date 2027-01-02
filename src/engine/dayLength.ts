@@ -1,4 +1,5 @@
 import type { Exercise, PlanDay, PlanDayExercise } from '../types/domain';
+import { warmupsOf } from './startWeight';
 
 /** A set takes about this long, and so does getting to the next machine and setting it up. Our own estimate. */
 const SET_SEC = 40;
@@ -6,10 +7,14 @@ const CHANGE_SEC = 90;
 const WARMUP_SEC = 60;
 
 /** Roughly how long this takes. Once a day was trained, „Heute“ shows the real time instead. */
-export function estimateMinutes(day: Pick<PlanDay, 'exercises'>): number {
+export function estimateMinutes(day: Pick<PlanDay, 'exercises'>, exercisesById?: ReadonlyMap<string, Exercise>): number {
+  const warmups = (pe: PlanDayExercise, i: number) => {
+    const exercise = exercisesById?.get(pe.exerciseId);
+    return (exercise ? warmupsOf(pe, exercise, day.exercises.slice(0, i), exercisesById!).warmups : pe.warmupSets).length;
+  };
   const seconds = day.exercises.reduce(
-    (n, pe) =>
-      n + CHANGE_SEC + pe.warmupSets.length * WARMUP_SEC + pe.targetSets * (SET_SEC + (pe.defaultRestSec ?? 120)),
+    (n, pe, i) =>
+      n + CHANGE_SEC + warmups(pe, i) * WARMUP_SEC + pe.targetSets * (SET_SEC + (pe.defaultRestSec ?? 120)),
     0
   );
   return Math.round(seconds / 60 / 5) * 5;
@@ -72,10 +77,10 @@ export function shortenDay(
 ): ShortDay | undefined {
   const all = [...day.exercises].sort((a, b) => a.orderIndex - b.orderIndex).filter((pe) => pe.targetSets > 0);
   const left = fitToTime(all, SHORT_MINUTES, (pe) => Boolean(exercisesById.get(pe.exerciseId)?.isCompound));
-  const estimate = estimateMinutes({ exercises: all });
+  const estimate = estimateMinutes({ exercises: all }, exercisesById);
   const fullMinutes = usualMinutes ?? estimate;
   const pace = estimate > 0 ? fullMinutes / estimate : 1;
-  const minutes = Math.round((estimateMinutes({ exercises: left }) * pace) / 5) * 5;
+  const minutes = Math.round((estimateMinutes({ exercises: left }, exercisesById) * pace) / 5) * 5;
   if (fullMinutes - minutes < WORTH_IT_MINUTES) return undefined;
   const sets = new Map(left.map((pe) => [pe.id, pe.targetSets]));
   return {

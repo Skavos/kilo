@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { ChevronDown, Trash2 } from 'lucide-react';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
 import { DeviceSheet, saveDeviceOverride } from '../../components/DeviceSheet';
 import { createGym } from '../../components/NewGymSheet';
 import { db, nowIso } from '../../db/database';
+import { Glyph } from '../../design/Glyph';
 import { formatKgDe } from '../../engine/progression';
 import type { Exercise, GymExerciseOverride, GymProfile } from '../../types/domain';
 
@@ -16,8 +16,8 @@ interface GymProfilesViewProps {
 }
 
 const INPUT =
-  'field tabular-nums placeholder:text-ink-3';
-const LABEL = 'block text-[0.9375rem] text-ink-2';
+  'field tabular-nums placeholder:text-ink-2';
+const LABEL = 'block font-bold';
 
 function describeOverride(ov: GymExerciseOverride, isBodyweight: boolean): string {
   if (!ov.available) return 'Nicht vorhanden';
@@ -79,25 +79,106 @@ export function GymProfilesView({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex-[1_1_12rem] text-[0.9375rem] text-ink-2">Hat dein Studio andere Gewichtsstufen als üblich? Dann trag sie hier ein.</p>
-        {!showAdd && (
-          <button
-            type="button"
-            onClick={() => {
-              setShowAdd(true);
-              setEditingGymId(null);
-            }}
-            className="min-h-[48px] btn-text shrink-0"
-          >
-            Neues Studio
-          </button>
-        )}
-      </div>
+    <div className="grid grid-cols-1 gap-2.5">
+      <p className="px-1 pb-0.5 leading-snug text-ink-2">Hat dein Studio andere Gewichtsstufen als üblich? Dann trag sie hier ein.</p>
+      {gymProfiles.map((gym) => {
+        const isActive = gym.id === activeGymProfileId;
+        const isEditing = editingGymId === gym.id;
+        const overrideEntries = Object.entries(gym.exerciseOverrides ?? {});
 
-      {showAdd && (
-        <form onSubmit={handleCreateGym} className="py-2 space-y-3">
+        return (
+          <div key={gym.id} className="tile px-4 py-3 space-y-1.5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[1.0625rem] font-bold text-ink">{gym.name}</h2>
+                </div>
+                <p className="text-[0.9375rem] text-ink-2 tabular-nums mt-1">
+                  {overrideEntries.length === 0
+                    ? 'Übliche Gewichte'
+                    : `${overrideEntries.length} ${overrideEntries.length === 1 ? 'Gerät' : 'Geräte'} angepasst`}
+                </p>
+              </div>
+
+              {isActive ? (
+                <span className="text-[0.9375rem] text-ink-2 py-1">
+                  Aktuell
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onSelectGymProfile(gym.id)}
+                  className="min-h-[48px] px-3.5 btn-secondary"
+                >
+                  Hier trainiere ich
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              aria-expanded={isEditing}
+              onClick={() => {
+                setEditingGymId(isEditing ? null : gym.id);
+                setShowAdd(false);
+              }}
+              className="min-h-[48px] w-full flex items-center justify-between gap-3 text-left font-bold"
+            >
+              <span>Geräte anpassen</span>
+              <Glyph name="fold" size={20} weight={2.6} className={`text-steel ${isEditing ? 'rotate-180' : ''}`} />
+            </button>
+
+            {isEditing && (
+              <div className="pt-1 space-y-2">
+                {overrideEntries.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {overrideEntries
+                      .sort(([a], [b]) =>
+                        (exercisesById.get(a)?.name ?? a).localeCompare(exercisesById.get(b)?.name ?? b, 'de')
+                      )
+                      .map(([exId, ov]) => {
+                        const ex = exercisesById.get(exId);
+                        return (
+                          <li key={exId} className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openOverrideForm(gym, exId)}
+                              className="flex-1 min-w-0 min-h-[48px] py-1.5 text-left"
+                            >
+                              <div className="text-[0.9375rem] text-ink">{ex?.name ?? exId}</div>
+                              <div className="text-[0.9375rem] text-ink-2 tabular-nums">
+                                {describeOverride(ov, Boolean(ex?.isBodyweight))}
+                              </div>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteOverride(gym, exId)}
+                              aria-label={`Anpassung für ${ex?.name ?? exId} löschen`}
+                              className="min-w-[48px] min-h-[48px] flex items-center justify-center text-ink-2"
+                            >
+                              <Glyph name="trash" size={19} />
+                            </button>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPickerGymId(gym.id)}
+                  className="btn-secondary w-full min-h-[50px]"
+                >
+                  <Glyph name="plus" size={20} weight={2.6} />
+                  Gerät hinzufügen
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      {showAdd ? (
+        <form onSubmit={handleCreateGym} className="tile px-4 pt-3.5 pb-4 space-y-3">
           <div className="space-y-1.5">
             <label htmlFor="gym-name" className={LABEL}>
               Name des Studios
@@ -120,7 +201,7 @@ export function GymProfilesView({
                 setShowAdd(false);
                 setNewName('');
               }}
-              className="min-h-[48px] btn-secondary text-[1rem] font-semibold"
+              className="min-h-[48px] btn-secondary text-[1rem] font-bold"
             >
               Abbrechen
             </button>
@@ -129,104 +210,19 @@ export function GymProfilesView({
             </button>
           </div>
         </form>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            setShowAdd(true);
+            setEditingGymId(null);
+          }}
+          className="tile row font-bold"
+        >
+          <Glyph name="plus" size={21} className="text-ink-2" />
+          Neues Studio
+        </button>
       )}
-
-      <div className="">
-        {gymProfiles.map((gym) => {
-          const isActive = gym.id === activeGymProfileId;
-          const isEditing = editingGymId === gym.id;
-          const overrideEntries = Object.entries(gym.exerciseOverrides ?? {});
-
-          return (
-            <div key={gym.id} className="py-3 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-[1.0625rem] font-semibold text-ink">{gym.name}</h3>
-                  </div>
-                  <p className="text-[0.9375rem] text-ink-2 tabular-nums mt-1">
-                    {overrideEntries.length === 0
-                      ? 'Übliche Gewichte'
-                      : `${overrideEntries.length} ${overrideEntries.length === 1 ? 'Gerät' : 'Geräte'} angepasst`}
-                  </p>
-                </div>
-
-                {isActive ? (
-                  <span className="text-[0.9375rem] text-ink-2 py-1">
-                    Aktuell
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onSelectGymProfile(gym.id)}
-                    className="min-h-[48px] px-3.5 btn-secondary"
-                  >
-                    Hier trainiere ich
-                  </button>
-                )}
-              </div>
-
-              <button
-                type="button"
-                aria-expanded={isEditing}
-                onClick={() => {
-                  setEditingGymId(isEditing ? null : gym.id);
-                  setShowAdd(false);
-                }}
-                className="min-h-[48px] w-full flex items-center justify-between gap-3 text-left font-semibold"
-              >
-                <span>Geräte anpassen</span>
-                <ChevronDown aria-hidden="true" className={`w-5 h-5 text-steel shrink-0 ${isEditing ? 'rotate-180' : ''}`} strokeWidth={2.6} />
-              </button>
-
-              {isEditing && (
-                <div className="pt-1 space-y-2">
-                  {overrideEntries.length > 0 && (
-                    <ul className="space-y-1.5">
-                      {overrideEntries
-                        .sort(([a], [b]) =>
-                          (exercisesById.get(a)?.name ?? a).localeCompare(exercisesById.get(b)?.name ?? b, 'de')
-                        )
-                        .map(([exId, ov]) => {
-                          const ex = exercisesById.get(exId);
-                          return (
-                            <li key={exId} className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => openOverrideForm(gym, exId)}
-                                className="flex-1 min-w-0 min-h-[48px] py-1.5 text-left"
-                              >
-                                <div className="text-[0.9375rem] text-ink">{ex?.name ?? exId}</div>
-                                <div className="text-[0.9375rem] text-ink-2 tabular-nums">
-                                  {describeOverride(ov, Boolean(ex?.isBodyweight))}
-                                </div>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void handleDeleteOverride(gym, exId)}
-                                aria-label={`Anpassung für ${ex?.name ?? exId} löschen`}
-                                className="min-w-[48px] min-h-[48px] flex items-center justify-center text-ink-2"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </li>
-                          );
-                        })}
-                    </ul>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setPickerGymId(gym.id)}
-                    className="btn-text w-full min-h-[50px]"
-                  >
-                    Gerät hinzufügen
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
 
       {pickerGym && (
         <ExercisePickerSheet

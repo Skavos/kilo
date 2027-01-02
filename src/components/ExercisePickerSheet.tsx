@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Glyph } from '../design/Glyph';
 import { MOVEMENT_PATTERN_LABELS, type Exercise } from '../types/domain';
 import { exerciseMeta } from './exerciseMeta';
 import { CustomExerciseForm } from './CustomExerciseForm';
@@ -46,14 +46,14 @@ export function ExercisePickerSheet({
           <div className="min-h-[70dvh]">
             <div className="sticky top-0 z-10 bg-surface px-4 pt-2 pb-2">
               <div className="relative">
-                <Search className="w-4 h-4 text-ink-2 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Glyph name="search" size={19} className="text-ink-2 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
                   autoFocus
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Übung oder Muskel suchen"
-                  className="field pl-10 placeholder:text-ink-3"
+                  className="field pl-11 placeholder:text-ink-2"
                 />
               </div>
 
@@ -63,9 +63,10 @@ export function ExercisePickerSheet({
                   setCreateName(query.trim());
                   setMode('create');
                 }}
-                className="btn-text mt-2 w-full min-h-[50px]"
+                className="btn-secondary mt-2 w-full min-h-[50px]"
               >
-                <span>Eigene Übung anlegen</span>
+                <Glyph name="plus" size={20} weight={2.6} />
+                Eigene Übung anlegen
               </button>
             </div>
 
@@ -86,7 +87,7 @@ export function ExercisePickerSheet({
                     className="w-full min-h-[54px] py-2.5 flex items-center justify-between gap-3 text-left"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold">
+                      <div className="font-bold">
                         {ex.name}
                       </div>
                       <div className="text-[0.9375rem] text-ink-2 tabular-nums mt-0.5">

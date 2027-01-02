@@ -50,7 +50,8 @@ async function write(page: Page, workouts: Workout[]) {
   }, rows);
 }
 
-async function progress(kilo: Kilo, workouts: Workout[]) {
+/** „Fortschritt“, and from the overview to one exercise */
+async function progress(kilo: Kilo, workouts: Workout[], open: string | null = PRESS) {
   await kilo.firstPage('2026-12-29T12:00:00+01:00');
   await kilo.button('Plan vorschlagen').click();
   await kilo.button('Plan nutzen').click();
@@ -58,6 +59,7 @@ async function progress(kilo: Kilo, workouts: Workout[]) {
   await write(kilo.page, workouts);
   await kilo.reload();
   await kilo.button('Fortschritt').click();
+  if (open) await kilo.button(new RegExp(`^${open.replace(/[()]/g, '\\$&')}, `)).click();
 }
 
 /** Where the points and the line really are, in the units of the picture */
@@ -76,7 +78,7 @@ for (const [name, sets, times, exercise] of [
   ['only repetitions', three(0, 9, 2), 3, 'Dips (Brustfokus)'],
 ] as [string, SetOf[], number, string][]) {
   test(`always the same is a level line in the middle of the picture: ${name}`, async ({ kilo }) => {
-    await progress(kilo, [8, 15, 22].slice(0, times).map((on) => ({ on, sets, exercise })));
+    await progress(kilo, [8, 15, 22].slice(0, times).map((on) => ({ on, sets, exercise })), exercise);
     const { path, points, height, labels } = await drawn(kilo.page);
     expect(path).toMatch(/^M[\d.]+ [\d.]+(L[\d.]+ [\d.]+)+$/);
     expect(points).toHaveLength(times);
@@ -97,8 +99,8 @@ test('what was lifted is said as it was lifted, the estimate as an estimate, and
   const strength = page.getByRole('region', { name: 'Kraft' });
   await expect(strength).toContainText(/120\s*kg\s*×\s*9/);
   await expect(strength).toContainText('Bester Satz am 22. Dezember, 1 in Reserve');
-  await expect(strength.getByRole('definition').first()).toHaveText('120 kg × 8');
   await expect(strength.getByText('Nächstes Mal')).toBeVisible();
+  await expect(strength.locator('dl > div').filter({ hasText: 'Am 8. Dezember' }).getByRole('definition')).toHaveText('120 kg × 8');
   await expect(strength).toContainText(/Geschätztes Maximum\s*160\skg, \+8\skg/);
   const caption = page.locator('figcaption');
   // Said once. Another workout answers below the curve when it is tapped, and nothing moves for it
@@ -132,9 +134,14 @@ test('after the first workout: what was done and what comes next, the curve from
 });
 
 test('up and down again is not „gleich“, and nobody is told to do more sets for it', async ({ kilo }) => {
-  await progress(kilo, [8, 10, 12, 8].map((reps, i) => ({ on: 1 + 7 * i, sets: three(120, reps, 2) })));
-  await expect(kilo.button(/^Beinpresse/)).toBeVisible();
-  await expect(kilo.page.getByText(/gleich|Zwei Sätze mehr/)).toHaveCount(0);
+  await progress(kilo, [8, 10, 12, 8].map((reps, i) => ({ on: 1 + 7 * i, sets: three(120, reps, 2) })), null);
+  const nothing = () => expect(kilo.page.getByText(/gleich|kein Fortschritt|Zwei Sätze mehr/)).toHaveCount(0);
+  const row = kilo.button(/^Beinpresse/);
+  await expect(row).toBeVisible();
+  await nothing();
+  await row.click();
+  await expect(kilo.page.getByRole('region', { name: 'Kraft' })).toBeVisible();
+  await nothing();
 });
 
 test('two gyms: what is said belongs to the curve that is shown', async ({ kilo }) => {
@@ -174,11 +181,27 @@ test('without weight the repetitions stand there, and a record is about the weig
     { on: 23, sets: three(120, 6, 2) },
   ]);
   const strength = kilo.page.getByRole('region', { name: 'Kraft' });
-  await expect(strength.locator('p').filter({ hasText: 'Rekord' })).toHaveText(/^Rekord 23\. Dezember120\skg$/);
-  await kilo.button(/Andere Übung wählen/).click();
-  await kilo.button('Dips (Brustfokus)').click();
+  await expect(strength.locator('dl > div').filter({ hasText: 'Rekord' })).toHaveText(/^Rekord am 23\. Dezember120\skg$/);
+  await kilo.button('Zurück').click();
+  await kilo.button(/^Dips \(Brustfokus\), 11 Wdh\., \+3 Wdh\. seit dem Anfang$/).click();
   await expect(strength).toContainText(/11\s*Wdh\./);
-  await expect(strength.getByRole('definition').first()).toHaveText('8 Wdh.');
+  await expect(strength.getByRole('definition').last()).toHaveText('8 Wdh.');
   await expect(strength).not.toContainText('Geschätztes Maximum');
   await kilo.fits();
+});
+
+test('the exercises stand in the order of the plan, every time', async ({ kilo }) => {
+  await kilo.open();
+  const names = await kilo.exerciseNames();
+  type Day = { isDeleted: boolean; orderIndex: number; exercises: { exerciseId: string; orderIndex: number }[] };
+  const days = (await table<Day>(kilo.page, 'planDays')).filter((d) => !d.isDeleted).sort((a, b) => a.orderIndex - b.orderIndex);
+  const planned = days.flatMap((d) => [...d.exercises].sort((a, b) => a.orderIndex - b.orderIndex).map((pe) => names.get(pe.exerciseId)!));
+  await kilo.button('Fortschritt').click();
+  const shown = await kilo.page
+    .getByRole('button', { name: /seit dem Anfang|kein Fortschritt/ })
+    .evaluateAll((list) => list.map((b) => b.getAttribute('aria-label')!));
+  expect(shown.length).toBeGreaterThan(5);
+  const order = shown.map((says) => planned.findIndex((name) => says.startsWith(`${name}, `)));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  expect(order).not.toContain(-1);
 });

@@ -4,6 +4,8 @@
 
 ## Nächster Schritt
 
+**Stand 02.01.2027.** Neues Aussehen mit Flächen und drei Farben, neuer Aufbau von Plan, Fortschritt und Einstellungen, Aufwärmsätze von selbst ([Gründe](ENTSCHEIDUNGEN.md#flächen-farben-und-aufbau-januar-2027)). Die Steigerung ist unverändert. Geprüft mit den Rechen-Tests, allen Tests der Oberfläche in Chromium, einem ganzen Training in Firefox 162 am Rechner, bei 320 bis 412 px Breite und 200 % Schrift. Der Umstieg von der vorigen Fassung mitten in einem Training und danach ohne Netz hat alle Daten behalten (Chromium). Noch nicht am echten Handy, Ton und gesperrter Bildschirm ebenso wenig.
+
 **Stand 30.12.2026.** Die neue Trainingsansicht, das weinrote Aussehen auf allen Seiten, Rekorde, die Planübernahme und die vier Fehlerbehebungen sind eingebaut. Geprüft mit Rechen-Tests und in Browsern, auch der Umstieg von der vorigen Fassung mitten in einem Training (Chromium). Noch nicht am echten Handy. Eine zweite, unabhängige Prüfung fand Fehler im Fortschritt und beim Pausenton, [alle nachgestellt und behoben](UMSETZUNG.md#frühere-fehlerfälle). Neue Startseite, neuer Fortschritt und der Klang am Trainingsende sind eingebaut. Eine [dritte Prüfung](ENTSCHEIDUNGEN.md#dritte-prüfung-30122026) hat Ersetzen, Entlastungshinweis und „Nächstes Mal“ berichtigt, den Fortschritt vereinfacht und das Berichtigen fertiger Sätze ergänzt.
 
 **Lokale Abnahme auf Basis von `162ac8c`** Rücktausch, unterstützte Klimmzüge, Satzzählung und FitNotes sind [korrigiert](UMSETZUNG.md#frühere-fehlerfälle). Chromium und Firefox haben den Wechsel vom alten zum neuen Build mit laufender Pause, anschließenden Neustart ohne Server und einen weiteren Satz bestanden. Auch die Sicherung über Klarheits Lesefunktion ließ sich mit Testdaten wieder laden. Der echte Nextcloud-Upload und Firefox auf Android bleiben offen.
@@ -50,11 +52,11 @@
 | :--- | :--- | :--- |
 | Einrichten, einmal | passender Vorschlag oder eigener Plan | nur fehlende Angaben |
 | Vor dem Training | zeigt den nächsten Tag und die geschätzte Dauer | Start |
-| Aufwärmen | Gewichte wachsen mit dem Arbeitsgewicht mit | abhaken |
+| Aufwärmen | Sätze und Gewichte stehen da, wo sie nötig sind | abhaken |
 | Satz | bekannte Gewichte und Wiederholungen sind ausgefüllt, mit Grund | heben, abhaken |
 | Pause | läuft von selbst, meldet sich | nichts |
 | Übung fertig | sagt, was beim nächsten Mal kommt, holt die nächste Übung | nichts |
-| Ende | Scheibe auf die Stange | bei Bedarf Ergänzungen für den Plan wählen |
+| Ende | die Scheibe wird voll | bei Bedarf Ergänzungen für den Plan wählen |
 
 **Regel gegen Überladung** Kein neuer Knopf, der immer dasteht. Neues ersetzt etwas, liegt in einem Menü, das es schon gibt, oder erscheint nur in dem Moment, in dem es hilft.
 
@@ -65,7 +67,7 @@
 | Dem Gewicht vertrauen | Der Grund steht bei der Übung: „65 statt 60 kg, weil 12 Wiederholungen geklappt haben“ | `engine/progression.ts`, `trust.test.ts` |
 | Sagen, dass die Wiederholungen übernommen wurden | „Wie letztes Mal, eine Wiederholung mehr.“ | `engine/feedback.ts`, `takenOverLine` |
 | Wissen, ob es beim nächsten Mal hochgeht | Nach dem letzten Satz „Nächstes Mal 70 kg“, gerechnet mit derselben Regel wie der Vorschlag | `engine/feedback.ts`, `nextTime` |
-| Empfohlenes Aufwärmen | 50 % und 75 % bei der ersten großen Übung, 75 % bei jeder weiteren, wächst mit | `engine/startWeight.ts` |
+| Empfohlenes Aufwärmen | kommt von selbst: 50 % und 75 % bei der ersten großen Übung, 75 %, wenn später ein kalter Muskel drankommt, wächst mit | `engine/startWeight.ts` |
 | Reserve voreingestellt | Ziel 1 bis 2 je Übung, Eintragen freiwillig | `engine/planBuilder.ts` |
 | Wiederholungen und Sätze | Assistent mit Bereichen je Übung. Nur geeignete Übungen | `engine/planBuilder.ts`, `engine/exerciseChoice.ts` |
 | Wie oft und wie lang auswählen | Tage und „Minuten je Training, höchstens“ | `StartView.tsx`, `PlanWizardModal.tsx`, `fitToTime` |
@@ -85,7 +87,7 @@
 ## Bewusst zurückgestellt
 
 - Keine erzwungene Kraftmessung, keine automatische Entlastung und keine stillen Änderungen am Dauerplan. Für Fortschritt vergleichbare Leistungen verwenden.
-- Keine Tages-Serien, Ranglisten, allgemeinen Push-Erinnerungen oder Ratschläge, das Studio zu wechseln. Weinrot ist ein Akzent. Mehr Gewicht bleibt eine sachliche Angabe ohne Warnfarbe.
+- Keine Tages-Serien, Ranglisten, allgemeinen Push-Erinnerungen oder Ratschläge, das Studio zu wechseln. Mehr Gewicht bleibt eine sachliche Angabe ohne Warnfarbe.
 - Keine Standortpflicht, keine Handy-Sperre, kein ungefragter Eingriff in Musik. Kein Pflichtkonto, kein Tracking, keine KI für Gewicht, Schmerzen oder automatische Planänderungen. Ein guter Vorschlag muss offline funktionieren und nachrechenbar sein.
 - Eigene Uhr-App, weitere Sprachen und große Übungsfilm-Bibliothek erst bei belegtem Bedarf. Kurze Hilfe zur Ausführung bei Einsteigern gezielt prüfen.
 - Bestehende Abläufe nur bei klarem Nutzen ändern.

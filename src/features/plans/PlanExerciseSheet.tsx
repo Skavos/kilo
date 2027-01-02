@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import { Choice } from '../../components/Choice';
 import { FieldIssue } from '../../components/FieldIssue';
 import { NumberField } from '../../components/NumberField';
 import { Sheet } from '../../components/Sheet';
+import { Glyph } from '../../design/Glyph';
 import { repRangeIssue, repRangesFor, setChoicesFor } from '../../engine/planEdit';
+import { planWarmups, startWeightKg } from '../../engine/startWeight';
 import {
   PROGRESSION_MODE_HINTS,
   PROGRESSION_MODE_LABELS,
@@ -16,17 +17,19 @@ import {
 interface PlanExerciseSheetProps {
   pe: PlanDayExercise;
   exercise: Exercise;
+  /** What comes by itself as long as nobody chose */
+  warmups: number;
   onChange: (patch: Partial<PlanDayExercise>) => void;
   onReplace: () => void;
   onRemove: () => void;
   onClose: () => void;
 }
 
-const HEAD = 'mt-4 mb-1.5 font-semibold';
+const HEAD = 'mt-4 mb-1.5 font-bold';
 const NOTE = 'mt-1.5 text-[0.9375rem] leading-snug text-ink-2';
 
 /** One exercise in the plan. Sets and repetitions are up front, the rest is behind „Mehr“. Every change is saved at once. */
-export function PlanExerciseSheet({ pe, exercise, onChange, onReplace, onRemove, onClose }: PlanExerciseSheetProps) {
+export function PlanExerciseSheet({ pe, exercise, warmups, onChange, onReplace, onRemove, onClose }: PlanExerciseSheetProps) {
   const [more, setMore] = useState(false);
   // Typed one after the other, saved once both fit together
   const [typed, setTyped] = useState<{ repMin: number; repMax: number } | null>(null);
@@ -77,14 +80,16 @@ export function PlanExerciseSheet({ pe, exercise, onChange, onReplace, onRemove,
 
         <div className="tiles mt-5">
           <button type="button" onClick={onReplace}>
+            <Glyph name="swap" size={20} />
             Ersetzen
           </button>
           <button type="button" onClick={onRemove}>
+            <Glyph name="trash" size={20} />
             Entfernen
           </button>
-          <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="inline-flex items-center justify-center gap-1">
+          <button type="button" aria-expanded={more} onClick={() => setMore(!more)} >
+            <Glyph name="more" size={20} />
             Mehr
-            <ChevronDown aria-hidden="true" className={`w-4 h-4 ${more ? 'rotate-180' : ''}`} strokeWidth={2.6} />
           </button>
         </div>
 
@@ -94,11 +99,11 @@ export function PlanExerciseSheet({ pe, exercise, onChange, onReplace, onRemove,
               <>
                 <div className="pair mt-4">
                   <label>
-                    <span className="mb-1.5 block font-semibold">Wiederholungen von</span>
+                    <span className="mb-1.5 block font-bold">Wiederholungen von</span>
                     <NumberField value={range.repMin} min={1} max={50} onCommit={(n) => setRange(n, range.repMax)} />
                   </label>
                   <label className="flex flex-col justify-end">
-                    <span className="mb-1.5 block font-semibold">bis</span>
+                    <span className="mb-1.5 block font-bold">bis</span>
                     <NumberField value={range.repMax} min={1} max={50} onCommit={(n) => setRange(range.repMin, n)} />
                   </label>
                 </div>
@@ -135,7 +140,7 @@ export function PlanExerciseSheet({ pe, exercise, onChange, onReplace, onRemove,
                 <p className={NOTE}>{PROGRESSION_MODE_HINTS[pe.progressionMode]}</p>
 
                 <label className="mt-4 flex items-center justify-between gap-3">
-                  <span className="font-semibold">Pause in Sekunden</span>
+                  <span className="font-bold">Pause in Sekunden</span>
                   <span className="w-[92px] shrink-0">
                     <NumberField
                       value={pe.defaultRestSec ?? exercise.defaultRestSec}
@@ -152,25 +157,21 @@ export function PlanExerciseSheet({ pe, exercise, onChange, onReplace, onRemove,
             <h3 className={HEAD}>Aufwärmsätze</h3>
             <Choice
               label="Aufwärmsätze"
-              value={pe.warmupSets.length}
+              value={warmups}
               options={[0, 1, 2].map((n) => ({ value: n, label: n }))}
-              onChange={(n) =>
+              onChange={(n) => {
+                if (n === warmups) return;
+                const forKg = pe.initialWeightKg ?? startWeightKg(exercise);
                 onChange({
-                  warmupSets: Array.from(
-                    { length: n },
-                    (_, i) =>
-                      pe.warmupSets[i] ?? {
-                        weightKg:
-                          pe.warmupSets[0]?.weightKg ??
-                          (exercise.isBodyweight ? 0 : Math.round((pe.initialWeightKg ?? 20) * 0.5)),
-                        reps: i === 0 ? 8 : 5,
-                      }
-                  ),
-                })
-              }
+                  warmupSets: planWarmups(exercise, forKg, n),
+                  noWarmup: n === 0,
+                  // They keep their share of this weight, so it has to stand next to them
+                  ...(pe.initialWeightKg === undefined ? { initialWeightKg: forKg, startIsGuess: true } : {}),
+                });
+              }}
             />
             {!onlyWarmup && (
-              <button type="button" onClick={() => onChange({ targetSets: 0 })} className="btn-text mt-4 w-full min-h-[52px]">
+              <button type="button" onClick={() => onChange({ targetSets: 0 })} className="btn-secondary mt-4 w-full min-h-[52px]">
                 Nur zum Aufwärmen
               </button>
             )}

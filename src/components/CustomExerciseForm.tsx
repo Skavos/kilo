@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Glyph } from '../design/Glyph';
 import { createId, db, nowIso } from '../db/database';
 import { readDeviceWeights } from '../engine/entry';
 import { formatKgDe } from '../engine/progression';
@@ -22,8 +22,8 @@ interface CustomExerciseFormProps {
 }
 
 const INPUT =
-  'field tabular-nums placeholder:text-ink-3';
-const LABEL = 'block text-[0.9375rem] text-ink-2';
+  'field tabular-nums placeholder:text-ink-2';
+const LABEL = 'block font-bold';
 const EQUIPMENT: [Equipment, string][] = [
   ['machine', 'Maschine, Kabel'],
   ['barbell', 'Langhantel'],
@@ -155,13 +155,13 @@ export function CustomExerciseForm({
           type="button"
           aria-expanded={showSecondary}
           onClick={() => setShowSecondary((prev) => !prev)}
-          className="min-h-[48px] text-[0.9375rem] font-medium text-ink-2 inline-flex items-center gap-1.5"
+          className="min-h-[48px] text-[0.9375rem] text-ink-2 inline-flex items-center gap-1.5"
         >
           <span>
             Weitere Muskeln
             {secondaryMuscles.length > 0 ? ` (${secondaryMuscles.length})` : ''}
           </span>
-          <ChevronDown aria-hidden="true" className={`w-5 h-5 text-steel ${showSecondary ? 'rotate-180' : ''}`} strokeWidth={2.6} />
+          <Glyph name="fold" size={20} weight={2.6} className={`text-steel ${showSecondary ? 'rotate-180' : ''}`} />
         </button>
         {showSecondary && (
           <div className="flex flex-wrap gap-1.5 pt-1">
@@ -171,7 +171,7 @@ export function CustomExerciseForm({
                 type="button"
                 aria-pressed={secondaryMuscles.includes(m)}
                 onClick={() => toggleSecondary(m)}
-                className={`min-h-[46px] px-3 rounded-lg ${secondaryMuscles.includes(m) ? 'seg-on' : 'seg-off bg-track'}`}
+                className={`min-h-[46px] px-3 rounded-lg ${secondaryMuscles.includes(m) ? 'seg-on' : 'seg-off bg-tile'}`}
               >
                 {m}
               </button>
@@ -246,7 +246,7 @@ export function CustomExerciseForm({
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-[48px] btn-secondary text-[1rem] font-semibold"
+          className="min-h-[48px] btn-secondary text-[1rem] font-bold"
         >
           Abbrechen
         </button>

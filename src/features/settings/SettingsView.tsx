@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { ChevronDown, X } from 'lucide-react';
+import { useLayoutEffect, useState } from 'react';
 import { Choice } from '../../components/Choice';
 import { NumberField } from '../../components/NumberField';
 import { PageHead } from '../../components/PageHead';
 import { db, nowIso } from '../../db/database';
+import { Glyph, type GlyphName } from '../../design/Glyph';
 import {
   countWorkouts,
   describeBackup,
@@ -16,6 +16,7 @@ import { BackupError, checkBackup, countLooseEnds } from '../../engine/backupChe
 import { cloudText, cloudWhen } from '../../engine/cloud';
 import { useCloud } from '../../services/cloudSync';
 import { formatDateKeyDe, toLocalDateKey } from '../../engine/externalLoad';
+import { useBack } from '../../hooks/useBack';
 import { playRestEndPing, unlockAudio } from '../../services/audio';
 import { plateHits, playPlateHits } from '../../services/plateSound';
 import { isVibrationSupported, vibrateRestEnd } from '../../services/haptics';
@@ -44,7 +45,7 @@ interface SettingsViewProps {
   onShowUndo: (message: string, onUndo: () => void) => void;
 }
 
-type SettingsAccordion = 'external' | 'timer' | 'gyms' | 'data';
+type SettingsPage = 'external' | 'timer' | 'gyms' | 'data';
 
 function downloadTextFile(filename: string, content: string, mime: string): void {
   const blob = new Blob([content], { type: mime });
@@ -83,7 +84,10 @@ export function SettingsView({
 }: SettingsViewProps) {
   const [showFitNotes, setShowFitNotes] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
-  const [openSection, setOpenSection] = useState<SettingsAccordion | null>(null);
+  /** One thing per page, the list leads to them */
+  const [page, setPage] = useState<SettingsPage | null>(null);
+  useBack(page !== null, () => setPage(null));
+  useLayoutEffect(() => void window.scrollTo(0, 0), [page]);
 
   const [newSlotDay, setNewSlotDay] = useState<number>(4);
   const [newSlotFrom, setNewSlotFrom] = useState('17:00');
@@ -203,68 +207,77 @@ export function SettingsView({
         .join(' am ');
   const activeGym = gymProfiles.find((g) => g.id === settings.activeGymProfileId) ?? gymProfiles[0];
 
-  const section = (key: SettingsAccordion, title: string, summary: string) => {
-    const open = openSection === key;
-    return (
-      <h2>
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpenSection(open ? null : key)}
-          className="w-full min-h-[68px] py-2.5 flex items-center justify-between gap-3 text-left"
-        >
-          <span className="min-w-0">
-            <span className="block text-[1.125rem] font-bold leading-snug">{title}</span>
-            <span className="block mt-0.5 text-[0.9375rem] font-normal text-ink-2 leading-snug">{summary}</span>
-          </span>
-          <ChevronDown aria-hidden="true" className={`w-5 h-5 text-steel shrink-0 ${open ? 'rotate-180' : ''}`} strokeWidth={2.6} />
-        </button>
-      </h2>
-    );
+  const title: Record<SettingsPage, string> = {
+    external: 'Zweite Sportart',
+    timer: 'Pausen und Töne',
+    gyms: gymProfiles.length > 1 ? 'Studios' : 'Studio',
+    data: 'Sicherung',
   };
+  const entry = (key: SettingsPage, glyph: GlyphName, summary: string) => (
+    <li>
+      <button type="button" onClick={() => setPage(key)} className="row min-h-[66px]">
+        <Glyph name={glyph} size={22} className="text-ink-2" />
+        <span className="flex-1 min-w-0">
+          <span className="block font-bold">{title[key]}</span>
+          <span className="block text-[max(13px,0.9375rem)] text-ink-2 leading-snug">{summary}</span>
+        </span>
+        <Glyph name="open" size={18} weight={2.6} className="text-steel" />
+      </button>
+    </li>
+  );
 
   return (
     <div className="flex flex-col pb-8">
-      <PageHead title="Einstellungen" onBack={onBack} />
+      <PageHead title={page ? title[page] : 'Einstellungen'} onBack={page ? () => setPage(null) : onBack} />
 
       {statusFeedback && (
-        <div role="status" className="mx-4 mt-3 pl-4 bg-ink text-ground rounded-xl flex items-center justify-between gap-2">
+        <div role="status" className="mx-4 mt-3 pl-4 bg-raised-2 text-ink rounded-xl flex items-center justify-between gap-2">
           <span className="py-2 leading-snug">{statusFeedback}</span>
           <button
             type="button"
             onClick={() => setStatusFeedback(null)}
             aria-label="Meldung schließen"
-            className="w-12 h-12 shrink-0 flex items-center justify-center focus-visible:outline-ground"
+            className="w-12 h-12 shrink-0 flex items-center justify-center"
           >
-            <X className="w-5 h-5" />
+            <Glyph name="cross" size={19} weight={2.6} />
           </button>
         </div>
       )}
 
-      <div className="px-4 pt-5">
-        <section className="mb-3">
-          <h2 className="text-[1.125rem] font-bold leading-snug">Trainings pro Woche</h2>
-          <p className="mt-0.5 mb-3 text-[0.9375rem] text-ink-2 leading-snug">
-            So viele willst du schaffen. Dein Plan hat {planDayCount} {planDayCount === 1 ? 'Trainingstag' : 'Trainingstage'}.
-          </p>
-          <Choice
-            label="Trainings pro Woche"
-            value={settings.weeklyGymTarget}
-            options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: n }))}
-            onChange={(weeklyGymTarget) => void updateSettings({ weeklyGymTarget })}
-          />
-        </section>
-
-        <section>
-          {section('external', 'Zweite Sportart', externalSummary)}
-          {openSection === 'external' && (
-            <div className="pb-6 space-y-5">
-              <ToggleRow
-                title="Mitzählen"
-                hint="Termine stehen in deiner Woche, und Kilo achtet auf müde Muskeln."
-                checked={settings.enableExternalLoad}
-                onToggle={() => void updateSettings({ enableExternalLoad: !settings.enableExternalLoad })}
+      <div className="px-4 pt-4">
+        {page === null && (
+          <div className="grid grid-cols-1 gap-2.5">
+            <section className="tile px-4 pt-3.5 pb-4 [--choice-bg:var(--color-raised)]">
+              <h2 className="font-bold leading-snug">Trainings pro Woche</h2>
+              <p className="mt-0.5 mb-3 text-[max(13px,0.9375rem)] text-ink-2 leading-snug">
+                Dein Plan hat {planDayCount} {planDayCount === 1 ? 'Trainingstag' : 'Trainingstage'}.
+              </p>
+              <Choice
+                label="Trainings pro Woche"
+                value={settings.weeklyGymTarget}
+                options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: n }))}
+                onChange={(weeklyGymTarget) => void updateSettings({ weeklyGymTarget })}
               />
+            </section>
+            <ul className="rows [--row-inset:50px]">
+              {entry('timer', 'bell', soundWords)}
+              {entry('gyms', 'house', activeGym ? activeGym.name : 'Geräte und Gewichtsstufen')}
+              {entry('external', 'person', externalSummary)}
+              {entry('data', 'shield', cloud.at ? `In Nextcloud, ${cloudWhen(cloud.at)}` : settings.lastBackupAt ? `Zuletzt am ${formatDateKeyDe(toLocalDateKey(new Date(settings.lastBackupAt)))}` : 'Noch keine')}
+            </ul>
+          </div>
+        )}
+
+          {page === 'external' && (
+            <div className="space-y-5">
+              <div className="rows">
+                <ToggleRow
+                  title="Mitzählen"
+                  hint="Termine stehen in deiner Woche, und Kilo achtet auf müde Muskeln."
+                  checked={settings.enableExternalLoad}
+                  onToggle={() => void updateSettings({ enableExternalLoad: !settings.enableExternalLoad })}
+                />
+              </div>
               {settings.enableExternalLoad && (
                 <>
                   <label className="block space-y-1">
@@ -280,11 +293,11 @@ export function SettingsView({
                   <div>
                     <p className={LABEL}>Feste Termine</p>
                     {settings.plannedExternalSchedule.length > 0 && (
-                      <ul className="mt-1">
+                      <ul className="rows mt-1.5">
                         {settings.plannedExternalSchedule.map((slot, idx) => (
                           <li
                             key={`${slot.dayOfWeek}-${slot.timeLabel}-${idx}`}
-                            className="flex items-center justify-between gap-3 tabular-nums"
+                            className="row py-0 justify-between tabular-nums"
                           >
                             <span>
                               {DAY_OF_WEEK_LABELS[slot.dayOfWeek]}, {slot.timeLabel.replace('–', ' bis ')}
@@ -295,7 +308,7 @@ export function SettingsView({
                               aria-label={`Termin am ${DAY_OF_WEEK_LABELS[slot.dayOfWeek]} entfernen`}
                               className="w-12 h-12 -mr-3 flex items-center justify-center text-ink-2"
                             >
-                              <X className="w-5 h-5" />
+                              <Glyph name="cross" size={19} weight={2.6} />
                             </button>
                           </li>
                         ))}
@@ -324,8 +337,9 @@ export function SettingsView({
                     <button
                       type="button"
                       onClick={() => void handleAddExternalSlot()}
-                      className="btn-text mt-2 w-full min-h-[50px]"
+                      className="btn-secondary mt-2 w-full min-h-[50px]"
                     >
+                      <Glyph name="plus" size={20} weight={2.6} />
                       Termin hinzufügen
                     </button>
                   </div>
@@ -349,12 +363,10 @@ export function SettingsView({
               )}
             </div>
           )}
-        </section>
 
-        <section>
-          {section('timer', 'Pausen und Töne', soundWords)}
-          {openSection === 'timer' && (
-            <div className="pb-6">
+        {page === 'timer' && (
+          <div>
+            <div className="rows">
               <ToggleRow
                 title="Ton am Ende der Pause"
                 checked={settings.soundEnabled}
@@ -403,10 +415,9 @@ export function SettingsView({
                   onToggle={() => void updateSettings({ wakeLockEnabled: !settings.wakeLockEnabled })}
                 />
               )}
-              <p className="mt-4 mb-2 text-ink-2 leading-snug">
-                Pausen in Sekunden. Im Plan kannst du sie für jede Übung einzeln ändern.
-              </p>
-              <div>
+            </div>
+            <h2 className="mt-5 mb-2 px-1 font-bold">Pausen in Sekunden</h2>
+            <div className="rows">
                 {(
                   [
                     { key: 'defaultCompoundRestSec', label: 'Große Übungen', min: 30 },
@@ -418,7 +429,7 @@ export function SettingsView({
                     min: number;
                   }[]
                 ).map((f) => (
-                  <label key={f.key} className="py-1.5 flex items-center justify-between gap-3">
+                  <label key={f.key} className="row justify-between">
                     <span className="min-w-0 break-words hyphens-auto">{f.label}</span>
                     <span className="w-[92px] shrink-0">
                       <NumberField
@@ -431,46 +442,34 @@ export function SettingsView({
                     </span>
                   </label>
                 ))}
-              </div>
             </div>
-          )}
-        </section>
+            <p className="mt-2 px-1 text-ink-2 leading-snug">Im Plan kannst du sie für jede Übung einzeln ändern.</p>
+          </div>
+        )}
 
-        <section>
-          {section(
-            'gyms',
-            gymProfiles.length > 1 ? 'Studios' : 'Studio',
-            activeGym ? activeGym.name : 'Geräte und Gewichtsstufen'
-          )}
-          {openSection === 'gyms' && (
-            <div className="pb-6">
-              <GymProfilesView
-                gymProfiles={gymProfiles}
-                activeGymProfileId={activeGym?.id}
-                exercises={exercises}
-                onSelectGymProfile={onSelectGymProfile}
-                onShowUndo={onShowUndo}
-              />
-            </div>
-          )}
-        </section>
+        {page === 'gyms' && (
+          <GymProfilesView
+            gymProfiles={gymProfiles}
+            activeGymProfileId={activeGym?.id}
+            exercises={exercises}
+            onSelectGymProfile={onSelectGymProfile}
+            onShowUndo={onShowUndo}
+          />
+        )}
 
-        <section>
-          {section('data', 'Sicherung', cloud.at ? `In Nextcloud, ${cloudWhen(cloud.at)}` : settings.lastBackupAt ? `Zuletzt am ${formatDateKeyDe(toLocalDateKey(new Date(settings.lastBackupAt)))}` : 'Noch keine')}
-          {openSection === 'data' && (
-            <div className="pb-6 space-y-2">
-              <p className="mb-3 leading-snug text-ink-2">
-                {cloudText(cloud, 'Kilo', 'Alles liegt nur auf diesem Handy.')}
-              </p>
-              <button type="button" onClick={() => void handleExportJson()} className={DATA_BTN}>
+        {page === 'data' && (
+          <div>
+            <p className="px-1 mb-3 leading-snug text-ink-2">{cloudText(cloud, 'Kilo', 'Alles liegt nur auf diesem Handy.')}</p>
+            <div className="rows">
+              <button type="button" onClick={() => void handleExportJson()} className="row font-bold">
                 Sicherung speichern
               </button>
-              <label className={`${DATA_BTN} flex items-center justify-center cursor-pointer focus-within:outline-3 focus-within:outline-ink`}>
+              <label className="row font-bold cursor-pointer focus-within:outline-3 focus-within:-outline-offset-3 focus-within:outline-ink">
                 Sicherung laden
                 <input type="file" accept="application/json,.json,text/plain,.txt" onChange={(e) => void handleRestoreJson(e)} className="sr-only" />
               </label>
               {pendingRestore && (
-                <div role="alert" className="py-3">
+                <div role="alert" className="px-4 py-3.5">
                   <p className="leading-snug">{pendingRestore.question}</p>
                   <div className="tiles mt-3">
                     <button type="button" onClick={() => void restore(pendingRestore.text)}>
@@ -482,15 +481,15 @@ export function SettingsView({
                   </div>
                 </div>
               )}
-              <button type="button" onClick={() => void handleExportCsv()} className={DATA_BTN}>
+              <button type="button" onClick={() => void handleExportCsv()} className="row font-bold">
                 Als Tabelle speichern (CSV)
               </button>
-              <button type="button" onClick={() => setShowFitNotes(true)} className={DATA_BTN}>
+              <button type="button" onClick={() => setShowFitNotes(true)} className="row font-bold">
                 Aus FitNotes übernehmen
               </button>
             </div>
-          )}
-        </section>
+          </div>
+        )}
       </div>
 
       {showFitNotes && (
@@ -505,10 +504,9 @@ export function SettingsView({
   );
 }
 
-const LABEL = 'block text-[0.9375rem] text-ink-2 leading-snug';
-const DATA_BTN = 'btn-text w-full min-h-[52px]';
+const LABEL = 'block font-bold leading-snug';
 
-/** The whole row switches. Outlined and left = off, light and right = on, like what is chosen in a strip. */
+/** The whole row switches. Outlined and left is off, light and right is on, like what is chosen in a strip. */
 function ToggleRow({
   title,
   hint,
@@ -526,7 +524,7 @@ function ToggleRow({
       role="switch"
       aria-checked={checked}
       onClick={onToggle}
-      className="w-full min-h-[56px] py-2 flex items-center justify-between gap-4 text-left"
+      className="row justify-between"
     >
       <span className="leading-snug">
         {title}
@@ -534,13 +532,11 @@ function ToggleRow({
       </span>
       <span
         aria-hidden="true"
-        className={`relative w-[54px] h-[32px] shrink-0 rounded-[10px] border-2 ${
-          checked ? 'bg-ink border-ink' : 'border-line-strong'
-        }`}
+        className={`relative w-[52px] h-[32px] shrink-0 rounded-full transition-colors ${checked ? 'bg-ink' : 'shadow-[inset_0_0_0_2px_var(--color-steel)]'}`}
       >
         <span
-          className={`absolute inset-y-[3px] w-[22px] rounded-[6px] transition-transform ${
-            checked ? 'translate-x-[25px] bg-ground' : 'translate-x-[3px] bg-line-strong'
+          className={`absolute left-0 top-[5px] w-[22px] h-[22px] rounded-full transition-transform ${
+            checked ? 'translate-x-[25px] bg-ground' : 'translate-x-[5px] bg-steel'
           }`}
         />
       </span>

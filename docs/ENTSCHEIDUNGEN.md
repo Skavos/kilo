@@ -3,19 +3,36 @@
 Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Regeln stehen in [AGENTS.md](../AGENTS.md), Aussehen in [DESIGN.md](DESIGN.md), Rechenregeln in [TECHNIK.md](TECHNIK.md).
 „Nutzer“ heißt: ausdrücklich so gewünscht. Alle Ideen mit ihrem Stand, auch die offenen: [PLAN.md](PLAN.md).
 
+## Flächen, Farben und Aufbau (Januar 2027)
+
+Nutzer: Die Richtung „Fläche“ gefällt ausgesprochen gut, mehr Zeichen wie bei Apple, viel weniger Text, nichts doppelt, dunkel bleibt. Auch der Aufbau durfte hinterfragt werden. Die Steigerung wurde geprüft und nicht verändert.
+
+| Entscheidung | Grund |
+| :--- | :--- |
+| Drei Farben mit fester Bedeutung: Weinrot für Gewicht und Geschafftes, Blau für Wiederholungen, Grün für die Pause | Ersetzt „eine Farbe“. Die sechs Tagesfarben waren verwirrend, weil sie nichts bedeuteten. Zwei Zahlen nebeneinander verwechselt man erschöpft leicht, die Farbe trennt sie vor dem Lesen. Apple verlangt dafür, dass [eine Farbe nie zwei Dinge heißt und nie allein etwas sagt](https://developer.apple.com/design/human-interface-guidelines/color). |
+| Zeichen neben dem Wort, ohne Wort nur, was jeder kennt | Ersetzt „nur Wörter“. Nutzer wünscht mehr Zeichen. Mit Wort wurden Zeichen in einem Test zu [88 statt 60 Prozent](https://www.usertesting.com/blog/user-friendly-ui-icons/) richtig gedeutet, wirklich bekannt sind [nur wenige](https://www.nngroup.com/articles/icon-usability/). Eigene Zeichen statt einer fertigen Sammlung, darum ist Lucide entfernt. |
+| Vor dem Satz steht nur ein Pfeil, wenn es mehr Gewicht ist | Nutzer: Ist es gleich, braucht das letzte Mal nicht dazustehen. Große Zahlen und nichts Nebensächliches im Training empfiehlt auch [Apple](https://developer.apple.com/design/human-interface-guidelines/workouts). |
+| Die Leiste unten bleibt, mit drei Zielen, im Training fehlt sie | Geprüft, ob es ohne geht. „Heute“ allein würde Plan und Fortschritt hinter Zeichen verstecken, und was man nicht sieht, benutzt man seltener. Vier Ziele bräuchte nur, wer die Einstellungen oft öffnet. |
+| „Fortschritt“ ist eine Übersicht statt drei Reitern | Die erste Frage ist „Werde ich stärker?“, nicht „Welche Übung?“. Vorher musste man erst eine wählen. Eine zweite Leiste unter der ersten fällt weg. |
+| „Plan“ zeigt die Tage, alles Seltene als Zeilen darunter | Derselbe Grund: ein Weg hinein, ein Pfeil zurück, keine Reiter. |
+| Einstellungen als Liste mit Seiten, oben rechts auf „Heute“ | Aufklappen verschob alles darunter. Jede Zeile sagt schon, was eingestellt ist. |
+| Die Woche ohne Stange | Die Linie durch sieben Tage trennte nichts und sah bei zwei Trainings leer aus. Scheibe und Punkt reichen. |
+| Aufwärmsätze kommen auch bei selbst eingetragenen Übungen von selbst, mit Gewicht | Nutzer: „Hat fast keinen Sinn, dass man es nicht automatisch macht.“ Bisher galt das nur für vorgeschlagene Pläne, und „Aufwärmsatz hinzufügen“ begann mit 0 kg. Nur wo nötig und nicht zu viele: zwei bei der ersten großen Übung, einer, wenn ein Muskel an dem Tag zum ersten Mal drankommt, sonst keiner. Wer im Plan 0 wählt, behält 0. |
+| Nicht übernommen: Ringe zum Schließen, Auszeichnungen, Wischseiten im Training | Ringe messen Tage, nicht Kraft, und eine Pause wäre ein Versäumnis. Nach dem Umbau der Trainings-App von Apple häuften sich [Beschwerden](https://www.macrumors.com/2025/11/20/apple-watch-users-workout-app-complaints/), weil bekannte Knöpfe wanderten: Der große Knopf bleibt bei Kilo immer am selben Platz. |
+
 ## Trainingsrunde und Aussehen (Dezember 2026)
 
 | Entscheidung | Grund |
 | :--- | :--- |
 | Ein Satz groß statt einer Tabelle | Nutzer: „eindeutig besser“. Was gerade dran ist, sieht man auf Armlänge. Alles Seltene liegt hinter dem Namen der Übung. |
-| Eine Farbe, Weinrot `#b33856` | Nutzer: genau diese Farbe. Sechs Tagesfarben waren verwirrend, Name und Platz sagen, welcher Tag es ist. |
+| Weinrot `#b33856`, für alle Tage gleich | Nutzer: genau diese Farbe. Sechs Tagesfarben waren verwirrend, Name und Platz sagen, welcher Tag es ist. |
 | Blutrot `#660000` verworfen | Gegen das Eisen nur etwa 1,3 zu 1, ein geplanter Rand wäre unsichtbar. Nötig sind [3 zu 1](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). |
-| Navigation mit Wörtern, Schrift Heros | Nutzer: Symbole wirkten „KI-generiert“, Helvetica gefällt ihm. Heros ist ihre freie Fassung und liegt in der App. |
-| Gleich große Scheiben auf durchgehender Stange | Zwei Größen sahen zufällig aus. |
+| Schrift Heros | Nutzer: Helvetica gefällt. Heros ist ihre freie Fassung und liegt in der App. |
+| Gleich große Scheiben in der Woche | Zwei Größen sahen zufällig aus. |
 | „Rekord“ in Gold, „+10 kg“, „+1 Wdh.“ nach dem Satz | Nutzer mochte das an Strive. Übernommen ist nur die sofortige Rückmeldung zum eigenen Fortschritt. Den Fortschritt zu beobachten hilft beim Erreichen von Zielen ([Harkin u. a. 2016](https://eprints.whiterose.ac.uk/id/eprint/87431/1/bul%20harkin%20raw%20final.pdf), d = 0,40), bei Belohnungen in Apps sind die Ergebnisse gemischt ([Hosseinpour und Terlutter 2019](https://link.springer.com/article/10.1007/s40279-019-01128-3)). Eine Studie nur zu Bestleistungen im Krafttraining haben wir nicht gefunden. |
 | Rekord nur für das schwerste Gewicht, ab dem vierten Training, einmal je Übung und Training | Am Anfang wäre jedes Gewicht einer. Geschätzte Werte zählen nicht. Was selten ist, bleibt etwas wert. |
-| Nicht von Strive: Grün, Pokale, Serien, Prozentwerte, Kacheln | Eine zweite Signalfarbe schwächt die erste. Der Rest widerspricht der Leitidee. |
-| Das Jahr als volle Stange unter „Wochen“ | Regelmäßigkeit ohne Serie: Eine Lücke löscht nichts. |
+| Nicht von Strive: Pokale, Serien, Prozentwerte | Widerspricht der Leitidee. |
+| Das Jahr auf einen Blick unter „Trainings“ | Regelmäßigkeit ohne Serie: Eine Lücke löscht nichts. |
 | „Ersetzen“ statt „Tauschen“, Ziehen für die Reihenfolge | Nutzer hielt Tauschen neben dem Ziehen für fast überflüssig. Es sind aber zwei Fragen: welche Übung und wann. Bei einem besetzten Gerät hilft Ziehen nicht immer. Der neue Name macht den Unterschied klar. |
 | Wischen nach links löscht einen Satz, mit „Rückgängig“ | Nutzer wünscht Wischen. Dagegen spricht versehentliches Löschen, darum gibt es keinen Wisch zum Eintragen, denselben Weg durch Antippen und immer „Rückgängig“. |
 | Der große Knopf ruht nach jedem Wechsel 0,7 s | Unter dem Daumen erscheint etwas anderes. Bei anhaltendem Tippen höchstens 2 s, sonst käme man nicht weiter. Die Zeiten sind geschätzt. |
@@ -61,7 +78,7 @@ Der Hinweis kommt lieber eine Woche später als ständig grundlos. Echter Einbru
 
 | Entscheidung | Grund |
 | :--- | :--- |
-| Jeder Trainingstag ist eine Hantelscheibe, die Woche die Stange | Die Metapher verbindet Einstieg, Training und Abschluss. Name, Platz und Zustand tragen die Orientierung, nicht die Farbe. |
+| Jeder Trainingstag ist eine Hantelscheibe | Die Metapher verbindet Einstieg, Training und Abschluss. Name, Platz und Zustand tragen die Orientierung, nicht die Farbe. |
 | „Heute“ zeigt nur Woche, Tag und Start | Nutzer: war zweimal zu voll. Verschieben und Entlastung sind selten und liegen hinter „Anpassen“. |
 | Hinweise stehen über dem Startknopf, höchstens einer | Der Knopf soll nie wandern. Er steht ganz unten beim Daumen, den Platz gibt die Scheibe her. |
 | Reserve freiwillig, immer an einem Satz | Vorher gab es zwei Wege, und beim Knopf unten war unklar, welcher Satz gemeint ist. |
@@ -79,7 +96,7 @@ Der Hinweis kommt lieber eine Woche später als ständig grundlos. Echter Einbru
 | Trainingstage hinzufügen, umbenennen, löschen | Vorher ließ sich ein mitgebrachter Plan gar nicht eintragen: Es gab nur den Assistenten. Beides mit „Rückgängig“, das Wochenziel geht mit, wenn es bisher „jeder Tag des Plans“ war, und die Meldung sagt es. |
 | „Ein guter Anfang“ statt „und 8 weitere“ | Kilo schlug zwei kurze Tage vor und bemängelte darunter fast jeden Muskel. Umgekehrt stand „Ja, alle großen Muskeln“ auch bei einem Plan ohne Beine, weil fehlende Muskeln nicht mitgezählt wurden. |
 | Ein geändertes Gewicht wird angeboten, nicht übernommen (`carryOver.ts`) | Wer sein Gewicht kennt, tippte es im ersten Training für jeden Satz neu, dazu das Aufwärmen. Von selbst ändert Kilo offene Sätze trotzdem nie: Mancher macht den letzten Satz mit Absicht leichter. Alles, was der Tipp ändert, steht im Angebot. |
-| Aufwärmen bleibt nach Reihenfolge im Plan | Geprüft: zwei Aufwärmsätze auch für die erste große Beinübung nach der Brustpresse. Das kostet je Training rund zwei Minuten, und der eine Satz mit 75 % ist schon da. Wer mehr will, tippt „Aufwärmsatz hinzufügen“. Kein Beleg gesucht, der den Aufwand rechtfertigt, deshalb bleibt es einfach. |
+| Zwei Aufwärmsätze nur bei der ersten großen Übung | Geprüft: zwei auch für die erste große Beinübung nach der Brustpresse. Das kostet je Training rund zwei Minuten, und der eine Satz mit 75 % ist schon da. Wer mehr will, tippt „Aufwärmsatz hinzufügen“. Kein Beleg gesucht, der den Aufwand rechtfertigt, deshalb bleibt es einfach. |
 | Die Pause überlebt das Schließen | Android beendet Apps im Hintergrund, sobald etwas anderes mehr Speicher braucht. Danach war die Uhr weg, und bei langen Trainings stand man oben bei den fertigen Übungen. Eine Pause, die inzwischen vorbei ist, läutet nicht nach. |
 | „Wenig Zeit“ kürzt den Tag einmalig (`shortenDay`) | Früher aufhören ging schon immer, aber erst am Ende merkt man, was fehlt. Zuerst fallen kleine Übungen weg, die großen bleiben mit mindestens zwei Sätzen: Beine, Drücken und Ziehen decken bei wenig Zeit das meiste ab (Iversen u. a. 2021). Zeigt die echte Schätzung, auch wenn es 35 Minuten sind. Der Plan ändert sich nicht, nachholen muss man nichts. Im laufenden Training gibt es keinen eigenen Knopf, dort reicht „Training abschließen“. |
 | Schätzung der Minuten bleibt | Sie rechnet die Pause nach dem letzten Satz mit und liegt damit eher zu hoch. Das gleicht Warten am Gerät etwas aus. Ohne gemessene Trainings wäre eine genauere Formel nur Schein. Nach dem ersten ganzen Training zählt die echte Zeit. |
@@ -88,7 +105,7 @@ Der Hinweis kommt lieber eine Woche später als ständig grundlos. Echter Einbru
 | Leeres Training heißt am Ende „Training verwerfen“ | Es zählte sonst als erledigt. |
 | Pausensignal sind zwei weiche Töne, der zweite höher, davor drei leise zum Zählen | Nutzer: Der erste Ton war über Musik nicht zu hören, der zweite (Rechteckwelle) schnarrte, der dritte („tief, tief, hoch“ bis 2637 Hz) war richtig nervig und zu hoch, die Glocke vom Boxen klang künstlich und blechern. Gewünscht: „irgendwas Cleanes“, ein Signal, kein Alarm. Blechern war die Glocke, weil ihre Teiltöne schief zueinander liegen: Nur rund 22 % der Energie lagen auf Grundton und Obertönen, jetzt sind es 97 %. Angeschlagene, ausklingende Töne nerven weniger als gleichbleibende und werden nicht schlechter bemerkt ([Foley u. a. 2023](https://doi.org/10.1016/j.bja.2022.10.045), Alarme im Krankenhaus, nur Zusammenfassung gelesen). Gemessen etwa so laut wie die Glocke. Ob das gefällt und über Musik reicht, zeigt nur das Handy. |
 | Dem Gewicht vertrauen: Grund an der Übung, danach „Nächstes Mal 70 kg“ | Nutzer: wusste nicht, ob Kilo etwas angepasst hat. Beide Sätze kommen aus derselben Rechnung wie der Vorschlag, ein Test prüft, dass das Versprochene beim nächsten Mal wirklich dasteht. |
-| Keine Warnfarbe für Steigerungen | Den Unterschied und seinen Grund direkt beim Satz zeigen. Die Farbe bewertet weder den Tag noch die Last. |
+| Keine Warnfarbe für Steigerungen | Den Unterschied direkt beim Satz zeigen, in der Farbe des Gewichts. Sie bewertet weder den Tag noch die Last. |
 | Was gar nicht ging, kommt nicht sofort wieder | Vorher ließ Kilo Sätze mit 0 Wiederholungen weg und schlug dasselbe zu schwere Gewicht noch einmal vor, „weil 12 Wiederholungen geklappt haben“. Eine übersprungene Übung ist kein Fehlversuch und ändert nichts. |
 | Nach einer Pause leichter, mit Ansage | Nutzer wollte eine Regel für Pausen. Vorher schlug Kilo nach Monaten Pause noch mehr Gewicht vor. Es zählt die Zeit ganz ohne Training, nicht das Alter der Übung: Wer selten kommt, macht keine Pause. |
 | Geräteverlauf je Studio, freie Gewichte überall gleich | Gleich beschriftete Maschinen können unterschiedlich schwer sein. |
@@ -127,11 +144,11 @@ Nicht wieder einbauen, außer der Nutzer will es. Alte Daten und Sicherungen ble
 
 | Entfernt | Grund |
 | :--- | :--- |
-| 28-Tage-Quote und Kennzahl-Kacheln | sagte dasselbe wie die Woche, nur abstrakter |
+| 28-Tage-Quote und Kennzahlen dazu | sagte dasselbe wie die Woche, nur abstrakter |
 | „Pausen und Urlaub“ eintragen | wirkte nur auf diese Quote |
 | Wochenziel für BJJ | hatte keine Wirkung mehr |
 | Notiz für einen einzelnen Tag | die dauerhafte Notiz pro Übung reicht; alte Tagesnotizen bleiben lesbar |
-| Satz zwischen Aufwärm- und Arbeitssatz umschalten | Aufwärmsätze werden direkt hinzugefügt |
+| Satz zwischen Aufwärm- und Arbeitssatz umschalten | Aufwärmsätze kommen von selbst oder werden direkt hinzugefügt |
 | Hinweis „Gewicht senken?“ mitten im Satz | dieselbe Information steuert schon das nächste Training |
 | Reihenfolge-Vorschlag im Plan | der Plan-Assistent sortiert bereits, einzelne Übungen lassen sich schieben |
 | Tabelle „Das schaffst du etwa“ und Erklärtexte im Fortschritt | machte den Bildschirm voll |

@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { Choice } from '../../components/Choice';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
+import { PageHead } from '../../components/PageHead';
 import { Grip } from '../../components/Grip';
 import { Sheet } from '../../components/Sheet';
 import { Swipe } from '../../components/Swipe';
@@ -9,12 +9,15 @@ import { VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { createId, db, nowIso } from '../../db/database';
 import { savePlan } from '../../db/planRepo';
 import { Disc } from '../../design/Disc';
-import { Discs } from '../../design/Discs';
+import { Glyph, type GlyphName } from '../../design/Glyph';
+import { shortNames, splitName } from '../../design/rim';
 import { toLocalDateKey } from '../../engine/externalLoad';
 import { emptyDay } from '../../engine/planBuilder';
 import { newPlanExercise } from '../../engine/planEdit';
+import { warmupsOf } from '../../engine/startWeight';
 import { computePlanVolumeCheck, describePlanVolume, musclesLeftOut } from '../../engine/volume';
 import { WEEKDAYS_MON_TO_SUN, derivePlanDayShortLabel } from '../../engine/weekSchedule';
+import { useBack } from '../../hooks/useBack';
 import { useDragOrder } from '../../hooks/useDragOrder';
 import {
   DAY_OF_WEEK_LABELS,
@@ -47,8 +50,6 @@ interface PlansViewProps {
   onShowUndo: (message: string, onUndo: () => void) => void;
 }
 
-type PlansSubTab = 'plan' | 'exercises';
-
 export function PlansView({
   plans,
   activePlan,
@@ -64,7 +65,10 @@ export function PlansView({
   onSelectPlan,
   onShowUndo,
 }: PlansViewProps) {
-  const [subTab, setSubTab] = useState<PlansSubTab>('plan');
+  /** The library lies behind the plan: one goes there to lock an exercise or to add one of one's own */
+  const [showLibrary, setShowLibrary] = useState(false);
+  useBack(showLibrary, () => setShowLibrary(false));
+  useLayoutEffect(() => void window.scrollTo(0, 0), [showLibrary]);
   const [showWizard, setShowWizard] = useState(false);
   const [showPlanSheet, setShowPlanSheet] = useState(false);
   const [renamingPlanId, setRenamingPlanId] = useState<string | null>(null);
@@ -336,107 +340,100 @@ export function PlansView({
   const editDay = planDays.find((d) => d.id === editDayId);
 
   return (
-    <div className="flex flex-col pb-4">
-      <h1 className="sr-only">Plan</h1>
-      <div className="px-4 pt-safe">
-        <Choice
-          label="Bereich"
-          value={subTab}
-          options={[
-            { value: 'plan' as PlansSubTab, label: 'Trainingstage' },
-            { value: 'exercises' as PlansSubTab, label: 'Alle Übungen' },
-          ]}
-          onChange={setSubTab}
-        />
-      </div>
-
-      {subTab === 'plan' && (
-        <div className="px-4 pt-3">
-          {planDays.map((day) => {
-            const isExpanded = expandedDayId === day.id;
-            return (
-              <section key={day.id} aria-label={day.name} className="py-0.5">
-                <button
-                  type="button"
-                  aria-expanded={isExpanded}
-                  onClick={() => setExpandedDayId(isExpanded ? null : day.id)}
-                  className="plain w-full min-h-[70px] py-2.5 flex items-center gap-3 text-left"
-                >
-                  <Disc />
-                  <h2 className="cast min-w-0 flex-1 text-[min(1.3rem,6.4vw)] leading-tight break-words hyphens-auto">{day.name}</h2>
-                  <span className="shrink-0 text-ink-2">
-                    {day.exercises.length === 0
-                      ? 'leer'
-                      : day.defaultWeekday !== undefined && day.defaultWeekday !== null
-                        ? DAY_OF_WEEK_LABELS[day.defaultWeekday]
-                        : 'flexibel'}
-                  </span>
-                  <ChevronDown aria-hidden="true" className={`w-5 h-5 shrink-0 text-steel ${isExpanded ? 'rotate-180' : ''}`} strokeWidth={2.6} />
-                </button>
-                {isExpanded && (
-                  <div className="pb-4">
-                    <DayExercises
-                      day={day}
-                      exercisesById={exercisesById}
-                      onOpen={(id) => setOpenPde({ dayId: day.id, id })}
-                      onReorder={(ids) => void handleReorder(day, ids)}
-                      onRemove={(id) => void handleRemovePlanDayExercise(day, id)}
-                    />
-                    <div className="tiles mt-1.5">
-                      <button type="button" onClick={() => setPickerDay(day)}>
-                        Übung hinzufügen
-                      </button>
-                      <button type="button" onClick={() => setEditDayId(day.id)} aria-label={`Tag ändern: ${day.name}`}>
-                        Tag ändern
-                      </button>
+    <div className="flex flex-col pb-5">
+      {showLibrary ? (
+        <>
+          <PageHead title="Alle Übungen" onBack={() => setShowLibrary(false)} />
+          <div className="px-4 pt-3">
+            <ExerciseLibraryView exercises={exercises} />
+          </div>
+        </>
+      ) : (
+        <>
+          <PageHead title="Plan" sub={plans.length > 1 ? activePlan?.name : undefined} />
+          <div className="px-4 pt-3 grid grid-cols-1 gap-2.5">
+            {planDays.map((day) => {
+              const isExpanded = expandedDayId === day.id;
+              const names = shortNames(day.exercises.flatMap((pe) => exercisesById.get(pe.exerciseId)?.name ?? []));
+              return (
+                <section key={day.id} aria-label={day.name} className="tile [--hole:var(--color-tile)]">
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    onClick={() => setExpandedDayId(isExpanded ? null : day.id)}
+                    className={`w-full min-h-[66px] px-4 py-3 flex gap-3.5 text-left ${isExpanded ? 'items-center' : 'items-start'}`}
+                  >
+                    <Disc size={38} className="mt-0.5" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <h2 className="cast min-w-0 text-[min(1.3rem,6.4vw)] leading-tight break-words hyphens-auto">{day.name}</h2>
+                        <span className="shrink-0 font-bold">
+                          {day.defaultWeekday !== undefined && day.defaultWeekday !== null ? DAY_OF_WEEK_LABELS[day.defaultWeekday] : 'flexibel'}
+                        </span>
+                      </span>
+                      {!isExpanded && (
+                        <span className="mt-1 block leading-snug text-ink-2">
+                          {names.length === 0 ? 'Noch keine Übungen' : names.join(', ')}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                  {isExpanded && (
+                    <div className="px-4 pb-3.5">
+                      <DayExercises
+                        day={day}
+                        exercisesById={exercisesById}
+                        onOpen={(id) => setOpenPde({ dayId: day.id, id })}
+                        onReorder={(ids) => void handleReorder(day, ids)}
+                        onRemove={(id) => void handleRemovePlanDayExercise(day, id)}
+                      />
+                      <div className="acts mt-2">
+                        <button type="button" onClick={() => setPickerDay(day)} aria-label="Übung hinzufügen">
+                          <Glyph name="plus" weight={2.6} />
+                          Übung
+                        </button>
+                        <button type="button" onClick={() => setEditDayId(day.id)} aria-label={`Tag ändern: ${day.name}`}>
+                          <Glyph name="pen" />
+                          Tag ändern
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </section>
-            );
-          })}
-          {activePlan && (
-            <div className="tiles mt-3">
-              <button type="button" onClick={() => void handleAddDay()}>
-                Tag hinzufügen
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setRenamingPlanId(null);
-                  setMorePlanId(null);
-                  setShowPlanSheet(true);
-                }}
-              >
-                Plan wechseln
-              </button>
+                  )}
+                </section>
+              );
+            })}
+
+            <div className="rows mt-2.5 [--row-inset:49px]">
+              {activePlan && (
+                <PlanRow glyph="plus" label="Tag hinzufügen" onDo={() => void handleAddDay()} />
+              )}
+              {/* Does the plan give every muscle enough? */}
+              {mainVolumeItems.length > 0 && (
+                <PlanRow glyph="chart" label="Sätze pro Muskel" onDo={() => setShowPlanCheck(true)} leads />
+              )}
+              <PlanRow glyph="dumbbell" label="Alle Übungen" onDo={() => setShowLibrary(true)} leads />
+              {activePlan && (
+                <PlanRow
+                  glyph="swap"
+                  label="Plan wechseln"
+                  onDo={() => {
+                    setRenamingPlanId(null);
+                    setMorePlanId(null);
+                    setShowPlanSheet(true);
+                  }}
+                  leads
+                />
+              )}
             </div>
-          )}
-
-          {/* Does the plan give every muscle enough? */}
-          {mainVolumeItems.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setShowPlanCheck(true)}
-              className="btn-text mt-1.5 w-full min-h-[52px] py-2.5 leading-snug"
-            >
-              Reicht das für jeden Muskel?
-            </button>
-          )}
-        </div>
-      )}
-
-      {subTab === 'exercises' && (
-        <div className="px-4 pt-3">
-          <ExerciseLibraryView exercises={exercises} />
-        </div>
+          </div>
+        </>
       )}
 
       {showPlanCheck && (
         <Sheet title="Sätze pro Muskel" subtitle={`${volumeSummary}.`} onClose={() => setShowPlanCheck(false)}>
-          <div className="px-4 pt-3 pb-5">
+          <div className="px-4 pt-1 pb-5">
             {planCheck.sessionWarnings.map((w, idx) => (
-              <p key={`${w.planDayId}-${w.muscle}-${idx}`} className="mb-4 font-semibold leading-snug">
+              <p key={`${w.planDayId}-${w.muscle}-${idx}`} className="mb-4 font-bold leading-snug">
                 {w.message}
               </p>
             ))}
@@ -458,6 +455,7 @@ export function PlansView({
           key={openPlanned.id}
           pe={openPlanned}
           exercise={openExercise}
+          warmups={warmupsOf(openPlanned, openExercise, openDay.exercises.slice(0, openDay.exercises.indexOf(openPlanned)), exercisesById).warmups.length}
           onChange={(patch) => void handleUpdatePlanDayExercise(openDay, openPlanned.id, patch)}
           onReplace={() => setReplacing(true)}
           onRemove={() => {
@@ -518,13 +516,13 @@ export function PlansView({
             </button>
           }
         >
-          <ul className="px-4 pb-3">
+          <ul className="rows mx-3.5 mb-4 [--hole:var(--color-tile)]">
             {plans.map((p) => {
               const isActive = p.id === activePlan?.id;
               const days = dayCountByPlanId.get(p.id) ?? 0;
               if (renamingPlanId === p.id) {
                 return (
-                  <li key={p.id} className="py-2">
+                  <li key={p.id} className="p-3">
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
@@ -561,9 +559,9 @@ export function PlansView({
                         }
                         setShowPlanSheet(false);
                       }}
-                      className="plain flex-1 min-w-0 min-h-[64px] py-2 flex items-center gap-3 text-left"
+                      className="flex-1 min-w-0 min-h-[66px] pl-4 py-2 flex items-center gap-3 text-left"
                     >
-                      <Disc size={26} done={isActive} />
+                      <Disc size={30} state={isActive ? 'done' : 'planned'} />
                       <span className="min-w-0">
                         <span className="block font-bold text-[1.0625rem] leading-snug break-words hyphens-auto">{p.name}</span>
                         <span className="block text-[0.9375rem] text-ink-2">
@@ -577,13 +575,13 @@ export function PlansView({
                       aria-expanded={more}
                       aria-label={`Mehr: ${p.name}`}
                       onClick={() => setMorePlanId(more ? null : p.id)}
-                      className="plain w-13 h-13 -mr-3 shrink-0 grid place-items-center"
+                      className="w-13 h-13 mr-1 shrink-0 grid place-items-center"
                     >
-                      <ChevronDown aria-hidden="true" className={`w-5 h-5 text-steel ${more ? 'rotate-180' : ''}`} strokeWidth={2.6} />
+                      <Glyph name="more" />
                     </button>
                   </div>
                   {more && (
-                    <div className="tiles pb-3">
+                    <div className="acts px-3 pb-3">
                       <button
                         type="button"
                         aria-label={`Umbenennen: ${p.name}`}
@@ -592,9 +590,11 @@ export function PlansView({
                           setRenameDraft(p.name);
                         }}
                       >
+                        <Glyph name="pen" size={21} />
                         Umbenennen
                       </button>
                       <button type="button" aria-label={`Kopieren: ${p.name}`} onClick={() => void handleDuplicatePlan(p)}>
+                        <Glyph name="copy" size={21} />
                         Kopieren
                       </button>
                       {plans.length > 1 && (
@@ -634,7 +634,17 @@ export function PlansView({
   );
 }
 
-/** Which exercises, in which order. How much of each stands behind the name. */
+function PlanRow({ glyph, label, onDo, leads = false }: { glyph: GlyphName; label: string; onDo: () => void; leads?: boolean }) {
+  return (
+    <button type="button" onClick={onDo} className="row font-bold">
+      <Glyph name={glyph} size={21} className="text-ink-2" />
+      <span className="flex-1 min-w-0">{label}</span>
+      {leads && <Glyph name="open" size={18} weight={2.6} className="text-steel" />}
+    </button>
+  );
+}
+
+/** Which exercises, in which order, and how much of each. */
 function DayExercises({
   day,
   exercisesById,
@@ -664,7 +674,6 @@ function DayExercises({
       <ul
         ref={listRef}
         className={`hub ${isMoving ? 'is-moving' : ''}`}
-        style={{ '--row-bg': 'var(--color-ground)' } as React.CSSProperties}
       >
         {rows.map((pe, index) => (
           <li key={pe.id} style={rowStyle(index)} className={heldIndex === index ? 'is-held-row' : ''}>
@@ -678,13 +687,24 @@ function DayExercises({
                       ? 'Aufwärmen'
                       : `${pe.targetSets} ${pe.targetSets === 1 ? 'Satz' : 'Sätze'} mit ${pe.repMin} bis ${pe.repMax} Wiederholungen`
                   }`}
-                  className="plain flex-1 min-w-0 min-h-[56px] py-1.5 flex items-center justify-between gap-3 text-left leading-tight"
+                  className="flex-1 min-w-0 min-h-[54px] py-1.5 flex flex-wrap items-center justify-between gap-x-3 text-left leading-tight"
                 >
-                  <b className="min-w-0 text-[1.0625rem] break-words hyphens-auto">{nameOf(pe)}</b>
+                  <span className="flex-[1_1_7em] min-w-0">
+                    <b className="block text-[1.0625rem] break-words hyphens-auto">{splitName(nameOf(pe)).name}</b>
+                    {splitName(nameOf(pe)).device && (
+                      <span className="text-[max(13px,0.875rem)] text-ink-2">{splitName(nameOf(pe)).device}</span>
+                    )}
+                  </span>
                   {pe.targetSets === 0 ? (
-                    <span className="shrink-0 text-[0.9375rem] text-ink-2">Aufwärmen</span>
+                    <span className="ml-auto text-ink-2">Aufwärmen</span>
                   ) : (
-                    <Discs sets={pe.targetSets} />
+                    <span className="ml-auto whitespace-nowrap">
+                      <b>{pe.targetSets}</b>
+                      <span className="text-ink-2"> × </span>
+                      <b className="text-reps">
+                        {pe.repMin === pe.repMax ? pe.repMin : `${pe.repMin} bis ${pe.repMax}`}
+                      </b>
+                    </span>
                   )}
                 </button>
                 {rows.length > 1 && (
@@ -737,7 +757,7 @@ function DaySheet({
     >
       <div className="px-4 pt-2 pb-4">
         <label className="block">
-          <span className="mb-1.5 block font-semibold">Name</span>
+          <span className="mb-1.5 block font-bold">Name</span>
           <input
             type="text"
             value={name}
@@ -747,7 +767,7 @@ function DaySheet({
             className="field"
           />
         </label>
-        <h3 className="mt-4 mb-1.5 font-semibold">Wochentag</h3>
+        <h3 className="mt-4 mb-1.5 font-bold">Wochentag</h3>
         <Choice
           label="Wochentag"
           value={day.defaultWeekday ?? -1}
@@ -768,7 +788,7 @@ function DaySheet({
           <p className="mt-1.5 text-[0.9375rem] leading-snug text-ink-2">Ist der Tag belegt, tauschen beide.</p>
         )}
         {onRemove && (
-          <button type="button" onClick={onRemove} className="btn-text mt-4 w-full min-h-[52px]">
+          <button type="button" onClick={onRemove} className="btn-secondary mt-4 w-full min-h-[52px]">
             Tag löschen
           </button>
         )}

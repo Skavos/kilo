@@ -24,7 +24,7 @@ interface AdjustSheetProps {
 function Part({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <section className="pt-4">
-      <h3 className="mb-1.5 font-semibold">{title}</h3>
+      <h3 className="mb-1.5 font-bold">{title}</h3>
       {children}
       {note && <p className="mt-1.5 text-[0.9375rem] leading-snug text-ink-2">{note}</p>}
     </section>

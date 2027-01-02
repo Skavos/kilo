@@ -2,19 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { SEED_EXERCISES } from '../../db/seed';
 import type { Exercise } from '../../types/domain';
 import { isAssisted } from '../progression';
-import { warmupsAfterSwap, warmupsForToday } from '../startWeight';
+import { warmupCount, warmupsAfterSwap, warmupsForToday } from '../startWeight';
 import { findSwapCandidates } from '../swap';
 
 /** Another exercise for today: it warms up for its own weight, never with the kilos of the one before. By hand. */
 
 const all: Exercise[] = SEED_EXERCISES.map((e) => ({ ...e, isCustom: false, isExcluded: false, updatedAt: '', isDeleted: false }));
 const ex = (id: string) => all.find((e) => e.id === id)!;
+/** Something big for a muscle none of the others uses */
+const elsewhere: Exercise = { ...ex('ex-leg-press'), id: 'x', primaryMuscle: 'Anderes', secondaryMuscles: [] };
 
 type Warm = [kg: number, reps: number][];
 /** What stands there after the swap: `workKg` is what the new exercise is done with today */
 const swap = (from: string, fromKg: number, old: Warm, to: string, workKg: number, isFirst = false): Warm => {
   const { warmups, plannedForKg } = warmupsAfterSwap({
-    from: ex(from), old: { warmups: old.map(([weightKg, reps]) => ({ weightKg, reps })), plannedForKg: fromKg }, to: ex(to), isFirst,
+    from: ex(from), old: { warmups: old.map(([weightKg, reps]) => ({ weightKg, reps })), plannedForKg: fromKg }, to: ex(to),
+    count: warmupCount(ex(to), isFirst ? [] : [elsewhere]),
   });
   return warmupsForToday({ warmups, plannedForKg, todayKg: workKg, exercise: ex(to) }).map((w) => [w.weightKg, w.reps]);
 };

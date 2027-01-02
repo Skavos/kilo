@@ -10,6 +10,8 @@ interface Drag {
   shift: number;
   /** Middle and height of every row once everything is folded */
   rows: { middle: number; height: number }[];
+  /** Room between two rows */
+  gap: number;
 }
 
 /** This close to the edge the page or sheet scrolls by itself */
@@ -92,9 +94,9 @@ export function useDragOrder<T extends HTMLElement>(ids: string[], onMove: (ids:
       index === from
         ? drag.shift
         : index > from && index <= to
-          ? -rows[from].height
+          ? -(rows[from].height + drag.gap)
           : index < from && index >= to
-            ? rows[from].height
+            ? rows[from].height + drag.gap
             : 0;
     return {
       transform: `translateY(${shift}px)`,
@@ -110,15 +112,16 @@ export function useDragOrder<T extends HTMLElement>(ids: string[], onMove: (ids:
       if (e.button !== 0 || !list) return;
       e.currentTarget.setPointerCapture(e.pointerId);
       clientY.current = e.clientY;
+      const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
       let top = 0;
       const heads = Array.from(list.children, (el) => (el.querySelector<HTMLElement>('[data-row-head]') ?? (el as HTMLElement)).getBoundingClientRect());
       const rows = heads.map(({ height }) => {
         const middle = top + height / 2;
-        top += height;
+        top += height + gap;
         return { middle, height };
       });
       put({
-        pointerId: e.pointerId, from: index, to: index, shift: 0, rows,
+        pointerId: e.pointerId, from: index, to: index, shift: 0, rows, gap,
         grab: e.clientY - heads[index].top - heads[index].height / 2,
       });
     },

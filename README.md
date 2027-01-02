@@ -5,9 +5,9 @@ Krafttraining planen und festhalten, ohne Konto, ohne Server, komplett offline. 
 
 ## Was Kilo kann
 
-- **Heute:** die Woche als Hantelstange, das nächste Training als Scheibe mit seinen Übungen und Sätzen, ein Knopf zum Starten. Verschieben, nachtragen, kürzer oder leichter trainieren.
-- **Training:** Gewichte sind ausgefüllt und steigen nach Plan. Ein großer Knopf trägt den Satz ein und startet die Pause mit Ton am Ende. Reserve eintragen ist freiwillig. Mehr Gewicht, mehr Wiederholungen und Rekorde stehen gleich nach dem Satz da. Übungen lassen sich ersetzen, vorziehen, später machen und am Griff umordnen, das Studio lässt sich wechseln. Was über den Plan hinausging, kann am Ende hinein.
-- **Fortschritt:** der letzte beste Satz, der erste und der nächste, Zeitverlauf je Übung, Sätze pro Muskel, alle Wochen im Rückblick. Sätze fertiger Trainings lassen sich berichtigen.
+- **Heute:** die Woche mit ihren Trainingstagen, das nächste Training als Scheibe mit seinen Übungen und Sätzen, ein Knopf zum Starten. Verschieben, nachtragen, kürzer oder leichter trainieren.
+- **Training:** Gewichte sind ausgefüllt und steigen nach Plan, Aufwärmsätze kommen von selbst dazu, wo sie nötig sind. Ein großer Knopf trägt den Satz ein und startet die Pause mit Ton am Ende. Reserve eintragen ist freiwillig. Mehr Gewicht, mehr Wiederholungen und Rekorde stehen gleich nach dem Satz da. Übungen lassen sich ersetzen, vorziehen, später machen und am Griff umordnen, das Studio lässt sich wechseln. Was über den Plan hinausging, kann am Ende hinein.
+- **Fortschritt:** alle Übungen mit ihrer Linie auf einen Blick, dahinter der letzte beste Satz, der nächste und der Zeitverlauf. Dazu Sätze pro Muskel und alle Trainings im Rückblick. Sätze fertiger Trainings lassen sich berichtigen.
 - **Plan:** beim ersten Öffnen Tage antippen, dann vorschlagen lassen oder selbst eintragen. Mehrere Pläne, Assistent für einen bis sechs Tage und 45 bis 75 Minuten, eigene Übungen.
 - **Einstellungen:** Wochenziel, zweite Sportart, Pausen und Töne, Studios, Sicherung, Übernahme aus FitNotes.
 
@@ -35,7 +35,7 @@ src/
 ├── engine/      reine Logik ohne Oberfläche, mit Tests: Steigerung, Woche, Kraftverlauf, Plan-Assistent
 ├── db/          Dexie-Schema, mitgelieferte Übungen, laufendes Training
 ├── services/    Ton, Vibration, Bildschirm an, Mitteilung, Nextcloud-Sicherung
-├── design/      Scheibe und Stange
+├── design/      Scheiben und Zeichen
 ├── features/    Seiten: start, today, workout, plans, progress, settings
 ├── components/  gemeinsame Bausteine
 ├── hooks/       Daten, Pausenuhr, Zurück-Geste

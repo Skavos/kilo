@@ -69,7 +69,12 @@ test("a plan of one's own: written down, trained, and there again next time", as
   await expect(page.getByRole('heading', { name: 'Beine' })).toBeVisible();
   await kilo.start();
   expect(await kilo.names()).toEqual(['Beinpresse', 'Latzug']);
-  for (let i = 0; i < 6; i++) await kilo.tick();
+  // Warm-ups come by themselves with their weight: half and three quarters of 40 kg, then three quarters of 20 kg
+  expect((await kilo.rows()).map((r) => [r.label, r.kg, r.reps])).toEqual([
+    ['Aufwärmen 1', 20, 8], ['Aufwärmen 2', 30, 4], ['Satz 1', 40, 8], ['Satz 2', 40, 8], ['Satz 3', 40, 8],
+    ['Aufwärmen', 15, 4], ['Satz 1', 20, 8], ['Satz 2', 20, 8], ['Satz 3', 20, 8],
+  ]);
+  for (let i = 0; i < 9; i++) await kilo.tick();
   await kilo.finish();
   await kilo.button('Fertig').click();
   // The step back that „Fertig“ takes in the browser history is over; a reload in the middle of it is aborted
@@ -214,7 +219,7 @@ test('an exercise with only failed sets can be opened under „Fortschritt“ an
   const [first] = await kilo.names();
   while ((await kilo.rows()).some((x) => x.exercise === first && !x.done)) {
     await kilo.endRest();
-    if ((await kilo.big.innerText()).startsWith('Satz')) {
+    if ((await kilo.big.getAttribute('aria-label'))!.startsWith('Satz')) {
       await kilo.button('Andere Zahl').click();
       await kilo.sheet.getByRole('button', { name: '0', exact: true }).click();
     }
@@ -227,14 +232,10 @@ test('an exercise with only failed sets can be opened under „Fortschritt“ an
   await kilo.button('Fertig').click();
 
   await kilo.button('Fortschritt').click();
-  // The one with something to show comes first, the other one is there as well
-  await kilo.button(new RegExp(`^${second.replace(/[()]/g, '\\$&')}`)).first().click();
-  await kilo.sheet.getByRole('button', { name: new RegExp(`^${first}`) }).click();
-  await expect(kilo.button(new RegExp(`^${first}`))).toBeVisible();
+  await expect(kilo.button(new RegExp(`^${second.replace(/[()]/g, '\\$&')}, \\d`))).toBeVisible();
+  await kilo.button(`${first}, noch nichts, was zählt`).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(first);
   await expect(page.getByText('Noch kein Satz, der hier zählt.')).toBeVisible();
-  await kilo.button('Wochen').click();
-  await kilo.button('Kraft').click();
-  await expect(kilo.button(new RegExp(`^${first}`))).toBeVisible();
 });
 
 test('one workout a week can be chosen at the start, and chosen again later', async ({ kilo }) => {
@@ -251,4 +252,44 @@ test('one workout a week can be chosen at the start, and chosen again later', as
   await one.click();
   await expect.poll(async () => (await table<{ weeklyGymTarget: number }>(kilo.page, 'settings'))[0].weeklyGymTarget).toBe(1);
   await kilo.fits();
+});
+
+test('without warm-up by choice, and one is there with its weight when it is wanted', async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.firstPage();
+  await kilo.button('Eigenen Plan eintragen').click();
+  const add = async (search: string, name: string) => {
+    await kilo.button('Übung hinzufügen').click();
+    await page.getByRole('searchbox').fill(search);
+    await kilo.sheet.getByRole('button', { name: new RegExp(`^${name}`) }).first().click();
+  };
+  await add('beinp', 'Beinpresse');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // The plan says what comes by itself. None is a choice, and it stays
+  await kilo.button(/^Beinpresse/).first().click();
+  await kilo.sheet.getByRole('button', { name: 'Mehr' }).click();
+  const warmups = kilo.sheet.getByRole('group', { name: 'Aufwärmsätze' });
+  await expect(warmups.locator('[aria-pressed=true]')).toHaveText('2');
+  await warmups.getByText('0', { exact: true }).click();
+  await expect(warmups.locator('[aria-pressed=true]')).toHaveText('0');
+  await kilo.button('Fertig').click();
+
+  await kilo.button(/^Heute$/).click();
+  await kilo.start();
+  const sets = async (name: string) => (await kilo.rows()).filter((r) => r.exercise === name && !r.label.startsWith('Satz')).map((r) => [r.kg, r.reps]);
+  expect(await sets('Beinpresse')).toEqual([]);
+  await kilo.menu('Beinpresse', 'Aufwärmsatz hinzufügen');
+  await expect.poll(() => sets('Beinpresse')).toEqual([[30, 4]]);
+  await kilo.menu('Beinpresse', 'Aufwärmsatz hinzufügen');
+  await expect.poll(() => sets('Beinpresse')).toEqual([[20, 8], [30, 4]]);
+
+  // Put in while training: the back has done nothing yet, the rowing after it finds it warm
+  await kilo.list();
+  await add('latz', 'Latzug');
+  await expect.poll(() => sets('Latzug')).toEqual([[15, 4]]);
+  await kilo.list();
+  await add('rudern sitz', 'Rudern sitzend');
+  await expect.poll(() => kilo.names()).toHaveLength(3);
+  expect(await sets('Rudern sitzend (Kabel)')).toEqual([]);
 });

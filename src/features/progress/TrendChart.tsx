@@ -21,13 +21,14 @@ const B = 30;
 const shortDate = (iso: string) => pastDayDe(new Date(iso), 'short');
 
 /** One value per session over real time (gaps stay visible as gaps). */
-export function TrendChart({ points, unit, label, estimated = false }: {
+export function TrendChart({ points, unit, label, by }: {
   points: TrendPoint[];
   unit: string;
   label: string;
-  /** The line is worked out from the set: then the number behind it is named as an estimate */
-  estimated?: boolean;
+  /** „max“ is worked out from the set: then the number behind it is named as an estimate */
+  by: 'max' | 'reps' | 'help';
 }) {
+  const colour = by === 'reps' ? 'var(--color-reps)' : 'var(--color-kg)';
   const [picked, setPicked] = useState<string | null>(null);
   const last = points[points.length - 1];
   const shown = points.find((p) => p.id === picked) ?? last;
@@ -68,8 +69,8 @@ export function TrendChart({ points, unit, label, estimated = false }: {
         <path
           d={`M${points.map((p) => `${x(p.dateUtc).toFixed(1)} ${y(p.value).toFixed(1)}`).join('L')}`}
           fill="none"
-          stroke="var(--color-ink)"
-          strokeWidth="2.25"
+          stroke={colour}
+          strokeWidth="2.5"
           strokeLinejoin="round"
         />
         {points.map((p) => (
@@ -78,9 +79,9 @@ export function TrendChart({ points, unit, label, estimated = false }: {
             cx={x(p.dateUtc)}
             cy={y(p.value)}
             r={p === shown ? 6.5 : 3.5}
-            fill={p === shown ? 'var(--color-wine)' : 'var(--color-ink)'}
-            stroke={p === shown ? 'var(--color-ink)' : 'var(--color-ground)'}
-            strokeWidth={p === shown ? 2 : 1.5}
+            fill={p === shown ? 'var(--color-ink)' : colour}
+            stroke="var(--color-tile)"
+            strokeWidth={p === shown ? 2.5 : 1.5}
           />
         ))}
         <g fontSize="13" fill="var(--color-ink-2)">
@@ -102,7 +103,7 @@ export function TrendChart({ points, unit, label, estimated = false }: {
               <span className="text-ink-2">{shortDate(shown.dateUtc)} </span>
               <strong className="font-bold">{shown.done}</strong>
             </span>
-            {estimated && (
+            {by === 'max' && (
               <span className="text-ink-2">
                 geschätzt {formatE1rmDe(shown.value)}&nbsp;{unit}
               </span>

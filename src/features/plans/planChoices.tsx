@@ -6,7 +6,7 @@ interface ChoiceProps<T> {
   onChange: (value: T) => void;
 }
 
-const LABEL = 'mb-1.5 text-[0.9375rem] text-ink-2';
+const LABEL = 'mb-1.5 font-bold';
 
 export function MinutesChoice(props: ChoiceProps<number>) {
   const label = 'Minuten je Training, höchstens';

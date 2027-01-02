@@ -104,7 +104,10 @@ export interface WarmupSetSpec {
 export interface PlanDayExercise {
   id: string;
   exerciseId: string;
+  /** Empty: Kilo puts in what fits the place in the day (`warmupsOf`) */
   warmupSets: WarmupSetSpec[];
+  /** Chosen in the plan: no warm-up here. Missing in everything older */
+  noWarmup?: boolean;
   targetSets: number;
   repMin: number;
   repMax: number;

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Glyph, type GlyphName } from '../design/Glyph';
 import { useBottomBar } from '../hooks/useBottomBar';
 
 export type NavTab = 'today' | 'plans' | 'progress';
@@ -14,11 +15,11 @@ interface LayoutProps {
   children: ReactNode;
 }
 
-/** Words, no signs: three of them are read faster than a symbol is guessed */
-const NAV_ITEMS: { id: NavTab; label: string }[] = [
-  { id: 'today', label: 'Heute' },
-  { id: 'plans', label: 'Plan' },
-  { id: 'progress', label: 'Fortschritt' },
+/** A sign above its word: the sign is found again without reading, the word says what it means */
+const NAV_ITEMS: { id: NavTab; label: string; glyph: GlyphName }[] = [
+  { id: 'today', label: 'Heute', glyph: 'plate' },
+  { id: 'plans', label: 'Plan', glyph: 'calendar' },
+  { id: 'progress', label: 'Fortschritt', glyph: 'chart' },
 ];
 
 /** Stands before the page itself, so a page that wants to begin further down has the last word */
@@ -48,8 +49,11 @@ function Nav({ activeTab, onSelectTab }: Pick<LayoutProps, 'activeTab' | 'onSele
             type="button"
             onClick={() => onSelectTab(item.id)}
             aria-current={isActive ? 'page' : undefined}
-            className={`cast min-h-[60px] text-[min(1.125rem,5.2vw)] leading-none whitespace-nowrap ${isActive ? 'text-ink' : 'text-steel'}`}
+            className={`min-h-[60px] pt-1.5 pb-1 grid justify-items-center content-center gap-1 text-[max(13px,min(0.8125rem,4vw))] leading-none whitespace-nowrap ${
+              isActive ? 'text-ink font-bold' : 'text-steel'
+            }`}
           >
+            <Glyph name={item.glyph} size={25} weight={isActive ? 2.7 : 1.9} />
             {item.label}
           </button>
         );

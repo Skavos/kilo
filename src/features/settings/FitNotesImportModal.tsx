@@ -104,7 +104,7 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
               Wähle die CSV-Datei, die FitNotes exportiert hat. Pfund rechnet Kilo in Kilogramm um.
             </p>
 
-            <label className="w-full min-h-[52px] px-4 btn-secondary font-semibold focus-within:outline-3 focus-within:outline-ink flex items-center justify-center gap-2 cursor-pointer">
+            <label className="w-full min-h-[52px] px-4 btn-secondary font-bold focus-within:outline-3 focus-within:outline-ink flex items-center justify-center gap-2 cursor-pointer">
               <span>CSV-Datei auswählen</span>
               <input
                 type="file"
@@ -124,12 +124,12 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
                 value={csvText}
                 onChange={(e) => setCsvText(e.target.value)}
                 placeholder="Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time,Comment"
-                className="field placeholder:text-ink-3"
+                className="field placeholder:text-ink-2"
               />
             </div>
 
             {errorMsg && (
-              <p role="alert" className="font-semibold leading-snug">{errorMsg}</p>
+              <p role="alert" className="font-bold leading-snug">{errorMsg}</p>
             )}
 
             <button
@@ -152,7 +152,7 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
 
             {gymProfiles.length > 1 && (
               <label className="block space-y-1.5">
-                <span className="text-[0.9375rem] font-semibold text-ink-2">In welchem Studio war das?</span>
+                <span className="text-[0.9375rem] font-bold text-ink-2">In welchem Studio war das?</span>
                 <select value={gymId} onChange={(e) => setGymId(e.target.value)} className="field">
                   {gymProfiles.map((g) => (
                     <option key={g.id} value={g.id} className="bg-surface">
@@ -168,7 +168,7 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
 
             {/* Exercise Mapping */}
             <div className="space-y-2">
-              <h3 className="text-[0.9375rem] font-semibold text-ink-2 tabular-nums">
+              <h3 className="text-[0.9375rem] font-bold text-ink-2 tabular-nums">
                 Welche Übung ist welche?
               </h3>
               <div className="space-y-2 max-h-48 overflow-y-auto">
@@ -177,7 +177,7 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
                     key={csvName}
                     className="space-y-1.5"
                   >
-                    <div className="text-[0.9375rem] font-medium text-ink">{csvName}</div>
+                    <div className="text-[0.9375rem] text-ink">{csvName}</div>
                     <select
                       aria-label={`Übung für ${csvName}`}
                       value={mapping[csvName] ?? 'CREATE_CUSTOM'}
@@ -206,7 +206,7 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
             {/* Warmup Heuristic Confirmation */}
             {suggestedWarmupRows.length > 0 && (
               <div className="space-y-2">
-                <h3 className="text-[0.9375rem] font-semibold text-ink-2">
+                <h3 className="text-[0.9375rem] font-bold text-ink-2">
                   Wahrscheinlich Aufwärmsätze
                 </h3>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
@@ -244,7 +244,7 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
               <button
                 type="button"
                 onClick={() => setParsed(null)}
-                className="min-h-[48px] btn-secondary text-[1rem] font-semibold"
+                className="min-h-[48px] btn-secondary text-[1rem] font-bold"
               >
                 Zurück
               </button>

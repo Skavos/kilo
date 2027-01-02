@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { plateHeight } from '../../design/bar';
 import type { SetLog, WorkoutSession } from '../../types/domain';
 import { buildWeekHistory } from '../weekHistory';
 
@@ -21,43 +20,39 @@ const token = (name: string) => {
   return m[1];
 };
 
+const SURFACES = ['ground', 'surface', 'tile', 'raised'];
+
 describe('Gestaltung: Kontraste', () => {
   it('text is at least 4.5:1 on every surface it is used on', () => {
-    for (const text of ['ink', 'ink-2', 'ink-3']) {
-      for (const bg of ['ground', 'surface', 'raised']) {
-        expect(contrast(token(text), token(bg)), `${text} auf ${bg}`).toBeGreaterThanOrEqual(4.5);
-      }
+    for (const text of ['ink', 'ink-2', 'kg', 'reps', 'gold']) {
+      for (const bg of SURFACES) expect(contrast(token(text), token(bg)), `${text} auf ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
   });
-  it('outlines of controls are at least 3:1', () => {
-    expect(contrast(token('line-strong'), token('ground'))).toBeGreaterThanOrEqual(3);
-    expect(contrast(token('line-strong'), token('surface'))).toBeGreaterThanOrEqual(3);
+  it('outlines and small signs are at least 3:1', () => {
+    for (const bg of SURFACES) expect(contrast(token('steel'), token(bg)), bg).toBeGreaterThanOrEqual(3);
   });
-  it('burgundy: a thin rim can be seen on the iron, and text on it can be read', () => {
-    for (const bg of ['ground', 'surface']) expect(contrast(token('wine'), token(bg)), bg).toBeGreaterThanOrEqual(bg === 'ground' ? 3 : 2.7);
+  it('the plates: a rim can be seen on the ground, and white can be read on a full one', () => {
+    expect(contrast(token('wine'), token('ground'))).toBeGreaterThanOrEqual(3);
     expect(contrast('#ffffff', token('wine'))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(token('ink'), token('wine'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token('kg-open'), token('kg-disc'))).toBeGreaterThanOrEqual(3);
   });
-  it('the rest: text and plates stand out while it runs and once it is over', () => {
-    const lighter = (share: number) =>
-      '#' + [1, 3, 5].map((i) => Math.round(parseInt(token('wine-deep').slice(i, i + 2), 16) * share + 255 * (1 - share)).toString(16).padStart(2, '0')).join('');
-    for (const bg of ['wine-deep', 'wine-dark']) {
+  it('the coloured surfaces: their own text and white can be read, and what is chosen stands out', () => {
+    expect(contrast(token('kg'), token('kg-tile'))).toBeGreaterThanOrEqual(7);
+    expect(contrast(token('reps'), token('reps-tile'))).toBeGreaterThanOrEqual(7);
+    expect(contrast('#ffffff', token('reps-fill'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token('wine'), token('kg-tile'))).toBeGreaterThanOrEqual(2.4);
+    expect(contrast(token('reps-fill'), token('reps-tile'))).toBeGreaterThanOrEqual(2.4);
+  });
+  it('the rest: the clock can be read on both levels, and the button on its green', () => {
+    for (const bg of ['rest-tile', 'rest-level']) {
       expect(contrast(token('ink'), token(bg)), bg).toBeGreaterThanOrEqual(7);
-      expect(contrast(token('gold'), token(bg)), `Gold auf ${bg}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(token('rest'), token(bg)), bg).toBeGreaterThanOrEqual(4.5);
     }
-    // As in workout.css: --iron 55 %, --rod 75 %
-    expect(contrast(lighter(0.55), token('wine-deep'))).toBeGreaterThanOrEqual(3);
-  });
-  it('gold, only for records: readable, and not to be mixed up with the rest', () => {
-    for (const bg of ['ground', 'surface', 'raised']) expect(contrast(token('gold'), token(bg)), bg).toBeGreaterThanOrEqual(4.5);
-  });
-  it('more sets make a taller plate', () => {
-    expect(plateHeight(23)).toBeGreaterThan(plateHeight(10));
-    expect(plateHeight(99)).toBe(1);
+    expect(contrast('#ffffff', token('rest-fill'))).toBeGreaterThanOrEqual(4.5);
   });
 });
 
-describe('Wochen auf der Stange', () => {
+describe('Wochen im Rückblick', () => {
   const gym = (id: string, date: Date, extra: Partial<WorkoutSession> = {}): WorkoutSession => ({
     id,
     dateUtc: date.toISOString(),

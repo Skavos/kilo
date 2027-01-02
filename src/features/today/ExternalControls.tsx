@@ -48,7 +48,7 @@ export function DayExternalControl({
   const active = override === 'light_tech' || override === 'hard_sparring';
   if (!active && !open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="btn-text min-h-[48px] self-start">
+      <button type="button" onClick={() => setOpen(true)} className="btn-secondary min-h-[48px] self-start">
         {slot.isPast ? `${label} nachtragen` : `${label} heute eintragen`}
       </button>
     );
@@ -92,7 +92,7 @@ export function ExternalQuestion({
   const day = question.isToday ? 'heute' : 'gestern';
   return (
     <section aria-label={`${label} eintragen`} className="mt-4">
-      <p className="font-semibold">
+      <p className="font-bold">
         Wie war {label} {day}?
       </p>
       {/* Three answers of equal weight, none is chosen before */}

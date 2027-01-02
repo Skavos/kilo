@@ -27,13 +27,12 @@ async function trainAll(kilo: Kilo) {
   const lifted: Row[] = [];
   for (let i = 0; i < 80; i++) {
     await kilo.endRest();
-    if ((await kilo.big.innerText()) === 'Training abschließen') break;
+    if (await kilo.page.getByRole('region', { name: 'Überblick' }).isVisible()) break;
     const open = (await kilo.rows()).find((r) => !r.done)!;
     // Said in large letters, on the button and in the stored workout: three times the same set
-    await expect(kilo.big).toHaveText(`${open.label} eintragen`);
+    await expect(kilo.big).toHaveAccessibleName(`${open.label} eintragen`);
     await expect(page.getByRole('region', { name: open.exercise, exact: true })).toBeVisible();
-    const words = `${open.kg > 0 ? `${de(open.kg)} kg, ` : ''}${open.reps} Wiederholungen. Ändern`;
-    await expect(kilo.button(words)).toBeVisible();
+    await kilo.shows(open);
     await kilo.tick();
     await expect.poll(async () => (await kilo.stored()).length).toBe(i + 1);
     const log = (await kilo.stored()).filter(
@@ -72,7 +71,7 @@ test('a workout from start to end, and the same day a week later', async ({ kilo
   await kilo.big.click();
   await expect(kilo.page.getByRole('heading', { name: 'Geschafft' })).toBeVisible();
   const better = kilo.page.getByRole('list', { name: 'Besser als letztes Mal' });
-  await expect(better.getByText('Rekord')).toHaveCount(records.size);
+  await expect(better.getByRole('listitem').filter({ hasText: 'Rekord' })).toHaveCount(records.size);
   await kilo.button('Fertig').click();
   await expect(kilo.page.getByRole('region', { name: 'Erledigtes Training' })).toBeVisible();
 
@@ -228,7 +227,7 @@ test('one repetition less than planned: that is what is stored', async ({ kilo }
     await kilo.endRest();
     const at = (await kilo.rows()).find((r) => !r.done)!;
     await how();
-    await expect(kilo.button(`${de(at.kg)} kg, ${reps} Wiederholungen. Ändern`)).toBeVisible();
+    await kilo.shows({ kg: at.kg, reps });
     // Choosing alone stores nothing
     expect(await kilo.stored()).toHaveLength(before);
     await kilo.tick();
@@ -275,13 +274,13 @@ test('the phone was needed for something else: the rest goes on, and what comes 
   await kilo.page.goto('./');
   await expect(kilo.rest).toBeVisible();
   expect(Math.abs((await left()) - (before - 40))).toBeLessThanOrEqual(5);
-  const then = kilo.page.getByRole('region', { name: 'Danach' });
-  await expect(then.getByRole('button', { name: `${next.exercise}, ${next.label}, ${value(next)}, offen. Ändern` })).toBeInViewport({ ratio: 1 });
+  await expect(kilo.next).toHaveAccessibleName(`Danach ${next.exercise}, ${next.label}, ${value(next)}, offen. Ändern`);
+  await expect(kilo.next).toBeInViewport({ ratio: 1 });
 
   // Long over: it neither rings nor counts any more
   await kilo.page.clock.setSystemTime((await kilo.now()) + 1_800_000);
   await kilo.reload();
-  await expect(kilo.big).toHaveText(`${next.label} eintragen`);
+  await expect(kilo.big).toHaveAccessibleName(`${next.label} eintragen`);
   await expect(kilo.rest).toBeHidden();
 });
 
@@ -324,7 +323,7 @@ test('the order in the list: dragged, and with the arrow keys for those who cann
   await kilo.start();
   const names = await kilo.names();
   const list = await kilo.list();
-  await list.getByRole('button', { name: `${names[0]}, dran` }).click(); // folded: short rows
+  await list.getByRole('button', { name: 'Reihenfolge ändern' }).click();
   const grip = (name: string) => list.getByRole('button', { name: new RegExp(`^${name.replace(/[()]/g, '\\$&')} verschieben`) });
   /** With the finger from the place of one to the place of another */
   const drag = async (name: string, target: string) => {
@@ -440,7 +439,7 @@ test('correcting a finished set: nothing half typed is ever stored', async ({ ki
   await kilo.type('Wiederholungen', '100');
   expect(await stored()).toEqual([[row.kg, row.reps]]);
   await kilo.type('Gewicht', '6,5,5'); // a second comma is not taken
-  await expect(sheet.getByRole('button', { name: 'Gewicht: 6,55' })).toBeVisible();
+  await expect(sheet.getByRole('status').filter({ hasText: 'kg' })).toHaveText('6,55kg');
   expect(await stored()).toEqual([[row.kg, row.reps]]);
   // Closed in the middle of it: the last number that was finished counts
   await kilo.reload();
@@ -449,7 +448,7 @@ test('correcting a finished set: nothing half typed is ever stored', async ({ ki
 
   // A real correction, from the rest with two taps and one to confirm
   await kilo.page.getByRole('region', { name: 'Zuletzt eingetragen' }).getByRole('button', { name: /Ändern$/ }).click();
-  await sheet.getByRole('group', { name: 'Wiederholungen' }).getByRole('button', { name: String(row.reps - 1), exact: true }).click();
+  await sheet.getByRole('group', { name: 'Wiederholungen' }).getByRole('button', { name: `${row.reps - 1} Wiederholungen` }).click();
   expect(await stored()).toEqual([[row.kg, row.reps]]);
   await sheet.getByRole('button', { name: 'Satz 1 ändern' }).click();
   await expect.poll(stored).toEqual([[row.kg, row.reps - 1]]);
@@ -483,7 +482,7 @@ test('impatient thumbs: two quick taps are one set, and the rest is not over', a
   await mouse.click(x, y);
   await kilo.page.waitForTimeout(300);
   expect(await kilo.stored()).toHaveLength(before.length + 1);
-  await expect(kilo.big).toHaveText('Satz 2 eintragen');
+  await expect(kilo.big).toHaveAccessibleName('Satz 2 eintragen');
   await expect(kilo.big).toBeEnabled();
 });
 
@@ -548,7 +547,7 @@ test('a slip of the finger is noticed and quickly taken back', async ({ kilo }) 
   await expect.poll(async () => (await kilos(kilo)).sort()).toEqual([...before, slip].sort());
   await kilo.undo.click();
   // Up again right away, there is nothing to rest from
-  await expect(kilo.big).toHaveText(`${row.label} eintragen`);
+  await expect(kilo.big).toHaveAccessibleName(`${row.label} eintragen`);
   await expect.poll(() => kilos(kilo)).toEqual(before);
   // Corrected and entered again: counts once, with the right number, and nobody asks
   await kilo.change(row.exercise, row.label, { kg: de(row.kg) });
@@ -570,7 +569,7 @@ test('every set keeps its own number: one corrected, one prepared, one left alon
   await kilo.page.getByRole('region', { name: 'Zuletzt eingetragen' }).getByRole('button', { name: /Ändern$/ }).click();
   await kilo.type('Gewicht', String(row.kg + 10));
   await kilo.sheet.getByRole('button', { name: 'Nur Satz 1 ändern' }).click();
-  await kilo.page.getByRole('region', { name: 'Danach' }).getByRole('button', { name: /Ändern$/ }).click();
+  await kilo.next.click();
   await kilo.type('Gewicht', String(row.kg - 10));
   await kilo.sheet.getByRole('button', { name: 'Nur Satz 2 ändern' }).click();
   await expect(kilo.rest).toBeVisible();
@@ -592,7 +591,7 @@ test('left out, deleted and brought back: tapping and wiping do the same, and a 
   const count = (await own()).length;
 
   await kilo.edit(exercise, 'Satz 3');
-  await kilo.sheet.getByRole('button', { name: 'Löschen' }).click();
+  await kilo.rare('Löschen');
   await expect.poll(async () => (await own()).length).toBe(count - 1);
   await kilo.undo.click();
   await expect.poll(() => kilo.rows()).toEqual(before);
@@ -623,11 +622,11 @@ test('left out, deleted and brought back: tapping and wiping do the same, and a 
 
   // Left out: it stands there, does not come up any more and can still be done
   await kilo.edit(exercise, 'Satz 3');
-  await kilo.sheet.getByRole('button', { name: 'Überspringen' }).click();
+  await kilo.rare('Überspringen');
   await expect.poll(async () => (await own()).at(-1)!.skipped).toBe(true);
   await kilo.edit(exercise, 'Satz 3');
-  await kilo.sheet.getByRole('button', { name: 'Doch machen' }).click();
-  await expect(kilo.big).toHaveText('Satz 3 eintragen');
+  await kilo.rare('Doch machen');
+  await expect(kilo.big).toHaveAccessibleName('Satz 3 eintragen');
   expect((await own()).at(-1)!.skipped).toBe(false);
 });
 
@@ -640,6 +639,7 @@ test('another gym in the middle of a workout, with its own machine', async ({ ki
   await page.getByLabel('Name des Studios').fill('Zweites Studio');
   await kilo.button('Speichern').click();
   await expect(kilo.button('Hier trainiere ich')).toBeVisible();
+  await kilo.button('Zurück').click();
   await kilo.button('Zurück').click();
   await kilo.start();
   const before = await kilo.rows();
@@ -772,7 +772,7 @@ for (const [width, height] of [[360, 640], [390, 844], [412, 915]]) {
       await kilo.fits();
     };
     const { row } = await heavySet(kilo);
-    await whole(kilo.bar, kilo.button(/Wiederholungen\. Ändern$/), page.getByRole('group', { name: 'Geschaffte Wiederholungen' }), kilo.big);
+    await whole(kilo.bar, kilo.button(/ kg.* von \d\. Ändern$/), page.getByRole('group', { name: 'Geschaffte Wiederholungen' }), kilo.big);
 
     // A message at the same time: it may cover neither the numbers nor the buttons
     await kilo.change(row.exercise, row.label, { kg: String(row.kg * 2 + 10) });
@@ -781,7 +781,7 @@ for (const [width, height] of [[360, 640], [390, 844], [412, 915]]) {
     await expect(said).toBeVisible();
     await page.waitForTimeout(400);
     const last = page.getByRole('region', { name: 'Zuletzt eingetragen' });
-    const parts = [last.getByRole('button', { name: /Ändern$/ }), last.getByRole('group'), page.getByRole('region', { name: 'Danach' }), kilo.button('Pause beenden')];
+    const parts = [last.getByRole('button', { name: /Ändern$/ }), last.getByRole('group'), kilo.next, kilo.button('Pause beenden')];
     await whole(kilo.bar, kilo.rest, ...parts);
     const m = (await said.boundingBox())!;
     for (const p of [...parts, ...(height > 700 ? [kilo.rest] : [])]) {
@@ -797,7 +797,7 @@ test('after the last set of an exercise: what it leads to and what comes next', 
   const [first, second] = await kilo.names();
   const sets = (await kilo.rows()).filter((r) => r.exercise === first).length;
   for (let i = 0; i < sets; i++) await kilo.tick();
-  await expect(kilo.page.getByRole('region', { name: 'Danach' }).getByRole('button', { name: `${second}. Alle Übungen ansehen` })).toBeVisible();
+  await expect(kilo.next).toHaveAccessibleName(new RegExp(`^Danach ${second.replace(/[()]/g, '\\$&')}, `));
   await expect(await kilo.list(first)).toContainText(/Nächstes Mal/);
   await kilo.close();
   await kilo.endRest();
@@ -883,7 +883,6 @@ test('another weight has to be entered only once', async ({ kilo }) => {
   await kilo.tick();
   expect(await kg()).toEqual([30, 50, 70, 60, 60]);
   await kilo.edit(first, 'Satz 1');
-  await kilo.sheet.getByRole('button', { name: /^Gewicht: / }).click();
   await kilo.button('70 kg auch für Satz 2 und 3').click();
   await expect.poll(kg).toEqual([30, 50, 70, 70, 70]);
   expect((await kilos(kilo)).sort()).toEqual([30, 50, 70]);

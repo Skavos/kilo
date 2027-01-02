@@ -3,16 +3,12 @@
 
 /*
  * Design system "Hantelscheibe" (see docs/DESIGN.md)
+ *  - Calm surfaces on dark iron. One surface is one thing, and there is never a box inside a box.
+ *  - A colour always means the same: wine is weight, what is done and the one main action, blue is repetitions,
+ *    green is the rest, gold only a real record, white is where you are right now.
+ *    Shape or word say the same as the colour: everything also works in grey.
  *  - One typeface, TeX Gyre Heros (the free Helvetica), in two weights. Large and tight for numbers.
- *  - One ink on iron and one colour, burgundy (wine): done, planned, the one main action. The rest fills the screen
- *    with a deeper tone of it. Anything darker than wine would vanish on the iron as a thin line (3:1, design.test.ts).
- *  - What something does shows in its shape:
- *      filled with colour      the one main action (btn-primary)
- *      calm surface            any other action (btn-secondary, btn-text)
- *      strip, one part light   a choice (choice)
- *      arrow down              opens something
- *      round                   done
- *  - Plates: a coloured rim is planned, full colour is done.
+ *  - Round is a control without a word, or something done. Plates: thin is still to come, thick or full is done.
  */
 @font-face {
   font-family: 'Heros';
@@ -36,31 +32,43 @@
 @theme {
   --font-sans: 'Heros', Helvetica, Arial, sans-serif;
 
-  --color-ground: #191816;
-  --color-surface: #22211e;
-  --color-track: #2a2824;
-  --color-raised: #312f2a;
-  --color-raised-2: #3d3a34;
-  --color-line: #3d3a34;
-  --color-line-strong: #8e897d;
-  --color-steel: #8e897d;
-  --color-iron: #6b665b;
-  --color-rod: #57524a;
-  --color-wine: #b33856;
-  --color-wine-face: #a5314d;
-  --color-wine-deep: #841f3a;
-  --color-wine-dark: #3a141f;
-  --color-gold: #e3b54f;
-  --color-ink: #f2eee4;
-  --color-ink-2: #bdb8ab;
-  --color-ink-3: #aaa598;
+  --color-ground: #121110;
+  --color-surface: #1f1e1c;
+  --color-tile: #272523;
+  --color-raised: #37342f;
+  --color-raised-2: #45413b;
+  --color-line: #37342f;
+  --color-steel: #8f897d;
+  --color-ink: #f7f4ec;
+  --color-ink-2: #b8b3a7;
 
-  /* The larger the surface, the rounder: inside a strip, small key, key, button, sheet */
-  --radius-sm: 8px;
-  --radius-md: 9px;
-  --radius-lg: 10px;
-  --radius-xl: 11px;
-  --radius-2xl: 18px;
+  /* Weight, done, the main action */
+  --color-wine: #b33856;
+  --color-wine-bright: #dc4f72;
+  --color-kg: #f4a9b6;
+  --color-kg-tile: #3b1620;
+  --color-kg-disc: #4d1f2b;
+  --color-kg-open: #a8707f;
+  /* Repetitions */
+  --color-reps: #a5cdf3;
+  --color-reps-fill: #2a6bb0;
+  --color-reps-tile: #11273d;
+  --color-reps-disc: #1b3a59;
+  --color-reps-open: #6a90b5;
+  /* The rest */
+  --color-rest: #a9e0bf;
+  --color-rest-fill: #1f7a4a;
+  --color-rest-tile: #0f2b1d;
+  --color-rest-level: #1c5b3a;
+  /* Never lifted before */
+  --color-gold: #e3b54f;
+
+  /* The larger the surface, the rounder. Inside a surface its radius minus the distance to its edge */
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-2xl: 26px;
 }
 
 :root {
@@ -85,12 +93,26 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A surface on the ground */
+@utility tile {
+  border-radius: var(--radius-xl);
+  background-color: var(--color-tile);
+}
+
 /* The one main action of a screen, in colour */
 @utility btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-height: 60px;
+  padding-inline: 16px;
   border-radius: var(--radius-xl);
   background-color: var(--color-wine);
   color: #fff;
+  font-size: min(1.125rem, 6vw);
   font-weight: 700;
+  line-height: 1.15;
   text-align: center;
   transition: scale 130ms ease-out, opacity 130ms;
   &[data-down] {
@@ -98,17 +120,24 @@
     transition-duration: 0ms;
   }
   &:disabled {
-    background-color: var(--color-track);
+    background-color: var(--color-tile);
     color: var(--color-steel);
   }
 }
 
 /* Every other action: a calm surface */
 @utility btn-secondary {
-  border-radius: var(--radius-xl);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-height: 52px;
+  padding: 0.3em 14px;
+  border-radius: 18px;
   background-color: var(--color-raised);
   color: var(--color-ink);
   font-weight: 700;
+  line-height: 1.15;
   text-align: center;
   transition: scale 130ms ease-out;
   &[data-down] {
@@ -117,26 +146,34 @@
     transition-duration: 0ms;
   }
   &:disabled {
-    opacity: 0.55;
+    background-color: var(--color-tile);
+    color: var(--color-steel);
   }
 }
 
-/* The same, smaller: rare things and ways out */
-@utility btn-text {
-  border-radius: var(--radius-lg);
-  background-color: var(--color-track);
+/* A round control: only for signs everybody knows, or next to the word it belongs to */
+@utility btn-round {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: var(--color-tile);
   color: var(--color-ink);
-  font-weight: 700;
-  padding-inline: 14px;
-  text-align: center;
+  &[aria-pressed='true'],
+  &[aria-expanded='true'] {
+    background-color: var(--color-ink);
+    color: var(--color-ground);
+  }
 }
 
 /* Text fields and selects */
 @utility field {
   width: 100%;
   min-width: 0;
-  min-height: 48px;
-  padding-inline: 12px;
+  min-height: 52px;
+  padding-inline: 14px;
   border-radius: var(--radius-lg);
   border: 1.5px solid var(--color-steel);
   background-color: var(--color-ground);
@@ -151,15 +188,14 @@
 @utility choice {
   display: flex;
   flex-wrap: wrap;
-  padding: 4px;
-  border-radius: var(--radius-xl);
-  background-color: var(--color-track);
+  border-radius: var(--radius-lg);
+  background-color: var(--choice-bg, var(--color-tile));
   & > * {
     flex: 1 1 44px;
     min-width: max-content;
-    min-height: 44px;
+    min-height: 46px;
     padding-inline: 0.35em;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-lg);
     line-height: 1.1;
     text-align: center;
   }
@@ -177,17 +213,46 @@
   font-weight: 700;
 }
 
-/* Actions of equal weight side by side. What does not fit slides into the next line */
+/* Actions of equal weight side by side, a sign above its word. What does not fit slides into the next line */
+@utility acts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.3em), 1fr));
+  gap: 6px;
+  & > * {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 5px;
+    min-height: 62px;
+    padding: 6px 2px;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-raised);
+    font-size: max(13px, 0.84em);
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+  }
+  & > [aria-expanded='true'] {
+    background-color: var(--color-ink);
+    color: var(--color-ground);
+  }
+}
+
+/* The same with words alone */
 @utility tiles {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   & > * {
+    display: flex;
     flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45em;
     max-width: 100%;
     min-height: 52px;
-    padding: 0.3em 0.5em;
-    border-radius: var(--radius-lg);
+    padding: 0.3em 0.7em;
+    border-radius: 18px;
     background-color: var(--color-raised);
     font-weight: 700;
     line-height: 1.2;
@@ -199,6 +264,37 @@
   }
 }
 
+/* Lines that belong together on one surface, a hair's breadth apart. The line begins where the words begin */
+@utility rows {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-tile);
+  --row-bg: var(--color-tile);
+  & > * {
+    position: relative;
+  }
+  & > * + *::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto var(--row-inset, 16px);
+    height: 1px;
+    background: var(--color-line);
+  }
+}
+
+/* One of these lines: a sign, a word, what is set, and where it leads */
+@utility row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 16px;
+  line-height: 1.25;
+  text-align: left;
+}
+
 /* Two fields side by side, below each other with large type */
 @utility pair {
   display: grid;
@@ -206,29 +302,41 @@
   gap: 10px;
 }
 
-/* Numbers to choose from: one surface, only what is chosen stands out */
+/* Numbers to choose from: one surface, only what is chosen stands out. `is-kg` and `is-reps` give it its colour */
 @utility pad {
   display: grid;
   grid-auto-rows: 1fr;
-  padding: 4px;
+  padding: 6px;
   border-radius: var(--radius-xl);
-  background-color: var(--color-track);
+  background-color: var(--pad-bg, var(--color-tile));
   font-variant-numeric: tabular-nums;
   & > * {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 48px;
-    border-radius: var(--radius-sm);
-    font-size: 1.15em;
+    min-height: 52px;
+    border-radius: var(--radius-lg);
+    font-size: 1.25em;
     font-weight: 700;
     line-height: 1.1;
   }
   & > [aria-pressed='true'] {
-    background-color: var(--color-ink);
-    color: var(--color-ground);
+    background-color: var(--pad-on, var(--color-ink));
+    color: var(--pad-ink, var(--color-ground));
   }
+}
+.is-kg {
+  --pad-bg: var(--color-kg-tile);
+  --pad-on: var(--color-wine);
+  --pad-ink: #fff;
+  color: var(--color-kg);
+}
+.is-reps {
+  --pad-bg: var(--color-reps-tile);
+  --pad-on: var(--color-reps-fill);
+  --pad-ink: #fff;
+  color: var(--color-reps);
 }
 
 html,
@@ -237,6 +345,7 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: 1rem;
+  font-variant-numeric: tabular-nums;
   overscroll-behavior-y: none;
   margin: 0;
   padding: 0;
@@ -276,22 +385,57 @@ input[type='search']::-webkit-search-cancel-button {
 .animate-backdrop {
   animation: fade-in 160ms ease-out;
 }
-.animate-banner {
+.undo {
   --from-below: 16px;
+  bottom: calc(var(--sheet-bar-h, calc(var(--bottom-bar-h, 0px) + var(--nav-h, 0px))) + 8px);
+}
+body:has(.wo-v):not(:has([role='dialog'])) .undo {
+  top: calc(env(safe-area-inset-top) + 6px);
+  bottom: auto;
+  --from-below: -16px;
+}
+.animate-banner {
   --from-opacity: 0;
   animation: slide-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
-/* The plate of a day takes the room that is left */
+.glyph {
+  display: block;
+  flex: none;
+}
+
+/* The rim of an exercise, every piece a set (SetDisc.tsx) */
+.set-disc,
+.set-ring {
+  display: block;
+  flex: none;
+}
+.set-disc .d-face { fill: var(--disc, var(--color-kg-disc)); }
+.set-disc path,
+.set-ring path,
+.set-ring circle {
+  fill: none;
+  stroke: var(--piece, var(--color-steel));
+  transition: stroke 200ms, stroke-width 200ms;
+}
+.set-disc { --piece: var(--color-kg-open); }
+.set-disc [data-state='done'], .set-ring [data-state='done'] { stroke: var(--piece-done, var(--color-wine-bright)); }
+.set-disc [data-state='record'], .set-ring [data-state='record'] { stroke: var(--color-gold); }
+.set-disc [data-state='now'], .set-ring [data-state='now'] { stroke: var(--color-ink); }
+.set-disc [data-state='skipped'], .set-ring [data-state='skipped'] { stroke-dasharray: 5 9; }
+
+/* The plate of a day lies on a surface and takes the room that is left */
 .stage {
   flex: 1 1 0;
-  min-height: 108px;
+  min-height: 128px;
   container-type: size;
   display: grid;
   align-items: center;
-  margin-inline: -16px;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-tile);
 }
-/* From one edge of the screen to the other, cut off on the right (rim.ts) */
+/* From one edge of the surface to the other, cut off on the right (rim.ts) */
 .plate {
   position: relative;
   width: 100cqw;
@@ -300,28 +444,26 @@ input[type='search']::-webkit-search-cancel-button {
 .plate svg {
   position: absolute;
   right: 0;
-  top: 0;
-  height: 100%;
+  top: 2%;
+  height: 96%;
 }
 .plate circle,
 .plate path {
   transition: fill 180ms, stroke 180ms;
 }
-.plate .p-edge { fill: var(--color-raised-2); }
-.plate .p-groove { fill: var(--color-ground); }
-.plate .p-face { fill: var(--color-track); }
-.plate .p-hub { fill: var(--color-raised-2); }
-.plate .p-slot, .plate .p-set { fill: none; stroke: var(--color-surface); stroke-width: 13.5; }
+.plate .p-face { fill: var(--color-raised-2); }
+.plate .p-hub { fill: var(--color-tile); }
+.plate .p-slot, .plate .p-set { fill: none; stroke: var(--color-tile); stroke-width: 15; }
 .plate .p-set { stroke: var(--color-wine); }
 .plate .p-set path { transform-origin: 196px 100px; }
 .plate .p-text { fill: var(--color-ink); font-weight: 700; }
-.plate .p-count { font-size: 40px; }
-.plate .p-word { font-size: 11.5px; }
-.plate[data-done] .p-edge { fill: var(--color-wine); }
-.plate[data-done] .p-groove { fill: var(--color-wine-deep); }
-.plate[data-done] .p-face { fill: var(--color-wine-face); }
-.plate[data-done] .p-hub { fill: var(--color-wine-deep); }
-.plate[data-done] .p-text { fill: #fff; }
+.plate .p-count { font-size: 42px; }
+.plate .p-word { font-size: 12px; fill: var(--color-ink-2); }
+/* Done: the whole plate has its colour */
+.plate[data-done] .p-face { fill: var(--color-wine); }
+.plate[data-done] .p-set { stroke: var(--color-wine-bright); }
+.plate[data-done] .p-slot { stroke: var(--color-kg-disc); }
+.plate[data-done] .p-text, .plate[data-done] .p-word { fill: #fff; }
 /* Never smaller than 13 px */
 @container (max-height: 226px) {
   .plate .p-word { font-size: 14px; }
@@ -330,7 +472,7 @@ input[type='search']::-webkit-search-cancel-button {
   .plate .p-word { display: none; }
   .plate .p-count { translate: 0 8px; }
 }
-.plate .p-sport { fill: var(--color-track); stroke: var(--color-ink); stroke-width: 5; }
+.plate .p-sport { fill: none; stroke: var(--color-ink); stroke-width: 6; }
 .plate[data-sport='done'] .p-sport { fill: var(--color-ink); }
 @keyframes slide-on { from { transform: translateX(70px); } }
 .animate-slide-on { animation: slide-on 320ms cubic-bezier(0.2, 0.9, 0.3, 1); }
@@ -342,14 +484,17 @@ input[type='search']::-webkit-search-cancel-button {
 .plate li {
   position: absolute;
   left: 16px;
-  font-weight: 600;
-  font-size: 0.9375rem;
+  font-weight: 700;
+  font-size: 1rem;
   line-height: 1.15;
   hyphens: auto;
   overflow-wrap: break-word;
   transition: opacity 90ms;
 }
 @container (max-height: 300px) {
+  .plate li { font-size: 0.9375rem; }
+}
+@container (max-height: 200px) {
   .plate li { font-size: 0.8125rem; }
 }
 
@@ -359,7 +504,8 @@ input[type='search']::-webkit-search-cancel-button {
 }
 .hub > li {
   position: relative;
-  background: var(--row-bg, var(--color-surface));
+  border-radius: var(--radius-xl);
+  background: var(--row-bg, var(--color-tile));
 }
 .hub.is-moving {
   user-select: none;
@@ -369,9 +515,7 @@ input[type='search']::-webkit-search-cancel-button {
   display: none;
 }
 .hub > .is-held-row {
-  background: var(--color-raised);
-  outline: 8px solid var(--color-raised);
-  border-radius: 4px;
+  background: var(--color-raised-2);
 }
 .swipe {
   position: relative;
@@ -388,7 +532,7 @@ input[type='search']::-webkit-search-cancel-button {
   justify-content: flex-end;
   padding-inline: 1em;
   border-radius: var(--radius-lg);
-  background: var(--color-raised);
+  background: var(--color-raised-2);
   color: var(--color-ink-2);
   font-weight: 700;
 }
@@ -400,13 +544,13 @@ input[type='search']::-webkit-search-cancel-button {
   position: relative;
   display: flex;
   align-items: center;
-  background: var(--row-bg, var(--color-surface));
+  background: var(--row-bg, var(--color-tile));
 }
 
 /* Rest is over: the frame lights up twice */
 @keyframes rest-over {
-  0%, 45%, 100% { box-shadow: inset 0 0 0 0 var(--color-wine); }
-  18%, 70% { box-shadow: inset 0 0 0 6px var(--color-wine); }
+  0%, 45%, 100% { box-shadow: inset 0 0 0 0 var(--color-rest); }
+  18%, 70% { box-shadow: inset 0 0 0 6px var(--color-rest); }
 }
 .animate-rest-over {
   animation: rest-over 1.8s ease-out 2;
@@ -421,12 +565,12 @@ input[type='search']::-webkit-search-cancel-button {
   animation: undo-countdown 7s linear forwards;
 }
 
-/* A finished workout is pushed onto the bar of the week, from the outside in */
+/* A plate is laid down in the week */
 @keyframes load-plate {
-  0% { transform: translateX(var(--from, 60px)); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  0% { transform: scale(1.7); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
   25% { opacity: 1; }
   60% { transform: none; animation-timing-function: ease-out; } /* touches */
-  72% { transform: translateX(3px); animation-timing-function: ease-in; }
+  72% { transform: scale(0.93); animation-timing-function: ease-in; }
   84% { transform: none; } /* lies still */
   100% { transform: none; opacity: 1; }
 }
@@ -436,12 +580,11 @@ input[type='search']::-webkit-search-cancel-button {
 
 /* Under the finger: at once, only the way back takes a moment (press.ts) */
 [data-down]:not(.btn-primary, .btn-secondary) {
-  opacity: 0.55;
+  opacity: 0.6;
 }
-.w-full[data-down]:not(.btn-primary, .btn-secondary, .btn-text, .seg-on, .seg-off, .plain) {
+.row[data-down] {
   opacity: 1;
   background-color: var(--color-raised);
-  box-shadow: -16px 0 var(--color-raised), 16px 0 var(--color-raised);
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

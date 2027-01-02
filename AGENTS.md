@@ -40,10 +40,11 @@ Laufende Arbeit zuerst sichern und im vereinbarten Umfang abschließen. Für „
 
 ## Kilo: was der Nutzer will
 - **„Heute“ bleibt leer genug:** Woche, Tag mit Scheibe und den Übungen daneben, ein Startknopf, zwei Nebenwege. Der Startknopf steht immer an derselben Stelle ganz unten, ein Hinweis steht darüber und schiebt ihn nie weg.
-- **Fortschritt mit wenig Text:** Tatsächliche Sätze, Schätzwerte und nächste Vorgabe unterscheiden. Der wirklich geschaffte Satz steht groß, das geschätzte Maximum klein über der Kurve. Der Zeitverlauf ist das einzige Bild. „Nächstes Mal“ ist genau das, was das Training dann verlangt. Im Plan die Tagesübersicht kompakt halten.
-- **Mehr Gewicht muss man sehen:** „+10 kg“ vor dem Satz und in der Übungsliste auf „Heute“. Mehr Wiederholungen („+1 Wdh.“) stehen erst nach dem Satz da, weil sie fast immer steigen. Gold bekommt nur ein echter Rekord (`records.ts`). Mehr Auszeichnungen gibt es nicht.
+- **Fortschritt mit wenig Text:** Tatsächliche Sätze, Schätzwerte und nächste Vorgabe unterscheiden. Der wirklich geschaffte Satz steht groß, das geschätzte Maximum klein über der Kurve. „Fortschritt“ zeigt zuerst alle Übungen mit ihrer Linie, dahinter ist der Zeitverlauf das einzige Bild. „Nächstes Mal“ ist genau das, was das Training dann verlangt. Im Plan die Tagesübersicht kompakt halten.
+- **Mehr Gewicht muss man sehen:** ein Pfeil mit dem Unterschied vor dem Satz und in der Übungsliste auf „Heute“. Ist es gleich, steht nichts da. Mehr Wiederholungen stehen erst nach dem Satz da, weil sie fast immer steigen. Gold bekommt nur ein echter Rekord (`records.ts`). Mehr Auszeichnungen gibt es nicht.
 - **Reserve ist freiwillig**, gut erreichbar und gehört immer zu genau einem Satz. Ohne Eintrag darf die Rechnung den Zielwert annehmen. Die Reserve selbst bleibt unbekannt.
 - **Im Training** bleiben Übung, nächster Satz und Hauptaktion eindeutig, auch nach Unterbrechungen. Alles Seltene liegt hinter dem Namen der Übung. Details in [DESIGN](docs/DESIGN.md#trainingsansicht).
+- **Aufwärmsätze kommen von selbst mit Gewicht** (auf Wunsch, `warmupsOf`), aber nur, wo sie nötig sind: zwei bei der ersten großen Übung, einer, wenn ein Muskel an dem Tag zum ersten Mal drankommt. Wer im Plan 0 wählt, behält 0.
 - **Pause:** Der Ton ist das Wichtigste, meist mit Kopfhörern, und muss verlässlich kommen, auch in einer späteren APK. Die Uhr ist Stilmittel, sie wird nicht weiter ausgebaut.
 - **Minimum zuerst:** Mehrere Studios funktionieren und bleiben, wie sie sind. Dort nichts ausbauen.
 - **Ein beendetes Training kommt nie zurück, ein angefangenes ist nach dem Schließen wieder da** (`resumeWorkout`, eigene Datenbank `kilo-active-workout`).
@@ -55,8 +56,9 @@ Laufende Arbeit zuerst sichern und im vereinbarten Umfang abschließen. Für „
 - **Entlastung** schaltet Kilo nie von selbst ein. „Heute“ bietet sie nur an, wenn mindestens ein Drittel der Übungen klar schwächer wurde. Zu einer einzelnen Übung kein Rat, und Kilo behauptet nie Müdigkeit.
 
 ## Gestaltung „Hantelscheibe“
-- Trainingstag als Scheibe, Woche als Stange. Tagesname und Zustand auch ohne Farbunterschied verständlich halten. Geplant, erledigt und offen unterscheiden. Keine Warnfarbe für Versäumtes.
-- **Dunkles Eisen, helle Schrift, eine Farbe:** Weinrot für alle Tage und die eine Hauptaktion. Schrift Heros (freie Helvetica), Navigation mit drei Wörtern. Jede Form hat eine Bedeutung, Tabelle in [DESIGN](docs/DESIGN.md#bausteine). Der Nutzer mag das sehr, also nicht umbauen.
+- Trainingstag als Scheibe, jeder Satz ein Stück am Rand: dünn ist offen, voll ist geschafft. Tagesname und Zustand auch ohne Farbunterschied verständlich halten. Keine Warnfarbe für Versäumtes.
+- **Ruhige Flächen auf dunklem Eisen, Farben mit fester Bedeutung:** Weinrot = Gewicht, Geschafftes und die eine Hauptaktion, Blau = Wiederholungen, Grün = Pause, Gold = Rekord, Weiß = gerade dran. Nie ein Kasten im Kasten. Schrift Heros (freie Helvetica), eigene Zeichen neben dem Wort. Tabelle in [DESIGN](docs/DESIGN.md#bausteine). Der Nutzer mag diese Richtung ausgesprochen gern, also nicht umbauen.
+- **Aufbau:** unten Heute, Plan, Fortschritt mit Zeichen und Wort, im Training ausgeblendet. Keine zweite Leiste zum Umschalten: eine Übersicht, dahinter Seiten mit Pfeil zurück. Einstellungen oben rechts auf „Heute“.
 - Eine klare Hauptaktion, Änderungen am betreffenden Wert, seltene Aktionen im passenden Menü. Keine Reihe unterstrichener Nebenaktionen. Zahlen lesbar und ruhig, Schrift lokal verfügbar.
 - Dunkle App, helle Entwürfe nur zum Vergleich. Text ≥ 13 px, Tippziele ≥ 44 px, bedienbar auch bei 320 px Breite mit 200 % Schrift. Kontraste und tatsächliche Sichtbarkeit prüfen.
 
@@ -72,8 +74,8 @@ Training (nicht Einheit), Reserve (nicht RIR), geschätztes Maximum (nicht 1RM),
 - **Beispiel.** Bei Gewichtsänderungen den erwarteten Satz unabhängig bestimmen. Für dasselbe Gerät müssen Anzeige, gespeicherter Satz und nächster Vorschlag zusammenpassen. Als Gegenprobe ein anderes Studio mit abweichenden Gewichten einfügen.
 
 ## Technik
-- React 19, TypeScript strict, Vite, Tailwind 4, Dexie, Lucide, vite-plugin-pwa, Vitest. Neue Abhängigkeiten nur mit Grund.
-- `src/engine` reine Logik ohne React (Tests Pflicht), `src/db` Speicher, `src/services` Browserfunktionen, `src/features` Seiten, `src/design` Scheibe, Stange, Farben. Regeln und Schwellen: `docs/TECHNIK.md`, **vor Änderungen an der Steigerung lesen**.
+- React 19, TypeScript strict, Vite, Tailwind 4, Dexie, vite-plugin-pwa, Vitest. Neue Abhängigkeiten nur mit Grund.
+- `src/engine` reine Logik ohne React (Tests Pflicht), `src/db` Speicher, `src/services` Browserfunktionen, `src/features` Seiten, `src/design` Scheiben und Zeichen. Regeln und Schwellen: `docs/TECHNIK.md`, **vor Änderungen an der Steigerung lesen**.
 - **Nie ändern:** Datenbankname `kilo-strength-db`, Aufbau der Sicherung (`exportDatabaseAsJson`), Tabellennamen. Klarheit liest beides (`src/utils/apps.js` dort). Neue Tabellen dort nachtragen.
 - Schema nur über eine neue `version()`, nie destruktiv. Gelöschtes bekommt `isDeleted`. Alte Felder (`pauseRanges`, `weeklyExternalTarget`, `jointFlag`) erhalten. Satznotizen (`sessionNote`) bleiben im Verlauf und beim Datenaustausch erhalten.
 - Gewichte immer auf echte Gerätestufen runden (`snapToDeviceWeight`), nie auf 0 kg, nie über das Gerätelimit.

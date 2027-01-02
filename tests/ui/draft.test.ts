@@ -126,7 +126,7 @@ test('two windows: the same set is one set, and both show the same', async ({ ki
   await looked('hidden');
   await kilo.big.click();
   await expect.poll(async () => (await kilo.stored()).length).toBe(1);
-  await expect(other.big).toHaveText(`${first.label} eintragen`);
+  await expect(other.big).toHaveAccessibleName(`${first.label} eintragen`);
   await other.big.click();
   await looked('visible');
   await kilo.page.waitForTimeout(500);
@@ -160,13 +160,12 @@ test('two windows: told again while still reading, the last word counts', async 
       return get.call(this, key);
     };
   });
-  const { reps } = (await kilo.rows())[0];
-  const says = (n: number) => new RegExp(`${n} Wiederholungen\\. Ändern$`);
+  const { kg, reps } = (await kilo.rows())[0];
   await other.button(`${reps - 2} Wiederholungen`).click();
   await other.page.waitForTimeout(60);
   await other.button(`${reps - 1} Wiederholungen`).click();
-  await expect(other.button(says(reps - 1))).toBeVisible();
-  await expect(kilo.button(says(reps - 1))).toBeVisible();
+  await other.shows({ kg, reps: reps - 1 });
+  await kilo.shows({ kg, reps: reps - 1 });
 });
 
 test('two windows: finished in one is finished in the other', async ({ kilo }) => {
@@ -189,11 +188,11 @@ test('back after an interruption: the same exercise, the same set, the same rese
   // The first exercise is left alone, the second one begins without its warm-up
   const [first, second] = await kilo.names();
   await kilo.edit(second, 'Satz 1');
-  await kilo.sheet.getByRole('button', { name: 'Jetzt machen' }).click();
+  await kilo.rare('Jetzt machen');
   await kilo.settle();
   await kilo.tick();
   const reserve = kilo.page.getByRole('group', { name: `${second}, Satz 1: Wie viele Wiederholungen` });
-  const then = kilo.page.getByRole('region', { name: 'Danach' });
+  const then = kilo.next;
   await expect(then).toContainText('Satz 2');
   await expect(reserve).toBeVisible();
   await expect.poll(async () => (await kilo.stored()).length).toBe(1);
@@ -213,23 +212,23 @@ test('back after an interruption: the same exercise, the same set, the same rese
 
   // Taken back: there is no reserve to a set that was not done, and it is up again
   await kilo.edit(second, 'Satz 2');
-  await kilo.sheet.getByRole('button', { name: 'Wieder öffnen' }).click();
-  await expect(kilo.big).toHaveText('Satz 2 eintragen');
+  await kilo.rare('Wieder öffnen');
+  await expect(kilo.big).toHaveAccessibleName('Satz 2 eintragen');
   await expect(kilo.page.getByText('In Reserve')).toHaveCount(0);
   await expect.poll(async () => (await kilo.stored()).length).toBe(1);
   await kilo.page.reload();
-  await expect(kilo.big).toHaveText('Satz 2 eintragen');
+  await expect(kilo.big).toHaveAccessibleName('Satz 2 eintragen');
   await expect(kilo.page.getByRole('region', { name: second, exact: true })).toBeVisible();
 
   // Another one first: this too is still so after closing Kilo
   const place = async () => (await drafts(kilo.page))[0].workout.place?.exerciseId;
   const inHand = await place();
   await kilo.menu(first, /Jetzt machen/);
-  await expect(kilo.big).toHaveText('Aufwärmen 1 eintragen');
+  await expect(kilo.big).toHaveAccessibleName('Aufwärmen 1 eintragen');
   // Stored a few milliseconds after it is on the screen, a reload in between would be faster
   await expect.poll(place).not.toBe(inHand);
   await kilo.page.reload();
-  await expect(kilo.big).toHaveText('Aufwärmen 1 eintragen');
+  await expect(kilo.big).toHaveAccessibleName('Aufwärmen 1 eintragen');
 });
 
 test('the rest is over in the background: the message names who is up now, not who was', async ({ kilo }) => {

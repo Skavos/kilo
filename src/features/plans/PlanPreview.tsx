@@ -8,7 +8,7 @@ import { DAY_OF_WEEK_LABELS, type Exercise } from '../../types/domain';
 export function PlanPreview({ result, exercisesById }: { result: GeneratedPlanResult; exercisesById: Map<string, Exercise> }) {
   return (
     <div className="space-y-4">
-      {result.schedulingNote && <div className="font-semibold leading-snug">{result.schedulingNote}</div>}
+      {result.schedulingNote && <div className="font-bold leading-snug">{result.schedulingNote}</div>}
 
       {result.missing.length > 0 && (
         <p className="leading-snug">
@@ -16,15 +16,15 @@ export function PlanPreview({ result, exercisesById }: { result: GeneratedPlanRe
         </p>
       )}
 
-      <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-2.5">
         {result.days.map((day) => (
-          <section key={day.id} className="space-y-2">
+          <section key={day.id} className="tile px-4 pt-3.5 pb-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-x-3">
-              <h2 className="flex items-center gap-2.5 text-[1.0625rem] font-bold">
-                <Disc size={24} />
+              <h2 className="flex items-center gap-2.5 cast text-[1.2rem]">
+                <Disc size={28} />
                 {day.name}
               </h2>
-              <span className="text-[0.9375rem] text-ink-2">
+              <span className="text-ink-2">
                 {day.defaultWeekday !== undefined && day.defaultWeekday !== null
                   ? DAY_OF_WEEK_LABELS[day.defaultWeekday]
                   : 'flexibel'}
@@ -33,10 +33,14 @@ export function PlanPreview({ result, exercisesById }: { result: GeneratedPlanRe
             </div>
             <ul className="space-y-1.5">
               {day.exercises.map((pe) => (
-                <li key={pe.id} className="flex flex-wrap items-baseline justify-between gap-x-3 text-[0.9375rem] text-ink-2">
+                <li key={pe.id} className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <span className="min-w-0 break-words hyphens-auto">{exercisesById.get(pe.exerciseId)?.name ?? pe.exerciseId}</span>
                   <span className="tabular-nums ml-auto whitespace-nowrap">
-                    {pe.targetSets} × {pe.repMin} bis {pe.repMax}
+                    <b>{pe.targetSets}</b>
+                    <span className="text-ink-2"> × </span>
+                    <b className="text-reps">
+                      {pe.repMin} bis {pe.repMax}
+                    </b>
                   </span>
                 </li>
               ))}

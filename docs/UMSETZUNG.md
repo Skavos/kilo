@@ -116,11 +116,11 @@ Eine gute Variante besteht den Blicktest zwischen zwei Sätzen. Was mache ich ge
 | --- | --- | --- |
 | Heute | Tag, Dauer, Start oder Fortsetzen | Planpflege, seltene Änderungen unter „Anpassen“ |
 | Plan | Wochentage, Umfang beim Öffnen eines Tages | Reserve, Steigerungsart, Stufen und weitere Details am passenden Ort |
-| Vor dem Satz | Übung, Aufwärmen oder Arbeit, aktueller Satz, kg und Wiederholungen | Vorherige Werte leiser, höchstens ein relevanter Grund. Keine zweite Erklärung derselben Zahl. |
+| Vor dem Satz | Gewicht, dann Wiederholungen und Übung, Aufwärmen oder Arbeit | Der Unterschied zum letzten Mal nur, wenn es einen gibt. Höchstens ein relevanter Grund. Keine zweite Erklärung derselben Zahl. |
 | Pause | Der nächste Satz, dazu die Restzeit. Meist schaut niemand hin, der Ton zählt. | Zeit ändern oder Pause beenden. Reserve eindeutig dem gerade erledigten Satz zuordnen. |
 | Übung fertig | Kurz die nächste Vorgabe für diese Übung und dann der nächste Schritt | „Nächster Satz“ und „Nächstes Mal“ sprachlich trennen. Kein zusätzlicher Bestätigungsbildschirm. |
-| Training fertig | Scheibe auf die Stange, tatsächliches Ergebnis | Ein hilfreicher Vergleich oder Ausblick, falls belastbar. Keine Abfrage nach jedem Besuch. |
-| Fortschritt | Eine verständliche Veränderung unter gleichen Bedingungen | Details und geschätztes Maximum nach Öffnen. Ohne Vergleich „Erster Eintrag“ statt Rekord. |
+| Training fertig | volle Scheibe, tatsächliches Ergebnis | Ein hilfreicher Vergleich oder Ausblick, falls belastbar. Keine Abfrage nach jedem Besuch. |
+| Fortschritt | Werde ich stärker, bei jeder Übung auf einen Blick | Details und geschätztes Maximum nach Öffnen. Ohne Vergleich „Erster Eintrag“ statt Rekord. |
 
 **Gestaltung** [Bestehende Ansicht](DESIGN.md#trainingsansicht) als Ausgangspunkt verwenden. Präzise Reaktion, ruhige Übergänge und zuverlässiges Zurücknehmen zählen. Die Tabelle gibt Prioritäten vor und fordert keine zusätzlichen Elemente.
 

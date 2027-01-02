@@ -88,7 +88,7 @@ export function PlanWizardModal({
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="field placeholder:text-ink-3"
+                className="field placeholder:text-ink-2"
               />
             </div>
 
@@ -137,7 +137,7 @@ export function PlanWizardModal({
               <button
                 type="button"
                 onClick={() => setPreview(null)}
-                className="min-h-[48px] btn-secondary text-[1rem] font-semibold"
+                className="min-h-[48px] btn-secondary text-[1rem] font-bold"
               >
                 Zurück
               </button>

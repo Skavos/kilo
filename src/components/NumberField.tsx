@@ -31,7 +31,7 @@ export function NumberField({ value, min, max, step = 1, onCommit }: NumberField
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-      className="field text-center font-semibold tabular-nums"
+      className="field text-center font-bold tabular-nums"
     />
   );
 }

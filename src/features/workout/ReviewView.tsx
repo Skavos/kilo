@@ -1,4 +1,7 @@
 import { useRef } from 'react';
+import { SetChip } from '../../components/SetChip';
+import { Glyph } from '../../design/Glyph';
+import { splitName } from '../../design/rim';
 import { useBottomBar } from '../../hooks/useBottomBar';
 import { enteredValues } from '../../engine/entry';
 import type { ActiveWorkoutExerciseDraft } from '../../types/domain';
@@ -46,65 +49,66 @@ export function ReviewView({
           : 'Noch nichts eingetragen';
   return (
     <>
-      <div className="wo-main wo-review pb-16">
-        <h2 className="cast text-[min(1.6em,7.4cqw)] leading-tight">{title}</h2>
+      <div className="wo-main pb-16">
+        <h2 className="cast pt-1 text-[min(1.75em,8cqw)] leading-tight">{title}</h2>
         {last && (
-          <section aria-label="Zuletzt eingetragen" className="mt-[0.5em]">
+          <section aria-label="Zuletzt eingetragen" className="tile px-3.5 pt-2.5 pb-2">
+            <p className="font-bold">{splitName(last.name).name}</p>
             <SetLine
-              label={`${last.name}, ${setName(last.set, last.draft.sets)}`}
+              label={setName(last.set, last.draft.sets)}
+              exercise={last.name}
               set={last.set}
               isHelp={last.isHelp}
               onEdit={() => onEditSet(last.draft.planDayExerciseId, last.set.id)}
             />
             {last.set.setType === 'work' && (
-              <ReserveLine
-                label={`${last.name}, ${setName(last.set, last.draft.sets)}`}
-                value={last.set.rir}
-                onChange={onReserve}
-              />
+              <div className="pb-1.5 [--choice-bg:var(--color-raised)]">
+                <ReserveLine label={`${last.name}, ${setName(last.set, last.draft.sets)}`} value={last.set.rir} onChange={onReserve} />
+              </div>
             )}
           </section>
         )}
-        <ul className="mt-[1em]">
-          {exercises.map(({ draft, name }) => (
-            <li key={draft.planDayExerciseId} className="pb-[0.9em]">
-              <h3 className="py-[0.45em] font-semibold leading-tight">{name}</h3>
-              <div className="flex flex-wrap gap-1.5">
-                {draft.sets.map((s) => {
-                  const values = enteredValues(s);
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      data-set-id={s.id}
-                      onClick={() => onEditSet(draft.planDayExerciseId, s.id)}
-                      aria-label={`${name}, ${setName(s, draft.sets)}, ${setValue(values, true)}, ${setState(s)}. Ändern`}
-                      className={`min-h-[46px] px-[0.65em] rounded-md tabular-nums ${
-                        s.completed ? 'bg-wine text-white font-bold' : 'bg-track'
-                      } ${s.skipped ? 'text-ink-2 line-through' : ''}`}
-                    >
-                      {s.setType === 'warmup' && 'Aufw. '}
-                      {setValue(values)}
-                    </button>
-                  );
-                })}
-              </div>
-            </li>
-          ))}
-        </ul>
+        {exercises.length > 0 && (
+          <ul className="rows">
+            {exercises.map(({ draft, name }) => (
+              <li key={draft.planDayExerciseId} className="px-4 pt-3 pb-3.5">
+                <h3 className="pb-2 font-bold leading-tight">{name}</h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {draft.sets.map((s) => {
+                    const values = enteredValues(s);
+                    return (
+                      <SetChip
+                        key={s.id}
+                        setId={s.id}
+                        label={`${name}, ${setName(s, draft.sets)}, ${setValue(values, true)}, ${setState(s)}. Ändern`}
+                        {...values}
+                        rir={s.rir}
+                        isWarmup={s.setType === 'warmup'}
+                        state={s.completed ? 'done' : s.skipped ? 'skipped' : 'open'}
+                        onEdit={() => onEditSet(draft.planDayExerciseId, s.id)}
+                      />
+                    );
+                  })}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
         {exercises.length === 0 && (
-          <button type="button" onClick={onAddExercise} className="btn-secondary min-h-[56px] w-full">
+          <button type="button" onClick={onAddExercise} className="btn-secondary w-full">
+            <Glyph name="plus" size={20} weight={2.6} />
             Übung hinzufügen
           </button>
         )}
       </div>
-      <footer ref={footRef} data-bottom-bar="" className="wo-foot">
+      <footer ref={footRef} data-bottom-bar="" className="wo-foot flex-col gap-2!">
         {onGoOn && (
-          <button type="button" onClick={onGoOn} className="btn-secondary mb-2 w-full min-h-[60px]">
+          <button type="button" onClick={onGoOn} className="btn-secondary w-full min-h-[56px]">
             Weiter trainieren
           </button>
         )}
-        <button type="button" onClick={onFinish} aria-disabled={held || undefined} className="btn-primary wo-go">
+        <button type="button" onClick={onFinish} aria-disabled={held || undefined} className="btn-primary wo-go w-full flex-none!">
+          <Glyph name={anyDone ? 'flag' : 'trash'} size={22} />
           {anyDone ? 'Training abschließen' : 'Training verwerfen'}
         </button>
       </footer>

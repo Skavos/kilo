@@ -6,7 +6,7 @@ export function Grip({ label, ...rest }: { label: string } & ComponentProps<'but
     <button
       type="button"
       aria-label={label}
-      className="plain w-13 -mr-3 self-stretch min-h-[52px] shrink-0 grid place-content-center gap-[5px] touch-none cursor-grab"
+      className="w-13 -mr-3 self-stretch min-h-[52px] shrink-0 grid place-content-center gap-[5px] touch-none cursor-grab"
       {...rest}
     >
       {[0, 1, 2].map((i) => (

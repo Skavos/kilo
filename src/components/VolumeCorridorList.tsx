@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Glyph } from '../design/Glyph';
 import { listDe } from '../engine/listDe';
 import type { MuscleVolumeSummary } from '../engine/volume';
 
@@ -13,7 +13,8 @@ interface VolumeCorridorListProps {
 }
 
 const SLOTS = 20;
-const MIN = 10;
+/** Sets a week from which a muscle has enough, and from which more hardly helps */
+export const MIN = 10;
 const MAX = 16;
 const pct = (v: number) => `${(v / SLOTS) * 100}%`;
 
@@ -57,10 +58,10 @@ export function VolumeCorridorList({ items, emptyText, planned = false, leftOut 
             type="button"
             aria-expanded={showSecondary}
             onClick={() => setShowSecondary((v) => !v)}
-            className="plain mt-4 w-full min-h-[52px] flex items-center justify-between gap-3 text-left font-semibold"
+            className="plain mt-4 w-full min-h-[52px] flex items-center justify-between gap-3 text-left font-bold"
           >
             Kleinere Muskeln
-            <ChevronDown aria-hidden="true" className={`w-5 h-5 shrink-0 text-steel ${showSecondary ? 'rotate-180' : ''}`} strokeWidth={2.6} />
+            <Glyph name="fold" size={20} weight={2.6} className={`text-steel ${showSecondary ? 'rotate-180' : ''}`} />
           </button>
           {showSecondary && (
             <ul className="mt-2 space-y-4">
@@ -91,11 +92,11 @@ function Muscle({ item, planned, zone = false }: { item: MuscleVolumeSummary; pl
       <span aria-hidden="true" className="relative mt-1 block h-[22px]">
         {zone && (
           <span
-            className="absolute inset-y-0 -ml-0.5 rounded-sm bg-raised-2"
+            className="absolute inset-y-0 -ml-0.5 rounded-[4px] bg-raised-2"
             style={{ left: pct(MIN), width: `calc(${pct(MAX - MIN)} + 1px)` }}
           />
         )}
-        <span className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 bg-rod" />
+        <span className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-line" />
         {Array.from({ length: Math.ceil(shown - 0.05) }, (_, i) => {
           const part = Math.min(1, shown - i);
           return (

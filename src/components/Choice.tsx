@@ -25,7 +25,7 @@ export function Choice<T extends string | number | boolean>({ label, value, opti
           className={`tabular-nums ${o.value === value ? 'seg-on' : 'seg-off'}`}
         >
           {o.label}
-          {o.sub && <span className="block text-[0.8125rem] font-medium">{o.sub}</span>}
+          {o.sub && <span className="block text-[0.8125rem]">{o.sub}</span>}
         </button>
       ))}
     </div>

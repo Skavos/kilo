@@ -129,7 +129,7 @@ test('the sets of a finished day stand in the order of the plate', async ({ kilo
   const shown = await names(page);
   expect(shown.length).toBeGreaterThan(3);
   await kilo.button('Übungen').click();
-  const listed = await kilo.sheet.locator('li > p:first-child').allInnerTexts();
+  const listed = await kilo.sheet.getByRole('heading', { level: 3 }).allInnerTexts();
   expect(listed).toHaveLength(shown.length);
   shown.forEach((name, i) => expect(listed[i].replace(/\u00ad/g, '')).toContain(name));
 });
@@ -142,6 +142,7 @@ test('switched off, the end of a workout is silent', async ({ kilo }) => {
   await kilo.button(/^Pausen und Töne/).click();
   const before = await heard(page);
   await page.getByRole('switch', { name: 'Ton am Ende des Trainings' }).click();
+  await kilo.button('Zurück').click();
   await kilo.button('Zurück').click();
   await finish(kilo, 3);
   await lies(page);

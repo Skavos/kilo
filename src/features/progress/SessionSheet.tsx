@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { SetChip } from '../../components/SetChip';
 import { Sheet } from '../../components/Sheet';
 import { db, nowIso } from '../../db/database';
 import { correctSet, deleteSession, deleteSet } from '../../db/sessionRepo';
+import { Glyph } from '../../design/Glyph';
 import { changeSet, enteredValues, type EntryField, type SetChange } from '../../engine/entry';
 import { isAssisted } from '../../engine/progression';
 import { doneSetText } from '../../engine/setText';
@@ -85,49 +87,55 @@ export function SessionSheet({
       }${session.isDeload ? ', Entlastung' : ''}`}
       onClose={onClose}
     >
-      <div className="px-4 pb-6">
-        {isGym ? (
-          <ul>
+      <div className="px-3.5 pb-5 grid grid-cols-1 gap-2.5">
+        {!isGym || byExercise.length === 0 ? (
+          <p className="tile px-4 py-4">
+            {isGym ? 'Keine Sätze gespeichert.' : session.externalIntensity === 'hard_sparring' ? 'Hartes Sparring' : 'Technik, eher locker'}
+          </p>
+        ) : (
+          <ul className="rows">
             {byExercise.map(({ exerciseId, logs: sets }) => {
               const ex = exercisesById.get(exerciseId);
               const ordered = [...sets].sort(
                 (a, b) =>
                   Number(a.setType === 'work') - Number(b.setType === 'work') || a.setIndex - b.setIndex
               );
+              const isHelp = ex && isAssisted(ex);
+              const nameOf = (l: SetLog) => (l.setType === 'warmup' ? 'Aufwärmen' : `Satz ${l.setIndex}`);
               return (
-                <li key={exerciseId} className="py-3">
-                  <p className="font-semibold leading-snug">{ex?.name ?? 'Gelöschte Übung'}</p>
-                  <ul className="mt-0.5 tabular-nums">
+                <li key={exerciseId} className="px-4 pt-3 pb-3.5">
+                  <h3 className="pb-2 font-bold leading-tight">{ex?.name ?? 'Gelöschte Übung'}</h3>
+                  <div className="flex flex-wrap gap-1.5">
                     {ordered.map((l) => (
-                      <li key={l.id}>
-                        <button
-                          type="button"
-                          onClick={() => setOpenId(l.id)}
-                          className="plain w-full min-h-[44px] py-1 flex flex-wrap items-center content-center gap-x-3 text-left leading-snug"
-                        >
-                          <span className="min-w-[5.25rem] text-ink-2">
-                            {l.setType === 'warmup' ? 'Aufwärmen' : `Satz ${l.setIndex}`}
-                          </span>
-                          <span>{doneSetText(l, ex?.isBodyweight, ex && isAssisted(ex))}</span>
-                          {l.sessionNote && <span className="basis-full text-ink-2">{l.sessionNote}</span>}
-                        </button>
-                      </li>
+                      <SetChip
+                        key={l.id}
+                        label={`${nameOf(l)}, ${doneSetText(l, ex?.isBodyweight, isHelp)}. Ändern`}
+                        weightKg={l.weightKg}
+                        reps={l.reps}
+                        rir={l.rir}
+                        isHelp={isHelp}
+                        isWarmup={l.setType === 'warmup'}
+                        onEdit={() => setOpenId(l.id)}
+                      />
                     ))}
-                  </ul>
+                  </div>
+                  {ordered.map(
+                    (l) =>
+                      l.sessionNote && (
+                        <p key={l.id} className="pt-2 leading-snug text-ink-2">
+                          {nameOf(l)}: {l.sessionNote}
+                        </p>
+                      )
+                  )}
                 </li>
               );
             })}
-            {byExercise.length === 0 && <li className="py-4 text-ink-2">Keine Sätze gespeichert.</li>}
           </ul>
-        ) : (
-          <p className="py-4">
-            {session.externalIntensity === 'hard_sparring' ? 'Hartes Sparring' : 'Technik, eher locker'}
-          </p>
         )}
         {/* The wrong gym mixes up the numbers of two machines, so it can be put right later */}
         {isGym && gymProfiles.length > 1 && (
-          <label className="mt-2 min-h-[52px] flex items-center justify-between gap-3 ">
-            <span className="font-medium">Studio</span>
+          <label className="tile row justify-between">
+            <span className="font-bold">Studio</span>
             <select
               value={gymId}
               onChange={(e) => void db.workoutSessions.update(session.id, { gymProfileId: e.target.value, updatedAt: nowIso() })}
@@ -145,8 +153,9 @@ export function SessionSheet({
         <button
           type="button"
           onClick={() => void removeSession()}
-          className="btn-text mt-4 w-full min-h-[52px]"
+          className="btn-secondary w-full"
         >
+          <Glyph name="trash" size={20} />
           {isGym ? 'Training löschen' : 'Eintrag löschen'}
         </button>
       </div>

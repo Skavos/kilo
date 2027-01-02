@@ -42,6 +42,8 @@ test('a set of a finished workout: tap, other numbers, and everything goes by th
   await expect(kilo.sheet.getByRole('button', { name: /^(Ändern|Löschen)$/ })).toHaveCount(0);
   await row.click();
   await expect(kilo.sheet).toHaveAccessibleName('Satz 1');
+  await kilo.sheet.getByRole('button', { name: 'Mehr zu diesem Satz' }).click();
+  await expect(kilo.sheet.getByRole('button', { name: 'Löschen', exact: true })).toBeVisible();
   for (const other of ['Wieder öffnen', 'Überspringen', 'Jetzt machen']) await expect(kilo.sheet.getByRole('button', { name: other })).toHaveCount(0);
   const save = kilo.sheet.getByRole('button', { name: 'Satz 1 ändern' });
   await expect(save).toBeDisabled();
@@ -108,7 +110,7 @@ test('a slip is asked about there too, and a full phone keeps the sheet open', a
   await kilo.sheet.getByRole('button', { name: 'Satz 1 ändern' }).click();
   await expect(kilo.sheet.getByRole('alert')).toContainText('Noch nicht gespeichert');
   // The numbers just typed are still there for the next try
-  await expect(kilo.sheet.getByRole('button', { name: 'Wiederholungen: 7' })).toBeVisible();
+  await expect(kilo.sheet.getByRole('status')).toHaveText('7Wdh.');
   await expect(kilo.undo).toHaveCount(0);
   expect((await setsOf(page, session.id)).map(plain)).toEqual(before);
 });
@@ -120,7 +122,7 @@ test('the last working set deleted: the warm-ups stay, can be reached, and the d
   const session = await lastSession(page);
   await kilo.button('Übungen').click();
   await kilo.sheet.getByRole('button', { name: /^Satz 1/ }).click();
-  await kilo.sheet.getByRole('button', { name: 'Löschen', exact: true }).click();
+  await kilo.rare('Löschen');
   await expect(kilo.sheet.getByRole('button', { name: /^Aufwärmen/ })).toHaveCount(2);
   await kilo.close();
   await kilo.reload();
@@ -135,7 +137,7 @@ test('the last working set deleted: the warm-ups stay, can be reached, and the d
   // Only when the last of them goes as well the day is open again
   for (const left of [1, 0]) {
     await rows.first().click();
-    await kilo.sheet.getByRole('button', { name: 'Löschen', exact: true }).click();
+    await kilo.rare('Löschen');
     if (left) await expect(rows).toHaveCount(left);
   }
   await expect(kilo.button('Training starten')).toBeVisible();
@@ -157,12 +159,12 @@ test('a lighter week: „Fortschritt“ promises the numbers the workout then as
     await kilo.button('Fortschritt').click();
     const said: Record<string, string> = {};
     for (const name of today) {
-      await kilo.button(/Andere Übung wählen/).click();
-      await kilo.sheet.getByRole('button', { name, exact: true }).click();
-      await expect(strength.getByRole('heading').first()).toHaveText(name);
-      const next = strength.locator('dl > div').last();
+      await kilo.button(new RegExp(`^${name.replace(/[()]/g, '\\$&')}, `)).click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+      const next = strength.locator('dl > div').first();
       await expect(next.getByRole('term')).toHaveText(label);
       said[name] = (await next.getByRole('definition').innerText()).replace(/\s+/g, ' ');
+      await kilo.button('Zurück').click();
     }
     await kilo.button('Heute').click();
     return said;

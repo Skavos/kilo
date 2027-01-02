@@ -1,6 +1,6 @@
 /**
  * The rim of the plate of a day: one red piece is one set, a wider gap lies between two exercises. The plate is cut
- * off by the right edge of the screen. Angles in degrees, 0 is at the top, clockwise. Lengths in units of the drawing.
+ * off by the right edge of its surface. Angles in degrees, 0 is at the top, clockwise. Lengths in units of the drawing.
  */
 export const WIDTH = 190;
 export const HEIGHT = 200;
@@ -14,7 +14,7 @@ export interface Piece {
   to: number;
 }
 
-/** From setting off until the plate of the week touches the bar: 60 % of 520 ms (`load-plate` in index.css) */
+/** From setting off until the plate has landed in the week: 60 % of 520 ms (`load-plate` in index.css) */
 export const SLIDE_MS = 312;
 
 /** Where every set lies, the first exercise at the top */
@@ -32,6 +32,32 @@ export function pieces(sets: readonly number[]): Piece[] {
     at -= between;
   });
   return all;
+}
+
+/** An arc around 100, 100, in degrees from the top, clockwise */
+export function arcPath(from: number, to: number, radius: number): string {
+  const at = (deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return `${(100 + radius * Math.sin(a)).toFixed(2)} ${(100 - radius * Math.cos(a)).toFixed(2)}`;
+  };
+  return `M${at(from)}A${radius} ${radius} 0 ${to - from > 180 ? 1 : 0} 1 ${at(to)}`;
+}
+
+/** The part of the rim one sees of the plate of an exercise (SetDisc): from the top down, 132 degrees */
+export const RIM_FROM = 336;
+const RIM_WIDTH = 132;
+
+/** Where every set lies on it, measured from the top down */
+export function rimPieces(sets: number): [from: number, to: number][] {
+  const one = RIM_WIDTH / Math.max(1, sets);
+  const gap = sets > 1 ? Math.min(5, one / 4) : 0;
+  return Array.from({ length: sets }, (_, i) => [i * one + gap / 2, (i + 1) * one - gap / 2]);
+}
+
+/** „Brustpresse (Maschine)“: the name, and the device apart from it */
+export function splitName(name: string): { name: string; device?: string } {
+  const m = name.match(/^(.+) \(([^)]*)\)$/);
+  return m ? { name: m[1], device: m[2] } : { name };
 }
 
 /** Without the device in brackets, unless two of them would then be called the same */

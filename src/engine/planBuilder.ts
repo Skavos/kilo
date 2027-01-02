@@ -12,7 +12,7 @@ import type {
 import { fitToTime } from './dayLength';
 import { chooseExercise } from './exerciseChoice';
 import { toLocalDateKey } from './externalLoad';
-import { planWarmups, startWeightKg } from './startWeight';
+import { planWarmups, startWeightKg, warmupCount } from './startWeight';
 import { optimizeExerciseOrder } from './swap';
 import { derivePlanDayShortLabel, WEEKDAYS_MON_TO_SUN } from './weekSchedule';
 
@@ -361,9 +361,10 @@ export function buildGuidedPlan(input: PlanWizardInput): GeneratedPlanResult {
     usedToday.forEach((id) => usedOnOtherDays.add(id));
 
     // Warm-ups depend on the final order: the first exercise of the day gets the most
-    const optimized = optimizeExerciseOrder(rawSlots, exercisesById).map((pe, idx) => {
+    const optimized = optimizeExerciseOrder(rawSlots, exercisesById).map((pe, idx, all) => {
+      const before = all.slice(0, idx).flatMap((b) => exercisesById.get(b.exerciseId) ?? []);
       const ex = exercisesById.get(pe.exerciseId);
-      return ex ? { ...pe, warmupSets: planWarmups(ex, pe.initialWeightKg ?? 0, idx === 0) } : pe;
+      return ex ? { ...pe, warmupSets: planWarmups(ex, pe.initialWeightKg ?? 0, warmupCount(ex, before)) } : pe;
     });
     const fitting = fitToTime(optimized, input.minutes, (pe) => Boolean(exercisesById.get(pe.exerciseId)?.isCompound));
 

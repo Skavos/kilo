@@ -25,14 +25,14 @@ test('a finished workout: one set or all of it can be deleted from „Heute“, 
 
   await kilo.button('Übungen').click();
   const rows = kilo.sheet.getByRole('button', { name: /^(Aufwärmen|Satz \d)/ });
-  const texts = () => rows.allInnerTexts();
+  const texts = () => rows.evaluateAll((list) => list.map((b) => b.getAttribute('aria-label')));
   await expect(rows).toHaveCount(5);
   const before = await texts();
   await rows.nth(3).click(); // Satz 2
-  await kilo.sheet.getByRole('button', { name: 'Löschen', exact: true }).click();
+  await kilo.rare('Löschen');
   // Satz 3 moves up, it was not left out
   await expect(rows).toHaveCount(4);
-  await expect(rows.last()).toContainText('Satz 2');
+  await expect(rows.last()).toHaveAccessibleName(/^Satz 2, /);
   expect(await left()).toBe(4);
   await kilo.button('Rückgängig').click();
   await expect(rows).toHaveCount(5);
@@ -42,7 +42,7 @@ test('a finished workout: one set or all of it can be deleted from „Heute“, 
   // Down to the last one: without any set there is no workout either, and the message says so
   for (let n = 5; n > 0; n -= 1) {
     await rows.first().click();
-    await kilo.sheet.getByRole('button', { name: 'Löschen', exact: true }).click();
+    await kilo.rare('Löschen');
     if (n > 1) await expect(rows).toHaveCount(n - 1);
   }
   await expect(page.getByRole('dialog')).toHaveCount(0);

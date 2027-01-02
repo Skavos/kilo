@@ -1,44 +1,74 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { SetValue } from '../../components/SetValue';
 import { Sheet } from '../../components/Sheet';
-import { formatKgDe, weightGainLabel } from '../../engine/progression';
-import type { PlannedIncrease } from '../../engine/weekSchedule';
-import type { PlanDay } from '../../types/domain';
+import { Glyph } from '../../design/Glyph';
+import { splitName } from '../../design/rim';
+import { enteredValues } from '../../engine/entry';
+import type { ActiveWorkoutExerciseDraft } from '../../types/domain';
+import { loadText, setName, weightStep } from '../workout/labels';
 
 export interface DayExerciseRow {
-  id: string;
+  draft: ActiveWorkoutExerciseDraft;
   name: string;
-  plan: PlanDay['exercises'][number];
-  up?: PlannedIncrease;
+  /** With assistance more kilos are more help, no arrow */
+  isHelp: boolean;
+  note?: string;
 }
 
-/** What this day has planned: only the names, the numbers come with a tap. More weight than last time stands next to the name, everything else inside. */
-export function DayExercisesSheet({ rows, onClose }: { rows: DayExerciseRow[]; onClose: () => void }) {
+/**
+ * The workout of this day before it begins, with the very numbers it starts with: how much weight, and an arrow where
+ * it is more than last time. A tap shows the sets.
+ */
+export function DayExercisesSheet({ title, rows, onClose }: { title: string; rows: DayExerciseRow[]; onClose: () => void }) {
   const [openId, setOpenId] = useState<string | null>(null);
   return (
-    <Sheet title="Übungen" onClose={onClose}>
-      <ul className="px-4 pt-1 pb-4">
-        {rows.map(({ id, name, plan, up }) => {
+    <Sheet title="Übungen" subtitle={title} onClose={onClose}>
+      <ul className="grid grid-cols-1 gap-2 px-3.5 pb-5">
+        {rows.map(({ draft, name, isHelp, note }) => {
+          const id = draft.planDayExerciseId;
           const isOpen = openId === id;
+          const { name: short, device } = splitName(name);
+          const work = draft.sets.filter((s) => s.setType === 'work');
+          const load = loadText(draft);
+          const isMore = !isHelp && work.some((s) => weightStep(s) > 0);
           return (
-            <li key={id}>
+            <li key={id} className="tile">
               <button
                 type="button"
                 aria-expanded={isOpen}
+                aria-label={`${name}, ${work.length} ${work.length === 1 ? 'Satz' : 'Sätze'}${load ? `, ${load}${isMore ? ', mehr als letztes Mal' : ''}` : ''}`}
                 onClick={() => setOpenId(isOpen ? null : id)}
-                className="plain w-full min-h-[54px] py-2 flex items-center justify-between gap-3 text-left"
+                className="w-full min-h-[62px] px-4 py-2 flex flex-wrap items-center gap-x-3 text-left leading-tight"
               >
-                <span className="min-w-0 flex-1 flex flex-wrap items-baseline justify-between gap-x-3">
-                  <span className="font-semibold leading-tight break-words hyphens-auto">{name}</span>
-                  {up && <strong className="shrink-0 font-bold tabular-nums">{weightGainLabel(up.weightKg, up.previousKg)}</strong>}
+                <span className="flex-[1_1_6.5em] min-w-0">
+                  <b className="block text-[1.0625rem] break-words hyphens-auto">{short}</b>
+                  <span className="text-[max(13px,0.875rem)] text-ink-2">
+                    {[device, `${work.length} ${work.length === 1 ? 'Satz' : 'Sätze'}`].filter(Boolean).join(', ')}
+                  </span>
                 </span>
-                <ChevronDown aria-hidden="true" className={`w-5 h-5 shrink-0 text-steel ${isOpen ? 'rotate-180' : ''}`} strokeWidth={2.6} />
+                <span className={`ml-auto flex items-center gap-1 font-bold ${load.includes('Wdh.') ? 'text-reps' : 'text-kg'}`}>
+                  {isMore && <Glyph name="up" size="0.95em" weight={3.2} />}
+                  {load}
+                </span>
               </button>
               {isOpen && (
-                <p className="pb-3 leading-snug text-ink-2 tabular-nums">
-                  {plan.targetSets} {plan.targetSets === 1 ? 'Satz' : 'Sätze'} mit {plan.repMin} bis {plan.repMax} Wiederholungen
-                  {up && `, ${formatKgDe(up.weightKg)} kg statt ${formatKgDe(up.previousKg)} kg`}
-                </p>
+                <div className="px-4 pb-3">
+                  <ol>
+                    {draft.sets.map((set) => (
+                      <li key={set.id} className="min-h-[36px] flex items-center justify-between gap-3">
+                        <span className="text-ink-2">{setName(set, draft.sets)}</span>
+                        <SetValue {...enteredValues(set)} isHelp={isHelp} className="text-[1.125rem]" />
+                      </li>
+                    ))}
+                  </ol>
+                  {(draft.hasReason || draft.startIsGuess) && <p className="pt-1.5 leading-snug text-ink-2">{draft.progressionExplanation}</p>}
+                  {note && (
+                    <p className="pt-1.5 flex gap-2 leading-snug">
+                      <Glyph name="note" size="1.15em" className="text-ink-2" />
+                      {note}
+                    </p>
+                  )}
+                </div>
               )}
             </li>
           );

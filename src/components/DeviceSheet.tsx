@@ -6,8 +6,8 @@ import type { Exercise, GymExerciseOverride, GymProfile } from '../types/domain'
 import { FieldIssue } from './FieldIssue';
 import { Sheet } from './Sheet';
 
-const INPUT = 'field tabular-nums placeholder:text-ink-3';
-const LABEL = 'block text-[0.9375rem] text-ink-2';
+const INPUT = 'field tabular-nums placeholder:text-ink-2';
+const LABEL = 'block font-bold';
 
 /** Stores what is special about a machine in this gym. Returns the gym as it is now. */
 export async function saveDeviceOverride(

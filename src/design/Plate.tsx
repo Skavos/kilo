@@ -9,7 +9,7 @@ export interface PlateRow {
 interface PlateProps {
   /** The exercises with their sets, the first one at the top */
   rows: PlateRow[];
-  /** Planned = iron with a coloured rim, done = full colour */
+  /** Planned = a coloured rim, done = full colour */
   done?: boolean;
   /** The sets roll in once and pile up: quickly when Kilo opens, slowly after a workout */
   play?: 'quick' | 'slow';
@@ -23,7 +23,7 @@ const RIM = 88;
 
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Front view of the plate of a day, cut off by the screen. For screen readers the same facts stand around it. */
+/** Front view of the plate of a day, cut off by the edge of its surface. For screen readers the same facts stand around it. */
 export function Plate({ rows, done = false, play }: PlateProps) {
   const key = rows.map((r) => r.sets).join();
   // Only what is there when it appears rolls in: whatever changes later simply stands there
@@ -68,8 +68,7 @@ export function Plate({ rows, done = false, play }: PlateProps) {
     <div className="plate" data-done={full || undefined} data-rolling={plays}>
       <Names rows={rows} isThere={isThere} />
       <svg aria-hidden="true" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
-        <circle cx={CX} cy={CY} r="100" className="p-edge" />
-        <circle cx={CX} cy={CY} r="96.5" className="p-groove" />
+        <circle cx={CX} cy={CY} r="98" className="p-face" />
         <g className="p-slot">
           {all.map((p) => (
             <path key={p.from} d={`M${at(p.from, RIM)}A${RIM} ${RIM} 0 0 1 ${at(p.to, RIM)}`} />
@@ -80,12 +79,7 @@ export function Plate({ rows, done = false, play }: PlateProps) {
             <path key={p.from} d={`M${at(p.from, RIM)}A${RIM} ${RIM} 0 0 1 ${at(p.to, RIM)}`} />
           ))}
         </g>
-        <circle cx={CX} cy={CY} r="79" className="p-edge" />
-        <circle cx={CX} cy={CY} r="76" className="p-face" />
-        <circle cx={CX} cy={CY} r="28" className="p-hub" />
-        <circle cx={CX} cy={CY} r="19" fill="var(--color-steel)" />
-        <circle cx={CX} cy={CY} r="15" fill="var(--color-ground)" />
-        {full && <circle cx={CX} cy={CY} r="13" fill="var(--color-ink-2)" />}
+        <circle cx={CX} cy={CY} r="27" className="p-hub" />
         <g className="p-text" textAnchor="middle">
           <text x="145" y="106" className="digits p-count">
             {count}
@@ -99,17 +93,15 @@ export function Plate({ rows, done = false, play }: PlateProps) {
   );
 }
 
-/** The day of another sport: small and light, as it hangs on the bar of the week. It slides on from the side */
+/** The day of another sport: small and light, as in the week. It slides on from the side */
 export function SportPlate({ done = false, play = false }: { done?: boolean; play?: boolean }) {
   return (
     <div className="plate" data-sport={done ? 'done' : 'planned'}>
       <svg aria-hidden="true" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
         <g className={play ? 'animate-slide-on' : undefined}>
-          <circle cx={CX} cy={CY} r="62" className="p-sport" />
-          <circle cx={CX} cy={CY} r="28" className="p-hub" />
+          <circle cx={CX} cy={CY} r="66" className="p-sport" />
+          <circle cx={CX} cy={CY} r="20" className="p-hub" />
         </g>
-        <circle cx={CX} cy={CY} r="19" fill="var(--color-steel)" />
-        <circle cx={CX} cy={CY} r="15" fill="var(--color-ground)" />
       </svg>
     </div>
   );

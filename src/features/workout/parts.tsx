@@ -1,86 +1,82 @@
-import type { ReactNode } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { Gain } from '../../components/Gain';
+import { SetValue } from '../../components/SetValue';
+import { Tick } from '../../components/Tick';
+import { Glyph, type GlyphName } from '../../design/Glyph';
+import { splitName } from '../../design/rim';
+import type { SetMarkState } from '../../design/SetDisc';
 import { enteredValues } from '../../engine/entry';
+import { formatKgDe } from '../../engine/progression';
+import { hasOpenWork } from '../../engine/workoutDraft';
 import type { ActiveWorkoutExerciseDraft, ActiveWorkoutSetDraft } from '../../types/domain';
 import { ReserveChoices } from './ReserveChoices';
-import { setName, setState, setValue } from './labels';
-
-/** Tapping this opens something */
-export function Arrow() {
-  return <ChevronDown aria-hidden="true" className="wo-arrow" strokeWidth={2.6} />;
-}
+import { setState, setValue } from './labels';
 
 /** Too long for one line at full size */
-const LONG = 22;
+const LONG = 16;
 
-/** The exercise that is up. Tapping its name opens the list of all, like the bar above it */
-export function NameButton({ name, level = 2, onOpen }: { name: string; level?: 1 | 2; onOpen: () => void }) {
-  const Heading = level === 1 ? 'h1' : 'h2';
-  const words = name.split(' ');
+/** The exercise that is up. Tapping its name opens it in the list: its sets, and everything one can do with it */
+export function NameButton({ name, onOpen }: { name: string; onOpen: () => void }) {
+  const { name: short, device } = splitName(name);
   return (
-    <Heading>
+    <h2>
       <button
         type="button"
         onClick={onOpen}
         aria-label={`${name}. Alle Übungen ansehen`}
-        className={`wo-name cast ${name.length > LONG ? 'is-long' : ''}`}
+        className={`wo-name cast ${short.length > LONG ? 'is-long' : ''}`}
       >
-        {words.slice(0, -1).join(' ')}{' '}
-        <span className="whitespace-nowrap">
-          {words.at(-1)}
-          <Arrow />
-        </span>
+        {short}
+        {device && <small> {device}</small>}
       </button>
-    </Heading>
+    </h2>
   );
 }
 
-/** The bar of this workout, from one edge of the screen to the other: every plate is a set, every pack an exercise */
+/** How far the workout is, one piece per exercise. Behind it are all of them */
 export function WorkoutBar({
   exercises,
   currentId,
-  currentSetId,
-  freshId,
   recordIds,
   onOpen,
 }: {
   exercises: ActiveWorkoutExerciseDraft[];
   currentId?: string;
-  currentSetId?: string;
-  /** Done a moment ago: this plate slides on */
-  freshId?: string;
-  /** Heavier than ever before: these plates are golden */
   recordIds: ReadonlySet<string>;
   onOpen: () => void;
 }) {
-  const packs = exercises
-    .map((e) => ({ id: e.planDayExerciseId, sets: e.sets.filter((s) => s.setType === 'work') }))
-    .filter((p) => p.sets.length > 0);
-  const all = packs.flatMap((p) => p.sets);
-  // While warming up it is the first working set that is coming up
-  const pack = packs.find((p) => p.id === currentId)?.sets;
-  const nowId = pack?.find((s) => s.id === currentSetId)?.id ?? pack?.find((s) => !s.completed && !s.skipped)?.id;
+  const withWork = exercises.filter((e) => e.sets.some((s) => s.setType === 'work'));
+  const all = withWork.flatMap((e) => e.sets.filter((s) => s.setType === 'work'));
   return (
     <button
       type="button"
       onClick={onOpen}
       aria-label={`${all.filter((s) => s.completed).length} von ${all.length} Sätzen geschafft${recordIds.size > 0 ? `, ${recordIds.size === 1 ? 'ein Rekord' : `${recordIds.size} Rekorde`}` : ''}. Alle Übungen ansehen`}
-      className="wo-bar plain"
+      className="wo-bar"
     >
-      {packs.map((p) => (
-        <span key={p.id} style={{ '--n': p.sets.length } as React.CSSProperties}>
-          {p.sets.map((s) => (
-            <i
-              key={s.id}
-              className={`${s.completed ? (recordIds.has(s.id) ? 'is-record' : 'is-done') : s.skipped ? 'is-skipped' : s.id === nowId ? 'is-now' : ''} ${
-                s.id === freshId ? 'is-fresh' : ''
-              }`}
-            />
-          ))}
-        </span>
+      {withWork.map((e) => (
+        <i
+          key={e.planDayExerciseId}
+          className={
+            !hasOpenWork(e) && e.sets.some((s) => s.completed) ? 'is-done' : e.planDayExerciseId === currentId ? 'is-now' : ''
+          }
+        />
       ))}
     </button>
   );
+}
+
+/** The sets of one kind as pieces of a rim: working sets, or the warm-ups while one is warming up */
+export function marksOf(
+  sets: readonly ActiveWorkoutSetDraft[],
+  setType: ActiveWorkoutSetDraft['setType'],
+  currentSetId?: string,
+  recordIds?: ReadonlySet<string>
+): SetMarkState[] {
+  return sets
+    .filter((s) => s.setType === setType)
+    .map((s) =>
+      s.completed ? (recordIds?.has(s.id) ? 'record' : 'done') : s.skipped ? 'skipped' : s.id === currentSetId ? 'now' : 'open'
+    );
 }
 
 /** What was better about a set: „+1 Wdh.“, „+10 kg“, and gold only for a weight never lifted before */
@@ -89,7 +85,7 @@ export interface SetMark {
   gain?: string;
 }
 
-/** One set and its numbers, the whole line is the button */
+/** One set that is done and its numbers, the whole line is the button */
 export function SetLine({
   label,
   set,
@@ -100,34 +96,24 @@ export function SetLine({
 }: {
   label: string;
   set: ActiveWorkoutSetDraft;
-  /** Said as well where the label does not name it */
-  exercise?: string;
+  exercise: string;
   isHelp?: boolean;
   mark?: SetMark;
   onEdit: () => void;
 }) {
-  const value = setValue(enteredValues(set), !set.completed, isHelp);
+  const values = enteredValues(set);
   const better = [mark?.isRecord && 'Rekord', mark?.gain].filter(Boolean).join(' ');
   return (
     <button
       type="button"
       onClick={onEdit}
-      aria-label={`${exercise ? `${exercise}, ` : ''}${label}, ${value}, ${setState(set)}${better && `, ${better}`}. Ändern`}
-      className="wo-line plain"
+      aria-label={`${exercise}, ${label}, ${setValue(values, true, isHelp)}, ${setState(set)}${better && `, ${better}`}. Ändern`}
+      className="wo-line"
     >
-      {set.completed && (
-        <i className="wo-ok">
-          <Check aria-hidden="true" className="w-[17px] h-[17px]" strokeWidth={3.6} />
-        </i>
-      )}
-      <span>
-        {label}
-        {better && <strong className={mark?.isRecord ? 'text-gold' : ''}>{better}</strong>}
-      </span>
-      <b className="cast">
-        {value}
-        <Arrow />
-      </b>
+      <Tick on={set.completed} />
+      <SetValue {...values} isHelp={isHelp} />
+      <Gain text={mark?.gain} isRecord={mark?.isRecord} />
+      <Glyph name="open" size={19} />
     </button>
   );
 }
@@ -154,60 +140,94 @@ export function ReserveLine({
   );
 }
 
-/** The sets of one exercise in a row. During the warm-up it is the warm-up that counts */
-export function SetStrip({
-  sets,
-  currentSetId,
-  onEdit,
-}: {
-  sets: ActiveWorkoutSetDraft[];
-  currentSetId: string;
-  onEdit: (setId: string) => void;
-}) {
-  const work = sets.filter((s) => s.setType === 'work');
-  const now = sets.find((s) => s.id === currentSetId);
-  const shown = now?.setType === 'work' || work.some((s) => s.completed) ? work : sets.filter((s) => s.setType === 'warmup');
+interface NumberRowProps {
+  label: string;
+  kind: 'kg' | 'reps';
+  /** Five of them, always in the same place. Everything else is behind the last key */
+  numbers: readonly number[];
+  value: number;
+  /** Gets a point as long as another number is chosen, e.g. the goal */
+  mark?: { value: number; label: string };
+  /** „Wiederholungen“, read aloud with every number */
+  word: (n: number) => string;
+  unit: string;
+  /** Kilos that are not simply the weight: „kg Hilfe“ */
+  caption?: string;
+  onPick: (n: number) => void;
+  onOther: () => void;
+  otherLabel: string;
+}
+
+/** Five numbers to tap and a key for all others, the same for weight and repetitions */
+export function NumberRow({ label, kind, numbers, value, mark, word, unit, caption, onPick, onOther, otherLabel }: NumberRowProps) {
+  const same = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+  const isFar = !numbers.some((n) => same(n, value));
+  const face = (n: number) => (
+    <>
+      <b>{formatKgDe(n)}</b>
+      <small>{unit}</small>
+    </>
+  );
   return (
-    <div role="group" aria-label="Sätze dieser Übung" className="wo-sets">
-      {shown.map((set, i) => {
-        const isNow = set.id === currentSetId;
-        const values = enteredValues(set);
-        const name = setName(set, sets);
-        const before = shown[i - 1];
-        const short = String(set.setIndex);
-        let text: ReactNode = isNow ? name : short;
-        if (set.completed) {
-          text = (
-            <>
-              <Check aria-hidden="true" className="w-[15px] h-[15px] shrink-0" strokeWidth={3.4} />
-              {setValue(values)}
-            </>
-          );
-        } else if (set.skipped) {
-          text = <s>{short}</s>;
-        } else if (!isNow && before && enteredValues(before).weightKg !== values.weightKg) {
-          // Another weight than the set before: worth knowing before it is up
-          text = (
-            <>
-              <small>{short}</small>
-              {setValue(values, true).split('\u00a0×')[0]}
-            </>
-          );
-        }
+    <div role="group" aria-label={label} className={`wo-nums is-${kind}`}>
+      {caption && <p className="col-span-full px-2 pt-1 pb-1 font-bold">{caption}</p>}
+      {numbers.map((n) => {
+        const isMark = mark !== undefined && same(n, mark.value);
+        const isOn = same(n, value);
         return (
           <button
-            key={set.id}
+            key={n}
             type="button"
-            data-set-id={set.id}
-            aria-current={isNow ? 'step' : undefined}
-            onClick={() => onEdit(set.id)}
-            aria-label={`${name}, ${setValue(values, true)}, ${isNow ? 'dran' : setState(set)}. Ändern`}
-            className={set.completed ? 'is-done' : isNow ? 'is-now' : ''}
+            aria-pressed={isOn}
+            aria-label={`${formatKgDe(n)} ${word(n)}${isMark ? `, ${mark.label}` : ''}`}
+            onClick={() => onPick(n)}
           >
-            {text}
+            {isOn ? face(n) : <b>{formatKgDe(n)}</b>}
+            {isMark && !isOn && <i className="wo-goal" />}
           </button>
         );
       })}
+      <button
+        type="button"
+        aria-pressed={isFar}
+        aria-label={`${isFar ? `${formatKgDe(value)} ${word(value)}. ` : ''}${otherLabel}`}
+        onClick={onOther}
+      >
+        {isFar ? face(value) : <Glyph name="keys" size={22} />}
+      </button>
     </div>
   );
 }
+
+/** The five numbers around one, without going below the smallest */
+export function fiveAround(list: readonly number[], at: number): number[] {
+  const i = list.findIndex((n) => Math.abs(n - at) < 1e-6);
+  const from = Math.max(0, Math.min(i - 2, list.length - 5));
+  return list.slice(from, from + 5);
+}
+
+/** „Alle Übungen“ next to the main action, near the thumb */
+export function ListButton({ onOpen }: { onOpen: () => void }) {
+  return <RoundButton glyph="list" label="Alle Übungen" onClick={onOpen} />;
+}
+
+export function RoundButton({
+  glyph,
+  label,
+  onClick,
+  pressed,
+  expanded,
+}: {
+  glyph: GlyphName;
+  label: string;
+  onClick: () => void;
+  pressed?: boolean;
+  expanded?: boolean;
+}) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} aria-pressed={pressed} aria-expanded={expanded} className="btn-round">
+      <Glyph name={glyph} size={23} weight={2.4} />
+    </button>
+  );
+}
+

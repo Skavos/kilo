@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Glyph } from '../../design/Glyph';
 import { DeviceSheet } from '../../components/DeviceSheet';
 import { NewGymSheet } from '../../components/NewGymSheet';
 import { ExercisePickerSheet } from '../../components/ExercisePickerSheet';
@@ -88,7 +89,7 @@ type OnTop =
   | { kind: 'gym' };
 
 /**
- * The workout. Three pictures and never two at once: lift (iron), rest (burgundy, running out) and a
+ * The workout. Three pictures and never two at once: lift (wine and blue), rest (green, running out) and a
  * last look at everything. Which one it is follows from what is entered and from the clock, nothing is stored.
  */
 export function ActiveWorkoutView({
@@ -125,7 +126,8 @@ export function ActiveWorkoutView({
   onFinishWorkout,
   onDiscardWorkout,
 }: ActiveWorkoutViewProps) {
-  const [listOpen, setListOpen] = useState(false);
+  /** The list of all exercises. From the name of one it opens with this one unfolded */
+  const [list, setList] = useState<{ unfolded?: string } | null>(null);
   const [onTop, setOnTop] = useState<OnTop | null>(null);
   const [asksDiscard, setAsksDiscard] = useState(false);
   /** Wants to finish although something is open */
@@ -182,8 +184,9 @@ export function ActiveWorkoutView({
     if (document.activeElement === document.body) stageRef.current?.focus({ preventScroll: true });
   }, [picture]);
 
+  const openList = () => setList({});
   const closeAll = () => {
-    setListOpen(false);
+    setList(null);
     setOnTop(null);
     setAsksDiscard(false);
   };
@@ -274,7 +277,7 @@ export function ActiveWorkoutView({
     let move: ExerciseEntry['move'];
     if (current && id === currentId && after) {
       move = {
-        label: 'Später machen',
+        when: 'later',
         onMove: () =>
           goOnWith(() => {
             onPullForward(after.planDayExerciseId, current.planDayExerciseId);
@@ -283,7 +286,7 @@ export function ActiveWorkoutView({
       };
     } else if (current && currentEx && id !== currentId && isOpen) {
       move = {
-        label: 'Jetzt machen',
+        when: 'now',
         warning: evaluatePullForwardOptions({
           skippedExercise: currentEx,
           laterExercises: [{ planDayExerciseId: id, exercise: ex }],
@@ -303,6 +306,7 @@ export function ActiveWorkoutView({
     return {
       draft,
       name: ex.name,
+      isHelp: isAssisted(ex),
       move,
       promise: promiseOf(draft)?.text,
       explanation: `${
@@ -313,20 +317,21 @@ export function ActiveWorkoutView({
       onSwap: isOpen ? () => setOnTop({ kind: 'swap', exerciseId: id }) : undefined,
       onAddSet: () => onAddSet(id, 'work'),
       more: [
-        ...(isOpen ? [{ label: 'Aufwärmsatz hinzufügen', onDo: () => onAddSet(id, 'warmup') }] : []),
+        ...(isOpen ? [{ glyph: 'flame' as const, label: 'Aufwärmsatz hinzufügen', onDo: () => onAddSet(id, 'warmup') }] : []),
         ...(ex.isBodyweight && isOpen && openIds.length > 0
-          ? [{ label: 'Zusatzgewicht hinzufügen', onDo: () => editSet(id, openIds[0], 'weightKg') }]
+          ? [{ glyph: 'plus' as const, label: 'Zusatzgewicht hinzufügen', onDo: () => editSet(id, openIds[0], 'weightKg') }]
           : []),
-        { label: note ? 'Notiz ändern' : 'Notiz schreiben', onDo: () => setOnTop({ kind: 'note', exerciseId: id }) },
+        { glyph: 'note' as const, label: note ? 'Notiz ändern' : 'Notiz schreiben', onDo: () => setOnTop({ kind: 'note', exerciseId: id }) },
         ...(gymProfile && !ex.isBodyweight
-          ? [{ label: 'Gewichtsstufen ändern', onDo: () => setOnTop({ kind: 'device', exerciseId: id }) }]
+          ? [{ glyph: 'dumbbell' as const, label: 'Gewichtsstufen ändern', onDo: () => setOnTop({ kind: 'device', exerciseId: id }) }]
           : []),
         ...(id === currentId && phase === 'lift'
-          ? [{ label: 'Pause starten', onDo: () => goOnWith(() => onStartTimer(draft.restSec)) }]
+          ? [{ glyph: 'clock' as const, label: 'Pause starten', onDo: () => goOnWith(() => onStartTimer(draft.restSec)) }]
           : []),
         ...(isOpen
           ? [
               {
+                glyph: 'skip' as const,
                 label: draft.sets.some((s) => s.setType === 'work' && s.completed)
                   ? 'Rest der Übung überspringen'
                   : 'Übung überspringen',
@@ -334,10 +339,12 @@ export function ActiveWorkoutView({
               },
             ]
           : []),
-        ...(draft.isAdHoc ? [{ label: 'Übung entfernen', onDo: () => onRemoveWorkoutExercise(id) }] : []),
+        ...(draft.isAdHoc ? [{ glyph: 'trash' as const, label: 'Übung entfernen', onDo: () => onRemoveWorkoutExercise(id) }] : []),
       ],
     };
   });
+
+  const after = current && (known.slice(known.indexOf(current) + 1).find(hasOpenWork) ?? known.find((e) => e !== current && hasOpenWork(e)));
 
   const firstOpen = known.find(hasOpenWork)?.planDayExerciseId;
   const reorder = (ids: string[]) => {
@@ -379,15 +386,13 @@ export function ActiveWorkoutView({
         tabIndex={-1}
         role="region"
         aria-label={phase === 'review' ? 'Überblick' : phase === 'rest' ? 'Pause' : current && nameOf(current)}
-        className={`wo-v outline-none ${phase === 'rest' ? 'wo-rest' : ''} ${held ? 'is-held' : ''}`}
+        className={`wo-v outline-none ${held ? 'is-held' : ''}`}
       >
         <WorkoutBar
           exercises={known}
-          currentId={currentId}
-          currentSetId={set?.id}
-          freshId={phase === 'rest' ? last?.set.id : undefined}
+          currentId={phase === 'review' ? undefined : currentId}
           recordIds={recordIds}
-          onOpen={() => setListOpen(true)}
+          onOpen={openList}
         />
         {phase === 'review' || !current || !set ? (
           <ReviewView
@@ -412,7 +417,7 @@ export function ActiveWorkoutView({
               last && last.draft !== current && promiseOf(last.draft)?.heavier ? promiseOf(last.draft)?.text : undefined
             }
             held={held}
-            onOpenList={() => setListOpen(true)}
+            onOpenList={openList}
             onEditSet={editSet}
             onReserve={setReserve}
             onAdjust={onAdjustTimer}
@@ -427,8 +432,13 @@ export function ActiveWorkoutView({
             set={set}
             exercise={currentEx!}
             note={noteOf(currentEx!, gymProfile)}
+            next={after && nameOf(after)}
+            isLastSet={current.sets.filter(isOpenSet).length === 1}
+            recordIds={recordIds}
             held={held}
-            onOpenList={() => setListOpen(true)}
+            onOpenExercise={() => setList({ unfolded: currentId })}
+            onOpenList={openList}
+            onOpenNote={() => setOnTop({ kind: 'note', exerciseId: current.planDayExerciseId })}
             onEditSet={(setId) => editSet(current.planDayExerciseId, setId)}
             onPickReps={(reps) => onUpdateSet(current.planDayExerciseId, set.id, { reps: String(reps) })}
             onOtherReps={() => setOnTop({ kind: 'reps' })}
@@ -439,22 +449,27 @@ export function ActiveWorkoutView({
         )}
       </div>
 
-      {listOpen && (
+      {list && (
         <ExercisesSheet
           title="Übungen"
           subtitle={about.join(', ')}
           entries={entries}
           currentId={currentId}
+          currentSetId={set?.id}
+          recordIds={recordIds}
+          unfolded={list.unfolded}
           // Entered afterwards: the rest belongs to the big button, none begins here
           onTick={(id, setId) => toggle(draftOf(id)!, setId, false)}
           onEditSet={editSet}
           onRemoveSet={onRemoveSet}
           onReorder={reorder}
+          onAdd={() => setOnTop({ kind: 'add' })}
           onClose={closeAll}
           rare={
-            <>
-              <label className="min-h-[52px] flex items-center justify-between gap-3">
-                <span className="font-semibold">Studio</span>
+            <div className="rows">
+              <label className="row">
+                <Glyph name="house" size={21} className="text-ink-2" />
+                <span className="font-bold">Studio</span>
                 <select
                   value={workout.gymProfileId}
                   onChange={(e) => {
@@ -462,7 +477,7 @@ export function ActiveWorkoutView({
                     if (gym) onChangeGym(gym);
                     else setOnTop({ kind: 'gym' });
                   }}
-                  className="bg-surface min-h-[48px] min-w-0 max-w-[60%] text-right text-ink-2"
+                  className="ml-auto bg-tile min-h-[44px] min-w-0 max-w-[58%] text-right text-ink-2"
                 >
                   {gymProfiles.map((g) => (
                     <option key={g.id} value={g.id}>
@@ -474,13 +489,13 @@ export function ActiveWorkoutView({
               </label>
               {anyDone &&
                 (asksDiscard ? (
-                  <div className="py-2">
-                    <p className="leading-snug">
+                  <div className="px-4 py-3">
+                    <p className="leading-snug font-bold">
                       {doneSets > 0
                         ? `Wirklich verwerfen? ${doneSets === 1 ? 'Ein Satz geht' : `${doneSets} Sätze gehen`} verloren.`
                         : 'Wirklich verwerfen?'}
                     </p>
-                    <div className="tiles mt-2">
+                    <div className="tiles mt-3">
                       <button type="button" onClick={() => setAsksDiscard(false)}>
                         Behalten
                       </button>
@@ -490,34 +505,28 @@ export function ActiveWorkoutView({
                     </div>
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => setAsksDiscard(true)}
-                    className="w-full min-h-[52px] text-left font-semibold"
-                  >
+                  <button type="button" onClick={() => setAsksDiscard(true)} className="row font-bold">
+                    <Glyph name="trash" size={21} className="text-ink-2" />
                     Training verwerfen
                   </button>
                 ))}
-            </>
+            </div>
           }
           footer={
-            <div className="tiles pb-1 [&>*]:min-h-[58px] [&>*]:rounded-xl">
-              <button type="button" onClick={() => setOnTop({ kind: 'add' })}>
-                Hinzufügen
+            phase !== 'review' && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!anyDone) return onDiscardWorkout();
+                  setIsReviewing(true);
+                  closeAll();
+                }}
+                className="btn-secondary w-full min-h-[58px]"
+              >
+                <Glyph name={anyDone ? 'flag' : 'trash'} size={21} />
+                {anyDone ? 'Training abschließen' : 'Training verwerfen'}
               </button>
-              {phase !== 'review' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!anyDone) return onDiscardWorkout();
-                    setIsReviewing(true);
-                    closeAll();
-                  }}
-                >
-                  {anyDone ? 'Training abschließen' : 'Training verwerfen'}
-                </button>
-              )}
-            </div>
+            )
           }
         />
       )}

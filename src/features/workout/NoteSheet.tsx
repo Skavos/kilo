@@ -45,7 +45,7 @@ export function NoteSheet({
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="z. B. Sitzstufe 4"
-          className="field placeholder:text-ink-3"
+          className="field placeholder:text-ink-2"
         />
       </form>
     </Sheet>

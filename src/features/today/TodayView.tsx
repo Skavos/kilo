@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
 import { Hint } from '../../components/Hint';
 import { PageHead } from '../../components/PageHead';
+import { Glyph } from '../../design/Glyph';
 import { Plate, SportPlate } from '../../design/Plate';
 import { useBottomBar } from '../../hooks/useBottomBar';
 import {
@@ -10,7 +10,8 @@ import {
   getRecentScheduledExternalBanner,
   toLocalDateKey,
 } from '../../engine/externalLoad';
-import { LIGHTER_AFTER_DAYS, minutesLabel } from '../../engine/progression';
+import { noteOf } from '../../engine/lastSession';
+import { LIGHTER_AFTER_DAYS, isAssisted, minutesLabel } from '../../engine/progression';
 import { estimateMinutes, shortenDay, type ShortDay } from '../../engine/dayLength';
 import { deloadSetCount, isDeloadDay, startDeloadWeek, type DeloadWeek } from '../../engine/deload';
 import { evaluateRecoveryStatus, findSameRegionTrainedRecently } from '../../engine/recovery';
@@ -18,10 +19,10 @@ import { RE_ENTRY_GAP_DAYS, daysSinceLastGym, formatGapDe } from '../../engine/v
 import {
   buildWeekSchedule,
   computeCompletedDayStats,
-  findPlannedIncreases,
   type WeekDaySlot,
 } from '../../engine/weekSchedule';
 import type {
+  ActiveWorkoutExerciseDraft,
   AppSettings,
   Exercise,
   ExternalIntensity,
@@ -37,7 +38,7 @@ import { AdjustSheet } from './AdjustSheet';
 import { SessionSheet } from '../progress/SessionSheet';
 import { DayExercisesSheet } from './DayExercisesSheet';
 import { DayExternalControl, ExternalQuestion } from './ExternalControls';
-import { WeekBar } from './WeekBar';
+import { WeekDays } from './WeekDays';
 
 interface TodayViewProps {
   settings: AppSettings;
@@ -55,6 +56,8 @@ interface TodayViewProps {
   clock: string;
   onSetDeloadWeek: (week: DeloadWeek | undefined) => void;
   onStartWorkout: (planDay: PlanDay, isDeload: boolean, dateKey?: string, short?: ShortDay) => void;
+  /** The workout as it would begin now */
+  onPreview: (planDay: PlanDay, isDeload: boolean, short?: ShortDay) => ActiveWorkoutExerciseDraft[];
   onSetExternalOverrideForDate: (dateKey: string, intensity: ExternalIntensity | null) => void;
   onMovePlanDayForWeek: (fromWeekday: number, targetWeekday: number) => void;
   onSelectGymProfile: (gymProfileId: string) => void;
@@ -95,6 +98,7 @@ export function TodayView({
   weaker,
   onSetDeloadWeek,
   onStartWorkout,
+  onPreview,
   onSetExternalOverrideForDate,
   onMovePlanDayForWeek,
   onSelectGymProfile,
@@ -201,14 +205,6 @@ export function TodayView({
   const backAfter =
     isToday && gapDays !== undefined && gapDays >= RE_ENTRY_GAP_DAYS ? gapDays : undefined;
 
-  const increases = useMemo(
-    () =>
-      openDay && !deload && backAfter === undefined
-        ? findPlannedIncreases({ planDay: openDay, exercisesById, sessions, setLogs, gymProfile: activeGymProfile, planDays })
-        : [],
-    [openDay, deload, backAfter, exercisesById, sessions, setLogs, activeGymProfile, planDays]
-  );
-
   const externalQuestion = useMemo(() => {
     void clock;
     return getRecentScheduledExternalBanner(sessions, settings);
@@ -277,7 +273,7 @@ export function TodayView({
     deload ? deloadSetCount(pe.targetSets) : short ? short.sets.get(pe.id) ?? 0 : pe.targetSets;
   const exercises = planned.filter((pe) => setsToday(pe) > 0);
   const setCount = exercises.reduce((n, pe) => n + setsToday(pe), 0);
-  const minutesToday = short?.minutes ?? usualMinutes ?? (openDay && !isEmpty(openDay) ? estimateMinutes(openDay) : undefined);
+  const minutesToday = short?.minutes ?? usualMinutes ?? (openDay && !isEmpty(openDay) ? estimateMinutes(openDay, exercisesById) : undefined);
   const moveTargets = week.slots.filter((s) => !s.isPast && !s.completedGymSession);
   const canMove = moveTargets.length > 1;
   const catchUpNote = isToday && week.catchesUpToday ? 'Dann passt die Woche wieder zum Plan.' : undefined;
@@ -369,15 +365,14 @@ export function TodayView({
       >
         <CloudSign onOpen={onOpenSettings} className="text-ink-2" />
         <button type="button" onClick={onOpenSettings} aria-label="Einstellungen" className="w-12 h-12 grid place-items-center">
-          <SlidersHorizontal aria-hidden="true" className="w-6 h-6" strokeWidth={2} />
+          <Glyph name="gear" size={25} />
         </button>
       </PageHead>
 
       <section className="px-4 pt-3">
-        <WeekBar
+        <WeekDays
           slots={week.slots}
           selectedDateKey={flexibleDay ? null : slot.dateKey}
-          setsBySession={setsBySession}
           externalLabel={settings.externalLoadLabel}
           freshSessionId={freshSessionId}
           onSelect={select}
@@ -405,7 +400,7 @@ export function TodayView({
       {/* The plate of this day: a coloured rim is planned, full colour is done. One part of the rim is one set */}
       <section
         aria-label={done ? 'Erledigtes Training' : openDay ? 'Geplantes Training' : 'Tag ohne Krafttraining'}
-        className="flex-1 flex flex-col px-4 pt-5"
+        className="flex-1 flex flex-col px-4 pt-4"
       >
         {rest && settings.enableExternalLoad && !slot.isFuture && (
           <DayExternalControl
@@ -443,7 +438,7 @@ export function TodayView({
                   {upNextLine}
                   {deloadToday && ', mit Entlastung'}
                 </p>
-                <p className="cast text-[1.3rem] leading-tight">{upNext.name}</p>
+                <p className="cast text-[1.4rem] leading-tight">{upNext.name}</p>
               </>
             )}
             {(upNextClash || catchUpNote) && (
@@ -454,7 +449,7 @@ export function TodayView({
           <div className="flex-1" />
         )}
 
-        {done?.motivationLine && <p className="mt-2 font-semibold leading-snug">{done.motivationLine}</p>}
+        {done?.motivationLine && <p className="mt-2 font-bold leading-snug">{done.motivationLine}</p>}
         {done && isToday && nextDay && (
           <p className="mt-1 leading-snug text-ink-2">
             Als Nächstes {nextDay.name}
@@ -465,7 +460,7 @@ export function TodayView({
         {hint && (
           <div className="mt-3">
             <Hint action={hint.action} onClose={hint.onClose}>
-              <strong className="text-ink font-semibold">{hint.title}.</strong> {hint.detail}
+              <strong className="text-ink font-bold">{hint.title}.</strong> {hint.detail}
             </Hint>
           </div>
         )}
@@ -477,17 +472,19 @@ export function TodayView({
       </section>
 
       {/* Always at the bottom, always in the same place: on a small phone a hint scrolls below it */}
-      <div ref={footRef} className="sticky bottom-[var(--nav-h)] z-10 bg-ground px-4 pt-3 pb-2 grid gap-2">
+      <div ref={footRef} className="sticky bottom-[var(--nav-h)] z-10 bg-ground px-4 pt-2.5 pb-2 grid grid-cols-1 gap-2">
         {openClash && <p className="text-[0.9375rem] leading-snug text-ink-2">{clashHint(openClash)}</p>}
         {(done || canAdjust) && (
           <div className="tiles">
             {(done || exercises.length > 0) && (
               <button type="button" onClick={() => setSheet('exercises')}>
+                <Glyph name="list" size={21} />
                 Übungen
               </button>
             )}
             {canAdjust && (
               <button type="button" onClick={() => setSheet('adjust')}>
+                <Glyph name="tune" size={21} />
                 Anpassen
               </button>
             )}
@@ -497,8 +494,9 @@ export function TodayView({
           <button
             type="button"
             onClick={() => onStartWorkout(openDay, deloadToday || deloadOnce)}
-            className="btn-secondary w-full min-h-[52px] px-4"
+            className="btn-secondary w-full min-h-[56px]"
           >
+            <Glyph name="play" size={20} />
             Heute nachholen
           </button>
         )}
@@ -506,8 +504,9 @@ export function TodayView({
           <button
             type="button"
             onClick={() => (isEmpty(openDay) ? onFillDay(openDay.id) : onStartWorkout(openDay, deload, isPast ? slot.dateKey : undefined, short))}
-            className={`${openClash ? 'btn-secondary' : 'btn-primary'} w-full min-h-[64px] px-4 text-[1.125rem]`}
+            className={`${openClash ? 'btn-secondary' : 'btn-primary'} w-full min-h-[64px]`}
           >
+            <Glyph name={isEmpty(openDay) ? 'plus' : isPast ? 'pen' : 'play'} size={20} />
             {isEmpty(openDay)
               ? FILL
               : isPast
@@ -521,8 +520,9 @@ export function TodayView({
           <button
             type="button"
             onClick={() => (isEmpty(upNext) ? onFillDay(upNext.id) : onStartWorkout(upNext, deloadToday))}
-            className="btn-secondary w-full min-h-[64px] px-4 text-[1.0625rem]"
+            className="btn-secondary w-full min-h-[64px]"
           >
+            <Glyph name={isEmpty(upNext) ? 'plus' : 'play'} size={20} />
             {isEmpty(upNext) ? FILL : missed ? 'Heute nachholen' : 'Heute schon machen'}
           </button>
         )}
@@ -542,10 +542,11 @@ export function TodayView({
       )}
       {sheet === 'exercises' && !done && (
         <DayExercisesSheet
-          rows={exercises.flatMap((pe) => {
-            const ex = exercisesById.get(pe.exerciseId);
-            return ex
-              ? [{ id: pe.id, name: ex.name, plan: { ...pe, targetSets: setsToday(pe) }, up: increases.find((i) => i.exerciseId === pe.exerciseId) }]
+          title={openDay?.name ?? ''}
+          rows={(openDay ? onPreview(openDay, deload, short) : []).flatMap((draft) => {
+            const ex = exercisesById.get(draft.exerciseId);
+            return ex && draft.sets.some((s) => s.setType === 'work')
+              ? [{ draft, name: ex.name, isHelp: isAssisted(ex), note: noteOf(ex, activeGymProfile) }]
               : [];
           })}
           onClose={() => setSheet(null)}

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
 import { CustomExerciseForm } from '../../components/CustomExerciseForm';
 import { exerciseMeta } from '../../components/exerciseMeta';
 import { Sheet } from '../../components/Sheet';
+import { Glyph } from '../../design/Glyph';
 import { db, nowIso } from '../../db/database';
 import { MOVEMENT_PATTERN_LABELS, type Exercise } from '../../types/domain';
 
@@ -57,22 +57,23 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-ink-2 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Glyph name="search" size={19} className="text-ink-2 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Übung oder Muskel suchen"
             aria-label="Übung oder Muskel suchen"
-            className="field pl-10 placeholder:text-ink-3"
+            className="field pl-11 placeholder:text-ink-2"
           />
         </div>
         <button
           type="button"
           aria-label="Eigene Übung anlegen"
           onClick={() => setShowCreate(true)}
-          className="min-h-[48px] px-3.5 btn-secondary shrink-0"
+          className="btn-secondary shrink-0"
         >
+          <Glyph name="plus" size={20} weight={2.6} />
           Neu
         </button>
       </div>
@@ -82,7 +83,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
           type="button"
           aria-pressed={showLockedOnly}
           onClick={() => setShowLockedOnly((prev) => !prev)}
-          className="btn-text min-h-[48px] text-[0.9375rem] tabular-nums"
+          className="btn-secondary min-h-[48px] text-[0.9375rem] tabular-nums"
         >
           {showLockedOnly
             ? 'Alle Übungen zeigen'
@@ -93,18 +94,18 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
       )}
 
       {/* Whole row opens the exercise sheet (Sperren / Freigeben) */}
-      <div className="pt-1">
+      <div className="rows">
         {filtered.map((ex) => (
           <button
             key={ex.id}
             type="button"
             onClick={() => openSheet(ex)}
-            className="w-full min-h-[58px] py-3 flex items-center justify-between gap-3 text-left"
+            className="row min-h-[62px] justify-between"
           >
             <div className="min-w-0">
               <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className={`font-semibold ${
+                  className={`font-bold ${
                     ex.isExcluded ? 'text-ink-2' : 'text-ink'
                   }`}
                 >
@@ -148,7 +149,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
                   value={reasonDraft}
                   onChange={(e) => setReasonDraft(e.target.value)}
                   placeholder="z. B. Schulter"
-                  className="field placeholder:text-ink-3"
+                  className="field placeholder:text-ink-2"
                 />
               </div>
             )}
@@ -160,14 +161,14 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
               <button
                 type="button"
                 onClick={() => setOpenExerciseId(null)}
-                className="min-h-[48px] btn-secondary text-[1rem] font-semibold"
+                className="min-h-[48px] btn-secondary text-[1rem] font-bold"
               >
                 Abbrechen
               </button>
               <button
                 type="button"
                 onClick={() => void setLocked(openExercise, !openExercise.isExcluded)}
-                className="min-h-[48px] btn-secondary text-[1rem] font-semibold text-ink"
+                className="min-h-[48px] btn-secondary text-[1rem] font-bold text-ink"
               >
                 {openExercise.isExcluded ? 'Freigeben' : 'Sperren'}
               </button>
