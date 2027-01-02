@@ -427,7 +427,7 @@ body:has(.wo-v):not(:has([role='dialog'])) .undo {
 /* The plate of a day lies on a surface and takes the room that is left */
 .stage {
   flex: 1 1 0;
-  min-height: 128px;
+  min-height: max(128px, 8rem); /* grows with the type, so the names still fit next to the plate */
   container-type: size;
   display: grid;
   align-items: center;
