@@ -6,15 +6,6 @@ export interface PlateRow {
   sets: number;
 }
 
-interface PlateProps {
-  /** The exercises with their sets, the first one at the top */
-  rows: PlateRow[];
-  /** Planned = a coloured rim, done = full colour */
-  done?: boolean;
-  /** The sets roll in once and pile up: quickly when Kilo opens, slowly after a workout */
-  play?: 'quick' | 'slow';
-}
-
 const at = (deg: number, radius: number) => {
   const a = (deg * Math.PI) / 180;
   return `${(CX + radius * Math.sin(a)).toFixed(2)} ${(CY - radius * Math.cos(a)).toFixed(2)}`;
@@ -23,21 +14,25 @@ const RIM = 88;
 
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Front view of the plate of a day, cut off by the edge of its surface. For screen readers the same facts stand around it. */
-export function Plate({ rows, done = false, play }: PlateProps) {
+/**
+ * The reward at the end of a workout: a plate seen from the front, cut off by the edge of its surface. The sets roll in
+ * once and pile up, and with the last one it has its full colour. `rows`: the exercises, the first one at the top. For
+ * screen readers the same facts stand around it.
+ */
+export function Plate({ rows }: { rows: PlateRow[] }) {
   const key = rows.map((r) => r.sets).join();
   // Only what is there when it appears rolls in: whatever changes later simply stands there
-  const [first] = useState(() => ({ key, play: play && !isStill() ? play : undefined }));
+  const [first] = useState(() => (isStill() ? undefined : key));
   const [isOver, setIsOver] = useState(false);
   const [landed, setLanded] = useState(0);
-  const plays = isOver || first.key !== key ? undefined : first.play;
+  const plays = !isOver && first === key;
   const sets = useMemo(() => key.split(',').map(Number), [key]);
   const all = useMemo(() => pieces(sets), [sets]);
   const art = useRef<SVGGElement | null>(null);
 
   useEffect(() => {
     if (!plays) return;
-    const { way, fall, land, full } = stacking(sets, plays === 'quick');
+    const { way, fall, land, full } = stacking(sets);
     const moves = [...(art.current?.children ?? [])].map((el, i) => {
       const duration = fall[i] + 80;
       return el.animate(
@@ -60,12 +55,11 @@ export function Plate({ rows, done = false, play }: PlateProps) {
   }, [plays, sets]);
 
   const count = plays ? Math.min(landed, all.length) : all.length;
-  const full = done && !plays;
   // They pile up from below: the last exercise is there first
-  const isThere = (row: number) => !done || all.slice(all.length - count).some((p) => p.exercise === row);
+  const isThere = (row: number) => all.slice(all.length - count).some((p) => p.exercise === row);
 
   return (
-    <div className="plate" data-done={full || undefined} data-rolling={plays}>
+    <div className="plate" data-done={!plays || undefined} data-rolling={plays || undefined}>
       <Names rows={rows} isThere={isThere} />
       <svg aria-hidden="true" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
         <circle cx={CX} cy={CY} r="98" className="p-face" />
@@ -87,20 +81,6 @@ export function Plate({ rows, done = false, play }: PlateProps) {
           <text x="145" y="121" className="p-word">
             {count === 1 ? 'Satz' : 'Sätze'}
           </text>
-        </g>
-      </svg>
-    </div>
-  );
-}
-
-/** The day of another sport: small and light, as in the week. It slides on from the side */
-export function SportPlate({ done = false, play = false }: { done?: boolean; play?: boolean }) {
-  return (
-    <div className="plate" data-sport={done ? 'done' : 'planned'}>
-      <svg aria-hidden="true" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
-        <g className={play ? 'animate-slide-on' : undefined}>
-          <circle cx={CX} cy={CY} r="66" className="p-sport" />
-          <circle cx={CX} cy={CY} r="20" className="p-hub" />
         </g>
       </svg>
     </div>

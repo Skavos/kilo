@@ -105,7 +105,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
             <div className="min-w-0">
               <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className={`font-bold ${
+                  className={`min-w-0 break-words hyphens-auto font-bold ${
                     ex.isExcluded ? 'text-ink-2' : 'text-ink'
                   }`}
                 >

@@ -36,7 +36,7 @@ test('a set of a finished workout: tap, other numbers, and everything goes by th
   const one = before.find((l) => l.setType === 'work' && l.setIndex === 1)!;
   const now = async () => (await setsOf(page, session.id)).map(plain).find((l) => l.id === one.id)!;
 
-  await kilo.button('Übungen').click();
+  await kilo.button('Ändern').click();
   const row = kilo.sheet.getByRole('button', { name: /^Satz 1/ }).first();
   // One tap, one sheet. In the list itself nothing is added and nothing moves
   await expect(kilo.sheet.getByRole('button', { name: /^(Ändern|Löschen)$/ })).toHaveCount(0);
@@ -79,7 +79,7 @@ test('a set of a finished workout: tap, other numbers, and everything goes by th
 
   // Still there tomorrow, and the next suggestion of the first set goes by it
   await kilo.reload();
-  await kilo.button('Übungen').click();
+  await kilo.button('Ändern').click();
   await expect(row).toContainText('1 in Reserve');
   await kilo.fits();
 });
@@ -90,7 +90,7 @@ test('a slip is asked about there too, and a full phone keeps the sheet open', a
   await trained(kilo, 5);
   const session = await lastSession(page);
   const before = (await setsOf(page, session.id)).map(plain);
-  await kilo.button('Übungen').click();
+  await kilo.button('Ändern').click();
   const row = kilo.sheet.getByRole('button', { name: /^Satz 1/ }).first();
   await row.click();
   await kilo.type('Gewicht', '9000');
@@ -120,7 +120,7 @@ test('the last working set deleted: the warm-ups stay, can be reached, and the d
   await kilo.open();
   await trained(kilo, 3); // two to warm up and one that counts
   const session = await lastSession(page);
-  await kilo.button('Übungen').click();
+  await kilo.button('Ändern').click();
   await kilo.sheet.getByRole('button', { name: /^Satz 1/ }).click();
   await kilo.rare('Löschen');
   await expect(kilo.sheet.getByRole('button', { name: /^Aufwärmen/ })).toHaveCount(2);
@@ -130,7 +130,7 @@ test('the last working set deleted: the warm-ups stay, can be reached, and the d
   await expect(page.locator('main')).toContainText('Nur aufgewärmt');
   expect((await setsOf(page, session.id)).map((l) => l.setType)).toEqual(['warmup', 'warmup']);
   await kilo.fits();
-  await kilo.button('Übungen').click();
+  await kilo.button('Ändern').click();
   const rows = kilo.sheet.getByRole('button', { name: /^Aufwärmen/ });
   await expect(rows).toHaveCount(2);
 
@@ -142,7 +142,7 @@ test('the last working set deleted: the warm-ups stay, can be reached, and the d
   }
   await expect(kilo.button('Training starten')).toBeVisible();
   await kilo.undo.click();
-  await expect(kilo.button('Übungen')).toBeVisible();
+  await expect(kilo.button('Ändern')).toBeVisible();
   expect(await setsOf(page, session.id)).toHaveLength(1);
 });
 

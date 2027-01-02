@@ -116,7 +116,7 @@ export function WorkoutSummaryView({
             role="img"
             aria-label={`${sets} ${sets === 1 ? 'Satz' : 'Sätze'}, ${rows.length} ${rows.length === 1 ? 'Übung' : 'Übungen'}`}
           >
-            <Plate rows={rows} done play="slow" />
+            <Plate rows={rows} />
           </div>
         ) : (
           <div className="flex-1" />

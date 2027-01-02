@@ -67,7 +67,9 @@ export interface CompletedDayExerciseRow {
   exerciseId: string;
   name: string;
   setsCount: number;
+  /** The best set of the day, in words and as it was */
   topSetLabel: string;
+  top: { weightKg: number; reps: number; isHelp: boolean };
 }
 
 export interface CompletedDayStats {
@@ -626,6 +628,7 @@ export function computeCompletedDayStats(params: {
       name: exName,
       setsCount: logs.length,
       topSetLabel,
+      top: { weightKg: topLog.weightKg, reps: topLog.reps, isHelp: assisted },
     });
 
     // Compare against prior completed gym logs for this exercise

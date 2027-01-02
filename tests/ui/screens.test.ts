@@ -5,7 +5,15 @@ import { expect, test, type Kilo } from './kilo';
 
 const pages: Record<string, (kilo: Kilo) => Promise<unknown>> = {
   Heute: async () => undefined,
-  'Heute, Übungen': (k) => k.button('Übungen').click(),
+  'Heute, Übung offen': (k) => k.button(/^Beinpresse, /).click(),
+  'Heute, frei': (k) => k.later(1),
+  'Heute, geschafft': async (k) => {
+    await k.start();
+    for (let i = 0; i < 9; i += 1) await k.tick();
+    await k.finish();
+    await k.button('Fertig').click();
+    await expect(k.page.getByRole('list', { name: 'Geschafft' })).toBeVisible();
+  },
   'Heute, Anpassen': (k) => k.button('Anpassen').click(),
   Plan: (k) => k.button(/^Plan$/).click(),
   'Neuer Plan': async (k) => {
@@ -199,6 +207,13 @@ for (const [name, go] of Object.entries({ ...pages, ...firstPages })) {
           .map(({ el, r }) => `${el.ariaLabel ?? el.innerText.slice(0, 30)} ${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)}`);
       });
       expect(small, s.name).toEqual([]);
+      // A surface with round corners cuts off what is wider than itself, and the page is none the wider for it
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.rows, .tile')]
+          .filter((el) => el.offsetParent !== null && el.scrollWidth > el.clientWidth + 1)
+          .map((el) => `${el.innerText.slice(0, 40)} ${el.scrollWidth} in ${el.clientWidth}`)
+      );
+      expect(cut, `${s.name}, cut off`).toEqual([]);
     }
     await page.setViewportSize({ width: 360, height: 640 });
     await page.evaluate(() => (document.documentElement.style.fontSize = ''));
@@ -217,6 +232,22 @@ for (const [name, go] of Object.entries({ ...pages, ...firstPages })) {
     }
   });
 }
+
+test('an ordinary day needs no scrolling, and the week stays where it is on every day', async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.open();
+  const week = page.getByRole('group', { name: 'Wochenplan Montag bis Sonntag' });
+  for (const [width, height] of [[360, 640], [390, 844], [412, 915]]) {
+    await page.setViewportSize({ width, height });
+    const places = new Set<number>();
+    for (const day of ['Mo', 'Di', 'Mi']) {
+      await week.getByRole('button', { name: new RegExp(`^${day},`) }).click();
+      places.add(Math.round((await week.boundingBox())!.y));
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${day} ${width} × ${height}`).toBeLessThanOrEqual(0);
+    }
+    expect([...places]).toHaveLength(1);
+  }
+});
 
 test('the start button stays where it is, whatever hint there is', async ({ kilo }) => {
   await kilo.open();

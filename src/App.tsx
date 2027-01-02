@@ -477,6 +477,12 @@ export default function App() {
     [appData.exercisesById, buildExerciseDraft]
   );
 
+  /** The workout as it would begin now, for „Heute“ */
+  const previewOf = useCallback(
+    (planDay: PlanDay, isDeload: boolean, short?: ShortDay) => draftsOf(planDay, isDeload, '', short),
+    [draftsOf]
+  );
+
   const handleStartWorkout = useCallback(
     async (planDay: PlanDay, isDeload: boolean, dateKey?: string, short?: ShortDay) => {
       unlockAudio();
@@ -1591,7 +1597,7 @@ export default function App() {
           weaker={weaker}
           onSetDeloadWeek={handleSetDeloadWeek}
           onStartWorkout={handleStartWorkout}
-          onPreview={(day, isDeload, short) => draftsOf(day, isDeload, '', short)}
+          onPreview={previewOf}
           onSetExternalOverrideForDate={handleSetExternalOverrideForDate}
           onMovePlanDayForWeek={handleMovePlanDayForWeek}
           onSelectGymProfile={handleSelectGymProfile}

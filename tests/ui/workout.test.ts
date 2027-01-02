@@ -896,10 +896,11 @@ test('another weight has to be entered only once', async ({ kilo }) => {
 });
 
 const size = async (kilo: Kilo) => {
-  const text = await kilo.page.getByRole('region', { name: 'Geplantes Training' }).getByRole('img').getAttribute('aria-label');
-  return /^(\d+) Übungen, (\d+) Sätze$/.exec(text!)!.slice(1).map(Number);
+  const rows = kilo.page.getByRole('region', { name: 'Geplantes Training' }).getByRole('list', { name: 'Übungen' }).getByRole('button');
+  const sets = await rows.evaluateAll((list) => list.map((b) => Number(/, (\d+) S[aä]tze?/.exec(b.getAttribute('aria-label')!)![1])));
+  return [sets.length, sets.reduce((a, b) => a + b, 0)];
 };
-const minutes = async (kilo: Kilo) => /[Ee]twa (\d+) Minuten/.exec(await kilo.page.locator('header').innerText())?.[1];
+const minutes = async (kilo: Kilo) => /[Ee]twa (\d+) Minuten/.exec(await kilo.page.getByRole('region', { name: 'Geplantes Training' }).innerText())?.[1];
 
 test('little time today: shorter once, and next time the whole day is back', async ({ kilo }) => {
   await kilo.open();

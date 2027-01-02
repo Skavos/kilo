@@ -101,20 +101,20 @@ export interface Stacking {
 
 /**
  * The sets roll in at the top and pile up from below. All are pulled the same, so none overtakes another, and between
- * two exercises there is a breath. `quick` is for opening the app, the slow one for a finished workout.
+ * two exercises there is a breath.
  */
-export function stacking(sets: readonly number[], quick = false): Stacking {
+export function stacking(sets: readonly number[]): Stacking {
   const all = pieces(sets);
   const way = all.map((p) => 371 - (p.from + p.to) / 2);
-  const fall = way.map((w) => (quick ? 25 : 33) * Math.sqrt(w));
-  const beat = quick ? Math.min(30, 420 / all.length) : Math.min(82, 1150 / all.length);
-  const breath = quick ? 25 : 85;
+  const fall = way.map((w) => 33 * Math.sqrt(w));
+  const beat = Math.min(82, 1150 / all.length);
+  const breath = 85;
   const land: number[] = new Array<number>(all.length).fill(0);
   let at = 0;
   for (let i = all.length - 1; i >= 0; i -= 1) {
-    if (i === all.length - 1) at = fall[i] + (quick ? 40 : 200);
+    if (i === all.length - 1) at = fall[i] + 200;
     else at += beat + (all[i].exercise === all[i + 1].exercise ? 0 : breath);
     land[i] = at;
   }
-  return { way, fall, land, end: at, full: at + (quick ? 20 : 110) };
+  return { way, fall, land, end: at, full: at + 110 };
 }

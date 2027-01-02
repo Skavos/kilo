@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Hint } from '../../components/Hint';
 import { PageHead } from '../../components/PageHead';
 import { Glyph } from '../../design/Glyph';
-import { Plate, SportPlate } from '../../design/Plate';
 import { useBottomBar } from '../../hooks/useBottomBar';
 import {
   dateFromKey,
@@ -13,7 +12,7 @@ import {
 import { noteOf } from '../../engine/lastSession';
 import { LIGHTER_AFTER_DAYS, isAssisted, minutesLabel } from '../../engine/progression';
 import { estimateMinutes, shortenDay, type ShortDay } from '../../engine/dayLength';
-import { deloadSetCount, isDeloadDay, startDeloadWeek, type DeloadWeek } from '../../engine/deload';
+import { isDeloadDay, startDeloadWeek, type DeloadWeek } from '../../engine/deload';
 import { evaluateRecoveryStatus, findSameRegionTrainedRecently } from '../../engine/recovery';
 import { RE_ENTRY_GAP_DAYS, daysSinceLastGym, formatGapDe } from '../../engine/volume';
 import {
@@ -36,7 +35,7 @@ import { CloudSign } from '../../components/CloudSign';
 import { BackupHint } from './BackupHint';
 import { AdjustSheet } from './AdjustSheet';
 import { SessionSheet } from '../progress/SessionSheet';
-import { DayExercisesSheet } from './DayExercisesSheet';
+import { DayList, DoneList, NextDay } from './DayList';
 import { DayExternalControl, ExternalQuestion } from './ExternalControls';
 import { WeekDays } from './WeekDays';
 
@@ -72,9 +71,6 @@ const WEEKDAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag'
 /** Nothing to train yet: a plan of one's own is written down day by day */
 const isEmpty = (day: PlanDay) => !day.exercises.some((pe) => pe.targetSets > 0);
 const FILL = 'Übungen eintragen';
-
-/** The sets roll in when Kilo opens and when a day is picked, not every time one comes back to this page */
-let hasOpened = false;
 
 const onWeekday = (weekday: number) =>
   weekday === (new Date().getDay() + 1) % 7 ? 'morgen' : `am ${WEEKDAY_NAMES[weekday]}`;
@@ -112,7 +108,7 @@ export function TodayView({
   const [selectedFlexibleDayId, setSelectedFlexibleDayId] = useState<string | null>(null);
   /** Only this once, one or the other. Belongs to one workout: whatever comes to lie on its day stays whole */
   const [onlyNow, setOnlyNow] = useState<{ planDayId: string; kind: 'deload' | 'short' }>();
-  const [sheet, setSheet] = useState<'exercises' | 'adjust' | null>(null);
+  const [sheet, setSheet] = useState<'session' | 'adjust' | null>(null);
   const footRef = useRef<HTMLDivElement | null>(null);
   useBottomBar(footRef);
 
@@ -267,12 +263,11 @@ export function TodayView({
       .sort((a, b) => a - b);
     return minutes.length > 0 ? Math.round(minutes[Math.floor(minutes.length / 2)] / 5) * 5 : undefined;
   }, [openDay, plannedSets, sessions, setsBySession]);
-  const shorter = openDay && !inDeloadWeek && !isPast ? shortenDay(openDay, exercisesById, usualMinutes) : undefined;
+  const shorter = useMemo(
+    () => (openDay && !inDeloadWeek && !isPast ? shortenDay(openDay, exercisesById, usualMinutes) : undefined),
+    [openDay, inDeloadWeek, isPast, exercisesById, usualMinutes]
+  );
   const short = once === 'short' ? shorter : undefined;
-  const setsToday = (pe: PlanDay['exercises'][number]) =>
-    deload ? deloadSetCount(pe.targetSets) : short ? short.sets.get(pe.id) ?? 0 : pe.targetSets;
-  const exercises = planned.filter((pe) => setsToday(pe) > 0);
-  const setCount = exercises.reduce((n, pe) => n + setsToday(pe), 0);
   const minutesToday = short?.minutes ?? usualMinutes ?? (openDay && !isEmpty(openDay) ? estimateMinutes(openDay, exercisesById) : undefined);
   const moveTargets = week.slots.filter((s) => !s.isPast && !s.completedGymSession);
   const canMove = moveTargets.length > 1;
@@ -294,7 +289,6 @@ export function TodayView({
   // A day shows what lies on it, never the workout of another one. Only today, where it can be started, a day
   // without a workout of its own says what comes next or is still open
   const rest = !done && !openDay;
-  const isSport = rest && Boolean(slot.externalSlot || slot.isExternalCompleted);
   const upNext = rest && isToday ? missed?.planDay ?? nextDay : undefined;
   const upNextLine = !upNext
     ? ''
@@ -304,19 +298,50 @@ export function TodayView({
         ? `Als Nächstes ${onWeekday(nextWeekday)}`
         : 'Als Nächstes';
   const upNextClash = upNext && !missed ? nextClash : null;
-  const rowsOf = (list: PlanDay['exercises'], setsOf: (pe: PlanDay['exercises'][number]) => number) =>
-    list
-      .map((pe) => ({ name: exercisesById.get(pe.exerciseId)?.name ?? '', sets: setsOf(pe) }))
-      .filter((row) => row.sets > 0);
-  const upNextRows = rowsOf(upNext?.exercises ?? [], (pe) => (deloadToday ? deloadSetCount(pe.targetSets) : pe.targetSets));
-  const [opening] = useState(!hasOpened);
-  const isPicked = Boolean(selectedDateKey ?? selectedFlexibleDayId);
-  const play = opening || isPicked ? ('quick' as const) : undefined;
-  // Another day is another plate
-  const plateKey = flexibleDay?.id ?? slot.dateKey;
-  useEffect(() => void (hasOpened = true), []);
+  // What is shown is what starts, down to the arrow where a weight goes up
+  const list = useMemo(
+    () =>
+      (openDay ? onPreview(openDay, deload, short) : []).flatMap((draft) => {
+        const ex = exercisesById.get(draft.exerciseId);
+        return ex && draft.sets.some((s) => s.setType === 'work')
+          ? [{ draft, name: ex.name, isHelp: isAssisted(ex), note: noteOf(ex, activeGymProfile) }]
+          : [];
+      }),
+    [openDay, onPreview, deload, short, exercisesById, activeGymProfile]
+  );
+  // Another day is another list
+  const listKey = flexibleDay?.id ?? slot.dateKey;
 
-  const canAdjust = Boolean(openDay);
+  // One line about the day, always in the same place below the week
+  const about = done
+    ? line([
+        when,
+        done.workSetsCount === 0
+          ? 'nur aufgewärmt'
+          : done.durationMinutes > 0
+            ? `geschafft in ${minutesLabel(done.durationMinutes)}`
+            : 'geschafft',
+        done.session.isDeload ? 'mit Entlastung' : null,
+      ])
+    : openDay
+      ? line([
+          when,
+          list.length === 0 ? 'noch keine Übungen' : null,
+          minutesToday && !deload ? `etwa ${minutesToday} Minuten` : null,
+          deload
+            ? inDeloadWeek && deloadWeek
+              ? `Entlastung bis ${formatDayLabelDe(dateFromKey(deloadWeek.end))}`
+              : 'mit Entlastung'
+            : null,
+        ])
+      : line([
+          when,
+          slot.externalSlot
+            ? slot.externalSlot.timeLabel.replace('–', ' bis ')
+            : backAfter !== undefined
+              ? `letztes Training vor ${formatGapDe(backAfter)}`
+              : null,
+        ]);
   const backup = isToday && done ? sessions.filter((s) => s.completedAt).length : 0;
 
   return (
@@ -330,37 +355,6 @@ export function TodayView({
               : slot.externalSlot || slot.isExternalCompleted
                 ? settings.externalLoadLabel
                 : 'Ruhetag'
-        }
-        sub={
-          done
-            ? line([
-                when,
-                done.workSetsCount === 0
-                  ? 'nur aufgewärmt'
-                  : done.durationMinutes > 0
-                    ? `geschafft in ${minutesLabel(done.durationMinutes)}`
-                    : 'geschafft',
-                done.session.isDeload ? 'mit Entlastung' : null,
-              ])
-            : openDay
-              ? line([
-                  when,
-                  exercises.length === 0 ? 'noch keine Übungen' : `${exercises.length} ${exercises.length === 1 ? 'Übung' : 'Übungen'}`,
-                  minutesToday && !deload ? `etwa ${minutesToday} Minuten` : null,
-                  deload
-                    ? inDeloadWeek && deloadWeek
-                      ? `Entlastung bis ${formatDayLabelDe(dateFromKey(deloadWeek.end))}`
-                      : 'mit Entlastung'
-                    : null,
-                ])
-              : line([
-                  when,
-                  slot.externalSlot
-                    ? slot.externalSlot.timeLabel.replace('–', ' bis ')
-                    : backAfter !== undefined
-                      ? `letztes Training vor ${formatGapDe(backAfter)}`
-                      : null,
-                ])
         }
       >
         <CloudSign onOpen={onOpenSettings} className="text-ink-2" />
@@ -397,65 +391,58 @@ export function TodayView({
         )}
       </section>
 
-      {/* The plate of this day: a coloured rim is planned, full colour is done. One part of the rim is one set */}
+      {/* One line about the day, what can be done with it, and its exercises */}
       <section
         aria-label={done ? 'Erledigtes Training' : openDay ? 'Geplantes Training' : 'Tag ohne Krafttraining'}
-        className="flex-1 flex flex-col px-4 pt-4"
+        className="flex-1 flex flex-col px-4 pt-2.5"
       >
+        {about && (
+          <div className="min-h-[46px] flex flex-wrap items-center justify-between gap-x-4">
+            <p className="flex-[1_1_9em] leading-snug text-ink-2">{about}</p>
+            {(done || openDay) && (
+              <button type="button" onClick={() => setSheet(done ? 'session' : 'adjust')} className="min-h-[46px] flex items-center gap-1.5 font-bold">
+                <Glyph name={done ? 'pen' : 'tune'} size={19} />
+                {done ? 'Ändern' : 'Anpassen'}
+              </button>
+            )}
+          </div>
+        )}
         {rest && settings.enableExternalLoad && !slot.isFuture && (
-          <DayExternalControl
-            key={slot.dateKey}
-            label={settings.externalLoadLabel}
-            slot={slot}
-            defaultIntensity={settings.defaultExternalIntensity ?? 'hard_sparring'}
-            onSetOverride={(intensity) => onSetExternalOverrideForDate(slot.dateKey, intensity)}
-          />
+          <div className="pt-1.5 pb-4">
+            <DayExternalControl
+              key={slot.dateKey}
+              label={settings.externalLoadLabel}
+              slot={slot}
+              defaultIntensity={settings.defaultExternalIntensity ?? 'hard_sparring'}
+              onSetOverride={(intensity) => onSetExternalOverrideForDate(slot.dateKey, intensity)}
+            />
+          </div>
         )}
-        {(done ? done.workSetsCount > 0 : openDay && setCount > 0) ? (
-          <div className="stage" role="img" aria-label={sizeLabel(done ? done.exercisesCount : exercises.length, done ? done.workSetsCount : setCount)}>
-            {done ? (
-              <Plate key={plateKey} rows={done.exerciseRows.map((r) => ({ name: r.name, sets: r.setsCount }))} done play={play} />
-            ) : (
-              <Plate key={plateKey} rows={rowsOf(exercises, setsToday)} play={play} />
-            )}
-          </div>
-        ) : upNext || isSport ? (
-          <div className="flex-1 flex flex-col">
-            {isSport ? (
-              <div className="stage">
-                <SportPlate key={plateKey} done={slot.isExternalCompleted} play={Boolean(play)} />
-              </div>
-            ) : upNextRows.length > 0 ? (
-              <div className="stage">
-                <Plate key={plateKey} rows={upNextRows} play={play} />
-              </div>
-            ) : (
-              <div className="flex-1" />
-            )}
-            {upNext && (
-              <>
-                <p className="mt-4 text-ink-2">
-                  {upNextLine}
-                  {deloadToday && ', mit Entlastung'}
-                </p>
-                <p className="cast text-[1.4rem] leading-tight">{upNext.name}</p>
-              </>
-            )}
-            {(upNextClash || catchUpNote) && (
-              <p className="mt-1 text-[0.9375rem] leading-snug text-ink-2">{upNextClash ? clashHint(upNextClash) : catchUpNote}</p>
-            )}
-          </div>
+        {done ? (
+          done.exerciseRows.length > 0 && <DoneList key={listKey} rows={done.exerciseRows} onOpen={() => setSheet('session')} />
+        ) : list.length > 0 ? (
+          <DayList key={listKey} rows={list} />
         ) : (
-          <div className="flex-1" />
+          upNext && (
+            <NextDay
+              line={upNextLine + (deloadToday ? ', mit Entlastung' : '')}
+              name={upNext.name}
+              exercises={upNext.exercises.flatMap((pe) => (pe.targetSets > 0 ? exercisesById.get(pe.exerciseId)?.name ?? [] : []))}
+            />
+          )
         )}
-
-        {done?.motivationLine && <p className="mt-2 font-bold leading-snug">{done.motivationLine}</p>}
+        {upNext && (upNextClash || catchUpNote) && (
+          <p className="mt-2 leading-snug text-ink-2">{upNextClash ? clashHint(upNextClash) : catchUpNote}</p>
+        )}
+        {done?.motivationLine && <p className="mt-3.5 font-bold leading-snug">{done.motivationLine}</p>}
         {done && isToday && nextDay && (
           <p className="mt-1 leading-snug text-ink-2">
             Als Nächstes {nextDay.name}
             {nextWeekday !== undefined ? ` ${onWeekday(nextWeekday)}` : ''}
           </p>
         )}
+        <div className="flex-1" />
+
         {done && isToday && <BackupHint onOpenSettings={onOpenSettings} completedSessions={backup} />}
         {hint && (
           <div className="mt-3">
@@ -474,22 +461,6 @@ export function TodayView({
       {/* Always at the bottom, always in the same place: on a small phone a hint scrolls below it */}
       <div ref={footRef} className="sticky bottom-[var(--nav-h)] z-10 bg-ground px-4 pt-2.5 pb-2 grid grid-cols-1 gap-2">
         {openClash && <p className="text-[0.9375rem] leading-snug text-ink-2">{clashHint(openClash)}</p>}
-        {(done || canAdjust) && (
-          <div className="tiles">
-            {(done || exercises.length > 0) && (
-              <button type="button" onClick={() => setSheet('exercises')}>
-                <Glyph name="list" size={21} />
-                Übungen
-              </button>
-            )}
-            {canAdjust && (
-              <button type="button" onClick={() => setSheet('adjust')}>
-                <Glyph name="tune" size={21} />
-                Anpassen
-              </button>
-            )}
-          </div>
-        )}
         {openDay && isPast && !isEmpty(openDay) && (
           <button
             type="button"
@@ -528,7 +499,7 @@ export function TodayView({
         )}
       </div>
 
-      {sheet === 'exercises' && done && (
+      {sheet === 'session' && done && (
         <SessionSheet
           session={done.session}
           setLogs={setLogs}
@@ -537,18 +508,6 @@ export function TodayView({
           externalLabel={settings.externalLoadLabel}
           gymProfiles={gymProfiles}
           onShowUndo={onShowUndo}
-          onClose={() => setSheet(null)}
-        />
-      )}
-      {sheet === 'exercises' && !done && (
-        <DayExercisesSheet
-          title={openDay?.name ?? ''}
-          rows={(openDay ? onPreview(openDay, deload, short) : []).flatMap((draft) => {
-            const ex = exercisesById.get(draft.exerciseId);
-            return ex && draft.sets.some((s) => s.setType === 'work')
-              ? [{ draft, name: ex.name, isHelp: isAssisted(ex), note: noteOf(ex, activeGymProfile) }]
-              : [];
-          })}
           onClose={() => setSheet(null)}
         />
       )}
@@ -611,6 +570,3 @@ export function TodayView({
     </div>
   );
 }
-
-const sizeLabel = (exercises: number, sets: number) =>
-  `${exercises} ${exercises === 1 ? 'Übung' : 'Übungen'}, ${sets} ${sets === 1 ? 'Satz' : 'Sätze'}`;

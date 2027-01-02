@@ -6,7 +6,7 @@ Wie Kilo aussieht und wo was steht. Was entfernt wurde, die Studien und was gepr
 
 Jeder Trainingstag ist eine Hantelscheibe. Jeder Satz ist ein Stück auf ihrem Rand, und mit dem letzten Satz ist sie voll. Das trägt vom Plan über die Woche und das Training bis zum Abschluss.
 
-**Dünn ist offen, voll ist geschafft.** Das gilt für die Scheibe der Woche, für die große Scheibe auf „Heute“, für die Scheibe im Training und für die kleinen Ringe in der Liste der Übungen.
+**Dünn ist offen, voll ist geschafft.** Das gilt für die Scheibe der Woche, für die Scheibe im Training, für die große am Ende und für die kleinen Ringe in den Listen der Übungen.
 
 **Eine Fläche ist ein Gegenstand.** Was zusammengehört, liegt auf einer Fläche, und nie liegt ein Kasten im Kasten. Keine Schatten, keine Verläufe, keine Linien um etwas herum, außer um das, was gerade dran ist.
 
@@ -43,14 +43,14 @@ Keine Tour, keine Körperdaten, keine Frage nach der Erfahrung. Mit den voreinge
 
 ## „Heute“ (SEEV und CRAP, auf Wunsch entschlackt)
 
-Oben Tag, Zahl der Übungen und Dauer, darunter die Woche: an jedem Trainingstag eine Scheibe, an freien Tagen ein Punkt, der gewählte Tag hell. In der Mitte die Scheibe, unten „Übungen“, „Anpassen“ und der Start.
+Oben der Tag, darunter die Woche: an jedem Trainingstag eine Scheibe, an freien Tagen ein Punkt, der gewählte Tag hell. Dann eine Zeile mit der Dauer und „Anpassen“, die Übungen und ganz unten der Start. Die Woche steht an jedem Tag an derselben Stelle.
 
-Die Scheibe ist rechts von ihrer Fläche angeschnitten, flach und nicht räumlich. Auf ihr steht die Zahl der Sätze. Jedes rote Stück am Rand ist ein Satz, zwischen zwei Übungen ist die Lücke breiter, und links stehen die Übungen in derselben Reihenfolge, in gleichem Abstand und ohne das Gerät in Klammern, außer zwei hießen dann gleich. Reicht der Platz nicht für alle Namen, steht keiner da, „Übungen“ zeigt sie weiter (`rim.ts`, `Plate.tsx`).
+Jede Übung ist eine Zeile: links ein Ring mit einem Stück je Satz, in der Mitte der Name, rechts das Gewicht, mit Pfeil, wenn es mehr ist als letztes Mal. Es sind genau die Werte, mit denen das Training beginnt. Nach dem Training stehen dieselben Zeilen mit Haken und dem besten Satz da (`DayList.tsx`). Die Zeilen teilen sich den Platz bis zum Startknopf (`.day-row`), ein normaler Tag rollt auch bei 360 × 640 nicht.
 
-Ein Tag zeigt nur, was auf ihm liegt. Bei der zweiten Sportart ist das eine kleinere, helle Scheibe wie in der Woche, gefüllt, sobald sie zählt. Was als Nächstes dran oder noch offen ist, steht nur heute da.
+Ein Tag zeigt nur, was auf ihm liegt. Bei der zweiten Sportart ist das eine kleinere, helle Scheibe wie in der Woche, gefüllt, sobald sie zählt. Was als Nächstes dran oder noch offen ist, steht nur heute da, klein wie ein Tag unter „Plan“.
 
-- **Wert und Erwartung:** Der Startknopf steht immer an derselben Stelle ganz unten. Ein Hinweis steht darüber und nimmt der Scheibe den Platz, nie dem Knopf. Ist es zu eng, rollt der Hinweis hinter den Knöpfen. Höchstens einer auf einmal.
-- **Aufwand:** „Übungen“ zeigt alles zum Training, auch welches Gewicht steigt. Ist es geschafft, stehen dort die Sätze, wie sie waren. Ein Tipp auf einen Satz öffnet dieselbe Eingabe wie im Training (`SetSheet.tsx`): Gewicht, Wiederholungen, Reserve. Gespeichert wird erst mit „Satz 2 ändern“, Schließen verwirft. „Löschen“ steht dort klein an derselben Stelle wie im Training, weit weg vom Speichern. In der Liste selbst kommt kein Knopf dazu. Ganz unten steht „Training löschen“. Danach ist der Tag wieder offen und lässt sich nachtragen. Sind nur Aufwärmsätze übrig, steht „Nur aufgewärmt“ da, und „Übungen“ führt weiter zu ihnen. Dasselbe Fenster öffnet sich unter Fortschritt, Trainings (`SessionSheet.tsx`). „Anpassen“ enthält Verschieben, Wenig Zeit und Entlastung, alles selten. Wenig Zeit und Entlastung haben dieselben Schalter, und immer gilt nur eines.
+- **Wert und Erwartung:** Der Startknopf steht immer an derselben Stelle ganz unten. Ein Hinweis steht darüber. Ist es zu eng, rollt er hinter dem Knopf. Höchstens einer auf einmal.
+- **Aufwand:** Ein Tipp auf eine Übung klappt ihre Sätze auf, mit Aufwärmen, Grund und Notiz. Nach dem Training öffnet er oder „Ändern“ alle Sätze, wie sie waren. Ein Tipp auf einen Satz öffnet dieselbe Eingabe wie im Training (`SetSheet.tsx`): Gewicht, Wiederholungen, Reserve. Gespeichert wird erst mit „Satz 2 ändern“, Schließen verwirft. „Löschen“ steht dort klein an derselben Stelle wie im Training, weit weg vom Speichern. In der Liste selbst kommt kein Knopf dazu. Ganz unten steht „Training löschen“. Danach ist der Tag wieder offen und lässt sich nachtragen. Sind nur Aufwärmsätze übrig, steht „Nur aufgewärmt“ da, und „Ändern“ führt weiter zu ihnen. Dasselbe Fenster öffnet sich unter Fortschritt, Trainings (`SessionSheet.tsx`). „Anpassen“ enthält Verschieben, Wenig Zeit und Entlastung, alles selten. Wenig Zeit und Entlastung haben dieselben Schalter, und immer gilt nur eines.
 - **Grenzfall:** Beim Start am Dienstag kann das Wochenziel drei betragen, obwohl nur noch zwei Termine geplant sind. Prüfen, ob Ziel, tatsächliche Termine und bereits absolvierte Trainings klar auseinanderzuhalten sind.
 
 ## Plan
@@ -96,7 +96,7 @@ Eine Übung, ein Satz, ein Knopf. Oben zeigt ein schmaler Balken je Übung das g
 ## Bewegung
 
 Was der Finger trifft, antwortet sofort (`src/services/press.ts`). Sonst bewegt sich nur, was gerade kommt oder geht, und nur einmal. Fenster gleiten in 0,22 s von unten herein, der Hintergrund wird in 0,16 s dunkel, „Rückgängig“ kommt in 0,18 s.
-Beim Öffnen von Kilo und beim Wechsel des Tages rollen die Sätze in unter einer Sekunde herein, stumm und nicht bei jedem Seitenwechsel. [Warum stumm](ENTSCHEIDUNGEN.md#geprüft-und-verworfen).
+Beim Öffnen von Kilo bewegt sich nichts und klingt nichts. [Warum stumm](ENTSCHEIDUNGEN.md#geprüft-und-verworfen).
 Wer auf dem Handy weniger Bewegung eingestellt hat, sieht keine davon.
 
 ## Wörter

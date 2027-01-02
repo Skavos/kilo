@@ -372,7 +372,7 @@ export function PlansView({
                         </span>
                       </span>
                       {!isExpanded && (
-                        <span className="mt-1 block leading-snug text-ink-2">
+                        <span className="mt-1 block leading-snug text-ink-2 break-words hyphens-auto">
                           {names.length === 0 ? 'Noch keine Übungen' : names.join(', ')}
                         </span>
                       )}

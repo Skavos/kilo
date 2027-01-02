@@ -44,14 +44,12 @@ describe('the rim of the plate', () => {
   });
 
   it.each(DAYS.map((d) => [d]))('%j: they land one after the other from below, and it does not take long', (sets) => {
-    for (const quick of [true, false]) {
-      const { land, fall, end, full } = stacking(sets, quick);
-      for (let i = 1; i < land.length; i += 1) expect(land[i]).toBeLessThan(land[i - 1]);
-      land.forEach((ms, i) => expect(ms - fall[i]).toBeGreaterThanOrEqual(0));
-      expect(end).toBe(land[0]);
-      expect(full).toBeGreaterThan(end);
-      expect(full).toBeLessThan(quick ? 1300 : 3200);
-    }
+    const { land, fall, end, full } = stacking(sets);
+    for (let i = 1; i < land.length; i += 1) expect(land[i]).toBeLessThan(land[i - 1]);
+    land.forEach((ms, i) => expect(ms - fall[i]).toBeGreaterThanOrEqual(0));
+    expect(end).toBe(land[0]);
+    expect(full).toBeGreaterThan(end);
+    expect(full).toBeLessThan(3200);
   });
 });
 

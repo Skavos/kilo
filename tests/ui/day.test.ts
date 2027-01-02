@@ -20,10 +20,11 @@ test('a finished workout: one set or all of it can be deleted from „Heute“, 
   const [session] = (await table<Session & { dateUtc: string }>(page, 'workoutSessions')).sort((a, b) => b.dateUtc.localeCompare(a.dateUtc));
   const left = async () => (await table<Log>(page, 'setLogs')).filter((l) => l.sessionId === session.id && !l.isDeleted).length;
   const isThere = async () => (await table<Session>(page, 'workoutSessions')).some((s) => s.id === session.id && !s.isDeleted);
-  const count = page.locator('.p-count');
-  await expect(count).toHaveText('3');
+  const done = page.getByRole('list', { name: 'Geschafft' }).getByRole('button');
+  await expect(done).toHaveCount(1);
+  await expect(done).toHaveAccessibleName(/, 3 Sätze, bester Satz [\d,]+ kg × \d+$/);
 
-  await kilo.button('Übungen').click();
+  await kilo.button('Ändern').click();
   const rows = kilo.sheet.getByRole('button', { name: /^(Aufwärmen|Satz \d)/ });
   const texts = () => rows.evaluateAll((list) => list.map((b) => b.getAttribute('aria-label')));
   await expect(rows).toHaveCount(5);
@@ -50,23 +51,61 @@ test('a finished workout: one set or all of it can be deleted from „Heute“, 
   expect(await isThere()).toBe(false);
   await expect(kilo.button('Training starten')).toBeVisible();
   await kilo.button('Rückgängig').click();
-  await expect(count).toHaveText('1');
+  await expect(done).toHaveAccessibleName(/, 1 Satz, /);
   expect([await isThere(), await left()]).toEqual([true, 1]);
 
-  await kilo.button('Übungen').click();
+  await kilo.button('Ändern').click();
   await kilo.sheet.getByRole('button', { name: 'Training löschen' }).click();
   await expect(kilo.button('Training starten')).toBeVisible();
   expect([await isThere(), await left()]).toEqual([false, 0]);
   await kilo.button('Rückgängig').click();
-  await expect(count).toHaveText('1');
+  await expect(done).toHaveAccessibleName(/, 1 Satz, /);
   expect([await isThere(), await left()]).toEqual([true, 1]);
 
   // Days later: the day is open again and can be entered anew
   await kilo.later(1);
   await kilo.button(/^Mo/).first().click();
-  await kilo.button('Übungen').click();
+  await kilo.button('Ändern').click();
   await kilo.sheet.getByRole('button', { name: 'Training löschen' }).click();
   await expect(kilo.button('Für Montag nachtragen')).toBeVisible();
+});
+
+test('what stands on „Heute“ is what the workout asks for, and afterwards what was done', async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.open();
+  const planned = page.getByRole('list', { name: 'Übungen' }).getByRole('button');
+  const labels = (rows: typeof planned) => rows.evaluateAll((list) => list.map((b) => b.getAttribute('aria-label')!.replace(/\u00a0/g, ' ')));
+  const said = await labels(planned);
+  expect(said).toHaveLength(5);
+  expect(said[0]).toMatch(/^Beinpresse, 3 Sätze, 130 kg, mehr als letztes Mal$/);
+
+  // A tap shows its sets, warm-ups too, and another one puts them away
+  await planned.first().click();
+  await expect(page.getByRole('list', { name: 'Übungen' }).getByText('Satz 3')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Übungen' }).getByText('Aufwärmen 1')).toBeVisible();
+  await planned.first().click();
+  await expect(page.getByText('Satz 3')).toHaveCount(0);
+
+  await kilo.start();
+  const works = (await kilo.rows()).filter((r) => r.label.startsWith('Satz'));
+  for (const label of said) {
+    const [, name, sets, kg] = /^(.+), (\d+) S[aä]tze?, ([\d,]+) kg/.exec(label)!;
+    const asked = works.filter((r) => r.exercise === name);
+    expect([asked.length, ...new Set(asked.map((r) => r.kg))], name).toEqual([Number(sets), Number(kg.replace(',', '.'))]);
+  }
+
+  // A finished day: the same exercises in the order in which they can be put right
+  await kilo.close();
+  for (let i = 0; i < 9; i += 1) await kilo.tick();
+  await kilo.finish();
+  await kilo.button('Fertig').click();
+  const done = await labels(page.getByRole('list', { name: 'Geschafft' }).getByRole('button'));
+  expect(done.length).toBeGreaterThan(1);
+  expect(done[0]).toBe('Beinpresse, 3 Sätze, bester Satz 130 kg × 8');
+  await page.getByRole('list', { name: 'Geschafft' }).getByRole('button').first().click();
+  const listed = (await kilo.sheet.getByRole('heading', { level: 3 }).allInnerTexts()).map((t) => t.replace(/\u00ad/g, ''));
+  listed.forEach((name, i) => expect(done[i].startsWith(`${name}, `)).toBe(true));
+  expect(listed).toHaveLength(done.length);
 });
 
 test('the other sport: tapping the answer again takes the entry away', async ({ kilo }) => {
@@ -107,25 +146,27 @@ test('a day of the other sport shows the sport, not the workout of another day',
     db.close();
   });
   await kilo.reload();
-  const sport = page.locator('[data-sport]');
+  const sport = page.getByRole('group', { name: 'Wochenplan Montag bis Sonntag' }).getByRole('button', { name: /^Do, BJJ/ });
+  const exercises = page.locator('main').getByRole('list');
 
   // Seen from Monday, on which a workout is due
   await kilo.button(/^Do/).first().click();
   await expect(page.getByRole('heading', { name: 'BJJ' })).toBeVisible();
-  await expect(sport).toHaveAttribute('data-sport', 'planned');
-  await expect(page.locator('.p-count')).toHaveCount(0);
+  await expect(sport).toHaveAccessibleName('Do, BJJ, geplant');
+  await expect(page.getByText('17:00 bis 19:00')).toBeVisible();
+  await expect(exercises).toHaveCount(0);
   await expect(kilo.button(/^(Training starten|Heute schon machen)$/)).toHaveCount(0);
   await kilo.button(/^Fr/).first().click(); // a day of rest
   await expect(page.getByRole('heading', { name: 'Ruhetag' })).toBeVisible();
-  await expect(page.locator('.plate')).toHaveCount(0);
+  await expect(exercises).toHaveCount(0);
   await kilo.button(/^Mo/).first().click();
   await expect(kilo.button('Training starten')).toBeVisible();
 
   // On the day itself the workout that is still open stays within reach, and the sport is filled once it counts
   await kilo.later(3);
   await expect(page.getByRole('heading', { name: 'BJJ' })).toBeVisible();
-  await expect(page.locator('.p-count')).toHaveCount(0);
+  await expect(exercises).toHaveCount(0);
   await expect(kilo.button(/^(Heute nachholen|Heute schon machen)$/)).toBeVisible();
   await kilo.button('Technik').click();
-  await expect(sport).toHaveAttribute('data-sport', 'done');
+  await expect(sport).toHaveAccessibleName('Do, BJJ, erledigt');
 });
