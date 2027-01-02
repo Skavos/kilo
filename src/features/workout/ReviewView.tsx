@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { ExerciseName } from '../../components/ExerciseName';
 import { SetChip } from '../../components/SetChip';
 import { Glyph } from '../../design/Glyph';
 import { splitName } from '../../design/rim';
@@ -72,7 +73,9 @@ export function ReviewView({
           <ul className="rows">
             {exercises.map(({ draft, name }) => (
               <li key={draft.planDayExerciseId} className="px-4 pt-3 pb-3.5">
-                <h3 className="pb-2 font-bold leading-tight">{name}</h3>
+                <h3 className="pb-2 leading-tight">
+                  <ExerciseName name={name} />
+                </h3>
                 <div className="flex flex-wrap gap-1.5">
                   {draft.sets.map((s) => {
                     const values = enteredValues(s);

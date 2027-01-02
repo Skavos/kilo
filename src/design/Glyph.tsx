@@ -24,12 +24,6 @@ const GLYPHS = {
       <rect x="20.4" y="8.5" width="2.6" height="7" rx="1.3" />
     </g>
   ),
-  plate: (
-    <>
-      <circle cx="12" cy="12" r="7.6" strokeWidth="4" />
-      <circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none" />
-    </>
-  ),
   calendar: (
     <>
       <rect x="3.5" y="5" width="17" height="15.5" rx="4" />

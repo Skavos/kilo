@@ -48,7 +48,8 @@ import {
   derivePlanDayShortLabel,
   findPlannedIncrease,
   movePlanDayForWeek,
-  setsByExercise,
+  computeCompletedDayStats,
+  type CompletedDayExerciseRow,
 } from './engine/weekSchedule';
 import {
   asShown,
@@ -82,7 +83,6 @@ import { TodayView } from './features/today/TodayView';
 import { ActiveWorkoutView } from './features/workout/ActiveWorkoutView';
 import { WorkoutSummaryView } from './features/workout/WorkoutSummaryView';
 import { setValue } from './features/workout/labels';
-import type { PlateRow } from './design/Plate';
 import { useBack } from './hooks/useBack';
 import { useClock } from './hooks/useClock';
 import { useAppData } from './hooks/useAppData';
@@ -112,7 +112,7 @@ interface SummaryPayload {
   planDayId: string;
   planDayName: string;
   isDeload: boolean;
-  rows: PlateRow[];
+  rows: CompletedDayExerciseRow[];
   durationMinutes: number;
   highlights: SilverLiningHighlight[];
   permanentSwapSuggestions: PermanentSwapSuggestion[];
@@ -1235,7 +1235,15 @@ export default function App() {
       sessionsById: sessionsByIdWithCurrent,
     });
 
-    const rows = setsByExercise(completedLogs, finishedPlanDay, appData.exercisesById).map(({ name, logs }) => ({ name, sets: logs.length }));
+    const { exerciseRows: rows } = computeCompletedDayStats({
+      session: finishedSession,
+      allSessions: allSessionsWithCurrent,
+      setLogs: allLogsWithCurrent,
+      exercisesById: appData.exercisesById,
+      planDay: finishedPlanDay,
+      weeklyGymDone: 0,
+      weeklyGymTarget: 0,
+    });
     const durationMinutes = Math.max(1, Math.round(durationMs / 60000));
 
     setActiveWorkout(null);

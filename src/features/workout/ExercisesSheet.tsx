@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
+import { ExerciseName } from '../../components/ExerciseName';
 import { Grip } from '../../components/Grip';
 import { SetValue } from '../../components/SetValue';
 import { Sheet } from '../../components/Sheet';
 import { Swipe } from '../../components/Swipe';
 import { Tick } from '../../components/Tick';
 import { Glyph, type GlyphName } from '../../design/Glyph';
-import { splitName } from '../../design/rim';
 import { SetRing } from '../../design/SetDisc';
 import { enteredValues } from '../../engine/entry';
 import { hasOpenWork } from '../../engine/workoutDraft';
@@ -109,7 +109,7 @@ export function ExercisesSheet({
         </>
       }
     >
-      <ul ref={listRef} className={`hub grid grid-cols-1 gap-2 px-3.5 ${isMoving ? 'is-moving' : ''}`}>
+      <ul ref={listRef} className={`hub grid grid-cols-1 gap-2 px-4 ${isMoving ? 'is-moving' : ''}`}>
         {entries.map((entry, index) => {
           const { draft, name, isHelp } = entry;
           const id = draft.planDayExerciseId;
@@ -118,9 +118,7 @@ export function ExercisesSheet({
           const isOpen = hasOpenWork(draft);
           const isCurrent = id === currentId && isOpen;
           const isUnfolded = openId === id && !sorts;
-          const { name: short, device } = splitName(name);
           const about = [
-            device,
             draft.exerciseId !== draft.plannedExerciseId ? 'ersetzt' : null,
             draft.isAdHoc ? 'nur heute' : null,
           ].filter(Boolean);
@@ -151,8 +149,8 @@ export function ExercisesSheet({
                 >
                   {isOpen || done === 0 ? <SetRing sets={marksOf(draft.sets, 'work', isCurrent ? currentSetId : undefined, recordIds)} /> : <Tick on size={34} />}
                   <span className="flex-[1_1_6.5em] min-w-0">
-                    <b className={`block text-[1.0625rem] break-words hyphens-auto ${isOpen ? '' : 'font-normal text-ink-2'}`}>{short}</b>
-                    {about.length > 0 && <span className="text-[max(13px,0.875rem)] text-ink-2">{about.join(', ')}</span>}
+                    <ExerciseName name={name} isQuiet={!isOpen} />
+                    {about.length > 0 && <span className="block text-[max(13px,0.875rem)] text-ink-2">{about.join(', ')}</span>}
                   </span>
                   <span className={`ml-auto flex items-center gap-1 font-bold ${isOpen ? (load.includes('Wdh.') ? 'text-reps' : 'text-kg') : 'font-normal text-ink-2'}`}>
                     {isMore && <Glyph name="up" size="0.95em" weight={3.2} />}
@@ -243,7 +241,7 @@ export function ExercisesSheet({
         })}
       </ul>
       {/* Room for „Rückgängig“ below the last row */}
-      <div className="px-3.5 pt-5 pb-20">{rare}</div>
+      <div className="px-4 pt-5 pb-20">{rare}</div>
       <p role="status" className="sr-only">
         {said}
       </p>

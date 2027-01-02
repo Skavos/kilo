@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { CustomExerciseForm } from '../../components/CustomExerciseForm';
 import { exerciseMeta } from '../../components/exerciseMeta';
 import { Sheet } from '../../components/Sheet';
+import { ExerciseName } from '../../components/ExerciseName';
 import { Glyph } from '../../design/Glyph';
 import { db, nowIso } from '../../db/database';
 import { MOVEMENT_PATTERN_LABELS, type Exercise } from '../../types/domain';
@@ -62,7 +63,7 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Übung oder Muskel suchen"
+            placeholder="Übung oder Muskel"
             aria-label="Übung oder Muskel suchen"
             className="field pl-11 placeholder:text-ink-2"
           />
@@ -104,12 +105,8 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
           >
             <div className="min-w-0">
               <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className={`min-w-0 break-words hyphens-auto font-bold ${
-                    ex.isExcluded ? 'text-ink-2' : 'text-ink'
-                  }`}
-                >
-                  {ex.name}
+                <span className="min-w-0">
+                  <ExerciseName name={ex.name} isQuiet={ex.isExcluded} />
                 </span>
                 {ex.isExcluded && (
                   <span className="text-[0.9375rem] text-ink-2 shrink-0">
@@ -133,22 +130,20 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
         >
           <div className="p-4 space-y-4">
             <p className="text-[0.9375rem] leading-relaxed text-ink-2">
-              {openExercise.isExcluded
-                ? 'Gesperrt: Kilo plant diese Übung nicht ein und schlägt sie nicht zum Ersetzen vor.'
-                : 'Wenn du sie sperrst, plant Kilo diese Übung nicht mehr ein und schlägt sie nicht zum Ersetzen vor.'}
+              Gesperrte Übungen plant Kilo nicht ein und schlägt sie nicht zum Ersetzen vor.
             </p>
 
             {!openExercise.isExcluded && (
               <div className="space-y-1.5">
-                <label htmlFor="lock-reason" className="block text-[0.9375rem] text-ink-2">
-                  Grund, wenn du magst
+                <label htmlFor="lock-reason" className="block font-bold">
+                  Grund
                 </label>
                 <input
                   id="lock-reason"
                   type="text"
                   value={reasonDraft}
                   onChange={(e) => setReasonDraft(e.target.value)}
-                  placeholder="z. B. Schulter"
+                  placeholder="Freiwillig, z. B. Schulter"
                   className="field placeholder:text-ink-2"
                 />
               </div>
@@ -157,22 +152,13 @@ export function ExerciseLibraryView({ exercises }: ExerciseLibraryViewProps) {
               <p className="text-[0.9375rem] text-ink">Grund: {openExercise.excludeReason}</p>
             )}
 
-            <div className="pair">
-              <button
-                type="button"
-                onClick={() => setOpenExerciseId(null)}
-                className="min-h-[48px] btn-secondary text-[1rem] font-bold"
-              >
-                Abbrechen
-              </button>
-              <button
-                type="button"
-                onClick={() => void setLocked(openExercise, !openExercise.isExcluded)}
-                className="min-h-[48px] btn-secondary text-[1rem] font-bold text-ink"
-              >
-                {openExercise.isExcluded ? 'Freigeben' : 'Sperren'}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => void setLocked(openExercise, !openExercise.isExcluded)}
+              className="btn-secondary w-full min-h-[52px]"
+            >
+              {openExercise.isExcluded ? 'Freigeben' : 'Sperren'}
+            </button>
           </div>
         </Sheet>
       )}

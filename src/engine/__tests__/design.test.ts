@@ -36,6 +36,12 @@ describe('Gestaltung: Kontraste', () => {
     expect(contrast('#ffffff', token('wine'))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(token('kg-open'), token('kg-disc'))).toBeGreaterThanOrEqual(3);
   });
+  it('the week: the date can be read on every kind of day, and a planned day differs by more than its tint', () => {
+    for (const bg of ['wine-dim', 'raised-2']) expect(contrast(token('ink'), token(bg)), bg).toBeGreaterThanOrEqual(7);
+    expect(contrast(token('ink-2'), token('tile'))).toBeGreaterThanOrEqual(4.5);
+    // The tint alone is too weak to say it (WCAG 1.4.11): a free day is also grey and thin, a planned one white and bold
+    expect(css).toMatch(/\.day-mark\[data-day='free'\] \{ color: var\(--color-ink-2\); font-weight: 400; \}/);
+  });
   it('the coloured surfaces: their own text and white can be read, and what is chosen stands out', () => {
     expect(contrast(token('kg'), token('kg-tile'))).toBeGreaterThanOrEqual(7);
     expect(contrast(token('reps'), token('reps-tile'))).toBeGreaterThanOrEqual(7);

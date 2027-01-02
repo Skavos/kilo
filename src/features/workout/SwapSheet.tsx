@@ -1,3 +1,4 @@
+import { ExerciseName } from '../../components/ExerciseName';
 import { Sheet } from '../../components/Sheet';
 import { findSwapCandidates } from '../../engine/swap';
 import type { Exercise } from '../../types/domain';
@@ -18,11 +19,13 @@ export function SwapSheet({ exercise, candidates, onSwap, onClose }: SwapSheetPr
           Für {exercise.primaryMuscle} gibt es in deinem Studio keine andere Übung.
         </p>
       ) : (
-        <ul className="rows mx-3.5 mt-1 mb-4">
+        <ul className="rows mx-4 mt-1 mb-4">
           {candidates.map(({ exercise: other, reasonTag }) => (
             <li key={other.id}>
               <button type="button" onClick={() => onSwap(other.id)} className="row min-h-[58px] flex-col items-start justify-center gap-0">
-                <span className="font-bold">{other.name}</span>
+                <span>
+                  <ExerciseName name={other.name} />
+                </span>
                 {reasonTag && <span className="text-[max(13px,0.9375rem)] text-ink-2 tabular-nums">{reasonTag}</span>}
               </button>
             </li>

@@ -70,8 +70,8 @@ test('a workout from start to end, and the same day a week later', async ({ kilo
   await expect(kilo.page.getByRole('heading', { name: 'Alles eingetragen' })).toBeVisible();
   await kilo.big.click();
   await expect(kilo.page.getByRole('heading', { name: 'Geschafft' })).toBeVisible();
-  const better = kilo.page.getByRole('list', { name: 'Besser als letztes Mal' });
-  await expect(better.getByRole('listitem').filter({ hasText: 'Rekord' })).toHaveCount(records.size);
+  const done = kilo.page.getByRole('list', { name: 'Geschafft' });
+  await expect(done.getByRole('listitem').filter({ hasText: 'Rekord' })).toHaveCount(records.size);
   await kilo.button('Fertig').click();
   await expect(kilo.page.getByRole('region', { name: 'Erledigtes Training' })).toBeVisible();
 
@@ -296,7 +296,8 @@ test('replaced, taken back, in another order, taken back', async ({ kilo }) => {
   const other = kilo.sheet.getByRole('listitem').first().getByRole('button');
   const name = (await other.locator('span').first().innerText()).trim();
   await other.click();
-  await expect.poll(() => kilo.names()).toEqual([first, name, ...before.names.slice(2)]);
+  const plain = (names: string[]) => names.map((n) => n.replace(/[()]/g, ''));
+  await expect.poll(async () => plain(await kilo.names())).toEqual(plain([first, name, ...before.names.slice(2)]));
   await kilo.undo.click();
   await expect.poll(() => kilo.names()).toEqual(before.names);
   expect(await kilo.rows()).toEqual(before.rows);

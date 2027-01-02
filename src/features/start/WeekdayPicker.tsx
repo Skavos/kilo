@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { Disc } from '../../design/Disc';
 import { WEEKDAYS_MON_TO_SUN } from '../../engine/weekSchedule';
 import { DAY_OF_WEEK_LABELS } from '../../types/domain';
 
@@ -11,12 +9,10 @@ interface WeekdayPickerProps {
   onChange: (weekdays: number[]) => void;
 }
 
-/** The same week as on „Heute“: a tap on a day puts its plate there or takes it away again */
+/** The week from Monday to Sunday, any number of days. What is chosen is light, as in every other choice */
 export function WeekdayPicker({ value, onChange }: WeekdayPickerProps) {
-  /** Only what was just tapped moves */
-  const [tapped, setTapped] = useState<number>();
   return (
-    <div className="grid grid-cols-7 gap-1.5 -mx-1" role="group" aria-label="Trainingstage">
+    <div className="grid grid-cols-7 gap-1.5" role="group" aria-label="Trainingstage">
       {WEEKDAYS_MON_TO_SUN.map((wd) => {
         const on = value.includes(wd);
         return (
@@ -25,14 +21,10 @@ export function WeekdayPicker({ value, onChange }: WeekdayPickerProps) {
             type="button"
             aria-pressed={on}
             aria-label={NAMES[wd]}
-            onClick={() => {
-              setTapped(wd);
-              onChange(on ? value.filter((d) => d !== wd) : [...value, wd]);
-            }}
-            className="tile min-w-0 rounded-lg pt-3 pb-3.5 grid justify-items-center gap-3"
+            onClick={() => onChange(on ? value.filter((d) => d !== wd) : [...value, wd])}
+            className={`min-w-0 min-h-[56px] rounded-lg text-[min(1.0625rem,4.8vw)] font-bold ${on ? 'seg-on' : 'bg-tile'}`}
           >
-            <span className={`text-[min(1rem,4.6vw)] leading-none ${on ? 'font-bold' : 'text-ink-2'}`}>{DAY_OF_WEEK_LABELS[wd]}</span>
-            <Disc key={String(on)} size={38} state={on ? 'planned' : 'free'} className={`max-w-[88%] ${on && tapped === wd ? 'animate-load-plate [--load-after:0ms]' : ''}`} />
+            {DAY_OF_WEEK_LABELS[wd]}
           </button>
         );
       })}

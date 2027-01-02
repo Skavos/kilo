@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SLIDE_MS, stacking } from '../../design/rim';
+import { DAY_MS, TICK_MS, landing } from '../../design/landing';
 import { plateHits } from '../plateSound';
 
 const file = readFileSync(new URL('../plate.wav', import.meta.url));
@@ -22,16 +22,16 @@ describe('the recording', () => {
 });
 
 describe('plateHits', () => {
-  it('one click for every set, in the order they land, and the full plate last and loudest', () => {
-    const { land, full } = stacking([3, 2, 1]);
-    const hits = plateHits(land, full);
+  it('one click for every exercise, in the order they are ticked off, and the day last and loudest', () => {
+    const { ticks, day } = landing(6);
+    const hits = plateHits(ticks, day);
     expect(hits).toHaveLength(7);
-    expect(hits.slice(0, 6).map((h) => h.at * 1000)).toEqual([...land].sort((a, b) => a - b));
+    expect(hits.slice(0, 6).map((h) => h.at * 1000)).toEqual(ticks);
     for (let i = 1; i < hits.length; i += 1) {
       expect(hits[i].at).toBeGreaterThan(hits[i - 1].at);
       expect(hits[i].level).toBeGreaterThan(hits[i - 1].level);
     }
-    // Lower with every set, no two the same
+    // Lower with every exercise, no two the same
     expect(new Set(hits.slice(0, 6).map((h) => h.rate)).size).toBe(6);
     expect(hits[5].rate).toBeLessThan(hits[0].rate);
   });
@@ -41,11 +41,20 @@ describe('plateHits', () => {
     expect(plateHits([], 300)).toHaveLength(1);
   });
 
-  it('the plate of the week touches the bar when it is said to', () => {
+  it('what is heard is seen at the same moment', () => {
     const css = readFileSync('src/index.css', 'utf8');
-    const ms = Number(css.match(/load-plate (\d+)ms/)?.[1]);
-    const share = Number(css.match(/(\d+)% \{[^}]*\} \/\* touches \*\//)?.[1]);
-    expect((share / 100) * ms).toBeCloseTo(SLIDE_MS, 5);
+    const touches = (name: string, mark: string) =>
+      (Number(css.match(new RegExp(`(\\d+)% \\{[^}]*\\} /\\* ${mark} \\*/`))?.[1]) / 100) * Number(css.match(new RegExp(`animation: ${name} (\\d+)ms`))?.[1]);
+    expect(touches('land', 'touches')).toBeCloseTo(DAY_MS, 5);
+    expect(touches('tick-in', 'there')).toBeCloseTo(TICK_MS, 5);
+  });
+
+  it.each([0, 1, 5, 12, 30])('%i exercises: one after the other, and it does not take long', (n) => {
+    const { ticks, day } = landing(n);
+    expect(ticks).toHaveLength(n);
+    ticks.forEach((ms, i) => expect(ms).toBeGreaterThan(i === 0 ? TICK_MS : ticks[i - 1]));
+    expect(day).toBeGreaterThan(Math.max(DAY_MS, ticks.at(-1) ?? 0));
+    expect(day).toBeLessThan(1800);
   });
 });
 

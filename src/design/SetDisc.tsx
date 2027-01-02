@@ -7,7 +7,7 @@ const isThick = (s: SetMarkState) => s !== 'open' && s !== 'skipped';
 
 /**
  * The plate of one exercise, cut off by the right edge of its tile: every piece of the rim is a set, the first one
- * on top. Kept apart from `Plate`, which is a whole day.
+ * on top.
  */
 export function SetDisc({ sets }: { sets: readonly SetMarkState[] }) {
   return (

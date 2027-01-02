@@ -16,7 +16,7 @@ import {
   wasLifted,
 } from './lastSession';
 import { plannedSets } from './nextSets';
-import { calculateRirAdjustedE1rm, hardestSet, isHarderSet, isNewBest } from './plateau';
+import { calculateRirAdjustedE1rm, gainsByExercise, hardestSet, isHarderSet, isNewBest } from './plateau';
 import { formatKgDe, isAssisted } from './progression';
 import { planDayRegion } from './recovery';
 
@@ -70,6 +70,9 @@ export interface CompletedDayExerciseRow {
   /** The best set of the day, in words and as it was */
   topSetLabel: string;
   top: { weightKg: number; reps: number; isHelp: boolean };
+  /** What got better since the last time: „+10 kg“, „+2 Wdh.“ */
+  gain?: string;
+  isRecord?: boolean;
 }
 
 export interface CompletedDayStats {
@@ -121,6 +124,16 @@ export function derivePlanDayShortLabel(
 }
 
 const byWeekday = (a: number, b: number) => ((a + 6) % 7) - ((b + 6) % 7); // Mo first, So last
+
+export const hasWeekday = (day: PlanDay) => day.defaultWeekday !== undefined && day.defaultWeekday !== null;
+
+/** As one reads a week: Monday first, flexible days last in the order they were added */
+export const inWeekOrder = (days: readonly PlanDay[]): PlanDay[] =>
+  [...days].sort((a, b) =>
+    hasWeekday(a) && hasWeekday(b)
+      ? byWeekday(a.defaultWeekday!, b.defaultWeekday!) || a.orderIndex - b.orderIndex
+      : Number(hasWeekday(b)) - Number(hasWeekday(a)) || a.orderIndex - b.orderIndex
+  );
 
 const addDays = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
 
@@ -604,6 +617,7 @@ export function computeCompletedDayStats(params: {
 
   let progressedCount = 0;
   let bestPrExercise: string | undefined;
+  const gains = gainsByExercise({ session, sessionLogs: sessionWorkLogs, historicalLogs: setLogs, exercisesById, sessionsById });
   const exerciseRows: CompletedDayExerciseRow[] = [];
 
   for (const [exId, logs] of byExercise.entries()) {
@@ -629,6 +643,8 @@ export function computeCompletedDayStats(params: {
       setsCount: logs.length,
       topSetLabel,
       top: { weightKg: topLog.weightKg, reps: topLog.reps, isHelp: assisted },
+      gain: gains.get(exId)?.gain,
+      isRecord: gains.get(exId)?.isRecord,
     });
 
     // Compare against prior completed gym logs for this exercise
@@ -666,20 +682,12 @@ export function computeCompletedDayStats(params: {
     if (diffMin > 0 && diffMin < 360) durationMinutes = diffMin;
   }
 
-  let motivationLine: string;
-  if (session.isDeload) {
-    motivationLine = '';
-  } else if (bestPrExercise) {
-    motivationLine = `Neuer Bestwert: ${bestPrExercise}.`;
-  } else if (weeklyGymDone >= weeklyGymTarget) {
-    motivationLine = 'Wochenziel erreicht.';
-  } else if (progressedCount > 0) {
-    motivationLine =
-      progressedCount === 1
-        ? '1 Übung gesteigert.'
-        : `${progressedCount} Übungen gesteigert.`;
-  } else {
-    motivationLine = ''; // the week above already says it
+  // What stands at an exercise is not said a second time below the list
+  const silentBest = bestPrExercise && !exerciseRows.some((r) => r.name === bestPrExercise && r.gain) ? bestPrExercise : undefined;
+  let motivationLine = '';
+  if (!session.isDeload) {
+    if (silentBest) motivationLine = `Neuer Bestwert: ${silentBest}.`;
+    else if (weeklyGymDone >= weeklyGymTarget) motivationLine = 'Wochenziel erreicht.';
   }
 
   return {

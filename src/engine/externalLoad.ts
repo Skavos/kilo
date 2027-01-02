@@ -76,9 +76,7 @@ export function toLocalDateKey(date: Date): string {
 
 /** "Di, 15.12." — short German day label for the week UI. */
 export function formatDayLabelDe(date: Date): string {
-  const d = String(date.getDate()).padStart(2, '0');
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  return `${DAY_OF_WEEK_LABELS[date.getDay()]}, ${d}.${m}.`;
+  return `${DAY_OF_WEEK_LABELS[date.getDay()]}, ${new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long' }).format(date)}`;
 }
 
 /** "YYYY-MM-DD" → "TT.MM.JJJJ" (never show raw ISO dates in the UI). */

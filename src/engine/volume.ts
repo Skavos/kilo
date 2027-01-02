@@ -106,7 +106,7 @@ export function computeTrailing7DayVolume(
         status,
       };
     })
-    .sort((a, b) => b.sets - a.sets);
+    .sort((a, b) => b.sets - a.sets || a.muscle.localeCompare(b.muscle, 'de'));
 }
 
 /**
@@ -182,7 +182,7 @@ export function computePlanVolumeCheck(
         status,
       };
     })
-    .sort((a, b) => b.sets - a.sets);
+    .sort((a, b) => b.sets - a.sets || a.muscle.localeCompare(b.muscle, 'de'));
 
   return { weeklyVolume, sessionWarnings };
 }
@@ -227,12 +227,12 @@ export function describePlanVolume(weeklyVolume: MuscleVolumeSummary[]): string 
   const byMuscle = new Map(weeklyVolume.map((v) => [v.muscle, v]));
   const setsOf = (muscle: string) => byMuscle.get(muscle)?.sets ?? 0;
   const low = MAIN_MUSCLE_GROUPS.filter((m) => setsOf(m) < TARGET_MIN).sort((a, b) => setsOf(a) - setsOf(b));
-  if (low.length === 0) return `Ja, alle großen Muskeln bekommen mindestens ${TARGET_MIN} Sätze pro Woche`;
+  if (low.length === 0) return `Alle großen Muskeln bekommen mindestens ${TARGET_MIN} Sätze pro Woche`;
 
   // Two short days are small on purpose: naming almost every muscle would only run the plan down
   const worked = (muscle: string) => (byMuscle.get(muscle)?.directSets ?? 0) + 2 * (byMuscle.get(muscle)?.secondarySets ?? 0);
   if (low.length > MAIN_MUSCLE_GROUPS.length / 2 && BASIC.every((m) => worked(m) >= START_MIN)) {
-    return `Ein guter Anfang. Am wenigsten bekommen ${low[0]} und ${low[1]}`;
+    return `Am wenigsten bekommen ${low[0]} und ${low[1]}`;
   }
   const missing = low.filter((m) => setsOf(m) === 0);
   const names = missing.length > 0 ? missing : low;

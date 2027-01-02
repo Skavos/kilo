@@ -4,9 +4,9 @@ Wie Kilo aussieht und wo was steht. Was entfernt wurde, die Studien und was gepr
 
 ## Die Idee
 
-Jeder Trainingstag ist eine Hantelscheibe. Jeder Satz ist ein Stück auf ihrem Rand, und mit dem letzten Satz ist sie voll. Das trägt vom Plan über die Woche und das Training bis zum Abschluss.
+Im Training liegt neben dem Gewicht die Scheibe der Übung, groß und angeschnitten. Jeder Satz ist ein Stück auf ihrem Rand. Sie ist das eine Bild von Kilo und steht nur dort, wo gerade Sätze entstehen: groß beim Satz, klein in der Liste der Übungen im Training. Woche, Plan, „Heute“ und Abschluss kommen ohne sie aus. Überall dasselbe Zeichen macht es nicht stärker, sondern beliebig ([Gründe](ENTSCHEIDUNGEN.md#ein-durchgang-durch-die-ganze-app-januar-2027)).
 
-**Dünn ist offen, voll ist geschafft.** Das gilt für die Scheibe der Woche, für die Scheibe im Training, für die große am Ende und für die kleinen Ringe in den Listen der Übungen.
+**Dünn ist offen, voll ist geschafft.** Das gilt für die Scheibe im Training. Überall sonst heißt ein Haken geschafft.
 
 **Eine Fläche ist ein Gegenstand.** Was zusammengehört, liegt auf einer Fläche, und nie liegt ein Kasten im Kasten. Keine Schatten, keine Verläufe, keine Linien um etwas herum, außer um das, was gerade dran ist.
 
@@ -28,6 +28,9 @@ Die Werte stehen in `src/index.css` und `src/features/workout/workout.css`, das 
 | Leiste, ein Teil hell (`Choice`) | Auswahl aus wenigen |
 | Drei Linien rechts | Griff zum Ziehen |
 | Pfeil nach oben vor einer Zahl | mehr als letztes Mal (`Gain`) |
+| Weinroter Kreis mit Haken (`Tick`) | geschafft oder ausgewählt. Ein leerer Kreis heißt immer: lässt sich abhaken. Nie als Schmuck |
+| Weißes, fettes Datum im dunkelroten Kreis | an dem Tag ist Training geplant (`DayMark`), mit Haken ist es geschafft. Freie Tage sind grau und dünn, der Farbton allein wäre zu schwach |
+| Name fett, Gerät klein dahinter | eine Übung, in jeder Liste gleich (`ExerciseName`) |
 
 - **Farbe.** Der Grund ist dunkles Eisen, Flächen sind nur etwas heller. Weinrot bleibt `#b33856`. Jede Farbe hat überall dieselbe Bedeutung, und immer sagt auch Form, Platz oder Wort dasselbe: In Graustufen geht nichts verloren. Auf farbigem Grund steht dieselbe Farbe heller (`kg`, `reps`, `rest`), mindestens 4,5 zu 1, Haupttext mindestens 7 zu 1.
 - **Zeichen.** Eigene Linienzeichen (`Glyph.tsx`), alle gleich stark. Ein Zeichen hat eine Bedeutung. Neben jeder Aktion steht ein Wort. Ohne Wort stehen nur Zeichen, die jeder kennt oder die bei jedem Training vorkommen: Zahnrad, Kreuz, Plus, Haken, Liste, drei Punkte. Vorgelesen haben alle einen Namen.
@@ -37,17 +40,17 @@ Die Werte stehen in `src/index.css` und `src/features/workout/workout.css`, das 
 
 ## Erste Seite (nur auf einem neuen Handy)
 
-Eine Frage: An welchen Tagen? Dieselbe Woche wie auf „Heute“, jeder Tipp legt eine Scheibe auf den Tag. So ist das Bild der Woche schon bekannt, bevor es gebraucht wird.
+Eine Frage: An welchen Tagen? Sieben Tage, jeder Tipp wählt einen aus.
 Zwei Wege: vorschlagen lassen oder den eigenen Plan eintragen. Der Vorschlag steht sofort fertig da und ändert sich mit Minuten und Geräten, statt erst nach einem Fragebogen zu kommen.
 Keine Tour, keine Körperdaten, keine Frage nach der Erfahrung. Mit den voreingestellten Tagen gelangt man über „Plan vorschlagen“ und „Plan nutzen“ zu „Heute“. Der eigene Plan führt in die Bearbeitung.
 
 ## „Heute“ (SEEV und CRAP, auf Wunsch entschlackt)
 
-Oben der Tag, darunter die Woche: an jedem Trainingstag eine Scheibe, an freien Tagen ein Punkt, der gewählte Tag hell. Dann eine Zeile mit der Dauer und „Anpassen“, die Übungen und ganz unten der Start. Die Woche steht an jedem Tag an derselben Stelle.
+Oben der Tag, darunter die Woche wie im Kalender: unter jedem Wochentag sein Datum, geplante Trainings in einem dunkelroten Kreis, geschaffte mit Haken. Der gewählte Tag liegt auf einer Fläche. Dann eine Zeile mit der Dauer und „Anpassen“, die Übungen und ganz unten der Start. Die Woche steht an jedem Tag an derselben Stelle.
 
-Jede Übung ist eine Zeile: links ein Ring mit einem Stück je Satz, in der Mitte der Name, rechts das Gewicht, mit Pfeil, wenn es mehr ist als letztes Mal. Es sind genau die Werte, mit denen das Training beginnt. Nach dem Training stehen dieselben Zeilen mit Haken und dem besten Satz da (`DayList.tsx`). Die Zeilen teilen sich den Platz bis zum Startknopf (`.day-row`), ein normaler Tag rollt auch bei 360 × 640 nicht.
+Jede Übung ist eine Zeile: links der Name, rechts das Gewicht, mit Pfeil, wenn es mehr ist als letztes Mal. Es sind genau die Werte, mit denen das Training beginnt. Nach dem Training stehen dieselben Zeilen mit Haken, dem besten Satz und dem da, was besser war (`DoneList` in `DayList.tsx`). Die Zeilen teilen sich den Platz bis zum Startknopf (`.day-row`), ein normaler Tag rollt auch bei 360 × 640 nicht.
 
-Ein Tag zeigt nur, was auf ihm liegt. Bei der zweiten Sportart ist das eine kleinere, helle Scheibe wie in der Woche, gefüllt, sobald sie zählt. Was als Nächstes dran oder noch offen ist, steht nur heute da, klein wie ein Tag unter „Plan“.
+Ein Tag zeigt nur, was auf ihm liegt. Die zweite Sportart steht in der Woche grau statt rot. Was als Nächstes dran oder noch offen ist, steht nur heute da, klein wie ein Tag unter „Plan“.
 
 - **Wert und Erwartung:** Der Startknopf steht immer an derselben Stelle ganz unten. Ein Hinweis steht darüber. Ist es zu eng, rollt er hinter dem Knopf. Höchstens einer auf einmal.
 - **Aufwand:** Ein Tipp auf eine Übung klappt ihre Sätze auf, mit Aufwärmen, Grund und Notiz. Nach dem Training öffnet er oder „Ändern“ alle Sätze, wie sie waren. Ein Tipp auf einen Satz öffnet dieselbe Eingabe wie im Training (`SetSheet.tsx`): Gewicht, Wiederholungen, Reserve. Gespeichert wird erst mit „Satz 2 ändern“, Schließen verwirft. „Löschen“ steht dort klein an derselben Stelle wie im Training, weit weg vom Speichern. In der Liste selbst kommt kein Knopf dazu. Ganz unten steht „Training löschen“. Danach ist der Tag wieder offen und lässt sich nachtragen. Sind nur Aufwärmsätze übrig, steht „Nur aufgewärmt“ da, und „Ändern“ führt weiter zu ihnen. Dasselbe Fenster öffnet sich unter Fortschritt, Trainings (`SessionSheet.tsx`). „Anpassen“ enthält Verschieben, Wenig Zeit und Entlastung, alles selten. Wenig Zeit und Entlastung haben dieselben Schalter, und immer gilt nur eines.
@@ -55,7 +58,7 @@ Ein Tag zeigt nur, was auf ihm liegt. Bei der zweiten Sportart ist das eine klei
 
 ## Plan
 
-Eine Fläche je Trainingstag mit Scheibe, Wochentag und Übungen. Ein Tipp klappt ihn auf: Übungen mit Sätzen und Wiederholungen, ein Tipp auf eine Übung öffnet, was man an ihr ändern kann. Sätze und Wiederholungen stehen vorn, Seltenes hinter „Mehr“. Unter den Tagen liegen als Zeilen Tag hinzufügen, Sätze pro Muskel, Alle Übungen und Plan wechseln.
+Eine Fläche je Trainingstag, in der Reihenfolge der Woche: links der Wochentag in einer eigenen Spalte, daneben Name und Übungen. Tage ohne festen Wochentag kommen zuletzt und heißen „flexibel“. Ein Tipp klappt ihn auf: Übungen mit Sätzen und Wiederholungen, ein Tipp auf eine Übung öffnet, was man an ihr ändern kann. Sätze und Wiederholungen stehen vorn, Seltenes hinter „Mehr“. Unter den Tagen liegen als Zeilen Tag hinzufügen, Sätze pro Muskel, Alle Übungen und Plan wechseln.
 
 ## Fortschritt
 
@@ -63,7 +66,7 @@ Eine Übersicht statt Reiter. Oben zwei Flächen, Trainings und Muskeln, jede mi
 
 **Ziel auf der Seite einer Übung:** Die letzte vergleichbare Leistung erkennen, danach die nächste Vorgabe. Geschaffte Sätze und geschätzte Werte klar auseinanderhalten. Eine einzelne Leistung ist ein Ausgangspunkt. Wo kein Vergleich möglich ist, bleiben Übungswahl und Protokoll trotzdem erreichbar.
 
-Groß steht der beste Satz vom letzten Mal, wie er wirklich war. Darunter der Zeitverlauf, dann die nächste Vorgabe und der erste Satz des gezeigten Zeitraums. Die Vorgabe ist genau das, was das nächste Training mit dieser Übung verlangt, auch in einer Entlastung („Nächstes Mal, mit Entlastung“) und in einem anderen Studio. Das geschätzte Maximum steht klein über der Kurve, zu der es gehört. Ein früheres Training nennt die Zeile unter der Kurve erst nach einem Tipp, ihr Platz bleibt frei. Der Rekord nennt nur das Gewicht.
+Groß steht der beste Satz vom letzten Mal, wie er wirklich war. Darunter der Zeitverlauf ohne Beschriftung, dann die nächste Vorgabe und der erste Satz des gezeigten Zeitraums. Die Vorgabe ist genau das, was das nächste Training mit dieser Übung verlangt, auch in einer Entlastung („Nächstes Mal, mit Entlastung“) und in einem anderen Studio. Das geschätzte Maximum steht klein über der Kurve, zu der es gehört. Ein Tipp auf die Kurve zeigt ein früheres Training oben in derselben großen Zahl, mit Datum. Der Rekord nennt nur das Gewicht.
 
 Es gibt nur ein Bild, den Zeitverlauf. Er beginnt mit dem zweiten Training. Davor stehen nur der geschaffte Satz, die nächste Vorgabe und ein Satz, wann der Verlauf kommt. Bei Eigengewicht zeigt er Wiederholungen, bei Klimmzügen mit Hilfe die Hilfe. Übersicht und Seite rechnen mit derselben Linie (`progressSeries.ts`). [Berechnung](TECHNIK.md#kraftverlauf-plateauts), [Gegenproben](UMSETZUNG.md#frühere-fehlerfälle).
 
@@ -89,7 +92,7 @@ Eine Übung, ein Satz, ein Knopf. Oben zeigt ein schmaler Balken je Übung das g
 - **Ziehen und Ersetzen** sind zweierlei: Der runde Knopf mit zwei Pfeilen zeigt an jeder Übung einen Griff. Ziehen ändert nur die Reihenfolge, auch mit den Pfeiltasten. „Ersetzen“ nimmt eine andere Übung, etwa wenn das Gerät besetzt ist.
 - **Löschen:** nach links wischen oder antippen und „Löschen“. Danach steht immer „Rückgängig“ da. Eintragen lässt sich durch Wischen nichts.
 - **Überblick:** „Training abschließen“ zeigt erst alle Sätze als kleine Flächen und was noch offen ist. Dieselben Flächen stehen in jedem früheren Training (`SetChip.tsx`). Ist nichts eingetragen, heißt der Knopf „Training verwerfen“, sonst zählte ein leeres Training als erledigt.
-- **Abschluss:** Die Sätze rollen einzeln auf den Rand und stapeln sich von unten, jeder mit einem weichen Klick, die Zahl zählt mit. Mit dem letzten Schlag ist die Scheibe voll weinrot und liegt im selben Moment auf ihrem Tag in der Woche. Bild und Klang rechnen mit denselben Zeiten (`stacking` in `rim.ts`). Bei 13 Sätzen dauert es gut 2 Sekunden, warten muss niemand darauf. Darunter, was besser war als letztes Mal. Wer mehr gemacht hat als geplant, kann es einzeln „In den Plan übernehmen“.
+- **Abschluss:** Dieselbe Liste wie auf „Heute“, nur abgehakt: je Übung der beste Satz und darunter, was besser war, bei einem Rekord in Gold. Jede Übung steht genau einmal da. Die Haken kommen einer nach dem anderen, jeder mit einem weichen Klick, zuletzt mit einem tieferen der Tag oben in der Woche. Bild und Klang rechnen mit denselben Zeiten (`landing.ts`). Bei fünf Übungen dauert es gut eine Sekunde, warten muss niemand darauf. Darunter, was als Nächstes kommt. Wer mehr gemacht hat als geplant, kann es einzeln „In den Plan übernehmen“.
 
 **Woran sich Änderungen messen:** Falsche Einträge, unbemerkte Gewichtswechsel und verlorene Korrekturen wiegen schwerer als ein Tipp weniger.
 

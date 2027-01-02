@@ -5,18 +5,19 @@ import { PageHead } from '../../components/PageHead';
 import { Grip } from '../../components/Grip';
 import { Sheet } from '../../components/Sheet';
 import { Swipe } from '../../components/Swipe';
+import { Tick } from '../../components/Tick';
 import { VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { createId, db, nowIso } from '../../db/database';
 import { savePlan } from '../../db/planRepo';
-import { Disc } from '../../design/Disc';
+import { ExerciseName } from '../../components/ExerciseName';
 import { Glyph, type GlyphName } from '../../design/Glyph';
-import { shortNames, splitName } from '../../design/rim';
+import { shortNames } from '../../design/rim';
 import { toLocalDateKey } from '../../engine/externalLoad';
 import { emptyDay } from '../../engine/planBuilder';
 import { newPlanExercise } from '../../engine/planEdit';
 import { warmupsOf } from '../../engine/startWeight';
 import { computePlanVolumeCheck, describePlanVolume, musclesLeftOut } from '../../engine/volume';
-import { WEEKDAYS_MON_TO_SUN, derivePlanDayShortLabel } from '../../engine/weekSchedule';
+import { WEEKDAYS_MON_TO_SUN, derivePlanDayShortLabel, hasWeekday, inWeekOrder } from '../../engine/weekSchedule';
 import { useBack } from '../../hooks/useBack';
 import { useDragOrder } from '../../hooks/useDragOrder';
 import {
@@ -112,9 +113,7 @@ export function PlansView({
   const handleDuplicatePlan = async (sourcePlan: Plan) => {
     const ts = nowIso();
     const newPlanId = createId();
-    const sourceDays = allPlanDays
-      .filter((d) => !d.isDeleted && d.planId === sourcePlan.id)
-      .sort((a, b) => a.orderIndex - b.orderIndex);
+    const sourceDays = inWeekOrder(allPlanDays.filter((d) => !d.isDeleted && d.planId === sourcePlan.id));
 
     const clonedPlan: Plan = {
       id: newPlanId,
@@ -338,6 +337,7 @@ export function PlansView({
   const openPlanned = openDay?.exercises.find((pe) => pe.id === openPde?.id);
   const openExercise = openPlanned && exercisesById.get(openPlanned.exerciseId);
   const editDay = planDays.find((d) => d.id === editDayId);
+  const hasWeekdays = planDays.some(hasWeekday);
 
   return (
     <div className="flex flex-col pb-5">
@@ -356,23 +356,22 @@ export function PlansView({
               const isExpanded = expandedDayId === day.id;
               const names = shortNames(day.exercises.flatMap((pe) => exercisesById.get(pe.exerciseId)?.name ?? []));
               return (
-                <section key={day.id} aria-label={day.name} className="tile [--hole:var(--color-tile)]">
+                <section key={day.id} aria-label={day.name} className="tile">
                   <button
                     type="button"
                     aria-expanded={isExpanded}
                     onClick={() => setExpandedDayId(isExpanded ? null : day.id)}
-                    className={`w-full min-h-[66px] px-4 py-3 flex gap-3.5 text-left ${isExpanded ? 'items-center' : 'items-start'}`}
+                    className="w-full min-h-[62px] px-4 py-3.5 flex flex-wrap items-baseline gap-x-3 text-left"
                   >
-                    <Disc size={38} className="mt-0.5" />
-                    <span className="min-w-0 flex-1">
+                    <PlanWeekday day={day} isColumn={hasWeekdays} />
+                    {/* With large type below the weekday instead of beside it */}
+                    <span className="min-w-0 flex-[1_1_10.5em]">
                       <span className="flex items-baseline justify-between gap-3">
                         <h2 className="cast min-w-0 text-[min(1.3rem,6.4vw)] leading-tight break-words hyphens-auto">{day.name}</h2>
-                        <span className="shrink-0 font-bold">
-                          {day.defaultWeekday !== undefined && day.defaultWeekday !== null ? DAY_OF_WEEK_LABELS[day.defaultWeekday] : 'flexibel'}
-                        </span>
+                        {!hasWeekday(day) && <span className="shrink-0 text-ink-2">flexibel</span>}
                       </span>
                       {!isExpanded && (
-                        <span className="mt-1 block leading-snug text-ink-2 break-words hyphens-auto">
+                        <span className="mt-1 block leading-snug text-ink-2 break-words">
                           {names.length === 0 ? 'Noch keine Übungen' : names.join(', ')}
                         </span>
                       )}
@@ -411,7 +410,7 @@ export function PlansView({
               {mainVolumeItems.length > 0 && (
                 <PlanRow glyph="chart" label="Sätze pro Muskel" onDo={() => setShowPlanCheck(true)} leads />
               )}
-              <PlanRow glyph="dumbbell" label="Alle Übungen" onDo={() => setShowLibrary(true)} leads />
+              <PlanRow glyph="list" label="Alle Übungen" onDo={() => setShowLibrary(true)} leads />
               {activePlan && (
                 <PlanRow
                   glyph="swap"
@@ -430,8 +429,9 @@ export function PlansView({
       )}
 
       {showPlanCheck && (
-        <Sheet title="Sätze pro Muskel" subtitle={`${volumeSummary}.`} onClose={() => setShowPlanCheck(false)}>
+        <Sheet title="Sätze pro Muskel" onClose={() => setShowPlanCheck(false)}>
           <div className="px-4 pt-1 pb-5">
+            <p className="mb-4 leading-snug text-ink-2">{volumeSummary}.</p>
             {planCheck.sessionWarnings.map((w, idx) => (
               <p key={`${w.planDayId}-${w.muscle}-${idx}`} className="mb-4 font-bold leading-snug">
                 {w.message}
@@ -440,7 +440,6 @@ export function PlansView({
             <VolumeCorridorList
               items={planCheck.weeklyVolume}
               leftOut={musclesLeftOut(planCheck.weeklyVolume)}
-              planned
               emptyText="Noch keine Sätze im Plan."
             />
             <p className="mt-5 text-[0.9375rem] leading-snug text-ink-2">
@@ -516,7 +515,7 @@ export function PlansView({
             </button>
           }
         >
-          <ul className="rows mx-3.5 mb-4 [--hole:var(--color-tile)]">
+          <ul className="rows mx-4 mb-4 [--row-inset:56px]">
             {plans.map((p) => {
               const isActive = p.id === activePlan?.id;
               const days = dayCountByPlanId.get(p.id) ?? 0;
@@ -561,12 +560,12 @@ export function PlansView({
                       }}
                       className="flex-1 min-w-0 min-h-[66px] pl-4 py-2 flex items-center gap-3 text-left"
                     >
-                      <Disc size={30} state={isActive ? 'done' : 'planned'} />
+                      <Tick on={isActive} />
                       <span className="min-w-0">
                         <span className="block font-bold text-[1.0625rem] leading-snug break-words hyphens-auto">{p.name}</span>
                         <span className="block text-[0.9375rem] text-ink-2">
                           {days} {days === 1 ? 'Trainingstag' : 'Trainingstage'}
-                          {isActive && ', gerade aktiv'}
+                          {isActive && <span className="sr-only">, aktiv</span>}
                         </span>
                       </span>
                     </button>
@@ -644,6 +643,12 @@ function PlanRow({ glyph, label, onDo, leads = false }: { glyph: GlyphName; labe
   );
 }
 
+/** The weekdays stand below each other on the left, so the week can be read from top to bottom */
+function PlanWeekday({ day, isColumn }: { day: PlanDay; isColumn: boolean }) {
+  if (!isColumn) return null;
+  return <span className="w-[1.75em] shrink-0 text-[1.0625rem] font-bold text-ink-2">{hasWeekday(day) && DAY_OF_WEEK_LABELS[day.defaultWeekday!]}</span>;
+}
+
 /** Which exercises, in which order, and how much of each. */
 function DayExercises({
   day,
@@ -690,10 +695,7 @@ function DayExercises({
                   className="flex-1 min-w-0 min-h-[54px] py-1.5 flex flex-wrap items-center justify-between gap-x-3 text-left leading-tight"
                 >
                   <span className="flex-[1_1_7em] min-w-0">
-                    <b className="block text-[1.0625rem] break-words hyphens-auto">{splitName(nameOf(pe)).name}</b>
-                    {splitName(nameOf(pe)).device && (
-                      <span className="text-[max(13px,0.875rem)] text-ink-2">{splitName(nameOf(pe)).device}</span>
-                    )}
+                    <ExerciseName name={nameOf(pe)} />
                   </span>
                   {pe.targetSets === 0 ? (
                     <span className="ml-auto text-ink-2">Aufwärmen</span>
@@ -782,9 +784,10 @@ function DaySheet({
             }),
             { value: -1, label: 'flexibel' },
           ]}
+          perRow={4}
           onChange={(wd) => onWeekday(wd === -1 ? null : wd)}
         />
-        {others.some((d) => d.defaultWeekday !== undefined && d.defaultWeekday !== null) && (
+        {others.some(hasWeekday) && (
           <p className="mt-1.5 text-[0.9375rem] leading-snug text-ink-2">Ist der Tag belegt, tauschen beide.</p>
         )}
         {onRemove && (

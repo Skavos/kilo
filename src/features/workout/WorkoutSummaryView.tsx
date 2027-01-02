@@ -1,26 +1,29 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
-import { Gain } from '../../components/Gain';
+import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import { PageHead } from '../../components/PageHead';
 import { Tick } from '../../components/Tick';
 import { Glyph } from '../../design/Glyph';
-import { Plate, type PlateRow } from '../../design/Plate';
-import { SLIDE_MS, stacking } from '../../design/rim';
+import { DAY_MS, landing } from '../../design/landing';
+import { shortNames } from '../../design/rim';
 import { canStillAdd, hasAddition, type PlanAddition } from '../../engine/planEdit';
 import type { SilverLiningHighlight } from '../../engine/plateau';
 import { formatKgDe, minutesLabel } from '../../engine/progression';
 import type { PermanentSwapSuggestion } from '../../engine/swap';
-import { buildWeekSchedule } from '../../engine/weekSchedule';
+import { buildWeekSchedule, type CompletedDayExerciseRow } from '../../engine/weekSchedule';
 import { useBottomBar } from '../../hooks/useBottomBar';
 import { plateHits, playPlateHits } from '../../services/plateSound';
 import type { AppSettings, Exercise, PlanDay, PlanDayExercise, WorkoutSession } from '../../types/domain';
+import { DoneList } from '../today/DayList';
 import { WeekDays } from '../today/WeekDays';
 
 const WEEKDAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
 function nextDayLabel(weekday: number | undefined): string {
-  if (weekday === undefined) return '';
-  return weekday === (new Date().getDay() + 1) % 7 ? ' morgen' : ` am ${WEEKDAY_NAMES[weekday]}`;
+  if (weekday === undefined) return 'Als Nächstes';
+  return weekday === (new Date().getDay() + 1) % 7 ? 'Morgen' : `Am ${WEEKDAY_NAMES[weekday]}`;
 }
+
+/** As wide as a tick, so both lists have the same edge for their text */
+const SignBelowTick = ({ children }: { children: ReactNode }) => <span className="shrink-0 w-[30px] grid place-items-center">{children}</span>;
 
 interface WorkoutSummaryViewProps {
   sessionId: string;
@@ -30,7 +33,7 @@ interface WorkoutSummaryViewProps {
   planDayName: string;
   isDeload: boolean;
   /** What was done, by exercise */
-  rows: PlateRow[];
+  rows: CompletedDayExerciseRow[];
   durationMinutes: number;
   highlights: SilverLiningHighlight[];
   nextUp?: { planDayName: string; weekday?: number };
@@ -67,8 +70,8 @@ export function WorkoutSummaryView({
   onChangePlan,
   onDone,
 }: WorkoutSummaryViewProps) {
-  const gains = highlights.filter((h) => h.gain);
   const notes = highlights.filter((h) => !h.gain);
+  const names = rows.map((r) => r.name);
   const offers = additions.filter((a) => canStillAdd(planned, a));
   const footRef = useRef<HTMLDivElement | null>(null);
   useBottomBar(footRef);
@@ -77,29 +80,27 @@ export function WorkoutSummaryView({
     [planDays, sessions, settings, exercisesById]
   );
 
-  // The sets pile up. With the last hit the plate is full, and at the same moment it lies in the week
-  const sets = rows.reduce((n, r) => n + r.sets, 0);
-  const key = rows.map((r) => r.sets).join();
-  const full = useMemo(() => (key ? stacking(key.split(',').map(Number)) : undefined), [key]);
+  // One exercise after the other is ticked off, and with the last hit the day in the week above
+  const sets = rows.reduce((n, r) => n + r.setsCount, 0);
+  const end = useMemo(() => landing(rows.length), [rows.length]);
   const sound = settings.finishSoundEnabled ?? settings.soundEnabled;
   useEffect(() => {
-    if (!full || !sound) return;
+    if (sets === 0 || !sound) return;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return playPlateHits(still ? plateHits([], 300) : plateHits(full.land, full.full));
-  }, [full, sound]);
+    return playPlateHits(still ? plateHits([], 300) : plateHits(end.ticks, end.day));
+  }, [end, sets, sound]);
 
   return (
     <div className="flex flex-col flex-1">
       <PageHead
         title="Geschafft"
-        sub={[planDayName, minutesLabel(durationMinutes), isDeload && 'mit Entlastung'].filter(Boolean).join(', ')}
+        sub={[planDayName, minutesLabel(durationMinutes), sets > 0 && `${sets} ${sets === 1 ? 'Satz' : 'Sätze'}`, isDeload && 'mit Entlastung'].filter(Boolean).join(', ')}
       />
 
-      {/* Today's plate lands in the week */}
       <section
         aria-label="Deine Woche"
         className="px-4 pt-3"
-        style={full && ({ '--load-after': `${Math.round(full.full - SLIDE_MS)}ms` } as CSSProperties)}
+        style={{ '--load-after': `${end.day - DAY_MS}ms` } as CSSProperties}
       >
         <WeekDays
           slots={week.slots}
@@ -109,30 +110,9 @@ export function WorkoutSummaryView({
         />
       </section>
 
-      <div className="flex-1 flex flex-col px-4 pt-4 pb-4">
-        {sets > 0 ? (
-          <div
-            className="stage"
-            role="img"
-            aria-label={`${sets} ${sets === 1 ? 'Satz' : 'Sätze'}, ${rows.length} ${rows.length === 1 ? 'Übung' : 'Übungen'}`}
-          >
-            <Plate rows={rows} />
-          </div>
-        ) : (
-          <div className="flex-1" />
-        )}
-
-        {/* What stood out today. Always true, never invented */}
-        {gains.length > 0 && (
-          <ul aria-label="Besser als letztes Mal" className="rows mt-2.5">
-            {gains.map((g) => (
-              <li key={g.headline} aria-label={`${g.headline}: ${g.detail}`} className="row min-h-[50px] flex-wrap justify-between gap-x-4 gap-y-0">
-                <span className="min-w-0">{g.headline}</span>
-                <Gain text={g.gain} isRecord={g.isRecord} className="ml-auto text-[1.15rem]" />
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="flex-1 flex flex-col px-4 pt-3 pb-1">
+        {/* The list of today, ticked off: what was done and what got better. Always true, never invented */}
+        {rows.length > 0 && <DoneList rows={rows} ticks={end.ticks} />}
         {notes.length > 0 && (
           <section aria-label="Das war gut" className="tile mt-2.5 px-4 py-3.5 space-y-3">
             {notes.map((item, idx) => (
@@ -145,22 +125,25 @@ export function WorkoutSummaryView({
         )}
 
         {(nextUp || nextIncrease) && (
-          <section aria-label="Nächstes Mal" className="rows mt-2.5 [--row-inset:49px]">
+          <section aria-label="Nächstes Mal" className="rows mt-2.5 [--row-inset:58px]">
             {nextUp && (
               <p className="row">
-                <Glyph name="calendar" size={21} className="text-ink-2" />
+                <SignBelowTick>
+                  <Glyph name="calendar" size={21} className="text-ink-2" />
+                </SignBelowTick>
                 <span>
-                  Weiter geht es{nextDayLabel(nextUp.weekday)} mit <strong>{nextUp.planDayName}</strong>.
+                  {nextDayLabel(nextUp.weekday)} <strong>{nextUp.planDayName}</strong>
                 </span>
               </p>
             )}
             {nextIncrease && (
               <p className="row">
-                <Glyph name="up" size={21} weight={2.8} className="text-kg" />
-                <span>
-                  Beim nächsten Mal {nextIncrease.exerciseName} mit{' '}
-                  <strong className="text-kg whitespace-nowrap">{formatKgDe(nextIncrease.weightKg)}&nbsp;kg</strong> statt{' '}
-                  {formatKgDe(nextIncrease.previousKg)}.
+                <SignBelowTick>
+                  <Glyph name="up" size={21} weight={2.8} className="text-kg" />
+                </SignBelowTick>
+                <span className="min-w-0 flex-1 flex flex-wrap justify-between gap-x-3">
+                  <span>Nächstes Mal {shortNames(names)[names.indexOf(nextIncrease.exerciseName)] ?? nextIncrease.exerciseName}</span>{' '}
+                  <strong className="ml-auto text-kg whitespace-nowrap">{formatKgDe(nextIncrease.weightKg)}&nbsp;kg</strong>
                 </span>
               </p>
             )}

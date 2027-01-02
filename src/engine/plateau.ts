@@ -348,6 +348,8 @@ export function isNewBest(current: number, best: number): boolean {
 
 /** One exercise and what went better, as two lines: the name, then the fact. */
 export interface SilverLiningHighlight {
+  /** Of an exercise: which one */
+  exerciseId?: string;
   headline: string;
   detail: string;
   /** The same in short: „+10 kg“, „+2 Wdh.“, for a record the weight itself */
@@ -358,24 +360,21 @@ export interface SilverLiningHighlight {
 /** More than this is a list to read and no longer something to be glad about */
 const MOST_GAINS = 5;
 
-/**
- * Peak-End Rule: what really stood out in this workout, records first, then more weight, then more
- * repetitions. Empty when nothing did: the summary already says that it is done and how many sets it had.
- */
-export function generateSilverLinings(params: {
+interface HighlightParams {
   session: WorkoutSession;
   sessionLogs: SetLog[];
   historicalLogs: SetLog[];
   exercisesById: Map<string, Exercise>;
-  weeklyMuscleVolumes: { muscle: string; sets: number }[];
   /** For "vs. last session": ordered by training date, deleted sessions ignored. */
   sessionsById?: Map<string, WorkoutSession>;
-}): SilverLiningHighlight[] {
-  const { session, sessionLogs, historicalLogs, exercisesById, weeklyMuscleVolumes, sessionsById } = params;
+}
+
+/** Of every exercise the one thing that got better in this workout: a record, more weight, more repetitions, or else a better estimate */
+function highlightsOfExercises({ session, sessionLogs, historicalLogs, exercisesById, sessionsById }: HighlightParams) {
   const records: SilverLiningHighlight[] = [];
   const heavier: SilverLiningHighlight[] = [];
   const longer: SilverLiningHighlight[] = [];
-  const others: SilverLiningHighlight[] = [];
+  const estimates: SilverLiningHighlight[] = [];
 
   const workLogs = sessionLogs.filter((l) => l.setType === 'work' && !l.isDeleted && wasLifted(l));
 
@@ -415,6 +414,7 @@ export function generateSilverLinings(params: {
       if (record) {
         const help = isAssisted(ex) ? ' Hilfe' : '';
         records.push({
+          exerciseId,
           headline: ex.name,
           detail: `Rekord: ${formatKgDe(record.weightKg)} kg${help}, vorher ${formatKgDe(toBeat!)} kg`,
           gain: `${formatKgDe(record.weightKg)}\u00a0kg${help}`,
@@ -434,6 +434,7 @@ export function generateSilverLinings(params: {
       if (isHarderSet(ex, cur, last)) {
         const diff = Number(Math.abs(cur.weightKg - last.weightKg).toFixed(2));
         heavier.push({
+          exerciseId,
           headline: ex.name,
           detail: `${formatKgDe(diff)} kg ${isAssisted(ex) ? 'weniger Hilfe' : 'mehr'} als letztes Mal, jetzt ${formatKgDe(cur.weightKg)} kg`,
           gain: weightGain(ex, diff),
@@ -446,6 +447,7 @@ export function generateSilverLinings(params: {
       const kg = reps.sameKg && cur.weightKg > 0 ? `, mit ${formatKgDe(cur.weightKg)} kg${isAssisted(ex) ? ' Hilfe' : ''}` : '';
       if (diff > 0) {
         longer.push({
+          exerciseId,
           headline: ex.name,
           detail: `${diff === 1 ? 'Eine Wiederholung' : `${diff} Wiederholungen`} mehr als letztes Mal${kg}`,
           gain: repsGain(diff),
@@ -456,6 +458,7 @@ export function generateSilverLinings(params: {
         const n = reps.moreSets;
         const sets = `${n}\u00a0${n === 1 ? 'Satz' : 'Sätze'}`;
         longer.push({
+          exerciseId,
           headline: ex.name,
           detail: `${n === 1 ? 'Ein Satz' : `${n} Sätze`} mehr als letztes Mal${kg}`,
           // The same number of sets, only more of them with the weight: then the weight belongs to it
@@ -470,13 +473,34 @@ export function generateSilverLinings(params: {
       const best = (logs: SetLog[]) => Math.max(...logs.map((l) => l.e1rmEst || calculateRirAdjustedE1rm(l.weightKg, l.reps, l.rir)));
       const [curBest, histBest] = [best(curLogs), best(prevLogs)];
       if (isNewBest(curBest, histBest)) {
-        others.push({
+        estimates.push({
+          exerciseId,
           headline: ex.name,
           detail: `Neuer Bestwert: geschätztes Maximum ${formatE1rmDe(curBest)} kg, vorher ${formatE1rmDe(histBest)} kg`,
         });
       }
     }
   }
+
+  return { records, heavier, longer, estimates };
+}
+
+/** What got better in this workout, for every exercise where something did. The same comparison as in the highlights */
+export function gainsByExercise(params: HighlightParams): Map<string, SilverLiningHighlight> {
+  const { records, heavier, longer } = highlightsOfExercises(params);
+  return new Map([...records, ...heavier, ...longer].map((h) => [h.exerciseId!, h]));
+}
+
+/**
+ * Peak-End Rule: what really stood out in this workout, records first, then more weight, then more
+ * repetitions. Empty when nothing did: the summary already says that it is done and how many sets it had.
+ */
+export function generateSilverLinings(
+  params: HighlightParams & { weeklyMuscleVolumes: { muscle: string; sets: number }[] }
+): SilverLiningHighlight[] {
+  const { sessionLogs, exercisesById, weeklyMuscleVolumes } = params;
+  const { records, heavier, longer, estimates: others } = highlightsOfExercises(params);
+  const workLogs = sessionLogs.filter((l) => l.setType === 'work' && !l.isDeleted && wasLifted(l));
 
   // 4. Check if any trained primary muscle is inside the 10-16 weekly corridor: the plain number, less is no failure
   const trainedMuscles = new Set(

@@ -9,13 +9,13 @@ interface ChoiceProps<T> {
 const LABEL = 'mb-1.5 font-bold';
 
 export function MinutesChoice(props: ChoiceProps<number>) {
-  const label = 'Minuten je Training, höchstens';
+  const label = 'Maximale Dauer';
   return (
     <div>
       <p aria-hidden="true" className={LABEL}>
         {label}
       </p>
-      <Choice label={label} options={[45, 60, 75].map((m) => ({ value: m, label: m }))} {...props} />
+      <Choice label={label} options={[45, 60, 75].map((m) => ({ value: m, label: `${m} Min.` }))} {...props} />
     </div>
   );
 }

@@ -119,7 +119,7 @@ Eine gute Variante besteht den Blicktest zwischen zwei Sätzen. Was mache ich ge
 | Vor dem Satz | Gewicht, dann Wiederholungen und Übung, Aufwärmen oder Arbeit | Der Unterschied zum letzten Mal nur, wenn es einen gibt. Höchstens ein relevanter Grund. Keine zweite Erklärung derselben Zahl. |
 | Pause | Der nächste Satz, dazu die Restzeit. Meist schaut niemand hin, der Ton zählt. | Zeit ändern oder Pause beenden. Reserve eindeutig dem gerade erledigten Satz zuordnen. |
 | Übung fertig | Kurz die nächste Vorgabe für diese Übung und dann der nächste Schritt | „Nächster Satz“ und „Nächstes Mal“ sprachlich trennen. Kein zusätzlicher Bestätigungsbildschirm. |
-| Training fertig | volle Scheibe, tatsächliches Ergebnis | Ein hilfreicher Vergleich oder Ausblick, falls belastbar. Keine Abfrage nach jedem Besuch. |
+| Training fertig | abgehakte Übungen, tatsächliches Ergebnis | Ein hilfreicher Vergleich oder Ausblick, falls belastbar. Keine Abfrage nach jedem Besuch. |
 | Fortschritt | Werde ich stärker, bei jeder Übung auf einen Blick | Details und geschätztes Maximum nach Öffnen. Ohne Vergleich „Erster Eintrag“ statt Rekord. |
 
 **Gestaltung** [Bestehende Ansicht](DESIGN.md#trainingsansicht) als Ausgangspunkt verwenden. Präzise Reaktion, ruhige Übergänge und zuverlässiges Zurücknehmen zählen. Die Tabelle gibt Prioritäten vor und fordert keine zusätzlichen Elemente.
@@ -155,7 +155,7 @@ Beispiel für klassische Doppelprogression mit Ziel 8 bis 12, Zielreserve erreic
 
 | Zeitpunkt | Mögliche Hilfe | Wann Kilo schweigt |
 | --- | --- | --- |
-| Nach dem ersten gelungenen Training | Wer möchte, wählt eine kleine Vorbereitung für den nächsten Besuch. „Wenn ich meine Tasche ausräume, lege ich ein frisches Shirt hinein.“ | Wenn die Scheibe und der nächste Termin schon reichen. Kein zweiter Abschlussdialog. |
+| Nach dem ersten gelungenen Training | Wer möchte, wählt eine kleine Vorbereitung für den nächsten Besuch. „Wenn ich meine Tasche ausräume, lege ich ein frisches Shirt hinein.“ | Wenn die abgehakte Liste und der nächste Termin schon reichen. Kein zweiter Abschlussdialog. |
 | Zu Hause | Ein eigener Anker, z. B. „Nach dem Zähneputzen stelle ich die Tasche an die Tür.“ Den nächsten realistischen Termin bei Bedarf selbst in den Kalender legen. | Keine Standortabfrage, kein Nachweis und kein tägliches Abhaken. |
 | Beim nächsten Öffnen | Passender Trainingstag und ein stabiler Startknopf. Bei Zeitmangel den kurzen Weg leicht finden. | Kein Ritualtext über dem Training und keine tägliche Motivationskarte. |
 | Nach einer Lücke | Direkt weiter. Bei Bedarf kürzer oder leichter. Am Ende darf „Zurück im Training“ stehen. | Kein verlorener Punktestand, kein Aufholen aller verpassten Sätze. |

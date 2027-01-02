@@ -323,7 +323,7 @@ export function ActiveWorkoutView({
           : []),
         { glyph: 'note' as const, label: note ? 'Notiz ändern' : 'Notiz schreiben', onDo: () => setOnTop({ kind: 'note', exerciseId: id }) },
         ...(gymProfile && !ex.isBodyweight
-          ? [{ glyph: 'dumbbell' as const, label: 'Gewichtsstufen ändern', onDo: () => setOnTop({ kind: 'device', exerciseId: id }) }]
+          ? [{ glyph: 'tune' as const, label: 'Gewichtsstufen ändern', onDo: () => setOnTop({ kind: 'device', exerciseId: id }) }]
           : []),
         ...(id === currentId && phase === 'lift'
           ? [{ glyph: 'clock' as const, label: 'Pause starten', onDo: () => goOnWith(() => onStartTimer(draft.restSec)) }]
@@ -477,7 +477,7 @@ export function ActiveWorkoutView({
                     if (gym) onChangeGym(gym);
                     else setOnTop({ kind: 'gym' });
                   }}
-                  className="ml-auto bg-tile min-h-[44px] min-w-0 max-w-[58%] text-right text-ink-2"
+                  className="pick [--pick-inset:0px] ml-auto bg-tile min-h-[44px] min-w-0 max-w-[58%] text-right text-ink-2"
                 >
                   {gymProfiles.map((g) => (
                     <option key={g.id} value={g.id}>

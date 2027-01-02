@@ -2,9 +2,9 @@ import { getAudioContext } from './audio';
 import file from './plate.wav?url';
 
 /**
- * A finished workout is heard: one soft click for every set that lands on the rim, a deeper one for the full plate.
+ * A finished workout is heard: one soft click for every exercise that is ticked off, a deeper one for the day.
  * Recordings, softened: „click-rocker-soft“ and „impact-light-firm“ from the SFX Kit by Wyzowl (CC0 1.0, npm package
- * @fastmotion/sfx 0.7.0). In the file lie one behind the other the set and the full plate.
+ * @fastmotion/sfx 0.7.0). In the file lie one behind the other the click and the deeper one.
  */
 const SET_S = 0.15;
 const FULL_S = 0.45;
@@ -18,7 +18,7 @@ export interface Hit {
   length: number;
 }
 
-/** Each set a little lower and fuller than the one before: a pile grows, and no two clicks are the same */
+/** Each click a little lower and fuller than the one before: it adds up, and no two are the same */
 export function plateHits(landings: readonly number[], fullAt: number): Hit[] {
   const inOrder = [...landings].sort((a, b) => a - b);
   const last = Math.max(1, inOrder.length - 1);

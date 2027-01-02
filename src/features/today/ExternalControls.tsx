@@ -19,29 +19,20 @@ export function intensityLabel(intensity: ExternalIntensity): string {
 export function DayExternalControl({
   label,
   slot,
-  defaultIntensity,
   onSetOverride,
 }: {
   label: string;
   slot: WeekDaySlot;
-  defaultIntensity: 'light_tech' | 'hard_sparring';
   onSetOverride: (intensity: ExternalIntensity | null) => void;
 }) {
   const override = slot.externalOverrideSession?.externalIntensity;
   const [open, setOpen] = useState(false);
 
   if (slot.externalSlot) {
-    // Until answered, the default counts automatically once the slot has started.
+    // Until answered, the default counts once the slot has started: it is the one that is lit
     const effective = override ?? slot.effectiveExternalIntensity;
     return (
-      <div>
-        <Choice label={`${label} an diesem Tag`} value={effective} options={OPTIONS} onChange={onSetOverride} />
-        {!override && slot.effectiveExternalIntensity && (
-          <p className="mt-1.5 text-[0.9375rem] text-ink-2">
-            Zählt als {intensityLabel(defaultIntensity)}, solange du nichts anderes antippst.
-          </p>
-        )}
-      </div>
+      <Choice label={`${label} an diesem Tag`} value={effective} options={OPTIONS} onChange={onSetOverride} />
     );
   }
 

@@ -751,7 +751,11 @@ describe('Volume, Main vs Secondary Groups, Consistency, Plateau & FitNotes CSV'
     expect(stats.durationMinutes).toBe(48);
     expect(stats.progressedCount).toBe(1);
     expect(stats.bestPrExercise).toBe('Brustpresse');
-    expect(stats.motivationLine).toContain('Neuer Bestwert: Brustpresse');
+    // It stands at the exercise and is not said again below
+    expect(stats.exerciseRows[0]).toMatchObject({ gain: '+2,5\u00a0kg', isRecord: undefined });
+    expect(stats.motivationLine).toBe('');
+    const reached = computeCompletedDayStats({ session: todaySess, allSessions: [todaySess, priorSess], setLogs: logs, exercisesById, weeklyGymDone: 4, weeklyGymTarget: 4 });
+    expect(reached.motivationLine).toBe('Wochenziel erreicht.');
 
     const day: PlanDay = {
       id: 'd-ok1',

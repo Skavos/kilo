@@ -80,7 +80,7 @@ export function GymProfilesView({
 
   return (
     <div className="grid grid-cols-1 gap-2.5">
-      <p className="px-1 pb-0.5 leading-snug text-ink-2">Hat dein Studio andere Gewichtsstufen als üblich? Dann trag sie hier ein.</p>
+      <p className="pb-0.5 leading-snug text-ink-2">Hat dein Studio andere Gewichtsstufen als üblich? Dann trag sie hier ein.</p>
       {gymProfiles.map((gym) => {
         const isActive = gym.id === activeGymProfileId;
         const isEditing = editingGymId === gym.id;

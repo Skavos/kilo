@@ -99,12 +99,12 @@ test('days of a plan can be added and deleted, and both can be taken back', asyn
   await kilo.undo.click();
   await expect.poll(names).toEqual(['Ganzkörper A', 'Ganzkörper B']);
 
-  await kilo.button(/^Ganzkörper B/).click();
+  await kilo.button(/^(Mo|Mi) Ganzkörper B/).click();
   await kilo.button('Tag ändern: Ganzkörper B').click();
   await kilo.button('Tag löschen').click();
   await expect(page.getByText('Ganzkörper B gelöscht, Wochenziel 1')).toBeVisible();
   // The last one stays: a plan has at least one day
-  await kilo.button(/^Ganzkörper A/).click();
+  await kilo.button(/^(Mo|Mi) Ganzkörper A/).click();
   await kilo.button('Tag ändern: Ganzkörper A').click();
   await expect(kilo.button('Fertig')).toBeVisible();
   await expect(kilo.button('Tag löschen')).toHaveCount(0);
@@ -159,7 +159,7 @@ test("loading a backup asks first, even without a single workout: there is a pla
   await kilo.open({ history: false });
   const old = JSON.stringify(await everything(page));
   await kilo.button(/^Plan$/).click();
-  await kilo.button(/^Ganzkörper A/).click();
+  await kilo.button(/^(Mo|Mi) Ganzkörper A/).click();
   await kilo.button('Tag ändern: Ganzkörper A').click();
   await page.getByRole('textbox', { name: 'Name' }).fill('Selbst geschrieben');
   await kilo.button('Fertig').click();
@@ -190,7 +190,7 @@ test('a range of repetitions that runs backwards is never stored', async ({ kilo
   const { page } = kilo;
   await kilo.open({ history: false });
   await kilo.button(/^Plan$/).click();
-  await kilo.button(/^Ganzkörper A/).click();
+  await kilo.button(/^(Mo|Mi) Ganzkörper A/).click();
   await page.getByRole('region', { name: 'Ganzkörper A' }).getByRole('button', { name: /^Beinpresse, / }).click();
   await kilo.sheet.getByRole('button', { name: 'Mehr' }).click();
   const [from, to] = [page.getByLabel('Wiederholungen von'), page.getByLabel('bis', { exact: true })];
@@ -292,4 +292,19 @@ test('without warm-up by choice, and one is there with its weight when it is wan
   await add('rudern sitz', 'Rudern sitzend');
   await expect.poll(() => kilo.names()).toHaveLength(3);
   expect(await sets('Rudern sitzend (Kabel)')).toEqual([]);
+});
+
+test('the days of a plan stand in the order of the week, whatever was there first', async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.open({ history: false });
+  await kilo.button(/^Plan$/).click();
+  const names = () => page.locator('main section h2').allInnerTexts();
+  expect(await names()).toEqual(['Ganzkörper A', 'Ganzkörper B']);
+  // A moves behind B, and the list follows
+  await kilo.button(/^Mo Ganzkörper A/).click();
+  await kilo.button('Tag ändern: Ganzkörper A').click();
+  await kilo.sheet.getByRole('button', { name: /^(Fr|Freitag)$/ }).click();
+  await kilo.button('Fertig').click();
+  await expect.poll(names).toEqual(['Ganzkörper B', 'Ganzkörper A']);
+  await expect(kilo.button(/^Fr Ganzkörper A/)).toBeVisible();
 });

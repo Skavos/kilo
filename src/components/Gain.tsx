@@ -11,7 +11,7 @@ export function Gain({ text, isRecord = false, className = '' }: { text?: string
     <span className={`gain ${isRecord ? 'is-record' : text?.includes('Wdh.') ? 'is-reps' : ''} ${className}`}>
       <span className="sr-only">{[isRecord && 'Rekord', text].filter(Boolean).join(' ')}</span>
       <span aria-hidden="true" className="contents">
-        {isRecord && <span className="mr-[0.35em]">Rekord</span>}
+        {isRecord && <span className={text ? 'mr-[0.35em]' : ''}>Rekord</span>}
         {text && (
           <>
             {isPlus && <Glyph name="up" size="0.9em" weight={3.2} />}

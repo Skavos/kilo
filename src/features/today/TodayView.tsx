@@ -18,6 +18,7 @@ import { RE_ENTRY_GAP_DAYS, daysSinceLastGym, formatGapDe } from '../../engine/v
 import {
   buildWeekSchedule,
   computeCompletedDayStats,
+  hasWeekday,
   type WeekDaySlot,
 } from '../../engine/weekSchedule';
 import type {
@@ -271,16 +272,15 @@ export function TodayView({
   const minutesToday = short?.minutes ?? usualMinutes ?? (openDay && !isEmpty(openDay) ? estimateMinutes(openDay, exercisesById) : undefined);
   const moveTargets = week.slots.filter((s) => !s.isPast && !s.completedGymSession);
   const canMove = moveTargets.length > 1;
-  const catchUpNote = isToday && week.catchesUpToday ? 'Dann passt die Woche wieder zum Plan.' : undefined;
+  /** Without any fixed day every day is as good as the other, none is a day of rest */
+  const hasFixedDays = planDays.some(hasWeekday);
 
-  // Today goes without saying, every other day is named
+  // The day itself stands in the week above, lit. Only what lies outside of it is named
   const when = laterDay
     ? `Nächste Woche am ${WEEKDAY_NAMES[laterDay.weekday]}`
     : flexibleDay
       ? 'Ohne festen Tag'
-      : isToday
-        ? null
-        : formatDayLabelDe(dateFromKey(slot.dateKey));
+      : null;
   const line = (parts: (string | null | undefined)[]) => {
     const text = parts.filter(Boolean).join(', ');
     return text && text[0].toUpperCase() + text.slice(1);
@@ -354,7 +354,11 @@ export function TodayView({
               ? openDay.name
               : slot.externalSlot || slot.isExternalCompleted
                 ? settings.externalLoadLabel
-                : 'Ruhetag'
+                : hasFixedDays
+                  ? 'Ruhetag'
+                  : isToday
+                    ? 'Heute'
+                    : 'Frei'
         }
       >
         <CloudSign onOpen={onOpenSettings} className="text-ink-2" />
@@ -413,7 +417,6 @@ export function TodayView({
               key={slot.dateKey}
               label={settings.externalLoadLabel}
               slot={slot}
-              defaultIntensity={settings.defaultExternalIntensity ?? 'hard_sparring'}
               onSetOverride={(intensity) => onSetExternalOverrideForDate(slot.dateKey, intensity)}
             />
           </div>
@@ -431,12 +434,10 @@ export function TodayView({
             />
           )
         )}
-        {upNext && (upNextClash || catchUpNote) && (
-          <p className="mt-2 leading-snug text-ink-2">{upNextClash ? clashHint(upNextClash) : catchUpNote}</p>
-        )}
+        {upNextClash && <p className="mt-2 leading-snug text-ink-2">{clashHint(upNextClash)}</p>}
         {done?.motivationLine && <p className="mt-3.5 font-bold leading-snug">{done.motivationLine}</p>}
         {done && isToday && nextDay && (
-          <p className="mt-1 leading-snug text-ink-2">
+          <p className={`${done.motivationLine ? 'mt-1' : 'mt-3.5'} leading-snug text-ink-2`}>
             Als Nächstes {nextDay.name}
             {nextWeekday !== undefined ? ` ${onWeekday(nextWeekday)}` : ''}
           </p>
@@ -487,14 +488,17 @@ export function TodayView({
                   : 'Heute schon machen'}
           </button>
         )}
+        {upNext && !upNextClash && week.catchesUpToday && (
+          <p className="text-[0.9375rem] leading-snug text-ink-2">Dann passt noch alles in diese Woche.</p>
+        )}
         {upNext && !upNextClash && (
           <button
             type="button"
             onClick={() => (isEmpty(upNext) ? onFillDay(upNext.id) : onStartWorkout(upNext, deloadToday))}
-            className="btn-secondary w-full min-h-[64px]"
+            className={`${hasFixedDays ? 'btn-secondary' : 'btn-primary'} w-full min-h-[64px]`}
           >
             <Glyph name={isEmpty(upNext) ? 'plus' : 'play'} size={20} />
-            {isEmpty(upNext) ? FILL : missed ? 'Heute nachholen' : 'Heute schon machen'}
+            {isEmpty(upNext) ? FILL : missed ? 'Heute nachholen' : hasFixedDays ? 'Heute schon machen' : 'Training starten'}
           </button>
         )}
       </div>

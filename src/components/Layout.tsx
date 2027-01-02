@@ -17,7 +17,7 @@ interface LayoutProps {
 
 /** A sign above its word: the sign is found again without reading, the word says what it means */
 const NAV_ITEMS: { id: NavTab; label: string; glyph: GlyphName }[] = [
-  { id: 'today', label: 'Heute', glyph: 'plate' },
+  { id: 'today', label: 'Heute', glyph: 'dumbbell' },
   { id: 'plans', label: 'Plan', glyph: 'calendar' },
   { id: 'progress', label: 'Fortschritt', glyph: 'chart' },
 ];

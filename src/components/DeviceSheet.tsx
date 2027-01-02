@@ -5,6 +5,7 @@ import { emptyBarKg, formatKgDe } from '../engine/progression';
 import type { Exercise, GymExerciseOverride, GymProfile } from '../types/domain';
 import { FieldIssue } from './FieldIssue';
 import { Sheet } from './Sheet';
+import { ToggleRow } from './ToggleRow';
 
 const INPUT = 'field tabular-nums placeholder:text-ink-2';
 const LABEL = 'block font-bold';
@@ -78,15 +79,9 @@ export function DeviceSheet({ exercise, gym, onSave, onClose }: DeviceSheetProps
       }
     >
       <div className="p-4 space-y-3">
-        <label className="flex items-center gap-2.5 min-h-[48px] text-[0.9375rem] text-ink cursor-pointer">
-          <input
-            type="checkbox"
-            checked={available}
-            onChange={(e) => setAvailable(e.target.checked)}
-            className="accent-ink w-5 h-5"
-          />
-          Gibt es in diesem Studio
-        </label>
+        <div className="rows">
+          <ToggleRow title="Gibt es in diesem Studio" checked={available} onToggle={() => setAvailable((on) => !on)} />
+        </div>
         {available && !isBodyweight && (
           <>
             <div className="pair">

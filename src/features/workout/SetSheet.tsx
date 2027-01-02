@@ -149,7 +149,7 @@ export function SetSheet({
       footer={
         issue?.kind === 'unlikely' ? (
           <div role="alert">
-            <p className="px-1 pb-2.5 font-bold leading-snug">{issue.text}</p>
+            <p className="pb-2.5 font-bold leading-snug">{issue.text}</p>
             <button
               type="button"
               onClick={() => setConfirmed((list) => [...list, issue.field])}
@@ -161,7 +161,7 @@ export function SetSheet({
         ) : (
           <div className="grid grid-cols-1 gap-2">
             {failed && (
-              <p role="alert" className="px-1 font-bold leading-snug">
+              <p role="alert" className="font-bold leading-snug">
                 Noch nicht gespeichert. Ist der Speicher vom Handy voll?
               </p>
             )}
@@ -192,7 +192,7 @@ export function SetSheet({
         )
       }
     >
-      <div className="wo-sheet px-3.5 pb-1 grid grid-cols-1 gap-2.5">
+      <div className="wo-sheet px-4 pb-1 grid grid-cols-1 gap-2.5">
         {isMore && (
           <ul className="rows [--color-tile:var(--color-raised)] [--color-line:var(--color-raised-2)]">
             {running &&
@@ -210,7 +210,7 @@ export function SetSheet({
           </ul>
         )}
         {(reason || before) && (
-          <p className="px-1 leading-snug text-ink-2">
+          <p className="leading-snug text-ink-2">
             {reason ?? (
               <>
                 Letztes Mal <b className="text-ink whitespace-nowrap">{before}</b>
@@ -309,7 +309,7 @@ export function RepsSheet({
   const first = target > 18 ? target - 14 : 0;
   return (
     <Sheet title="Wie viele geschafft?" onClose={onClose}>
-      <div className="px-3.5 pt-1 pb-4">
+      <div className="px-4 pt-1 pb-4">
         <div role="group" aria-label="Wiederholungen" className="pad is-reps grid-cols-5">
           {Array.from({ length: 25 }, (_, i) => first + i).map((n) => (
             <button

@@ -110,7 +110,7 @@ export function CustomExerciseForm({
         />
       </div>
 
-      <div className="pair">
+      <div className="space-y-3">
         <div className="space-y-1.5">
           <label htmlFor="cx-muscle" className={LABEL}>
             Hauptmuskel
@@ -122,7 +122,7 @@ export function CustomExerciseForm({
               setPrimaryMuscle(e.target.value);
               setSecondaryMuscles((prev) => prev.filter((m) => m !== e.target.value));
             }}
-            className={`${INPUT}`}
+            className={`${INPUT} pick`}
           >
             {MUSCLE_GROUPS.map((m) => (
               <option key={m} value={m} className="bg-surface">
@@ -139,7 +139,7 @@ export function CustomExerciseForm({
             id="cx-pattern"
             value={movementPattern}
             onChange={(e) => setMovementPattern(e.target.value as MovementPattern)}
-            className={`${INPUT}`}
+            className={`${INPUT} pick`}
           >
             {(Object.keys(MOVEMENT_PATTERN_LABELS) as MovementPattern[]).map((key) => (
               <option key={key} value={key} className="bg-surface">
@@ -195,7 +195,13 @@ export function CustomExerciseForm({
 
       <div className="space-y-1.5">
         <span className={LABEL}>Womit?</span>
-        <Choice label="Womit?" value={equipment} options={EQUIPMENT.map(([value, label]) => ({ value, label }))} onChange={setEquipment} />
+        <Choice
+          label="Womit?"
+          perRow={2}
+          value={equipment}
+          options={EQUIPMENT.map(([value, label]) => ({ value, label }))}
+          onChange={setEquipment}
+        />
       </div>
 
       {!isBodyweight && (
@@ -211,7 +217,7 @@ export function CustomExerciseForm({
           </div>
           <div className="space-y-1.5">
             <label htmlFor="cx-steps" className={LABEL}>
-              Feste Stufen in kg, falls die Maschine welche hat
+              Feste Stufen in kg
             </label>
             <input
               id="cx-steps"
@@ -219,14 +225,14 @@ export function CustomExerciseForm({
               autoComplete="off"
               value={stepsInput}
               onChange={(e) => setStepsInput(e.target.value)}
-              placeholder="z. B. 8,75 13,75 16,25"
+              placeholder="Freiwillig, z. B. 8,75 13,75 16,25"
               className={`${INPUT}`}
             />
             <FieldIssue text={unclear.weightStepsKg} />
           </div>
           <div className="space-y-1.5">
             <label htmlFor="cx-max" className={LABEL}>
-              Höchstes Gewicht in kg, falls es eine Grenze gibt
+              Höchstes Gewicht in kg
             </label>
             <input
               id="cx-max"
@@ -234,7 +240,7 @@ export function CustomExerciseForm({
               inputMode="decimal"
               value={maxWeightInput}
               onChange={(e) => setMaxWeightInput(e.target.value)}
-              placeholder="z. B. 105"
+              placeholder="Freiwillig, z. B. 105"
               className={`${INPUT}`}
             />
             <FieldIssue text={unclear.maxWeightKg} />

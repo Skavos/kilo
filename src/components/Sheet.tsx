@@ -60,7 +60,7 @@ export function Sheet({ title, subtitle, onClose, children, footer, actions, tal
         className={`w-full max-w-[480px] ${tall ? 'h-[calc(100dvh-30px)]' : 'max-h-[calc(100dvh-30px)]'} flex flex-col rounded-t-2xl bg-surface overflow-hidden outline-none animate-sheet`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="pl-[18px] pr-3.5 pt-3.5 pb-2.5 flex items-start gap-2 shrink-0">
+        <div className="pl-4 pr-3.5 pt-3.5 pb-2.5 flex items-start gap-2 shrink-0">
           <div className="min-w-0 flex-1 min-h-11 flex flex-col justify-center">
             <h2 className="cast text-[min(1.5rem,7.4vw)] leading-[1.1] break-words hyphens-auto">{title}</h2>
             {subtitle && <p className="leading-snug text-ink-2 mt-0.5">{subtitle}</p>}
@@ -71,7 +71,7 @@ export function Sheet({ title, subtitle, onClose, children, footer, actions, tal
           </button>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{children}</div>
-        <div ref={footRef} className={footer ? 'px-3.5 pt-2.5 pb-safe shrink-0' : 'shrink-0 pb-[env(safe-area-inset-bottom)]'}>
+        <div ref={footRef} className={footer ? 'px-4 pt-2.5 pb-safe shrink-0' : 'shrink-0 pb-[env(safe-area-inset-bottom)]'}>
           {footer}
         </div>
       </div>

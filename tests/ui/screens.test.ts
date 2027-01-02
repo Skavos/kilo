@@ -83,16 +83,16 @@ const pages: Record<string, (kilo: Kilo) => Promise<unknown>> = {
   },
   'Plan, Tag offen': async (k) => {
     await k.button(/^Plan$/).click();
-    await k.button(/^Ganzkörper A/).click();
+    await k.button(/^Mo Ganzkörper A/).click();
   },
   'Plan, Tag ändern': async (k) => {
     await k.button(/^Plan$/).click();
-    await k.button(/^Ganzkörper A/).click();
+    await k.button(/^Mo Ganzkörper A/).click();
     await k.button('Tag ändern: Ganzkörper A').click();
   },
   'Plan, Übung': async (k) => {
     await k.button(/^Plan$/).click();
-    await k.button(/^Ganzkörper A/).click();
+    await k.button(/^Mo Ganzkörper A/).click();
     await k.page.getByRole('region', { name: 'Ganzkörper A' }).getByRole('button', { name: /^Beinpresse, / }).click();
     await k.sheet.getByRole('button', { name: 'Mehr' }).click();
   },
@@ -189,7 +189,8 @@ for (const [name, go] of Object.entries({ ...pages, ...firstPages })) {
     await (name in firstPages ? kilo.firstPage() : kilo.open());
     await go(kilo);
     await page.waitForTimeout(400);
-    await expect(page.locator('[data-rolling]')).toHaveCount(0);
+    // The ticks at the end of a workout have landed. The clock of the rest runs for minutes and is not meant
+    await page.waitForFunction(() => [...document.querySelectorAll('.tick-in, .animate-land')].every((el) => el.getAnimations().every((a) => a.playState === 'finished')));
     for (const s of sizes) {
       await page.setViewportSize(s);
       await page.evaluate((f) => (document.documentElement.style.fontSize = `${f}%`), s.font);

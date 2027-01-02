@@ -118,12 +118,12 @@ describe('what the plan page says about it', () => {
   it('does not run down a small plan it has made itself', () => {
     for (const minutes of [45, 60, 75]) {
       const { days } = buildGuidedPlan({ name: '', daysPerWeek: 2, minutes, equipmentPreference: 'maschinen_kabel', availableExercises: all });
-      expect(describePlanVolume(computePlanVolumeCheck(days, byId).weeklyVolume)).toMatch(/^Ein guter Anfang\. Am wenigsten/);
+      expect(describePlanVolume(computePlanVolumeCheck(days, byId).weeklyVolume)).toMatch(/^Am wenigsten bekommen/);
     }
   });
 
   it('says yes only when no big muscle is left out', () => {
-    expect(only(everything(10))).toMatch(/^Ja, alle/);
+    expect(only(everything(10))).toMatch(/^Alle großen Muskeln/);
     expect(only({ Brust: 12, Bizeps: 12 })).toBe('Nicht dabei: Rücken (Lat), Oberer Rücken und 7 weitere');
     expect(only({ ...everything(12), Trizeps: 0 })).toBe('Nicht dabei: Trizeps');
     expect(only({ ...everything(12), Trizeps: 8, Brust: 9 })).toBe('Weniger als 10 Sätze pro Woche: Trizeps und Brust');
@@ -141,7 +141,7 @@ describe('what the plan page says about it', () => {
 
   it('a plan without legs is no good start', () => {
     expect(only({ ...everything(6), Beinbeuger: 3 })).toMatch(/^Weniger als 10/);
-    expect(only({ ...everything(6), Beinbeuger: 4 })).toMatch(/^Ein guter Anfang/);
+    expect(only({ ...everything(6), Beinbeuger: 4 })).toMatch(/^Am wenigsten bekommen/);
   });
 });
 

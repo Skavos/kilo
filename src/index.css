@@ -45,6 +45,7 @@
   /* Weight, done, the main action */
   --color-wine: #b33856;
   --color-wine-bright: #dc4f72;
+  --color-wine-dim: #6e2a3a;
   --color-kg: #f4a9b6;
   --color-kg-tile: #3b1620;
   --color-kg-disc: #4d1f2b;
@@ -178,10 +179,23 @@
   border: 1.5px solid var(--color-steel);
   background-color: var(--color-ground);
   color: var(--color-ink);
+  /* Its own border turns white, a second ring around it would say the same twice (see :focus-visible) */
   &:focus {
     outline: none;
     border-color: var(--color-ink);
+    box-shadow: inset 0 0 0 1px var(--color-ink);
   }
+}
+
+/* A list to choose from opens as the phone does it, only the sign for it is ours: every browser draws another one */
+@utility pick {
+  appearance: none;
+  padding-right: calc(var(--pick-inset, 12px) + 26px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8b3a7' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7.5 9.5 4.5-5 4.5 5M7.5 14.5l4.5 5 4.5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--pick-inset, 12px) center;
+  background-size: 18px;
+  text-overflow: ellipsis;
 }
 
 /* A choice is one strip, what is chosen lies light in it (seg-on, seg-off) */
@@ -191,7 +205,7 @@
   border-radius: var(--radius-lg);
   background-color: var(--choice-bg, var(--color-tile));
   & > * {
-    flex: 1 1 44px;
+    flex: 1 1 var(--choice-basis, 44px);
     min-width: max-content;
     min-height: 46px;
     padding-inline: 0.35em;
@@ -296,14 +310,14 @@
 }
 
 /* An exercise on „Heute“. The rows of a day (`--rows`) share the height between the week and the start button, so an
-   ordinary day needs no scrolling, and no row gets too low for a finger */
+   ordinary day needs no scrolling, and no row gets too low for a finger. `--besides`: what else stands on the page */
 .day-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   column-gap: 12px;
   width: 100%;
-  min-height: clamp(46px, (100svh - 23rem) / var(--rows, 5), 62px);
+  min-height: clamp(46px, (100svh - var(--besides, 23rem)) / var(--rows, 5), 62px);
   padding: 6px 16px;
   line-height: 1.25;
   text-align: left;
@@ -365,7 +379,7 @@ body {
   padding: 0;
 }
 
-:focus-visible {
+:focus-visible:not(.field) {
   outline: 3px solid var(--color-ink);
   outline-offset: 2px;
 }
@@ -438,75 +452,25 @@ body:has(.wo-v):not(:has([role='dialog'])) .undo {
 .set-disc [data-state='now'], .set-ring [data-state='now'] { stroke: var(--color-ink); }
 .set-disc [data-state='skipped'], .set-ring [data-state='skipped'] { stroke-dasharray: 5 9; }
 
-/* The plate at the end of a workout lies on a surface and takes the room that is left */
-.stage {
-  flex: 1 1 0;
-  min-height: max(128px, 8rem); /* grows with the type, so the names still fit next to the plate */
-  container-type: size;
+/* One day in the week (DayMark.tsx) */
+.day-mark {
   display: grid;
-  align-items: center;
-  overflow: hidden;
-  border-radius: var(--radius-xl);
-  background: var(--color-tile);
-}
-/* From one edge of the surface to the other, cut off on the right (rim.ts) */
-.plate {
-  position: relative;
-  width: 100cqw;
-  height: min(100cqh, 100cqw * 200 / 190);
-}
-.plate svg {
-  position: absolute;
-  right: 0;
-  top: 2%;
-  height: 96%;
-}
-.plate circle,
-.plate path {
-  transition: fill 180ms, stroke 180ms;
-}
-.plate .p-face { fill: var(--color-raised-2); }
-.plate .p-hub { fill: var(--color-tile); }
-.plate .p-slot, .plate .p-set { fill: none; stroke: var(--color-tile); stroke-width: 15; }
-.plate .p-set { stroke: var(--color-wine); }
-.plate .p-set path { transform-origin: 196px 100px; }
-.plate .p-text { fill: var(--color-ink); font-weight: 700; }
-.plate .p-count { font-size: 42px; }
-.plate .p-word { font-size: 12px; fill: var(--color-ink-2); }
-/* Done: the whole plate has its colour */
-.plate[data-done] .p-face { fill: var(--color-wine); }
-.plate[data-done] .p-set { stroke: var(--color-wine-bright); }
-.plate[data-done] .p-slot { stroke: var(--color-kg-disc); }
-.plate[data-done] .p-text, .plate[data-done] .p-word { fill: #fff; }
-/* Never smaller than 13 px */
-@container (max-height: 226px) {
-  .plate .p-word { font-size: 14px; }
-}
-@container (max-height: 185px) {
-  .plate .p-word { display: none; }
-  .plate .p-count { translate: 0 8px; }
-}
-.plate ol {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-.plate li {
-  position: absolute;
-  left: 16px;
+  place-items: center;
+  width: min(2.25rem, 11.25vw);
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: min(1.0625rem, 5.3vw);
+  line-height: 1;
   font-weight: 700;
-  font-size: 1rem;
-  line-height: 1.15;
-  hyphens: auto;
-  overflow-wrap: break-word;
-  transition: opacity 90ms;
+  font-variant-numeric: tabular-nums;
 }
-@container (max-height: 300px) {
-  .plate li { font-size: 0.9375rem; }
-}
-@container (max-height: 200px) {
-  .plate li { font-size: 0.8125rem; }
-}
+.day-mark[data-day='free'] { color: var(--color-ink-2); font-weight: 400; }
+.day-mark[data-day='open'] { color: var(--color-ink-2); box-shadow: inset 0 0 0 1.5px var(--color-steel); }
+.day-mark[data-day='planned'] { background: var(--color-wine-dim); }
+.day-mark[data-day='planned'][data-sport] { background: var(--color-raised-2); }
+.day-mark[data-day='done'] { background: var(--color-wine); color: #fff; }
+.day-mark[data-day='done'][data-sport] { background: var(--color-ink); color: var(--color-ground); }
 
 /* Lists that unfold, can be put in order and wiped away, the same everywhere */
 .hub {
@@ -575,8 +539,8 @@ body:has(.wo-v):not(:has([role='dialog'])) .undo {
   animation: undo-countdown 7s linear forwards;
 }
 
-/* A plate is laid down in the week */
-@keyframes load-plate {
+/* The day is ticked off in the week */
+@keyframes land {
   0% { transform: scale(1.7); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
   25% { opacity: 1; }
   60% { transform: none; animation-timing-function: ease-out; } /* touches */
@@ -584,8 +548,18 @@ body:has(.wo-v):not(:has([role='dialog'])) .undo {
   84% { transform: none; } /* lies still */
   100% { transform: none; opacity: 1; }
 }
-.animate-load-plate {
-  animation: load-plate 520ms linear var(--load-after, 180ms) both;
+.animate-land {
+  animation: land 520ms linear var(--load-after, 180ms) both;
+}
+/* An exercise is ticked off (landing.ts) */
+@keyframes tick-in {
+  0% { transform: scale(0.2); opacity: 0; animation-timing-function: ease-in; }
+  50% { transform: none; opacity: 1; animation-timing-function: ease-out; } /* there */
+  75% { transform: scale(1.12); }
+  100% { transform: none; opacity: 1; }
+}
+.tick-in {
+  animation: tick-in 240ms linear both;
 }
 
 /* Under the finger: at once, only the way back takes a moment (press.ts) */

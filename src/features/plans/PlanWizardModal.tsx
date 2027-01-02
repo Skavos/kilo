@@ -13,6 +13,7 @@ import type {
   SetLog,
 } from '../../types/domain';
 import { PlanPreview } from './PlanPreview';
+import { ToggleRow } from '../../components/ToggleRow';
 import { EquipmentChoice, MinutesChoice } from './planChoices';
 
 interface PlanWizardModalProps {
@@ -81,8 +82,8 @@ export function PlanWizardModal({
               )}
             </p>
 
-            <div className="space-y-1.5">
-              <label htmlFor="new-plan-name" className="block text-[0.9375rem] text-ink-2">Name</label>
+            <div>
+              <label htmlFor="new-plan-name" className="mb-1.5 block font-bold">Name</label>
               <input
                 id="new-plan-name"
                 type="text"
@@ -93,32 +94,30 @@ export function PlanWizardModal({
             </div>
 
             <div>
-              <p aria-hidden="true" className="mb-1.5 text-[0.9375rem] text-ink-2">
-                Trainingstage pro Woche, auch dein Wochenziel
+              <p aria-hidden="true" className="mb-1.5 font-bold">
+                Trainingstage pro Woche
               </p>
               <Choice
-                label="Trainingstage pro Woche, auch dein Wochenziel"
+                label="Trainingstage pro Woche"
                 value={daysPerWeek}
                 options={[1, 2, 3, 4, 5, 6].map((d) => ({ value: d, label: d }))}
                 onChange={setDaysPerWeek}
               />
+              <p className="mt-1.5 text-[0.9375rem] text-ink-2">Das wird auch dein Wochenziel.</p>
             </div>
 
             <MinutesChoice value={minutes} onChange={setMinutes} />
             <EquipmentChoice value={equipment} onChange={setEquipment} />
 
             {settings.enableExternalLoad && (
-              <label className="flex items-start gap-3 py-2 cursor-pointer">
-                <input
-                  type="checkbox"
+              <div className="rows">
+                <ToggleRow
+                  title={`${settings.externalLoadLabel}-Termine beachten`}
+                  hint="Kein Beintag davor, weniger Griffkraft"
                   checked={considerExternal}
-                  onChange={(e) => setConsiderExternal(e.target.checked)}
-                  className="mt-0.5 accent-ink w-5 h-5 shrink-0"
+                  onToggle={() => setConsiderExternal((on) => !on)}
                 />
-                <span className="text-[0.9375rem] text-ink leading-relaxed">
-                  {settings.externalLoadLabel}-Termine beachten: kein Beintag davor, weniger Griffkraft
-                </span>
-              </label>
+              </div>
             )}
 
             <button

@@ -22,7 +22,7 @@ test('a finished workout: one set or all of it can be deleted from „Heute“, 
   const isThere = async () => (await table<Session>(page, 'workoutSessions')).some((s) => s.id === session.id && !s.isDeleted);
   const done = page.getByRole('list', { name: 'Geschafft' }).getByRole('button');
   await expect(done).toHaveCount(1);
-  await expect(done).toHaveAccessibleName(/, 3 Sätze, bester Satz [\d,]+ kg × \d+$/);
+  await expect(done).toHaveAccessibleName(/, 3 Sätze, bester Satz [\d,]+ kg × \d+, Rekord$/);
 
   await kilo.button('Ändern').click();
   const rows = kilo.sheet.getByRole('button', { name: /^(Aufwärmen|Satz \d)/ });
@@ -101,10 +101,10 @@ test('what stands on „Heute“ is what the workout asks for, and afterwards wh
   await kilo.button('Fertig').click();
   const done = await labels(page.getByRole('list', { name: 'Geschafft' }).getByRole('button'));
   expect(done.length).toBeGreaterThan(1);
-  expect(done[0]).toBe('Beinpresse, 3 Sätze, bester Satz 130 kg × 8');
+  expect(done[0]).toBe('Beinpresse, 3 Sätze, bester Satz 130 kg × 8, Rekord');
   await page.getByRole('list', { name: 'Geschafft' }).getByRole('button').first().click();
   const listed = (await kilo.sheet.getByRole('heading', { level: 3 }).allInnerTexts()).map((t) => t.replace(/\u00ad/g, ''));
-  listed.forEach((name, i) => expect(done[i].startsWith(`${name}, `)).toBe(true));
+  listed.forEach((name, i) => expect(done[i].replace(/[()]/g, '').startsWith(`${name}, `)).toBe(true));
   expect(listed).toHaveLength(done.length);
 });
 
@@ -169,4 +169,23 @@ test('a day of the other sport shows the sport, not the workout of another day',
   await expect(kilo.button(/^(Heute nachholen|Heute schon machen)$/)).toBeVisible();
   await kilo.button('Technik').click();
   await expect(sport).toHaveAccessibleName('Do, BJJ, erledigt');
+});
+
+test('the week is a calendar: every day has its date, and what was trained a tick', async ({ kilo }) => {
+  const { page } = kilo;
+  await kilo.open();
+  const marks = page.getByRole('group', { name: 'Wochenplan Montag bis Sonntag' }).locator('.day-mark');
+  const read = () => marks.evaluateAll((l) => l.map((m) => [m.getAttribute('data-day'), m.textContent]));
+  const before = await read();
+  expect(before).toHaveLength(7);
+  const first = Number(before[0][1]);
+  const last = await page.evaluate(() => new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate());
+  before.forEach(([, date], i) => expect(Number(date)).toBe(((first + i - 1) % last) + 1));
+  expect(before.map(([state]) => state)).toEqual(['planned', 'free', 'planned', 'free', 'free', 'free', 'free']);
+  await kilo.start();
+  for (let i = 0; i < 3; i += 1) await kilo.tick();
+  await kilo.finish();
+  await kilo.button('Fertig').click();
+  await expect(marks.first()).toHaveAttribute('data-day', 'done');
+  await expect(marks.first()).toHaveText('');
 });

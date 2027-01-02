@@ -1,4 +1,4 @@
-import { useState, type PointerEvent } from 'react';
+import type { PointerEvent } from 'react';
 import { axisTicks } from '../../engine/axis';
 import { pastDayDe } from '../../engine/dateLabel';
 import { formatE1rmDe } from '../../engine/progression';
@@ -7,8 +7,6 @@ export interface TrendPoint {
   id: string;
   dateUtc: string;
   value: number;
-  /** What was really done that day, in words */
-  done: string;
 }
 
 const W = 360;
@@ -20,18 +18,17 @@ const B = 30;
 
 const shortDate = (iso: string) => pastDayDe(new Date(iso), 'short');
 
-/** One value per session over real time (gaps stay visible as gaps). */
-export function TrendChart({ points, unit, label, by }: {
+/** One value per session over real time (gaps stay visible as gaps). The page above says what was done at the white point. */
+export function TrendChart({ points, shownId, onPick, unit, label, by }: {
   points: TrendPoint[];
+  shownId: string;
+  onPick: (id: string) => void;
   unit: string;
   label: string;
-  /** „max“ is worked out from the set: then the number behind it is named as an estimate */
   by: 'max' | 'reps' | 'help';
 }) {
   const colour = by === 'reps' ? 'var(--color-reps)' : 'var(--color-kg)';
-  const [picked, setPicked] = useState<string | null>(null);
   const last = points[points.length - 1];
-  const shown = points.find((p) => p.id === picked) ?? last;
   const values = points.map((p) => p.value);
   const ticks = axisTicks(Math.min(...values), Math.max(...values));
   const [v0, v1] = [ticks[0], ticks[ticks.length - 1]];
@@ -45,7 +42,7 @@ export function TrendChart({ points, unit, label, by }: {
   const pick = (e: PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     const at = ((e.clientX - box.left) / box.width) * W;
-    setPicked(points.reduce((a, b) => (Math.abs(x(b.dateUtc) - at) < Math.abs(x(a.dateUtc) - at) ? b : a)).id);
+    onPick(points.reduce((a, b) => (Math.abs(x(b.dateUtc) - at) < Math.abs(x(a.dateUtc) - at) ? b : a)).id);
   };
 
   return (
@@ -78,10 +75,10 @@ export function TrendChart({ points, unit, label, by }: {
             key={p.id}
             cx={x(p.dateUtc)}
             cy={y(p.value)}
-            r={p === shown ? 6.5 : 3.5}
-            fill={p === shown ? 'var(--color-ink)' : colour}
+            r={p.id === shownId ? 6.5 : 3.5}
+            fill={p.id === shownId ? 'var(--color-ink)' : colour}
             stroke="var(--color-tile)"
-            strokeWidth={p === shown ? 2.5 : 1.5}
+            strokeWidth={p.id === shownId ? 2.5 : 1.5}
           />
         ))}
         <g fontSize="13" fill="var(--color-ink-2)">
@@ -95,22 +92,6 @@ export function TrendChart({ points, unit, label, by }: {
           )}
         </g>
       </svg>
-      {/* The last workout stands above the picture. Its place stays free, so that nothing moves when a point is tapped */}
-      <figcaption className="mt-2 min-h-[3em] min-[390px]:min-h-[1.5em] flex flex-wrap justify-between gap-x-4 text-[0.9375rem] tabular-nums">
-        {picked && (
-          <>
-            <span>
-              <span className="text-ink-2">{shortDate(shown.dateUtc)} </span>
-              <strong className="font-bold">{shown.done}</strong>
-            </span>
-            {by === 'max' && (
-              <span className="text-ink-2">
-                geschätzt {formatE1rmDe(shown.value)}&nbsp;{unit}
-              </span>
-            )}
-          </>
-        )}
-      </figcaption>
     </figure>
   );
 }

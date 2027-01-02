@@ -102,22 +102,21 @@ test('what was lifted is said as it was lifted, the estimate as an estimate, and
   await expect(strength.getByText('Nächstes Mal')).toBeVisible();
   await expect(strength.locator('dl > div').filter({ hasText: 'Am 8. Dezember' }).getByRole('definition')).toHaveText('120 kg × 8');
   await expect(strength).toContainText(/Geschätztes Maximum\s*160\skg, \+8\skg/);
-  const caption = page.locator('figcaption');
-  // Said once. Another workout answers below the curve when it is tapped, and nothing moves for it
-  await expect(caption).toHaveText('');
   // One picture, nothing to choose
   await expect(page.getByRole('group', { name: 'Darstellung' })).toHaveCount(0);
   const above = strength.getByText('Geschätztes Maximum');
   const before = await above.boundingBox();
   const curve = (await page.locator('figure svg').boundingBox())!;
+  // Said once: another workout answers in the same big number when it is tapped, and nothing moves for it
   await page.locator('figure svg').click({ position: { x: 45, y: curve.height / 2 } });
-  await expect(caption).toContainText('120 kg × 8, 0 in Reserve');
-  await expect(caption).toContainText('geschätzt 152 kg');
+  await expect(strength).toContainText('Bester Satz am 8. Dezember, 0 in Reserve');
+  await expect(strength.locator('.wo-val').first()).toHaveText(/^120\s*kg\s*×\s*8$/);
+  await expect(strength).toContainText(/Geschätztes Maximum\s*152\skg/);
+  await expect(strength).not.toContainText('+8');
   expect(await above.boundingBox()).toEqual(before);
   // An effort nobody entered is not invented
   await page.locator('figure svg').click({ position: { x: curve.width / 2, y: curve.height / 2 } });
-  await expect(caption).toContainText('120 kg × 8');
-  await expect(caption).not.toContainText('in Reserve');
+  await expect(strength.getByText('Bester Satz am 15. Dezember', { exact: true })).toBeVisible();
   await kilo.fits();
 });
 

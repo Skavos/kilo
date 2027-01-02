@@ -196,7 +196,8 @@ test('the lat pulldown is taken: pull-ups do not warm up with its weights, and b
   /** Takes it for the pulldown, looks at what is asked for now, and back again */
   const instead = async (name: string) => {
     await kilo.menu(lat, 'Ersetzen');
-    await kilo.sheet.getByRole('button', { name, exact: true }).click();
+    // In the lists the device stands small behind the name, without brackets
+    await kilo.sheet.getByRole('button', { name: name.replace(/[()]/g, ''), exact: true }).click();
     const sets = of(await kilo.rows(), name);
     expect(sets.length).toBeGreaterThan(0);
     await kilo.undo.click();

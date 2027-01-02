@@ -1,55 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { WIDTH, edge, pieces, pushApart, shortNames, stacking } from '../../design/rim';
+import { shortNames } from '../../design/rim';
 import type { Exercise, PlanDay, SetLog } from '../../types/domain';
-import { setsByExercise } from '../weekSchedule';
+import { inWeekOrder, setsByExercise } from '../weekSchedule';
 
-const DAYS = [[1], [3], [3, 3, 3, 2, 2], [1, 1], Array<number>(12).fill(3), [10, 1, 10]];
-
-describe('the rim of the plate', () => {
-  it.each(DAYS.map((d) => [d]))('%j: one piece per set, none on another, the first exercise at the top', (sets) => {
-    const all = pieces(sets);
-    expect(all).toHaveLength(sets.reduce((a, b) => a + b, 0));
-    all.forEach((p, i) => {
-      expect(p.to).toBeGreaterThan(p.from);
-      if (i > 0) expect(p.to).toBeLessThan(all[i - 1].from);
-    });
-    expect(all[0].to).toBeLessThanOrEqual(356);
-    expect(all[all.length - 1].from).toBeGreaterThanOrEqual(184);
-  });
-
-  it('the gap between two exercises is wider than between two sets', () => {
-    const [a, b, c] = pieces([2, 1]);
-    expect(b.from - c.to).toBeGreaterThan(a.from - b.to);
-  });
-
-  it('the plate is widest in the middle', () => {
-    expect(edge(100, 100)).toBeCloseTo(96);
-    expect(edge(0, 5)).toBeGreaterThan(edge(60, 80));
-    expect(edge(-20, -10)).toBe(WIDTH);
-  });
-
+describe('the names of exercises', () => {
   it('names stand there without the device, unless two would be called the same', () => {
     expect(shortNames(['Latzug', 'Seitheben (Kabel)', 'Kreuzheben (rumänisch) schwer'])).toEqual(['Latzug', 'Seitheben', 'Kreuzheben (rumänisch) schwer']);
     expect(shortNames(['Curl (Kabel)', 'Curl (Langhantel)', 'Rudern (Kabel)'])).toEqual(['Curl (Kabel)', 'Curl (Langhantel)', 'Rudern']);
     expect(shortNames(['Curl', 'Curl (Kabel)'])).toEqual(['Curl', 'Curl (Kabel)']);
-  });
-
-  it('names that would touch move apart and stay inside, or are left out together', () => {
-    expect(pushApart([50, 100], [20, 20], 200, 4)).toEqual([40, 90]);
-    const tops = pushApart([95, 100, 195], [30, 30, 30], 200, 4)!;
-    expect(tops[1]).toBeGreaterThanOrEqual(tops[0] + 34);
-    expect(tops[2]).toBeGreaterThanOrEqual(tops[1] + 34);
-    expect(tops[2] + 30).toBeLessThanOrEqual(200);
-    expect(pushApart([50, 100, 150], [80, 80, 80], 200, 4)).toBeUndefined();
-  });
-
-  it.each(DAYS.map((d) => [d]))('%j: they land one after the other from below, and it does not take long', (sets) => {
-    const { land, fall, end, full } = stacking(sets);
-    for (let i = 1; i < land.length; i += 1) expect(land[i]).toBeLessThan(land[i - 1]);
-    land.forEach((ms, i) => expect(ms - fall[i]).toBeGreaterThanOrEqual(0));
-    expect(end).toBe(land[0]);
-    expect(full).toBeGreaterThan(end);
-    expect(full).toBeLessThan(3200);
   });
 });
 
@@ -68,5 +26,15 @@ describe('setsByExercise', () => {
   it('without a plan by name, and nothing done is no row', () => {
     expect(setsByExercise([log('1', 'b'), log('2', 'a')], undefined, names).map((r) => r.name)).toEqual(['A', 'B']);
     expect(setsByExercise([], day, names)).toEqual([]);
+  });
+});
+
+describe('inWeekOrder', () => {
+  const day = (id: string, orderIndex: number, defaultWeekday?: number) => ({ id, orderIndex, defaultWeekday }) as PlanDay;
+
+  it('reads from Monday to Sunday whatever was added first, flexible days last in their own order', () => {
+    const days = [day('so', 0, 0), day('flex 1', 1), day('do', 2, 4), day('mo', 3, 1), day('flex 2', 4)];
+    expect(inWeekOrder(days).map((d) => d.id)).toEqual(['mo', 'do', 'so', 'flex 1', 'flex 2']);
+    expect(days[0].id).toBe('so'); // the plan itself stays as it is
   });
 });

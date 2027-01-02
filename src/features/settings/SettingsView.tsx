@@ -3,6 +3,7 @@ import { Choice } from '../../components/Choice';
 import { NumberField } from '../../components/NumberField';
 import { PageHead } from '../../components/PageHead';
 import { db, nowIso } from '../../db/database';
+import { ToggleRow } from '../../components/ToggleRow';
 import { Glyph, type GlyphName } from '../../design/Glyph';
 import {
   countWorkouts,
@@ -314,10 +315,10 @@ export function SettingsView({
                         ))}
                       </ul>
                     )}
-                    <div className="mt-3 grid grid-cols-[4.5rem_1fr_1fr] gap-2">
+                    <div className="mt-3 grid grid-cols-[5.25rem_1fr_1fr] gap-2">
                       <label className="space-y-1">
                         <span className={LABEL}>Tag</span>
-                        <select value={newSlotDay} onChange={(e) => setNewSlotDay(Number(e.target.value))} className="field px-2">
+                        <select value={newSlotDay} onChange={(e) => setNewSlotDay(Number(e.target.value))} className="field pick">
                           {[1, 2, 3, 4, 5, 6, 0].map((d) => (
                             <option key={d} value={d}>
                               {DAY_OF_WEEK_LABELS[d]}
@@ -416,7 +417,7 @@ export function SettingsView({
                 />
               )}
             </div>
-            <h2 className="mt-5 mb-2 px-1 font-bold">Pausen in Sekunden</h2>
+            <h2 className="mt-5 mb-2 font-bold">Pausen in Sekunden</h2>
             <div className="rows">
                 {(
                   [
@@ -443,7 +444,7 @@ export function SettingsView({
                   </label>
                 ))}
             </div>
-            <p className="mt-2 px-1 text-ink-2 leading-snug">Im Plan kannst du sie für jede Übung einzeln ändern.</p>
+            <p className="mt-2 text-ink-2 leading-snug">Im Plan kannst du sie für jede Übung einzeln ändern.</p>
           </div>
         )}
 
@@ -459,7 +460,7 @@ export function SettingsView({
 
         {page === 'data' && (
           <div>
-            <p className="px-1 mb-3 leading-snug text-ink-2">{cloudText(cloud, 'Kilo', 'Alles liegt nur auf diesem Handy.')}</p>
+            <p className="mb-3 leading-snug text-ink-2">{cloudText(cloud, 'Kilo', 'Alles liegt nur auf diesem Handy.')}</p>
             <div className="rows">
               <button type="button" onClick={() => void handleExportJson()} className="row font-bold">
                 Sicherung speichern
@@ -507,39 +508,3 @@ export function SettingsView({
 const LABEL = 'block font-bold leading-snug';
 
 /** The whole row switches. Outlined and left is off, light and right is on, like what is chosen in a strip. */
-function ToggleRow({
-  title,
-  hint,
-  checked,
-  onToggle,
-}: {
-  title: string;
-  hint?: string;
-  checked: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={onToggle}
-      className="row justify-between"
-    >
-      <span className="leading-snug">
-        {title}
-        {hint && <span className="block mt-0.5 text-[0.9375rem] text-ink-2">{hint}</span>}
-      </span>
-      <span
-        aria-hidden="true"
-        className={`relative w-[52px] h-[32px] shrink-0 rounded-full transition-colors ${checked ? 'bg-ink' : 'shadow-[inset_0_0_0_2px_var(--color-steel)]'}`}
-      >
-        <span
-          className={`absolute left-0 top-[5px] w-[22px] h-[22px] rounded-full transition-transform ${
-            checked ? 'translate-x-[25px] bg-ground' : 'translate-x-[5px] bg-steel'
-          }`}
-        />
-      </span>
-    </button>
-  );
-}

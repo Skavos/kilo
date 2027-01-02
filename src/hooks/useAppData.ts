@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { countWorkSets } from '../engine/weekHistory';
+import { inWeekOrder } from '../engine/weekSchedule';
 import { db } from '../db/database';
 import type {
   AppSettings,
@@ -65,7 +66,7 @@ export function useAppData(): AppDataSnapshot {
       activeGyms.find((g) => g.id === settings?.activeGymProfileId) ?? activeGyms[0];
 
     const activePlanDays = activePlan
-      ? activePlanDaysAll.filter((d) => d.planId === activePlan.id)
+      ? inWeekOrder(activePlanDaysAll.filter((d) => d.planId === activePlan.id))
       : [];
 
     const setsBySession = countWorkSets(activeSetLogs);

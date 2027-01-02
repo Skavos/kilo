@@ -1,11 +1,11 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Choice } from '../../components/Choice';
+import { ExerciseName } from '../../components/ExerciseName';
 import { Gain } from '../../components/Gain';
 import { SetValue } from '../../components/SetValue';
 import { MIN as ENOUGH_SETS, VolumeCorridorList } from '../../components/VolumeCorridorList';
 import { PageHead } from '../../components/PageHead';
 import { Glyph } from '../../design/Glyph';
-import { splitName } from '../../design/rim';
 import { pastDayDe } from '../../engine/dateLabel';
 import { isDeloadDay } from '../../engine/deload';
 import { toLocalDateKey } from '../../engine/externalLoad';
@@ -231,7 +231,7 @@ function Overview({
         ) : (
           groups.map((g) => (
             <section key={g.title} aria-label={g.title} className="pt-2.5">
-              <h2 className="cast px-0.5 pb-2 text-[1.25rem] leading-tight">{g.title}</h2>
+              <h2 className="cast pb-2 text-[1.25rem] leading-tight">{g.title}</h2>
               <ul className="rows">
                 {g.ids.map((id) => (
                   <li key={id}>
@@ -306,6 +306,7 @@ function Strength({
   ProgressViewProps,
   'exercisesById' | 'sessions' | 'sessionsById' | 'setLogs' | 'settings' | 'planDays' | 'gymProfile' | 'gymProfiles'
 > & { exercise: Exercise; gymId: string; onGym: (gymId: string) => void; onBack: () => void }) {
+  const [picked, setPicked] = useState<string | null>(null);
   // The same machine exercise in two gyms is two curves. Otherwise the choice is not there
   const gymIds = useMemo(() => gymsOfExercise(exercise, setLogs, sessionsById), [exercise, setLogs, sessionsById]);
   const gymId = gymIds.includes(selectedGymId) ? selectedGymId : gymIds[0];
@@ -363,18 +364,13 @@ function Strength({
 
   const line = progressSeries(exercise, trend.points);
   const isHelp = isAssisted(exercise);
-  const series = line.points.map((p) => ({
-    id: p.sessionId,
-    dateUtc: p.dateUtc,
-    value: line.valueOf(p),
-    done: doneSetText({ weightKg: p.bestWeightKg, reps: p.bestReps, rir: p.bestRir }, exercise.isBodyweight, isHelp),
-  }));
+  const series = line.points.map((p) => ({ id: p.sessionId, dateUtc: p.dateUtc, value: line.valueOf(p) }));
   const firstPoint = line.points[0];
   const latestPoint = line.points[line.points.length - 1];
-  const first = series[0];
-  const latest = series[series.length - 1];
-  const diff = Math.round(latest.value) - Math.round(first.value);
-  const showGain = diff > 0 && isLongEnough(firstPoint, latestPoint);
+  // A tap on the curve asks about that workout, and the number on top answers. Without one it is the last
+  const shownPoint = line.points.find((p) => p.sessionId === picked) ?? latestPoint;
+  const diff = Math.round(line.valueOf(latestPoint)) - Math.round(line.valueOf(firstPoint));
+  const showGain = shownPoint === latestPoint && diff > 0 && isLongEnough(firstPoint, latestPoint);
 
   return (
     <>
@@ -383,16 +379,16 @@ function Strength({
       {/* What was really lifted comes first, the estimate only names the curve below */}
       <p className="mt-4">
         <SetValue
-          weightKg={latestPoint.bestWeightKg}
-          reps={latestPoint.bestReps}
+          weightKg={shownPoint.bestWeightKg}
+          reps={shownPoint.bestReps}
           unit
           isHelp={isHelp}
           className="digits flex-wrap text-[min(3.9rem,16vw)] leading-none [&_small]:text-[0.42em] [&_small]:tracking-normal [&_small]:ml-[0.2em]"
         />
       </p>
       <p className="mt-2 leading-snug text-ink-2">
-        Bester Satz am {longDate(latestPoint.dateUtc)}
-        {latestPoint.bestRir !== undefined && `, ${latestPoint.bestRir >= 3 ? '3+' : latestPoint.bestRir} in Reserve`}
+        Bester Satz am {longDate(shownPoint.dateUtc)}
+        {shownPoint.bestRir !== undefined && `, ${shownPoint.bestRir >= 3 ? '3+' : shownPoint.bestRir} in Reserve`}
       </p>
       {trend.message && <p className="mt-3 font-bold leading-snug">{trend.message}</p>}
 
@@ -401,7 +397,7 @@ function Strength({
           <p className="mb-2 flex flex-wrap justify-between gap-x-4 text-ink-2">
             <span>Geschätztes Maximum</span>
             <span className="ml-auto tabular-nums">
-              {Math.round(latest.value)}&nbsp;kg
+              {Math.round(line.valueOf(shownPoint))}&nbsp;kg
               {showGain && (
                 <>
                   {', '}
@@ -415,6 +411,8 @@ function Strength({
           <TrendChart
             key={exercise.id}
             points={series}
+            shownId={shownPoint.sessionId}
+            onPick={setPicked}
             unit={line.by === 'reps' ? 'Wdh.' : 'kg'}
             by={line.by}
             label={line.by === 'help' ? 'Hilfe' : line.by === 'reps' ? 'Bester Satz' : 'Geschätztes Maximum'}
@@ -463,12 +461,10 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
 
 /** One exercise among all: what the last best set was, how much more that is than at the start, and the way in between */
 function OverviewRow({ exercise, trend, onOpen }: { exercise: Exercise; trend: ExerciseTrendAnalysis; onOpen: () => void }) {
-  const { name, device } = splitName(exercise.name);
   const line = progressSeries(exercise, trend.points);
   const latest = line.points[line.points.length - 1];
   const gain = gainSinceStart(exercise, line);
   const isHelp = isAssisted(exercise);
-  const about = [device, isAlert(trend) ? 'zuletzt kein Fortschritt' : undefined].filter(Boolean).join(', ');
   return (
     <button
       type="button"
@@ -484,8 +480,8 @@ function OverviewRow({ exercise, trend, onOpen }: { exercise: Exercise; trend: E
       className="row min-h-[66px] flex-wrap gap-x-3 gap-y-1"
     >
       <span className="flex-[1_1_7em] min-w-0 leading-tight">
-        <b className="block text-[1.0625rem] break-words hyphens-auto">{name}</b>
-        {about && <span className="text-[max(13px,0.875rem)] text-ink-2">{about}</span>}
+        <ExerciseName name={exercise.name} />
+        {isAlert(trend) && <span className="block text-[max(13px,0.875rem)] text-ink-2">Zuletzt kein Fortschritt</span>}
       </span>
       <span className="ml-auto flex items-center gap-3">
         <Spark values={line.points.map((p) => ({ at: new Date(p.dateUtc).getTime(), value: line.valueOf(p) }))} falls={line.by === 'help'} />

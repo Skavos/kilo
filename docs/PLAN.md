@@ -4,7 +4,7 @@
 
 ## Nächster Schritt
 
-**Stand 02.01.2027.** Neues Aussehen mit Flächen und drei Farben, neuer Aufbau von Plan, Fortschritt und Einstellungen, Aufwärmsätze von selbst ([Gründe](ENTSCHEIDUNGEN.md#flächen-farben-und-aufbau-januar-2027)). Die Steigerung ist unverändert. Geprüft mit den Rechen-Tests, allen Tests der Oberfläche in Chromium, einem ganzen Training in Firefox 162 am Rechner, bei 320 bis 412 px Breite und 200 % Schrift. Der Umstieg von der vorigen Fassung mitten in einem Training und danach ohne Netz hat alle Daten behalten (Chromium). Noch nicht am echten Handy, Ton und gesperrter Bildschirm ebenso wenig. Danach kam die [neue Startseite](ENTSCHEIDUNGEN.md#flächen-farben-und-aufbau-januar-2027) mit Übungen und Gewicht statt der Scheibe, geprüft auf dieselbe Weise und mit 216 Trainings auf gebremstem Rechner.
+**Stand 02.01.2027.** Neues Aussehen mit Flächen und drei Farben, neuer Aufbau von Plan, Fortschritt und Einstellungen, Aufwärmsätze von selbst ([Gründe](ENTSCHEIDUNGEN.md#flächen-farben-und-aufbau-januar-2027)). Die Steigerung ist unverändert. Geprüft mit den Rechen-Tests, allen Tests der Oberfläche in Chromium, einem ganzen Training in Firefox 162 am Rechner, bei 320 bis 412 px Breite und 200 % Schrift. Der Umstieg von der vorigen Fassung mitten in einem Training und danach ohne Netz hat alle Daten behalten (Chromium). Noch nicht am echten Handy, Ton und gesperrter Bildschirm ebenso wenig. Danach kam die [neue Startseite](ENTSCHEIDUNGEN.md#flächen-farben-und-aufbau-januar-2027) mit Übungen und Gewicht statt der Scheibe, geprüft auf dieselbe Weise und mit 216 Trainings auf gebremstem Rechner. Zuletzt [ein Durchgang durch alle Ansichten](ENTSCHEIDUNGEN.md#ein-durchgang-durch-die-ganze-app-januar-2027): Woche als Kalender, Plan in der Reihenfolge der Woche, Abschluss als abgehakte Liste. Geprüft mit allen Rechen-Tests, allen Tests der Oberfläche in Chromium, einem kurzen Training in Firefox 162 am Rechner, bei 320 bis 412 px Breite und 200 % Schrift. Die Steigerung ist unverändert. Handy, Ton und gesperrter Bildschirm sind weiter offen.
 
 **Stand 30.12.2026.** Die neue Trainingsansicht, das weinrote Aussehen auf allen Seiten, Rekorde, die Planübernahme und die vier Fehlerbehebungen sind eingebaut. Geprüft mit Rechen-Tests und in Browsern, auch der Umstieg von der vorigen Fassung mitten in einem Training (Chromium). Noch nicht am echten Handy. Eine zweite, unabhängige Prüfung fand Fehler im Fortschritt und beim Pausenton, [alle nachgestellt und behoben](UMSETZUNG.md#frühere-fehlerfälle). Neue Startseite, neuer Fortschritt und der Klang am Trainingsende sind eingebaut. Eine [dritte Prüfung](ENTSCHEIDUNGEN.md#dritte-prüfung-30122026) hat Ersetzen, Entlastungshinweis und „Nächstes Mal“ berichtigt, den Fortschritt vereinfacht und das Berichtigen fertiger Sätze ergänzt.
 
@@ -56,7 +56,7 @@
 | Satz | bekannte Gewichte und Wiederholungen sind ausgefüllt, mit Grund | heben, abhaken |
 | Pause | läuft von selbst, meldet sich | nichts |
 | Übung fertig | sagt, was beim nächsten Mal kommt, holt die nächste Übung | nichts |
-| Ende | die Scheibe wird voll | bei Bedarf Ergänzungen für den Plan wählen |
+| Ende | die Übungen werden abgehakt, mit dem, was besser war | bei Bedarf Ergänzungen für den Plan wählen |
 
 **Regel gegen Überladung** Kein neuer Knopf, der immer dasteht. Neues ersetzt etwas, liegt in einem Menü, das es schon gibt, oder erscheint nur in dem Moment, in dem es hilft.
 
@@ -70,7 +70,7 @@
 | Empfohlenes Aufwärmen | kommt von selbst: 50 % und 75 % bei der ersten großen Übung, 75 %, wenn später ein kalter Muskel drankommt, wächst mit | `engine/startWeight.ts` |
 | Reserve voreingestellt | Ziel 1 bis 2 je Übung, Eintragen freiwillig | `engine/planBuilder.ts` |
 | Wiederholungen und Sätze | Assistent mit Bereichen je Übung. Nur geeignete Übungen | `engine/planBuilder.ts`, `engine/exerciseChoice.ts` |
-| Wie oft und wie lang auswählen | Tage und „Minuten je Training, höchstens“ | `StartView.tsx`, `PlanWizardModal.tsx`, `fitToTime` |
+| Wie oft und wie lang auswählen | Tage und „Maximale Dauer“ | `StartView.tsx`, `PlanWizardModal.tsx`, `fitToTime` |
 | Gewicht je Übung voreingestellt | Startvorschlag, danach Verlauf | `engine/startWeight.ts` |
 | Nach einer Pause | ab 2 Wochen keine Steigerung, ab 4 Wochen rund 10 % leichter, ab 12 Wochen rund 20 % | `engine/lastSession.ts`, `trainingBreakDays` |
 | Mehrere Studios | Maschinen nach Studio getrennt, beim ersten Mal rund 20 % leichter „zum Ausprobieren“ | `engine/lastSession.ts`, `gymOfLogs` |

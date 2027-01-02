@@ -1,11 +1,12 @@
-import { Disc, type DayState } from '../../design/Disc';
+import { DayMark, type DayState } from '../../design/DayMark';
+import { dateFromKey } from '../../engine/externalLoad';
 import type { WeekDaySlot } from '../../engine/weekSchedule';
 
 interface WeekDaysProps {
   slots: WeekDaySlot[];
   selectedDateKey: string | null;
   externalLabel: string;
-  /** Session that was finished a moment ago: its plate lands in the week once */
+  /** Session that was finished a moment ago: it lands in the week once */
   freshSessionId?: string;
   onSelect?: (slot: WeekDaySlot) => void;
 }
@@ -22,7 +23,7 @@ function describe(slot: WeekDaySlot, externalLabel: string): string {
   return 'frei';
 }
 
-/** The training week: one plate for every day something lies on, a dot for a free one. Tapping a day shows it below. */
+/** The training week as a calendar shows it. The day one looks at lies on a surface, today has a light name. */
 export function WeekDays({ slots, selectedDateKey, externalLabel, freshSessionId, onSelect }: WeekDaysProps) {
   return (
     <div className="grid grid-cols-7" role="group" aria-label="Wochenplan Montag bis Sonntag">
@@ -35,24 +36,15 @@ export function WeekDays({ slots, selectedDateKey, externalLabel, freshSessionId
         const selected = onSelect ? slot.dateKey === selectedDateKey : slot.isToday;
         const text = `${slot.weekdayLabel}, ${describe(slot, externalLabel)}`;
 
+        const column = `flex flex-col items-center min-w-0 pt-1.5 pb-2 gap-1.5 rounded-lg text-center ${selected ? 'bg-tile' : ''}`;
         const inner = (
           <>
-            <span
-              className={`mx-auto min-w-[34px] h-[26px] px-1 inline-flex items-center justify-center rounded-full text-[min(0.9375rem,4.4vw)] ${
-                selected
-                  ? 'bg-ink text-ground font-bold'
-                  : slot.isToday
-                    ? 'shadow-[inset_0_0_0_1.5px_var(--color-ink)] font-bold'
-                    : 'text-ink-2'
-              }`}
-            >
-              {slot.weekdayLabel}
-            </span>
-            <Disc
+            <span className={`text-[min(0.9375rem,4.4vw)] leading-tight ${selected || slot.isToday ? 'font-bold' : 'text-ink-2'}`}>{slot.weekdayLabel}</span>
+            <DayMark
               state={state}
               sport={isSport}
-              size={38}
-              className={`mx-auto mt-2 max-w-full ${session && session.id === freshSessionId ? 'animate-load-plate' : ''}`}
+              date={dateFromKey(slot.dateKey).getDate()}
+              className={session && session.id === freshSessionId ? 'animate-land' : ''}
             />
           </>
         );
@@ -65,12 +57,12 @@ export function WeekDays({ slots, selectedDateKey, externalLabel, freshSessionId
             aria-current={slot.isToday ? 'date' : undefined}
             aria-pressed={selected}
             aria-label={text}
-            className="plain flex flex-col min-w-0 pb-1 text-center"
+            className={`plain ${column}`}
           >
             {inner}
           </button>
         ) : (
-          <span key={slot.dateKey} className="flex flex-col min-w-0 text-center">
+          <span key={slot.dateKey} className={column}>
             <span className="sr-only">{text}</span>
             <span aria-hidden="true" className="contents">
               {inner}

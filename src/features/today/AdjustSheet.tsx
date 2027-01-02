@@ -46,10 +46,7 @@ export function AdjustSheet({ days, later, short, deload, gym, onClose }: Adjust
     >
       <div className="px-4 pb-4">
         {days && (
-          <Part
-            title="Tag"
-            note={days.slots.some((s) => s.planDay && s.weekday !== days.current) ? 'Ist der Tag belegt, tauschen beide.' : undefined}
-          >
+          <Part title="Tag">
             <Choice
               label="Tag"
               value={days.current}
@@ -137,7 +134,7 @@ export function AdjustSheet({ days, later, short, deload, gym, onClose }: Adjust
                 onChange={gym.onChange}
               />
             ) : (
-              <select aria-label="Studio" value={gym.value} onChange={(e) => gym.onChange(e.target.value)} className="field">
+              <select aria-label="Studio" value={gym.value} onChange={(e) => gym.onChange(e.target.value)} className="field pick">
                 {gym.all.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name}

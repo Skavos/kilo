@@ -1,18 +1,19 @@
+import { Gain } from '../../components/Gain';
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import { ExerciseName } from '../../components/ExerciseName';
 import { SetValue } from '../../components/SetValue';
 import { Tick } from '../../components/Tick';
-import { Disc } from '../../design/Disc';
 import { Glyph } from '../../design/Glyph';
-import { SetRing } from '../../design/SetDisc';
-import { shortNames, splitName } from '../../design/rim';
+import { TICK_MS } from '../../design/landing';
+import { shortNames } from '../../design/rim';
 import { enteredValues } from '../../engine/entry';
 import type { CompletedDayExerciseRow } from '../../engine/weekSchedule';
 import type { ActiveWorkoutExerciseDraft } from '../../types/domain';
 import { loadText, setName, weightStep } from '../workout/labels';
 
 /**
- * What „Heute“ shows of a day: its exercises, the same rows before and after the workout and the same as in the list
- * of the workout. A thin ring has one piece for every set, a tick is done.
+ * What „Heute“ shows of a day: its exercises, the same rows before and after the workout. Nothing stands before a name
+ * until there is something to say about it: a tick once it is done.
  */
 
 export interface DayExerciseRow {
@@ -24,21 +25,17 @@ export interface DayExerciseRow {
 }
 
 /** The rows share the room that is there, so an ordinary day needs no scrolling (`.day-row` in index.css) */
-const Rows = ({ label, count, children }: { label: string; count: number; children: ReactNode }) => (
-  <ul aria-label={label} className="rows [--row-inset:58px]" style={{ '--rows': count } as CSSProperties}>
+const Rows = ({ label, count, className = '', children }: { label: string; count: number; className?: string; children: ReactNode }) => (
+  <ul aria-label={label} className={`rows ${className}`} style={{ '--rows': count } as CSSProperties}>
     {children}
   </ul>
 );
 
-function Name({ name }: { name: string }) {
-  const { name: short, device } = splitName(name);
-  return (
-    <span className="flex-[1_1_6.5em] min-w-0">
-      <b className="text-[1.0625rem] break-words hyphens-auto">{short}</b>
-      {device && <span className="ml-1.5 text-[max(13px,0.8125rem)] text-ink-2">{device}</span>}
-    </span>
-  );
-}
+const Name = ({ name }: { name: string }) => (
+  <span className="flex-[1_1_6.5em] min-w-0">
+    <ExerciseName name={name} />
+  </span>
+);
 
 const setCount = (n: number) => `${n} ${n === 1 ? 'Satz' : 'Sätze'}`;
 
@@ -65,7 +62,6 @@ export function DayList({ rows }: { rows: DayExerciseRow[] }) {
               onClick={() => setOpenId(isOpen ? null : id)}
               className="day-row"
             >
-              <SetRing size={30} sets={work.map(() => 'open' as const)} />
               <Name name={name} />
               <span className={`ml-auto flex items-center gap-1 font-bold ${load.includes('Wdh.') ? 'text-reps' : 'text-kg'}`}>
                 {isMore && <Glyph name="up" size="0.95em" weight={3.2} />}
@@ -73,7 +69,7 @@ export function DayList({ rows }: { rows: DayExerciseRow[] }) {
               </span>
             </button>
             {isOpen && (
-              <div className="pl-[58px] pr-4 pb-3">
+              <div className="px-4 pb-3">
                 <ol>
                   {draft.sets.map((set) => (
                     <li key={set.id} className="min-h-[36px] flex flex-wrap items-center gap-x-3">
@@ -98,19 +94,53 @@ export function DayList({ rows }: { rows: DayExerciseRow[] }) {
   );
 }
 
-/** After the workout: what was done, with the best set of each. A tap leads to all of them (SessionSheet) */
-export function DoneList({ rows, onOpen }: { rows: CompletedDayExerciseRow[]; onOpen: () => void }) {
+/**
+ * After the workout: the same list, ticked off, with the best set of each and what got better. A tap leads to all sets
+ * (SessionSheet). `ticks`: right at the end of a workout they are ticked one after the other, at these moments.
+ */
+export function DoneList({ rows, onOpen, ticks }: { rows: CompletedDayExerciseRow[]; onOpen?: () => void; ticks?: number[] }) {
   return (
-    <Rows label="Geschafft" count={rows.length}>
-      {rows.map((r) => (
-        <li key={r.exerciseId}>
-          <button type="button" onClick={onOpen} aria-label={`${r.name}, ${setCount(r.setsCount)}, bester Satz ${r.topSetLabel}`} className="day-row">
-            <Tick on size={30} />
+    <Rows label="Geschafft" count={rows.length} className={`[--row-inset:58px] ${ticks ? '[--besides:28rem]' : ''}`}>
+      {rows.map((r, i) => {
+        const gain = [r.isRecord && 'Rekord', !r.isRecord && r.gain && `${r.gain} seit dem letzten Mal`].filter(Boolean).join('');
+        const label = `${r.name}, ${setCount(r.setsCount)}, bester Satz ${r.topSetLabel}${gain ? `, ${gain}` : ''}`;
+        const inner = (
+          <>
+            {ticks ? (
+              <span className="grid [&>*]:[grid-area:1/1]">
+                <Tick on={false} size={30} />
+                <span className="tick-in" style={{ animationDelay: `${ticks[i] - TICK_MS}ms` }}>
+                  <Tick on size={30} />
+                </span>
+              </span>
+            ) : (
+              <Tick on size={30} />
+            )}
             <Name name={r.name} />
-            <SetValue weightKg={r.top.weightKg} reps={r.top.reps} isHelp={r.top.isHelp} className="ml-auto text-[1.0625rem]" />
-          </button>
-        </li>
-      ))}
+            <span className="ml-auto grid justify-items-end leading-tight">
+              <SetValue weightKg={r.top.weightKg} reps={r.top.reps} isHelp={r.top.isHelp} className="text-[1.0625rem]" />
+              {/* The weight of a record stands right above it */}
+              <Gain text={r.isRecord ? undefined : r.gain} isRecord={r.isRecord} className="text-[max(13px,0.875rem)]" />
+            </span>
+          </>
+        );
+        return (
+          <li key={r.exerciseId}>
+            {onOpen ? (
+              <button type="button" onClick={onOpen} aria-label={label} className="day-row">
+                {inner}
+              </button>
+            ) : (
+              <div className="day-row">
+                <span className="sr-only">{label}</span>
+                <span aria-hidden="true" className="contents">
+                  {inner}
+                </span>
+              </div>
+            )}
+          </li>
+        );
+      })}
     </Rows>
   );
 }
@@ -120,12 +150,9 @@ export function NextDay({ line, name, exercises }: { line: string; name: string;
   return (
     <div>
       <p className="min-h-[46px] flex items-center leading-snug text-ink-2">{line}</p>
-      <div className="tile px-4 py-3 flex items-start gap-3.5">
-        <Disc size={38} className="mt-0.5" />
-        <div className="min-w-0 flex-1">
-          <h2 className="cast text-[min(1.3rem,6.4vw)] leading-tight break-words hyphens-auto">{name}</h2>
-          <p className="mt-1 leading-snug text-ink-2 break-words hyphens-auto">{exercises.length === 0 ? 'Noch keine Übungen' : shortNames(exercises).join(', ')}</p>
-        </div>
+      <div className="tile px-4 py-3.5">
+        <h2 className="cast text-[min(1.3rem,6.4vw)] leading-tight break-words hyphens-auto">{name}</h2>
+        <p className="mt-1 leading-snug text-ink-2 break-words">{exercises.length === 0 ? 'Noch keine Übungen' : shortNames(exercises).join(', ')}</p>
       </div>
     </div>
   );

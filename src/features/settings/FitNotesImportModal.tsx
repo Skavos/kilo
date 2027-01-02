@@ -153,7 +153,7 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
             {gymProfiles.length > 1 && (
               <label className="block space-y-1.5">
                 <span className="text-[0.9375rem] font-bold text-ink-2">In welchem Studio war das?</span>
-                <select value={gymId} onChange={(e) => setGymId(e.target.value)} className="field">
+                <select value={gymId} onChange={(e) => setGymId(e.target.value)} className="field pick">
                   {gymProfiles.map((g) => (
                     <option key={g.id} value={g.id} className="bg-surface">
                       {g.name}
@@ -184,7 +184,7 @@ export function FitNotesImportModal({ exercises, gymProfiles, activeGymProfileId
                       onChange={(e) =>
                         setMapping((prev) => ({ ...prev, [csvName]: e.target.value }))
                       }
-                      className="field"
+                      className="field pick"
                     >
                       <option value="CREATE_CUSTOM" className="bg-surface">
                         Als neue eigene Übung anlegen

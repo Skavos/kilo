@@ -127,7 +127,7 @@ export function PlanExerciseSheet({ pe, exercise, warmups, onChange, onReplace, 
                   <select
                     value={pe.progressionMode}
                     onChange={(e) => onChange({ progressionMode: e.target.value as ProgressionMode })}
-                    className="field"
+                    className="field pick"
                   >
                     {(Object.keys(PROGRESSION_MODE_LABELS) as ProgressionMode[]).map((mode) => (
                       <option key={mode} value={mode}>

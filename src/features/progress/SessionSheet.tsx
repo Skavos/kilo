@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ExerciseName } from '../../components/ExerciseName';
 import { SetChip } from '../../components/SetChip';
 import { Sheet } from '../../components/Sheet';
 import { db, nowIso } from '../../db/database';
@@ -87,7 +88,7 @@ export function SessionSheet({
       }${session.isDeload ? ', Entlastung' : ''}`}
       onClose={onClose}
     >
-      <div className="px-3.5 pb-5 grid grid-cols-1 gap-2.5">
+      <div className="px-4 pb-5 grid grid-cols-1 gap-2.5">
         {!isGym || byExercise.length === 0 ? (
           <p className="tile px-4 py-4">
             {isGym ? 'Keine Sätze gespeichert.' : session.externalIntensity === 'hard_sparring' ? 'Hartes Sparring' : 'Technik, eher locker'}
@@ -104,7 +105,9 @@ export function SessionSheet({
               const nameOf = (l: SetLog) => (l.setType === 'warmup' ? 'Aufwärmen' : `Satz ${l.setIndex}`);
               return (
                 <li key={exerciseId} className="px-4 pt-3 pb-3.5">
-                  <h3 className="pb-2 font-bold leading-tight">{ex?.name ?? 'Gelöschte Übung'}</h3>
+                  <h3 className="pb-2 leading-tight">
+                    <ExerciseName name={ex?.name ?? 'Gelöschte Übung'} />
+                  </h3>
                   <div className="flex flex-wrap gap-1.5">
                     {ordered.map((l) => (
                       <SetChip
@@ -139,7 +142,7 @@ export function SessionSheet({
             <select
               value={gymId}
               onChange={(e) => void db.workoutSessions.update(session.id, { gymProfileId: e.target.value, updatedAt: nowIso() })}
-              className="field max-w-[60%]"
+              className="field pick max-w-[60%]"
             >
               {gymProfiles.map((g) => (
                 <option key={g.id} value={g.id}>
